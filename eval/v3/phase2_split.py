@@ -1,4 +1,4 @@
-"""第二阶段 v2 题只按所选分区读取，历史 v1 只用于核对已保存运行。"""
+"""第二阶段 v2.1 题只按所选分区读取，历史 v1 只用于核对已保存运行。"""
 
 import hashlib
 import json
@@ -13,7 +13,8 @@ from eval.v3.cases import ROOT, V3Case, load_cases
 DIRECTORY = ROOT / "eval" / "cases" / "p2v2"
 ARCHIVE = ROOT / "eval" / "cases" / "archive" / "phase2-v1"
 LEGACY_CASES = ROOT / "eval" / "cases" / "p2_multiturn.jsonl"
-MANIFEST_SHA256 = "6c7fb0f42b97ab9adb9776e063f1d7850c6aeb5d14ab9b5e5d17792aa8aed2ee"
+CASE_SUITE = "p2v2.1"
+MANIFEST_SHA256 = "60f246015212d3044ec7b6714093f1089ccca5f4c52aa06b52d04df127099f53"
 SIZES = {"reflection": 61, "validation": 60, "holdout": 80}
 PUBLIC_SPLITS = ("reflection", "validation")
 type Split = Literal["reflection", "validation"]
@@ -39,7 +40,7 @@ class SplitRegistration(BaseModel):
 
 class Manifest(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    version: Literal["p2v2"]
+    version: Literal["p2v2.1"]
     splits: dict[str, SplitRegistration]
 
 

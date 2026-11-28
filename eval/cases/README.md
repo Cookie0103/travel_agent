@@ -2,7 +2,7 @@
 
 | 文件 | 状态 | 条数 | 谁在用 |
 | --- | --- | --- | --- |
-| `p2v2/` | **现行冻结** | 61 反思 + 60 验证 | `dev eval-v3` 默认加载反思组，验证组需显式选择 |
+| `p2v2/` | **现行冻结 v2.1** | 61 反思 + 60 验证 | `dev eval-v3` 默认加载反思组，验证组需显式选择 |
 | `v3.jsonl` | **早期冒烟** | 30 | `dev eval-v3 --cases eval/cases/v3.jsonl` |
 | `frozen_v1.jsonl` + `frozen_v1.json` | **冻结**（内容/划分由 sha256 校验，变更须另建版本） | 20 dev + 40 test | `eval/core/suites.py:load_suite("frozen")`；`frozen_v1.json` 同时绑着下面 legacy 两文件的哈希，改动任一都会触发完整性报错 |
 | `datamind_adapted.jsonl` + `travel_m1.jsonl` | **历史**（legacy 套件，仍是 `eval/v1v2/run.py` 的默认入口） | 21 + 9 | `eval/core/suites.py:load_suite("legacy")` 及多个测试；同时被 `frozen_v1.json` 哈希引用，不能单独移动或修改 |

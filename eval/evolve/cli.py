@@ -21,7 +21,7 @@ from eval.evolve.guarded import Evaluation, GuardedEdit, classify, evaluate_cand
 from eval.evolve.round import first_round
 from eval.v3 import run
 from eval.v3.cases import ROOT
-from eval.v3.phase2_split import Split, split_identity
+from eval.v3.phase2_split import CASE_SUITE, Split, split_identity
 from eval.v3.skill_health import TRIGGERS
 
 type Key = tuple[str, int]
@@ -43,7 +43,7 @@ def evidence(directory: Path, split: Split, *, archived_v1: bool = False) -> Evi
         raise ValueError("自进化只读取所选反思或验证组的评测目录")
     if manifest.get("cases_sha256") != sha256 or (
         not archived_v1
-        and (manifest.get("case_suite"), manifest.get("case_split")) != ("p2v2", split)
+        and (manifest.get("case_suite"), manifest.get("case_split")) != (CASE_SUITE, split)
     ):
         raise ValueError("自进化运行清单与已冻结的题库版本或分区不符")
     rounds = manifest["repeat"]

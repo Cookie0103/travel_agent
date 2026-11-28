@@ -9,6 +9,7 @@ import pytest
 from backend.tools.skill_config import SkillConfig
 from eval.evolve import cli
 from eval.evolve.codex import Proposal
+from eval.v3.phase2_split import CASE_SUITE
 
 
 def trial(case_id: str, *, target: bool = False) -> cli.Row:
@@ -27,7 +28,7 @@ def write_run(path: Path, rows: Sequence[cli.Row], skills: SkillConfig | None = 
     path.mkdir(parents=True)
     manifest = {
         "cases": [row["case_id"] for row in rows],
-        "case_suite": "p2v2",
+        "case_suite": CASE_SUITE,
         "case_split": "reflection" if rows[0]["case_id"].startswith("reflect") else "validation",
         "repeat": 1,
         "profile": "human",

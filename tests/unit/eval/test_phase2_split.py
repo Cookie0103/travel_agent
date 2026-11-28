@@ -75,7 +75,7 @@ def test_frozen_manifest_rejects_valid_metadata_change_before_reading_cases(
     manifest = json.loads((DIRECTORY / manifest_path.name).read_bytes())
     manifest["splits"]["holdout"]["file_sha256"] = "0" * 64
     altered = json.dumps(manifest).encode("utf-8")
-    assert phase2_split.Manifest.model_validate_json(altered).version == "p2v2"
+    assert phase2_split.Manifest.model_validate_json(altered).version == "p2v2.1"
     manifest_path.write_bytes(altered)
     with pytest.raises(ValueError, match="划分清单原始哈希"):
         frozen_cases("reflection", tmp_path)

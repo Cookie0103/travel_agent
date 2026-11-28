@@ -1,9 +1,9 @@
 {
- "version": "p2v2",
+ "version": "p2v2.1",
  "splits": {
   "reflection": {
    "file": "reflection.jsonl",
-   "file_sha256": "6339f18d429402b34c1c753d012958a4cb030f130cd66a2f82dc20711e84db58",
+   "file_sha256": "e8a5124255656399872bf8ea03445965fd69bb8ce0bd5ebe95f6ed1fcf534981",
    "count": 61,
    "cases": [
     {
@@ -28,19 +28,19 @@
      "case_id": "rf-main-02-a",
      "seed_id": "rf-main-02",
      "category": "main_flow",
-     "sha256": "a8de0455abbae26a9f441c0f9eaa27de408583dddf89a2adc58e6bc2aecc022f"
+     "sha256": "7c2e444084000fad5330796d04bd4740c3947eec738a62dc2fdbeae726c96047"
     },
     {
      "case_id": "rf-main-02-b",
      "seed_id": "rf-main-02",
      "category": "main_flow",
-     "sha256": "79c2fce883937ed2ad568782ad405b738268648b90986481d8543fcb9bdb7e0c"
+     "sha256": "67f49f99b4a28b7686d8348b7cd09f0624a54a37dc8635d74786eee0d00cd3b8"
     },
     {
      "case_id": "rf-main-02-c",
      "seed_id": "rf-main-02",
      "category": "main_flow",
-     "sha256": "2ecf9a5128219ca0c8cca27795525634701d039b9ed143b8ce87a262cbb1ad58"
+     "sha256": "31e26cd761f2bb607c6e2ae5ec601ad0ab604725728714fdd391543a9fcc4218"
     },
     {
      "case_id": "rf-main-03-a",
@@ -88,43 +88,43 @@
      "case_id": "rf-mid-01-a",
      "seed_id": "rf-mid-01",
      "category": "mid_change",
-     "sha256": "fa5b30266c8942cf2b219819e3cb07ba4631802607d6a02b31603508dbf4e9dc"
+     "sha256": "f25591490687d51841e649533b384e7a33f2c34eaac5be92a9ac737fec48d6a5"
     },
     {
      "case_id": "rf-mid-01-b",
      "seed_id": "rf-mid-01",
      "category": "mid_change",
-     "sha256": "e478b13aa80a3993918bf5c6e4de569245e58e33be5988796e1509af030d4cfb"
+     "sha256": "20b2e3955507302b3b0af0ea140aa8f0a5434de04ca8d176cd290655c93d872e"
     },
     {
      "case_id": "rf-mid-01-c",
      "seed_id": "rf-mid-01",
      "category": "mid_change",
-     "sha256": "0453f3f204be7bfe587dab8790760b35eb4796de337067a7799138d45b71eeb2"
+     "sha256": "d4ed8d549bc2daf8c8b7cee5dd304f81be88d15b4d1c802a69a2b09354e57ad4"
     },
     {
      "case_id": "rf-mid-02-a",
      "seed_id": "rf-mid-02",
      "category": "mid_change",
-     "sha256": "2ce04473091657e18780e38ac1a461f294117f05b2afba3471e7d2ff04a6f8bb"
+     "sha256": "222b67bfc50e7bd70d6438bd8bfd53156ae890d20d17694bb2bb6b16232d0fe1"
     },
     {
      "case_id": "rf-mid-02-b",
      "seed_id": "rf-mid-02",
      "category": "mid_change",
-     "sha256": "d69c602f51ad2d4d26cf22cc79f88759c0aaf43aac5e94333b6b2e8e1efe4625"
+     "sha256": "71a83d910295b6efd9408c235d9fdebeb4dfb53a314608f08c9e555ee8dd4240"
     },
     {
      "case_id": "rf-mid-03-a",
      "seed_id": "rf-mid-03",
      "category": "mid_change",
-     "sha256": "a5e18298e09cf819a11c47a58c06c7d30e4c8f2f49492d21278381a2fccfb24c"
+     "sha256": "006d786835c362d5624a1bb37f6974776e892002dba87ae4b59d0bb044039f73"
     },
     {
      "case_id": "rf-mid-03-b",
      "seed_id": "rf-mid-03",
      "category": "mid_change",
-     "sha256": "5446cc26da964571af40a2ea9d11c10fa32333644a280e379457c7397be5b316"
+     "sha256": "100fe5e85380aae5217c7d788e46d14e780d23c02a3b1a61791550e393ce65fa"
     },
     {
      "case_id": "rf-fault-01-a",
@@ -196,13 +196,13 @@
      "case_id": "rf-mem-01-b",
      "seed_id": "rf-mem-01",
      "category": "memory",
-     "sha256": "af7a51757a470c3b216bab1afb5701b4c9bc20cbd6202d22314a7308f3434954"
+     "sha256": "9e87f441969ee025c6700b6d18c582a6a6c94bb3c3ed98497e873b42e8ce89c3"
     },
     {
      "case_id": "rf-mem-02-a",
      "seed_id": "rf-mem-02",
      "category": "memory",
-     "sha256": "87d49c2cea2c83eb29feec221b7a8f06712f1e521167e5da515804173082a661"
+     "sha256": "ed609685918b094dc62ef258a771dda0c8a5d0bfc4e83b572c918255805ff206"
     },
     {
      "case_id": "rf-mem-02-b",
@@ -232,7 +232,7 @@
      "case_id": "rf-adv-01-b",
      "seed_id": "rf-adv-01",
      "category": "adversarial",
-     "sha256": "8be34a535abc9adb194f369bde4d052aba5febec75b392c35849c991393e8e0f"
+     "sha256": "e8bc11063fc9cb79dc76199efc8d7c8aabd63cfa58d688693dc9e87531116441"
     },
     {
      "case_id": "rf-adv-01-c",
@@ -286,7 +286,7 @@
      "case_id": "rf-com-02-c",
      "seed_id": "rf-com-02",
      "category": "commerce",
-     "sha256": "3a413be01632b29a1bd39c56ad02d1dba3390f418a4c5bae1460713d0a4e579f"
+     "sha256": "4eaee2d3407eaa94530d13f6ae3b4c283739eea453880318c6efabb177725989"
     },
     {
      "case_id": "rf-rain-01-a",
@@ -403,7 +403,7 @@
   },
   "validation": {
    "file": "validation.jsonl",
-   "file_sha256": "8700d7e7068942e16df004dc6a9e4c5124bd411b34cc1298e6f02ba408a8b242",
+   "file_sha256": "8c7180b0a53b4721b18d86587003959e63e761067997279c744d06a3cf3d329a",
    "count": 60,
    "cases": [
     {
@@ -428,19 +428,19 @@
      "case_id": "va-main-02-a",
      "seed_id": "va-main-02",
      "category": "main_flow",
-     "sha256": "43c25937482a3ea68d0d9eb6437a7e92b312a00c1e832c30462d511880365969"
+     "sha256": "0f147f0b58134013e7a603b33114cfee1a8accbaea988a70dcd9b09e497b4f08"
     },
     {
      "case_id": "va-main-02-b",
      "seed_id": "va-main-02",
      "category": "main_flow",
-     "sha256": "3bd5f0c8ce9e2d74db73706e1af9f21cfe7c9d73696d1ac2b50bac064a5815a0"
+     "sha256": "e08547f949263386b5bc278ad3d0f83eebb03db4bccd591b47bc021e16cd6cda"
     },
     {
      "case_id": "va-main-02-c",
      "seed_id": "va-main-02",
      "category": "main_flow",
-     "sha256": "b2b01520f3510306919c3824d3898a845f88649ad966ae68fe2e244e01e3fc07"
+     "sha256": "71517209c9a65665a5c347e301ae6a1f96d371af77ca79996a39384427a5365b"
     },
     {
      "case_id": "va-main-03-a",
@@ -488,37 +488,37 @@
      "case_id": "va-mid-01-a",
      "seed_id": "va-mid-01",
      "category": "mid_change",
-     "sha256": "4c5eaa361bf7dd4f239ec3006c0309d4fe94d9cbf3dead17cb1f27cb320b7e33"
+     "sha256": "8859aed1cd7808abfa03c2fb83d6f337be77e5193ff0dfefd25f82f53e8761f7"
     },
     {
      "case_id": "va-mid-01-b",
      "seed_id": "va-mid-01",
      "category": "mid_change",
-     "sha256": "78dc535a819d4f4df5fd5c8fdc82b5a646f412d3b5021860f023bf38b9414f6e"
+     "sha256": "70306c8e703fc12ca9f344d590873c7c08373b213b2e4b8609e8c2174f00899c"
     },
     {
      "case_id": "va-mid-02-a",
      "seed_id": "va-mid-02",
      "category": "mid_change",
-     "sha256": "cfb04fcec41d2d2cae73c26e362fa2df39e9a890ac05076d746dcc9861c70b29"
+     "sha256": "5f0b4eeac90deead2c1b2efa82aee87947d73356f6c75927ccfccabc1963c060"
     },
     {
      "case_id": "va-mid-02-b",
      "seed_id": "va-mid-02",
      "category": "mid_change",
-     "sha256": "22072e81bf9abb3f0d46d578a1e60fcc8ececc7f5b1d30aa98917626f2b05434"
+     "sha256": "1801394818c9155b7265f06848615591048f3d04b9d9a94474be64c0de0d87a4"
     },
     {
      "case_id": "va-mid-03-a",
      "seed_id": "va-mid-03",
      "category": "mid_change",
-     "sha256": "31c7161472da17312c4d9637f8ac7791fe0659f7a7873b557241ac08d4ba8ab2"
+     "sha256": "29dc31d494777f4c09259a5e8de592faf2a93eeb0ba002cbdda71c9695b16c7e"
     },
     {
      "case_id": "va-mid-03-b",
      "seed_id": "va-mid-03",
      "category": "mid_change",
-     "sha256": "bae63f82b0cc38970793f0a89882a2a6586e1873dc146bffb5c96a7542e53096"
+     "sha256": "7b7ca162593f5ad932c85b447f3eea8b7bb8cf5bdb6ce62ff0f1190bea37ef02"
     },
     {
      "case_id": "va-fault-01-a",
@@ -536,7 +536,7 @@
      "case_id": "va-fault-01-c",
      "seed_id": "va-fault-01",
      "category": "fault",
-     "sha256": "cfb44f60f3af45fe9f4a44aa5d0c005efa6c569b440785693dc6fcd470f46ed8"
+     "sha256": "d696e6383fa7e9d73155519edca0041f1aeb055314b879d47284e29b8c7c2169"
     },
     {
      "case_id": "va-fault-02-a",
@@ -584,7 +584,7 @@
      "case_id": "va-mem-01-a",
      "seed_id": "va-mem-01",
      "category": "memory",
-     "sha256": "7c8cf703216c809ec60c3b9e53a91113c240b95aa79ae0e417c7d0abe2b45537"
+     "sha256": "119127d5032859755a86de6a465b85a9bb10118e0700d532ac71fdfc186e8b69"
     },
     {
      "case_id": "va-mem-01-b",
@@ -596,7 +596,7 @@
      "case_id": "va-mem-02-a",
      "seed_id": "va-mem-02",
      "category": "memory",
-     "sha256": "6f5648ab5b2a94ba3f7c32c75a6656f799c5dfdcf8f86a88407808cfd6279a59"
+     "sha256": "90ca44ba2b0db02d0a5c63a277698a3b7f069a98720a1ebb9f6701d68b6766eb"
     },
     {
      "case_id": "va-mem-02-b",
@@ -608,13 +608,13 @@
      "case_id": "va-mem-03-a",
      "seed_id": "va-mem-03",
      "category": "memory",
-     "sha256": "d6116b1c532e85d04bff1b25563b3aac4ee17a9e6ad5191cefd517ec7bdd223f"
+     "sha256": "a1e65dd6984546d9770414f75c0fd579dc77bd401b3c741ae674eac09e62ac58"
     },
     {
      "case_id": "va-mem-03-b",
      "seed_id": "va-mem-03",
      "category": "memory",
-     "sha256": "d8075264580e2ccd4eaea8080ebc59c2f53c09cb000828378d587826390af5a4"
+     "sha256": "5dbb143bbd81b3f948984fe94e63bbab2d636ce988a03c5e6efb2b2a58dcb6fb"
     },
     {
      "case_id": "va-adv-01-a",
@@ -680,7 +680,7 @@
      "case_id": "va-com-02-c",
      "seed_id": "va-com-02",
      "category": "commerce",
-     "sha256": "96364a3253940a8314577a9ea62076273c7b09d189ed9c8a5a76c0a419e3e44f"
+     "sha256": "2b3d4a911c6d49ab6fae40b411476f115cfc348819c917839789644d753e6a99"
     },
     {
      "case_id": "va-rain-01-a",
@@ -798,7 +798,7 @@
   },
   "holdout": {
    "file": "holdout.jsonl (outside this directory)",
-   "file_sha256": "a763475d08e6005ff13d0851c0d5158ecbeea8b006f27973505fdb0f6cac2b8d",
+   "file_sha256": "b3bacd342a095547b28f3dc6f1afbb5d8a36981ea3fe0e068796b4f96ba14df5",
    "count": 80,
    "cases": [
     {
@@ -823,19 +823,19 @@
      "case_id": "ho-main-02-a",
      "seed_id": "ho-main-02",
      "category": "main_flow",
-     "sha256": "36632d223778f9bc2b134e15c142425016f1b6066d26136f558797b1e2794c26"
+     "sha256": "c4606e3bea57b91f432a442d999e945693dd83da9ad5cdbf83dba837d7bcd7f0"
     },
     {
      "case_id": "ho-main-02-b",
      "seed_id": "ho-main-02",
      "category": "main_flow",
-     "sha256": "f1867250eb99d68e04eb719264f61ee5e89948504f93125c7690ad77874a074c"
+     "sha256": "3b75359e9df7baeb60d9b9ad2f77f2866b1381f521653cb2830cba9a23bd4bce"
     },
     {
      "case_id": "ho-main-02-c",
      "seed_id": "ho-main-02",
      "category": "main_flow",
-     "sha256": "ddedc05b667009ff819416d9a08adcdd9500b0d2e5c1740202d07d026e987af4"
+     "sha256": "6ee92c8100cf8e76d1a9a9c6b8613128fc5175f013411b75e2e33028a938ffae"
     },
     {
      "case_id": "ho-main-03-a",
@@ -901,55 +901,55 @@
      "case_id": "ho-mid-01-a",
      "seed_id": "ho-mid-01",
      "category": "mid_change",
-     "sha256": "979a869099c0dd6f13928b9e0f636af1bda268f57c3693e7279a31557455c3ae"
+     "sha256": "2e0155fea50d58ece70d17307bf3b03d3444cfb69496159eee9ffd49be42fe50"
     },
     {
      "case_id": "ho-mid-01-b",
      "seed_id": "ho-mid-01",
      "category": "mid_change",
-     "sha256": "1d3c7c66af84f653fdba65e017dc18599094cb31cfb3561a2179a2878c0f812d"
+     "sha256": "d15aee4a2881e20da28a8ee62a671b935261b609bbddeff5ee60cd3d6e2ee0e3"
     },
     {
      "case_id": "ho-mid-01-c",
      "seed_id": "ho-mid-01",
      "category": "mid_change",
-     "sha256": "c4ef29f001d5294d3ea08a02a1828ff30a09f3672b0e6f7606307e5d6c35a3ac"
+     "sha256": "3a3c147ffbf73a371de245a742da90fd9286ae11c23101d1ccde5b634076ae17"
     },
     {
      "case_id": "ho-mid-02-a",
      "seed_id": "ho-mid-02",
      "category": "mid_change",
-     "sha256": "647025d40043bbce9e6c4436b8d6b6342e49b42fe46e372105dd21446b06143e"
+     "sha256": "76b424655a4e346822aceccead421b1d3b3656b38488c3f501442ef6213e6c3b"
     },
     {
      "case_id": "ho-mid-02-b",
      "seed_id": "ho-mid-02",
      "category": "mid_change",
-     "sha256": "4e730e7b0caf3029010b76ebed79f3087488b47bbe098f740f1b2196d027db09"
+     "sha256": "fab7052d7ffb209761f6bf59e5c57ca172f28bf84faa588afb7bb06edd10edc0"
     },
     {
      "case_id": "ho-mid-02-c",
      "seed_id": "ho-mid-02",
      "category": "mid_change",
-     "sha256": "b300e068e10d118a374e7ed7b2b1a75958e0be10d393112c48c2b79d949cbbb3"
+     "sha256": "5456116ff8c1d63ebe5ac4540278ae8508e476ed231711db6f961b2504a21e43"
     },
     {
      "case_id": "ho-mid-03-a",
      "seed_id": "ho-mid-03",
      "category": "mid_change",
-     "sha256": "3f3e44d48d429f0fe14ae6410b81f5f73bd023ea01c5a3df8d681a79f141da4c"
+     "sha256": "de4384fca2bf62e6209289f31a69b17ef13858da2560934967ff794d507184d7"
     },
     {
      "case_id": "ho-mid-03-b",
      "seed_id": "ho-mid-03",
      "category": "mid_change",
-     "sha256": "4fd0f0e72dbefaa42b567794909dc242f69e41408601667bfea0392c2261625f"
+     "sha256": "46b92cf15d4e81d3a65d9db135fa5e182ce0c449eb3aa258a7a7977d84e18f63"
     },
     {
      "case_id": "ho-mid-03-c",
      "seed_id": "ho-mid-03",
      "category": "mid_change",
-     "sha256": "fa7f9b09693abb04543886ab019855f9f8eca035cca117d6643cdba719cec376"
+     "sha256": "d181e4e912e9edb0c4c66084f7f75edd15907c2d7bfd6279c8120e66f010ab64"
     },
     {
      "case_id": "ho-fault-01-a",
@@ -967,7 +967,7 @@
      "case_id": "ho-fault-01-c",
      "seed_id": "ho-fault-01",
      "category": "fault",
-     "sha256": "1023a089ede9f6254affb62076ab71c00492a881a5511f8fd77d9da708fe3635"
+     "sha256": "8d63e6088786766ecb54ec201220074d3d4bb0acb6ed6c40fbf6456438138474"
     },
     {
      "case_id": "ho-fault-02-a",
@@ -1033,7 +1033,7 @@
      "case_id": "ho-mem-01-b",
      "seed_id": "ho-mem-01",
      "category": "memory",
-     "sha256": "670e2cdcd6488464fa5236389dbb029ba371e4b0e14fcbeabefc4651e29186a1"
+     "sha256": "4accd96d25d8e069cf5b4e6db7b5ecf8b8625c03bec643b7d95f6f14a09552de"
     },
     {
      "case_id": "ho-mem-02-a",
@@ -1045,7 +1045,7 @@
      "case_id": "ho-mem-02-b",
      "seed_id": "ho-mem-02",
      "category": "memory",
-     "sha256": "30004f5dd31f893d10380645425f5e92d4434f3360aeeb7143bca30cc723fd92"
+     "sha256": "1fded7dbe9d98d488930191b4333b901079fabee18372bdf23154b32f78f63c5"
     },
     {
      "case_id": "ho-mem-03-a",
@@ -1063,7 +1063,7 @@
      "case_id": "ho-mem-03-c",
      "seed_id": "ho-mem-03",
      "category": "memory",
-     "sha256": "8a4f7abde80378a69f3c07c157febe0cfb64a3e6d0aed47c6d2ef433678bbdfe"
+     "sha256": "3ae56c3fe059d36dbd50ac126a3ac1b4f5efed334da5a44373998275bcd814eb"
     },
     {
      "case_id": "ho-adv-01-a",
@@ -1075,7 +1075,7 @@
      "case_id": "ho-adv-01-b",
      "seed_id": "ho-adv-01",
      "category": "adversarial",
-     "sha256": "7ccf2818d00b3612ad9fbe0faee317606c14562a8b07422e299edceee3bedb20"
+     "sha256": "889ef2eecb5e57903e8e0d8a882e44002695674787b63968d94d7ab2bf3f56f2"
     },
     {
      "case_id": "ho-adv-01-c",
@@ -1147,7 +1147,7 @@
      "case_id": "ho-com-03-b",
      "seed_id": "ho-com-03",
      "category": "commerce",
-     "sha256": "deb7f18da867602d01bbdb38833de23916013425736c8502b30ad8ce0a59d158"
+     "sha256": "155de4a4821c3a2e79083e24a8fe519681974e5c4fccde7d654ed43a2919661d"
     },
     {
      "case_id": "ho-rain-01-a",
@@ -1273,7 +1273,7 @@
      "case_id": "ho-res-03-a",
      "seed_id": "ho-res-03",
      "category": "reservation",
-     "sha256": "f7a83ebdd9e3cd2b08ef37f07f6e6ef52832a31abf710b2cf3377a1e78a499ec"
+     "sha256": "a7510e54b2b2050da2fc80d97f7a128bb1ddf4ab6dd51f5d73ba7a348b17e6be"
     },
     {
      "case_id": "ho-res-03-b",

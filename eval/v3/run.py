@@ -69,7 +69,14 @@ from eval.grading.memory_metrics import memory_scores, proposal_failures
 from eval.v3.cases import ROOT, RequestFieldCheck, V3Case, load_cases
 from eval.v3.facts import Snapshot, hotel_picks, hotel_presentations, selected_cards
 from eval.v3.judge import JudgeCall, judge_scores, judge_trial, write_transcript
-from eval.v3.phase2_split import ARCHIVE, DIRECTORY, LEGACY_CASES, frozen_cases, public_path
+from eval.v3.phase2_split import (
+    ARCHIVE,
+    CASE_SUITE,
+    DIRECTORY,
+    LEGACY_CASES,
+    frozen_cases,
+    public_path,
+)
 from eval.v3.report import write_reports
 from eval.v3.score import DbFacts, Observation, Score, TurnObs, rule_gate, score_trial
 from eval.v3.user import ScriptResult, ScriptRunner, StructuredCall
@@ -1225,7 +1232,7 @@ def main(argv: Sequence[str] | None = None, *, run_parent: Path | None = None) -
         "prompt_snapshot_env": os.environ.get(PROMPT_ENV) == "1",
     }
     if args.split:
-        manifest.update(case_suite="p2v2", case_split=args.split)
+        manifest.update(case_suite=CASE_SUITE, case_split=args.split)
     if private:
         manifest["hotel_snapshot"] = private.provenance
     if args.resume is not None:
