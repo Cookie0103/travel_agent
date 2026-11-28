@@ -111,6 +111,46 @@ def test_budget_amounts(text: str, amount: str, ok: bool) -> None:
     assert (grounded(text, budget=amount) == {"budget"}) is ok
 
 
+@pytest.mark.parametrize(
+    ("text", "correct", "prefix"),
+    [
+        ("每晚1万2以内", "12000", "10000"),
+        ("预算1万2千日元", "12000", "10000"),
+        ("每晚2千5", "2500", "2000"),
+        ("每晚不超过1万5", "15000", "10000"),
+        ("预算1万23日元", "12300", "10000"),
+        ("预算2千050", "2050", "2000"),
+    ],
+)
+def test_colloquial_arabic_amount_is_one_token(text: str, correct: str, prefix: str) -> None:
+    nightly = {"basis": "per_room_night", "currency": "JPY"}
+    assert grounded(text, lodging_budget={**nightly, "amount": {"upper": correct}}) == {
+        "lodging_budget"
+    }
+    assert grounded(text, lodging_budget={**nightly, "amount": {"upper": prefix}}) == set()
+
+
+def test_budget_and_following_party_size_are_separate_facts() -> None:
+    assert grounded("预算1万 2个人出行", budget="10000", adults=2) == {"budget", "adults"}
+    assert grounded("预算1万 2个人出行", budget="12000") == set()
+
+
+@pytest.mark.parametrize(
+    ("text", "amount", "incorrect"),
+    [
+        ("每晚预算1万 12/12入住", "10000", "11200"),
+        ("住宿预算1.2万 2:30到机场", "12000", "12200"),
+        ("住宿预算1万 2000日元交通费", "10000", "12000"),
+    ],
+)
+def test_budget_does_not_absorb_a_separate_number(text: str, amount: str, incorrect: str) -> None:
+    nightly = {"basis": "per_room_night", "currency": "JPY"}
+    assert grounded(text, lodging_budget={**nightly, "amount": {"upper": amount}}) == {
+        "lodging_budget"
+    }
+    assert grounded(text, lodging_budget={**nightly, "amount": {"upper": incorrect}}) == set()
+
+
 def test_lodging_budget_endpoints_all_need_a_source() -> None:
     nightly = {"amount": {"upper": "15000"}, "basis": "per_room_night", "currency": "JPY"}
     assert grounded("每晚最多1.5万日元", lodging_budget=nightly) == {"lodging_budget"}

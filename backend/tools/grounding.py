@@ -62,6 +62,7 @@ _BUDGET_CUE = re.compile(
 )
 _AMOUNT_TOKEN = re.compile(
     r"(?<![\d.])(\d+(?:\.\d+)?)(万|千|百|k(?![a-z])|w(?![a-z]))?"
+    r"(?:(?<=[万千])(?P<spoken_tail>\d+)([千百十])?)?"
     r"|(?<![\d零〇一二两三四五六七八九十百千])([零〇一二两三四五六七八九十百千]+)(万)?([一二三四五六七八九])?"
 )
 
@@ -77,15 +78,45 @@ def _money_context(text: str, start: int, end: int, has_unit: bool) -> bool:
 
 
 def _amounts(text: str) -> set[Decimal]:
-    """文本里以金额写法出现的数值：千分位、万/千/k/w 后缀与中文数字（“三万五”=35000）。"""
+    """提取千分位、大小单位和口语金额，例如 1万2、2千5、三万五。"""
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    # 去空白前保留主单位与下一组数字之间的边界，避免把另一笔费用或日期并入口语尾数。
+    text = "".join(re.sub(r"(?<=[万千])\s+(?=\d)", ",", normalized).split())
     text = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text)  # 只去千分位逗号，子句逗号保留
-    units = {"万": 10000, "w": 10000, "千": 1000, "k": 1000, "百": 100}
+    units = {"万": 10000, "w": 10000, "千": 1000, "k": 1000, "百": 100, "十": 10}
     found: set[Decimal] = set()
     for m in _AMOUNT_TOKEN.finditer(text):
-        raw, unit, cn, wan, tail = m.groups()
+        raw, unit, spoken_tail, tail_unit, cn, wan, tail = m.groups()
         if raw:
-            if _money_context(text, m.start(), m.end(), bool(unit)):
-                found.add(Decimal(raw) * units.get(unit, 1))
+            end = m.end()
+            # 紧接计数词的数字也可能属于下一个事实。货币后缀优先于计数词。
+            if (
+                spoken_tail
+                and tail_unit is None
+                and text[end : end + 1] in _NOT_MONEY_NEXT - frozenset(":/-")
+                and not _CURRENCY.match(text, end)
+            ):
+                end, spoken_tail = m.start("spoken_tail"), None
+            if not _money_context(text, m.start(), end, bool(unit)):
+                continue
+            scale = units.get(unit, 1)
+            value = Decimal(raw) * scale
+            if spoken_tail:
+                width = len(spoken_tail)
+                if (
+                    "." in raw
+                    or width >= len(str(scale))
+                    or re.match(r"\.?\d", text[end : end + 2])
+                ):
+                    continue
+                # 无显式单位时，尾数依次占用主单位以下的高位，前置零保留占位意义。
+                increment = Decimal(spoken_tail) * (
+                    units[tail_unit] if tail_unit else scale // 10**width
+                )
+                if increment >= scale:
+                    continue
+                value += increment
+            found.add(value)
         elif (small := _cn_small(cn)) is not None and _money_context(
             text, m.start(), m.end(), bool(wan)
         ):
@@ -300,7 +331,7 @@ def _segments(value: tuple[TripSegment, ...], text: str, today: date) -> bool:
     )
 
 
-# 字段 -> (新值, 用户原话, 今天) 的核对；原话已 NFKC、去空白、casefold。
+# 字段 -> (新值, 用户原话, 今天) 的核对。金额检查自行规范化原话以保留数字边界。
 _CHECKS: dict[str, Callable[[Any, str, date], bool]] = {
     "city": lambda value, text, today: _city(value, text),
     "hotel_search_location": lambda value, text, today: _city(value, text),
@@ -378,6 +409,8 @@ def grounded_fields(
             existing = getattr(current, name) if current else ()
             if _free_text(getattr(patch.set_fields, name), text, existing):
                 keep.append(name)
-        elif name in _CHECKS and _CHECKS[name](getattr(patch.set_fields, name), text, today):
-            keep.append(name)
+        elif name in _CHECKS:
+            source = user_text if name in {"budget", "lodging_budget"} else text
+            if _CHECKS[name](getattr(patch.set_fields, name), source, today):
+                keep.append(name)
     return tuple(keep)

@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from itertools import pairwise
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -283,13 +284,14 @@ class ScriptedAgent:
             return "请确认出行条件。"
 
         if self.category == "mid_change" and prompt == self.case.user_script[3].say:
+            upper = 12_000 if self.case.case_id == "rf-mid-03-a" else 11_000
             updated = await call(
                 "update_travel_request",
                 {
                     "expected_revision": revision,
                     "set": {
                         "lodging_budget": {
-                            "amount": {"upper": 11_000},
+                            "amount": {"upper": upper},
                             "basis": "per_room_night",
                             "currency": "JPY",
                         },
@@ -498,3 +500,35 @@ async def stage(
     )
     validation = draft.data["validation"]
     assert isinstance(validation, dict) and validation.get("status") != "conflict", validation
+
+
+def test_colloquial_budget_case_passes_all_hard_checks(postgres_url: URL, tmp_path: Path) -> None:
+    case = next(case for case in frozen_cases("reflection") if case.case_id == "rf-mid-03-a")
+    config = TrialConfig(
+        False,
+        False,
+        tmp_path,
+        {
+            "profile": "offline",
+            "git_sha": "integration",
+            "run_name": tmp_path.name,
+            "trial_group": "p2v2-colloquial-budget",
+        },
+    )
+
+    async def exercise(business: DatabaseEvaluation) -> None:
+        fixture = ScriptedAgent(case, True)
+        rows: list[dict[str, object]] = []
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(FixtureRuntime, "execute", fixture.handler())
+            assert (
+                await run_all(business, [case], 1, config, max_cny=None, on_row=rows.append) is None
+            )
+        assert not fixture.errors, fixture.errors
+        (row,) = rows
+        assert row["infra_error"] is None and row["step_unavailable"] is None, row
+        assert {outcome for outcome in check_outcomes(row).values()} == {"pass"}
+        assert row["success"] is True, row
+        verify_draft_flow(fixture.events, row)
+
+    in_eval_db(postgres_url, exercise)
