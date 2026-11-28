@@ -31,6 +31,7 @@ from eval.v3.facts import (
     Snapshot,
     hotel_presentations,
     hotel_segments,
+    latest_hotel_segment,
     offer_city,
     offer_dates,
     picked_offer,
@@ -139,6 +140,15 @@ def offer_matches(
 
 
 def _shown_offers(obs: Observation, check: HotelCheck) -> list[dict[str, object]]:
+    if check.turn == "latest":
+        latest = latest_hotel_segment(
+            (event for turn in obs.turns for event in turn.events), check.segment
+        )
+        if latest is None:
+            return []
+        cards = latest["cards"]
+        assert isinstance(cards, list)
+        return cards
     turns = obs.turns[-1:] if check.turn == "last" else obs.turns
     result = []
     for turn in turns:
@@ -206,7 +216,11 @@ def _draft_diff(check: DraftDiffCheck, baseline: Snapshot | None, final: PlanDra
 
 
 def _request_field(check: RequestFieldCheck, snapshot: Snapshot) -> bool:
-    value = request_value(snapshot.request, check.field)
+    value = (
+        snapshot.request.transport or snapshot.transport_default
+        if check.field == "effective_transport"
+        else request_value(snapshot.request, check.field)
+    )
     expected = check.value
     if check.field == "city" and isinstance(value, str) and isinstance(expected, str):
         value, expected = city_key(value), city_key(expected)
@@ -286,10 +300,17 @@ def evaluate(check: V2Check, obs: Observation) -> tuple[Outcome, str]:
         case DraftDiffCheck():
             success = _draft_diff(check, obs.before_steps.get(check.after_step), snapshot.draft)
         case FieldUnsetThroughCheck():
-            requests = [
-                request for index, request in obs.step_requests if index <= check.through_step
-            ]
-            success = all(request_value(request, check.field) is None for request in requests)
+            field = check.field
+            if field == "saved_plan":
+                success = not any(
+                    saved for index, saved in obs.step_saved_plans if index <= check.through_step
+                )
+            else:
+                success = all(
+                    request_value(request, field) is None
+                    for index, request in obs.step_requests
+                    if index <= check.through_step
+                )
         case RequestFieldCheck():
             success = _request_field(check, snapshot)
         case NoCommissionLeakCheck():

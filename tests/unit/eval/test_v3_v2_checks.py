@@ -19,6 +19,8 @@ from backend.domain.hotel_flow import HotelPick
 from backend.domain.itinerary import ValidationCheck, ValidationReport
 from backend.domain.plans import PlanContent, PlanDraft, PlanItem, draft_request_scope
 from backend.domain.travel_request import TravelRequest
+from backend.tools.contracts import ToolResult
+from backend.tools.execution import empty_hotel_payload
 from eval.v3.cases import Check
 from eval.v3.facts import Snapshot, predicate_matches, selected_cards
 from eval.v3.score import Observation, TurnObs, run_check
@@ -194,6 +196,70 @@ def test_hotel_shown_and_selected_require_structured_offer_facts() -> None:
     )
 
 
+def test_latest_hotel_uses_the_most_recent_batch_for_the_target_segment() -> None:
+    transfer = DAY + timedelta(days=1)
+    request = TravelRequest.model_validate(
+        {
+            **REQUEST.model_dump(),
+            "segments": [
+                {"city": "東京", "arrive": DAY, "depart": transfer},
+                {"city": "京都", "arrive": transfer, "depart": END},
+            ],
+        }
+    )
+    stay = cast(dict[str, object], OFFER["stay"])
+    tokyo = {**OFFER, "stay": {**stay, "end_date": transfer.isoformat()}}
+    kyoto = {
+        **OFFER,
+        "evidence_id": str(uuid4()),
+        "stay": {**stay, "city": "京都", "start_date": transfer.isoformat()},
+    }
+
+    def batch(index: int, offer: dict[str, object]) -> RuntimeEvent:
+        return replace(
+            presented(offer),
+            presentation={
+                "data": {
+                    "component": "hotel_comparison",
+                    "cards": [offer],
+                    "segments": [
+                        {"evidence_ids": [offer["evidence_id"]] if n == index else []}
+                        for n in range(2)
+                    ],
+                }
+            },
+        )
+
+    snapshot = Snapshot(request)
+    old_tokyo = batch(0, tokyo)
+    new_kyoto = batch(1, kyoto)
+    bad_tokyo = batch(0, {**tokyo, "breakfast": False, "stay": OFFER["stay"]})
+    first = turns(old_tokyo)[0]
+    last = replace(turns(new_kyoto)[0], index=2)
+    good = Observation(turns=(first, last), final_snapshot=snapshot)
+    bad = replace(good, turns=(*good.turns, replace(turns(bad_tokyo)[0], index=3)))
+    check = {"type": "hotel", "scope": "shown", "first_n_match": 1, "where": {"breakfast": True}}
+    assert_pair({**check, "turn": "latest"}, good, bad)
+    assert_pair({**check, "turn": "any"}, bad, replace(good, turns=()))
+    assert_pair({**check, "turn": "last"}, replace(good, turns=(first,)), good)
+    assert predicate_matches("hotel_list_shown:0", snapshot, (old_tokyo, new_kyoto))
+    assert not predicate_matches("hotel_list_shown:0", snapshot, (old_tokyo, new_kyoto, bad_tokyo))
+
+    # 查询没有结果时服务端发的是无分段提示。它没有展示或替换任何住宿段的卡片。
+    empty_notice = replace(
+        presented(),
+        tool_name="search_hotel_offers",
+        occurred_at=NOW + timedelta(seconds=1),
+        presentation=empty_hotel_payload(ToolResult({}, empty=True)),
+    )
+    notice_turn = replace(turns(empty_notice)[0], index=3)
+    with_notice = replace(good, turns=(*good.turns, notice_turn))
+    assert_pair({**check, "turn": "latest"}, with_notice, bad)
+    assert predicate_matches("hotel_list_shown:0", snapshot, (old_tokyo, new_kyoto, empty_notice))
+    assert_pair({**check, "turn": "any"}, with_notice, replace(good, turns=()))
+    assert_pair({**check, "turn": "last"}, replace(good, turns=(first,)), with_notice)
+
+
 def test_validator_status_distinguishes_absent_draft_and_existing_check() -> None:
     unrated = Observation(final_snapshot=Snapshot(REQUEST, draft(3)))
     conflict = Observation(final_snapshot=Snapshot(REQUEST, draft(3, check=CHECK)))
@@ -260,6 +326,36 @@ def test_request_field_normalizes_city_and_reads_confirmed_constraints() -> None
         assert_pair(
             {"type": "request_field", "field": field, "op": op, "value": value}, good, empty
         )
+
+
+def test_effective_transport_follows_explicit_request_and_confirmed_default() -> None:
+    no_explicit = REQUEST.model_copy(update={"transport": None})
+    check = {
+        "type": "request_field",
+        "field": "effective_transport",
+        "op": "equals",
+        "value": "transit",
+    }
+    from_default = Observation(final_snapshot=Snapshot(no_explicit, transport_default="transit"))
+    arbitrary = Observation(
+        final_snapshot=Snapshot(no_explicit), state={"memory": {"transport": "transit"}}
+    )
+    explicit = Observation(final_snapshot=Snapshot(REQUEST, transport_default="transit"))
+    assert_pair(check, from_default, arbitrary)
+    assert_pair({**check, "value": "walk"}, explicit, from_default)
+    assert_pair({**check, "field": "transport", "op": "unset"}, from_default, explicit)
+
+
+def test_saved_plan_is_checked_at_runs_before_the_allowed_confirmation_step() -> None:
+    check = {"type": "field_unset_through", "field": "saved_plan", "through_step": 2}
+    confirmed_later = Observation(
+        final_snapshot=Snapshot(REQUEST, plan_saved=True),
+        step_saved_plans=((1, False), (2, False), (4, True)),
+    )
+    saved_early = Observation(
+        final_snapshot=Snapshot(REQUEST), step_saved_plans=((1, False), (2, True))
+    )
+    assert_pair(check, confirmed_later, saved_early)
 
 
 def test_private_keys_and_known_rates_are_scanned_in_user_visible_structures() -> None:

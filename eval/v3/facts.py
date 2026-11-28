@@ -1,8 +1,9 @@
 """脚本条件和 v2 检查共用的只读服务端事实。"""
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,6 +12,7 @@ from backend.domain.execution import RunContext, RuntimeEvent
 from backend.domain.hotel_flow import HotelPick, current_picks, flow_from_details, lodging_segments
 from backend.domain.plans import EVALUATION_DRAFT_SCOPE, PlanDraft, draft_request_scope
 from backend.domain.travel_request import (
+    Transport,
     TravelRequest,
     TripSegment,
     pace_of,
@@ -23,7 +25,7 @@ from backend.services.common import transaction
 from backend.services.hotels import cards as display_cards
 from backend.services.travel import request_from_row
 from eval.core.database import DatabaseEvaluation
-from eval.v3.cases import RequestField, split_predicate
+from eval.v3.cases import UnsetField, split_predicate
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,7 @@ class Snapshot:
     picked: Mapping[date, dict[str, object]] = field(default_factory=dict)
     plan_saved: bool = False
     draft_scope: Mapping[str, object] | None = None
+    transport_default: Transport | None = None
 
 
 async def hotel_picks(db: AsyncSession, context: RunContext) -> dict[date, HotelPick]:
@@ -98,7 +101,9 @@ async def read_snapshot(business: DatabaseEvaluation, context: RunContext) -> Sn
     return Snapshot(request, draft, picked.available, bool(plan and plan.current_version), scope)
 
 
-def request_value(request: TravelRequest, name: RequestField) -> object:
+def request_value(
+    request: TravelRequest, name: UnsetField | Literal["lodging_budget_upper", "constraints"]
+) -> object:
     match name:
         case "pace":
             return pace_of(request)
@@ -115,7 +120,7 @@ def request_value(request: TravelRequest, name: RequestField) -> object:
             return getattr(request, name)
 
 
-def hotel_presentations(events: Sequence[RuntimeEvent]) -> Iterator[dict[str, object]]:
+def hotel_presentations(events: Iterable[RuntimeEvent]) -> Iterator[dict[str, object]]:
     for event in events:
         data = event.presentation.get("data") if event.presentation else None
         if isinstance(data, dict) and data.get("component") == "hotel_comparison":
@@ -170,15 +175,29 @@ def picked_offer(snapshot: Snapshot, segment: TripSegment) -> dict[str, object] 
     return snapshot.picked.get(segment.arrive)
 
 
+def latest_hotel_segment(
+    events: Iterable[RuntimeEvent],
+    number: int,
+    fallback_range: tuple[str | None, str | None] = (None, None),
+) -> dict[str, object] | None:
+    ordered = sorted(events, key=lambda event: event.occurred_at)
+    for presentation in hotel_presentations(reversed(ordered)):
+        segments = hotel_segments(presentation, fallback_range)
+        if number >= len(segments):
+            continue
+        group = segments[number]
+        # 空查询提示和分段占位都没有展示酒店卡，不能覆盖此前真正展示的批次。
+        if group["cards"]:
+            return group
+    return None
+
+
 def hotel_list_current(request: TravelRequest, events: Sequence[RuntimeEvent], number: int) -> bool:
     segment = segment_at(request, number)
-    presentation = next(hotel_presentations(tuple(reversed(events))), None)
-    if segment is None or presentation is None:
+    latest = latest_hotel_segment(events, number)
+    if segment is None or latest is None:
         return False
-    displayed = hotel_segments(presentation)
-    if number >= len(displayed):
-        return False
-    cards = displayed[number]["cards"]
+    cards = latest["cards"]
     if not isinstance(cards, list) or not cards:
         return False
     expected = segment_request(request, segment).model_dump(

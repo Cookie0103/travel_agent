@@ -100,6 +100,7 @@ class Observation:
     final_snapshot: Snapshot | None = None
     before_steps: Mapping[int, Snapshot] = field(default_factory=dict)
     step_requests: tuple[tuple[int, TravelRequest], ...] = ()
+    step_saved_plans: tuple[tuple[int, bool], ...] = ()
     card_payloads: tuple[Mapping[str, object], ...] = ()
     conditional_reply_predicates: tuple[tuple[str, ...], ...] = ()
 

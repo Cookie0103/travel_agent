@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from backend.domain.choices import ChoiceSelection
 from backend.domain.execution import RunContext, RuntimeEvent
+from backend.domain.hotel_flow import lodging_segments
 from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import TravelRequest
 from backend.persistence import plans, runs
@@ -38,6 +39,7 @@ from eval.v3.facts import (
     Snapshot,
     hotel_presentations,
     hotel_segments,
+    latest_hotel_segment,
     predicate_matches,
     read_snapshot,
 )
@@ -64,6 +66,7 @@ class ScriptResult:
     sessions: list[RunContext] = field(default_factory=list)
     before_steps: dict[int, Snapshot] = field(default_factory=dict)
     step_requests: list[tuple[int, TravelRequest]] = field(default_factory=list)
+    step_saved_plans: list[tuple[int, bool]] = field(default_factory=list)
     card_payloads: list[dict[str, object]] = field(default_factory=list)
     conditional_reply_predicates: list[tuple[str, ...]] = field(default_factory=list)
 
@@ -169,7 +172,15 @@ class ScriptRunner:
             (
                 check.through_step
                 for check in case.checks
-                if isinstance(check, FieldUnsetThroughCheck)
+                if isinstance(check, FieldUnsetThroughCheck) and check.field != "saved_plan"
+            ),
+            default=0,
+        )
+        self.saved_plan_through_step = max(
+            (
+                check.through_step
+                for check in case.checks
+                if isinstance(check, FieldUnsetThroughCheck) and check.field == "saved_plan"
             ),
             default=0,
         )
@@ -245,7 +256,11 @@ class ScriptRunner:
                 return await self.click_card(step.card, step.say, number)
             case "hotel_pick":
                 assert step.hotel_pick is not None
-                return await self.pick_hotel(step.hotel_pick)
+                return await self.pick_hotel(
+                    step.hotel_pick,
+                    segment_history=f"hotel_list_shown:{step.hotel_pick.segment}"
+                    in (step.when or ()),
+                )
             case "new_session":
                 await self.new_session()
             case "switch_user":
@@ -314,26 +329,26 @@ class ScriptRunner:
             return card.get("kind") == "form" and purpose != "trip_ask"
         return card.get("kind") == kind
 
-    async def pick_hotel(self, step: HotelPickStep) -> bool:
+    async def pick_hotel(self, step: HotelPickStep, *, segment_history: bool = False) -> bool:
         request = await self.business.travel.read_request(self.context)
-        data = next(hotel_presentations(tuple(reversed(self.session_events()))), None)
-        segments = (
-            hotel_segments(
-                data,
-                (
-                    request.start_date.isoformat() if request.start_date else None,
-                    request.end_date.isoformat() if request.end_date else None,
-                ),
-            )
-            if data is not None
-            else []
+        events = self.session_events()
+        fallback_range = (
+            request.start_date.isoformat() if request.start_date else None,
+            request.end_date.isoformat() if request.end_date else None,
         )
-        if step.segment >= len(segments):
+        if segment_history:
+            segment = latest_hotel_segment(events, step.segment, fallback_range)
+            segment_count = len(lodging_segments(request))
+        else:
+            data = next(hotel_presentations(reversed(events)), None)
+            segments = hotel_segments(data, fallback_range) if data is not None else []
+            segment_count = len(segments)
+            segment = segments[step.segment] if step.segment < segment_count else None
+        if segment is None:
             raise StepUnavailable
-        cards = segments[step.segment]["cards"]
+        cards = segment["cards"]
         assert isinstance(cards, list)
         card = choose_card(cards, step.rank)
-        segment = segments[step.segment]
         if card is None or not segment["check_in"] or not segment["check_out"]:
             raise StepUnavailable
         try:
@@ -344,7 +359,7 @@ class ScriptRunner:
             )
         except (ValueError, KeyError) as error:
             raise StepUnavailable from error
-        if len(self.picks) < len(segments):
+        if len(self.picks) < segment_count:
             return True  # 段未选齐：继续累积，不产生run
         stays = tuple(self.picks[i] for i in sorted(self.picks))
         self.picks.clear()
@@ -427,6 +442,11 @@ class ScriptRunner:
         async with transaction(self.business.sessions.database) as db:
             row = await runs.owned(db, context.user_id, view.run_id)
             finished = row.finished_at if row else None
+            if 0 < self.step_number <= self.saved_plan_through_step:
+                plan = await plans.for_session(db, run_context)
+                self.result.step_saved_plans.append(
+                    (self.step_number, bool(plan and plan.current_version))
+                )
             card_rows = list(
                 await db.scalars(
                     select(ChoiceCardRow).where(ChoiceCardRow.source_run_id == view.run_id)

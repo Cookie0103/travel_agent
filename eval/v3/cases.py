@@ -313,7 +313,7 @@ class HotelCheck(CheckBase):
     type: Literal["hotel"]
     scope: Literal["shown", "selected"]
     segment: int = Field(default=0, ge=0, le=5)
-    turn: Literal["last", "any"] = "any"
+    turn: Literal["last", "any", "latest"] = "any"
     min_offers: int | None = Field(default=None, ge=0)
     max_offers: int | None = Field(default=None, ge=0)
     min_matching: int | None = Field(default=None, ge=0)
@@ -354,12 +354,14 @@ class DraftDiffCheck(CheckBase):
 type UnsetField = Literal[
     "transport", "pace", "child_ages", "start_date", "end_date", "city", "adults", "rooms"
 ]
-type RequestField = UnsetField | Literal["lodging_budget_upper", "constraints"]
+type RequestField = (
+    UnsetField | Literal["lodging_budget_upper", "constraints", "effective_transport"]
+)
 
 
 class FieldUnsetThroughCheck(CheckBase):
     type: Literal["field_unset_through"]
-    field: UnsetField
+    field: UnsetField | Literal["saved_plan"]
     through_step: int = Field(ge=1)
 
 
