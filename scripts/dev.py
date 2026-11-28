@@ -229,6 +229,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     simulator.add_argument("--trace-cloud", action="store_true")
     simulator.add_argument("--repeat", type=int, choices=range(1, 4), default=3)
     simulator.add_argument("--case-id", action="append", default=[])
+    feasibility = commands.add_parser("eval-v3-feasibility", help="离线核对题目的世界供给")
+    feasibility.add_argument("--cases", type=Path, required=True)
     rules = commands.add_parser("eval-rules")
     rules.add_argument("--out", type=Path)
     capture_hotels = commands.add_parser("capture-phase2-hotels")
@@ -270,7 +272,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     human_score = commands.add_parser("eval-human-score")
     human_score.add_argument("csv", type=Path)
     human_score.add_argument("references", type=Path)
-    args = parser.parse_args(argv)
+    args, extra = parser.parse_known_args(argv)
+    if extra:
+        if args.command == "eval-v3-feasibility":
+            parser.error("静态可行性检查只接受 --cases 参数。")
+        parser.error("unrecognized arguments: " + " ".join(extra))
     python = sys.executable
     match args.command:
         case "setup":
@@ -349,6 +355,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             for case_id in args.case_id:
                 command.extend(["--case-id", case_id])
             return run_command(command, timeout=14400)
+        case "eval-v3-feasibility":
+            # 这个入口的输入路径和异常上下文不写入命令日志。
+            try:
+                path = args.cases.resolve()
+                result = subprocess.run(
+                    [python, "-m", "eval.v3.feasibility", str(path)],
+                    cwd=ROOT,
+                    stderr=subprocess.DEVNULL,
+                    timeout=60,
+                    check=False,
+                )
+                if result.returncode in (0, 1):
+                    return result.returncode
+            except (OSError, RuntimeError, subprocess.TimeoutExpired):
+                pass
+            print("静态可行性检查输入无效或未能完成。", file=sys.stderr)
+            return 2
         case "eval-rules":
             command = [python, "-m", "eval.rules.report"]
             if args.out:

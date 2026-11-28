@@ -26,6 +26,10 @@ eval/
 V2 套件：`--suite v2`（交互/故障恢复）、`--suite v2-memory`（确认记忆），封装为 `dev.py eval-v2` / `eval-memory`；模拟用户评测 `dev.py eval-simulator`；报告含 pass@1 / pass@k / pass^k。用法与授权见 [V2 评测指南](../docs/handbook/guides/evaluation.md#v2-评测套件模拟用户与-passk入口)和 [操作手册](../archive/phase1/docs/operations/interaction-memory-eval.md#v2评测与恢复)。
 
 v3 使用脚本化用户与分级检查。`uv run python scripts/dev.py eval-v3` 默认离线加载 [p2v2 反思题](cases/README.md#第二阶段多轮题)，以 `--split validation` 运行验证题。旧 30 道 v3 冒烟题仍可显式用 `--cases eval/cases/v3.jsonl` 加载。
+
+静态供给核对使用 `uv run python scripts/dev.py eval-v3-feasibility --cases <题库.jsonl>`。输入可在仓库外，文件名以连字符开头时可用 `--cases=-文件名.jsonl`。输出每行三列，分别是题号、检查 ID 和可行性，以制表符分隔。
+
+检查重用合成酒店报价、首个可用预算放宽档、目录别名和天气日历。酒店家数按不同酒店计算，放宽后的家数按接受档内重新报价。只有题设或终态硬条件能确定相关供给时才给结果，实际对话能否到达该状态仍由离线试验验证。退出码 0 表示已检查项可行，1 表示存在不可行项，2 表示文件为空、输入无效或程序未能完成。
 v3 注意：
 - 时间策略：`patience_s` / `ttfua_s` 默认 null，只记录延迟（TTFUA、每轮耗时、校验/修复轮次），不取消、不进 success；profile 自带的 run 超时仍生效（命中记 `infra_error:timeout`）。题目显式设 `patience_s` 才会超时取消并记 abandoned；设了 `ttfua_s`/`patience_s` 才会推 `within_time`。报告里的 Success@T 仅供参考（“若设上限 T 会怎样”）。
 - `--max-cny` 可选，默认不设上限；设了则是软上限，只在 trial 之间检查，最多超出一个 trial。每个 trial 前复核预算授权。成本取 trial 前后账本差，含 LLM 兜底和 rubric 评审调用（同一账本）。

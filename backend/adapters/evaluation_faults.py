@@ -2,8 +2,10 @@
 
 import json
 import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import date, timedelta
-from typing import Literal
+from typing import Literal, cast
 
 import httpx
 from sqlalchemy import make_url
@@ -108,6 +110,36 @@ def evaluation_data(
             else ()
         ),
     )
+
+
+class _InventoryUsage(ApiUsage):
+    """隔离库存查询只用合成传输，不建立数据库或消费供应商账本。"""
+
+    def __init__(self) -> None:
+        super().__init__(
+            cast(Database, None), {"RAKUTEN_MIN_INTERVAL_SECONDS": "0"}, run_limits=False
+        )
+
+    async def consume(self, api: str) -> None:
+        # 内存传输不产生供应商流量，因此不占用供应商调用额度。
+        return None
+
+
+@asynccontextmanager
+async def evaluation_inventory(world: EvaluationWorld) -> AsyncIterator[Rakuten]:
+    """给静态供给核对复用线上解析、逐晚核价和放宽档逻辑。"""
+    if world.source != "synthetic":
+        raise ValueError("静态库存只接受合成评测世界")
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        response = serve_world(request, world)
+        if response is None:
+            raise ValueError("静态库存收到不受支持的合成请求")
+        return response
+
+    transport = httpx.MockTransport(respond)
+    async with httpx.AsyncClient(transport=transport, trust_env=False) as http:
+        yield Rakuten("fixture", "fixture", "", "", http, _InventoryUsage(), data_mode="synthetic")
 
 
 def is_eval_database(database_dsn: str) -> bool:
