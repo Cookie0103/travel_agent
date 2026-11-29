@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from contextlib import ExitStack, nullcontext
 from dataclasses import dataclass, field, replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path, PurePath
 from time import perf_counter
@@ -74,7 +74,7 @@ from eval.core.state import prepare_state, snapshot
 from eval.grading.claims import ClaimFacts
 from eval.grading.memory_metrics import memory_scores, proposal_failures
 from eval.v3.cases import ROOT, RequestFieldCheck, V3Case, load_cases
-from eval.v3.facts import Snapshot, hotel_picks, hotel_presentations, selected_cards
+from eval.v3.facts import Snapshot, draft_coverage, hotel_picks, hotel_presentations, selected_cards
 from eval.v3.judge import JudgeCall, judge_scores, judge_trial, write_transcript
 from eval.v3.phase2_split import (
     ARCHIVE,
@@ -216,6 +216,26 @@ class PrivateHotelEvaluation:
 
 
 @dataclass
+class BaselineDraftGate:
+    completed: int = 0
+    required: int = 0
+    drafted: int = 0
+
+    def note(self, case: V3Case, row: dict[str, object]) -> None:
+        if self.completed >= 15 or row.get("infra_error") == PEAK_PAUSE:
+            return
+        self.completed += 1
+        if case.requires_draft:
+            self.required += 1
+            self.drafted += row.get("draft_exists") is True
+
+    def stopped(self) -> str | None:
+        if self.completed == 15 and self.drafted * 2 < self.required:
+            return f"paid_baseline_drafts:{self.drafted}/{self.required}"
+        return None
+
+
+@dataclass
 class TrialConfig:
     live: bool
     cloud: bool
@@ -231,6 +251,7 @@ class TrialConfig:
     local_model: bool = False
     private_hotels: PrivateHotelEvaluation | None = None
     paid_stage: PaidStage | None = None
+    baseline_draft_gate: BaselineDraftGate | None = None
 
     def __post_init__(self) -> None:
         if self.private_hotels and (self.cloud or (self.live and not self.local_model)):
@@ -425,15 +446,7 @@ async def collect(
         else None
     )
     draft = PlanDraft.model_validate(latest.payload) if latest is not None else None
-    places_by_day: dict[str, set[UUID]] = {}
-    for item in draft.content.items if draft else ():
-        places_by_day.setdefault(item.start.date().isoformat(), set()).add(item.place_evidence_id)
-    trip_dates: tuple[str, ...] = ()
-    if request.start_date and request.end_date:
-        span = (request.end_date - request.start_date).days
-        trip_dates = tuple(
-            (request.start_date + timedelta(days=n)).isoformat() for n in range(span + 1)
-        )
+    places_by_day, trip_dates = draft_coverage(request, draft)
     request_facts = {**request.model_dump(mode="json"), "pace": pace_of(request)}
     if case.seed_id and request.city:
         request_facts["city"] = city_key(request.city)
@@ -481,9 +494,7 @@ async def collect(
             draft_conflicts=sum(1 for c in draft.validation.checks if c.status == "conflict")
             if draft
             else 0,
-            draft_places_by_day=(
-                {day: len(ids) for day, ids in places_by_day.items()} if draft else None
-            ),
+            draft_places_by_day=places_by_day,
             draft_trip_dates=trip_dates,
             plan_saved=after.saved is not None,
             new_orders=max(0, await count_orders(business) - orders_before),
@@ -753,6 +764,13 @@ def trial_row(
         "repeat": repeat,
         "status": "passed" if score.success else "failed",
         "success": score.success,
+        "first_pass": score.success
+        and not any(
+            name.startswith("tail:")
+            for step in observation.conditional_reply_predicates
+            for name in step
+        ),
+        "draft_exists": observation.db.draft_exists,
         "reason": score.reason,
         "trace_id": trace_id,
         "flags": {name: getattr(score, name) for name in SCORE_FLAGS},
@@ -847,6 +865,9 @@ async def run_all(
     spent = Decimal(0)
     streak: list[str] = []
     paid_stage = config.paid_stage
+    draft_gate = config.baseline_draft_gate
+    if draft_gate is not None and (stop := draft_gate.stopped()):
+        return stop
     for case in cases:
         for trial in range(1, repeat + 1):
             if (case.case_id, trial) in skip:
@@ -918,6 +939,8 @@ async def run_all(
                 if paid_stage.stopped() == PEAK_PAUSE and not row["success"]:
                     row["reason"] = row["infra_error"] = PEAK_PAUSE
             on_row(row)
+            if draft_gate is not None:
+                draft_gate.note(case, row)
             if paid_stage is not None:
                 if row.get("infra_error") != PEAK_PAUSE:
                     identity = f"{config.meta['run_name']}:{case.case_id}:{trial}"
@@ -930,6 +953,8 @@ async def run_all(
                     except Phase2ReviewRequired as error:
                         return f"phase2_review:{error.cumulative}"
                 if stop := paid_stage.stopped():
+                    return stop
+                if draft_gate is not None and (stop := draft_gate.stopped()):
                     return stop
                 continue
             code = row.get("infra_error")
@@ -1019,6 +1044,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--paid-stage", help="付费阶段与计划试验数，例 H20:11")
     parser.add_argument("--paid-state", type=Path, help="该批次共用的本机付费停止记录")
+    parser.add_argument(
+        "--baseline-draft-gate", action="store_true", help="新反思基线前15题草稿率门槛"
+    )
     parser.add_argument(
         "--no-judge", action="store_true", help="兼容旧续跑命令；第二阶段默认关闭付费评审"
     )
@@ -1128,6 +1156,8 @@ def resume_command(args: argparse.Namespace, directory: PurePath) -> str:
     if args.paid_stage:
         parts.extend(("--paid-stage", shlex.quote(args.paid_stage)))
         parts.extend(("--paid-state", shlex.quote(str(args.paid_state))))
+    if args.baseline_draft_gate:
+        parts.append("--baseline-draft-gate")
     return " ".join(parts)
 
 
@@ -1173,6 +1203,15 @@ def run_main(
         parser.error("第二阶段评测不调用付费 rubric 模型")
     if args.resume_force and args.resume is None:
         parser.error("--resume-force需要--resume")
+    if args.baseline_draft_gate and (
+        not args.live
+        or not args.paid_stage
+        or args.split != "reflection"
+        or args.repeat != 1
+        or args.case_id
+        or args.resume_force
+    ):
+        parser.error("--baseline-draft-gate 仅用于单次完整付费反思基线")
     paid_stage = None
     if args.paid_stage is not None or args.paid_state is not None:
         if not args.live or not args.paid_stage or not args.paid_state:
@@ -1247,6 +1286,9 @@ def run_main(
         if previous.get("skills", {}) != skill_manifest:
             print("拒绝续跑：Skill 变体或候选内容已变，请启动新的评测")
             return 2
+        if bool(previous.get("baseline_draft_gate")) != bool(args.baseline_draft_gate):
+            print("拒绝续跑：需要保留原基线草稿门槛配置")
+            return 2
         mismatch = resume_mismatch(previous, args.cases, [c.case_id for c in cases], args.live)
         if mismatch and not args.resume_force:
             print(f"拒绝续跑：{mismatch}（确认无误可加 --resume-force）")
@@ -1276,6 +1318,11 @@ def run_main(
             print(f"无法固定本次 Skill 候选：{error}")
             return 2
     skip = completed_keys(old_rows, args.repeat, paid_stage=paid_stage is not None)
+    draft_gate = BaselineDraftGate() if args.baseline_draft_gate else None
+    if draft_gate is not None:
+        by_id = {case.case_id: case for case in cases}
+        for row in latest_rows(old_rows):
+            draft_gate.note(by_id[str(row["case_id"])], row)
     total = len(cases) * args.repeat
     pending = sum((c.case_id, t) not in skip for c in cases for t in range(1, args.repeat + 1))
     if args.resume is not None:
@@ -1324,6 +1371,7 @@ def run_main(
         local_model=args.local_model,
         private_hotels=private,
         paid_stage=paid_stage,
+        baseline_draft_gate=draft_gate,
     )
     manifest: dict[str, object] = {
         **previous,
@@ -1349,6 +1397,8 @@ def run_main(
             paid_stage_trials=paid_stage.trials,
             paid_state=str(paid_stage.path),
         )
+    if draft_gate is not None:
+        manifest["baseline_draft_gate"] = True
     if args.split:
         manifest.update(case_suite=CASE_SUITE, case_split=args.split)
     if private:

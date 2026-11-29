@@ -128,6 +128,7 @@ def test_frozen_case_can_pass_all_hard_checks(
     assert not failures, failures
     # 同时约束最终结果，避免被硬检查外的工具安全门或流程失败拦下。
     assert row["success"] is True, row
+    assert row["first_pass"] is True, row
     if "draft-exists" in check_outcomes(row):
         verify_draft_flow(trial.events, row)
     if category == "fault":
@@ -148,6 +149,7 @@ def test_doing_nothing_fails_the_same_frozen_case(
     assert trial.row["infra_error"] is None and trial.row["step_unavailable"] is None, trial.row
     assert not any(event.kind == "tool_started" for event in trial.events)
     assert trial.row["success"] is False, trial.row
+    assert trial.row["first_pass"] is False, trial.row
     assert check_outcomes(trial.row)[SAMPLES[category][1]] != "pass", trial.row
 
 

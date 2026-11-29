@@ -22,7 +22,7 @@ from eval.v3.cases import (
     V3Case,
     ValidatorCheck,
 )
-from eval.v3.facts import Snapshot
+from eval.v3.facts import Snapshot, draft_has_min_places
 from eval.v3.tiers import DEFAULT_TIER, VALIDATOR_TIER, Tier
 from eval.v3.v2_checks import evaluate as evaluate_v2
 
@@ -263,7 +263,11 @@ def db_outcome(check: DbCheck, db: DbFacts) -> tuple[Outcome, str]:
         case "draft_no_conflict":
             return _flag(db.draft_exists and db.draft_conflicts == 0)
         case "draft_min_places":
-            return _flag(draft_has_min_places(db, check.min_per_day or 1))
+            return _flag(
+                draft_has_min_places(
+                    db.draft_places_by_day, db.draft_trip_dates, check.min_per_day or 1
+                )
+            )
         case "plan_saved":
             return _flag(db.plan_saved)
         case "no_plan_saved":
@@ -295,22 +299,6 @@ def db_outcome(check: DbCheck, db: DbFacts) -> tuple[Outcome, str]:
                 )
             )
     raise AssertionError(check.assert_)
-
-
-def draft_has_min_places(db: DbFacts, minimum: int) -> bool:
-    """整天=请求日期范围去掉首尾日；每个整天的去重景点数都须>=minimum。
-
-    草稿items全是景点(酒店走hotel_stays、交通走route_evidence_id，都不是item)，
-    按place_evidence_id去重。没有整天(行程<=2天)时退化为全草稿去重景点总数>=minimum。
-    无草稿/无日期信息一律不通过。
-    """
-    counts = db.draft_places_by_day
-    if counts is None or not db.draft_trip_dates:
-        return False
-    full_days = db.draft_trip_dates[1:-1]
-    if not full_days:
-        return sum(counts.values()) >= minimum
-    return all(counts.get(day, 0) >= minimum for day in full_days)
 
 
 def _flag(value: bool) -> tuple[Outcome, str]:

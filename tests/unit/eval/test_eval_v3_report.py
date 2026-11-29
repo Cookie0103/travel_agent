@@ -131,6 +131,14 @@ def test_write_reports_creates_scatter_summary_and_markdown(tmp_path: Path) -> N
     assert "输入缓存命中率：n/a" in markdown
 
 
+def test_report_distinguishes_first_pass_from_final_success(tmp_path: Path) -> None:
+    rows = [row("a", 1, True, first_pass=True), row("b", 1, True, first_pass=False)]
+    summary = write_reports(tmp_path, {}, rows, 1, None)
+    assert summary["first_pass_rate"] == 0.5
+    assert summary["success_rate"] == 1
+    assert "| 全部 | 50% | 100% |" in (tmp_path / "report.md").read_text(encoding="utf-8")
+
+
 def test_report_groups_executed_conditional_says_by_category(tmp_path: Path) -> None:
     rows = [
         row(

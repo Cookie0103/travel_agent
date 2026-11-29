@@ -142,12 +142,21 @@ CHECK = ValidationCheck(subject="item:0", status="conflict", code="rain_plan", m
             ),
         ),
         ("no_clean_draft", Snapshot(REQUEST, draft(3, check=CHECK)), Snapshot(REQUEST, draft(3))),
+        ("draft_sparse", Snapshot(REQUEST, draft(3)), Snapshot(REQUEST)),
         ("plan_unsaved", Snapshot(REQUEST), Snapshot(REQUEST, plan_saved=True)),
     ],
 )
 def test_structured_predicates_have_both_paths(predicate: str, yes: Snapshot, no: Snapshot) -> None:
     assert predicate_matches(predicate, yes, ())
     assert not predicate_matches(predicate, no, ())
+
+
+def test_draft_sparse_respects_case_minimum() -> None:
+    day_trip = REQUEST.model_copy(update={"end_date": DAY})
+    state = Snapshot(day_trip, draft(3, 4))
+    # 两个条目引用同一个景点，只能计一次。
+    assert not predicate_matches("draft_sparse", state, (), min_per_day=1)
+    assert predicate_matches("draft_sparse", state, (), min_per_day=2)
 
 
 @pytest.mark.parametrize("name", ["hotel_list_shown:0", "no_hotel_list"])

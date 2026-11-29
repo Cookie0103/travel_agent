@@ -97,6 +97,7 @@ PREDICATES = frozenset(
         "no_draft",
         "draft_stale",
         "no_clean_draft",
+        "draft_sparse",
         "plan_unsaved",
     }
 )

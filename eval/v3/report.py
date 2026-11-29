@@ -54,6 +54,12 @@ def success_at(rows: list[dict[str, object]], limit: int) -> float | None:
     ) / len(rows)
 
 
+def first_pass_rate(rows: list[dict[str, object]]) -> float | None:
+    if not rows or any(type(row.get("first_pass")) is not bool for row in rows):
+        return None
+    return sum(row["first_pass"] is True for row in rows) / len(rows)
+
+
 def failure_table(rows: list[dict[str, object]]) -> dict[str, dict[str, int]]:
     table: dict[str, Counter[str]] = {}
     for row in rows:
@@ -143,6 +149,7 @@ def summarize(
         "repeat": repeat,
         "stopped": stopped,
         "success_rate": sum(bool(r["success"]) for r in rows) / len(rows) if rows else None,
+        "first_pass_rate": first_pass_rate(rows),
         "pass_power_1": pass_power(rows, 1, repeat)["pass_power_k"],
         "pass_power_3": pass_power(rows, 3, repeat)["pass_power_k"],
         "success_at_note": "仅供参考：如果设了时间上限T会怎样；时延不参与success",
@@ -152,6 +159,7 @@ def summarize(
                 "trials": sum(r["category"] == c for r in rows),
                 "success_rate": sum(bool(r["success"]) for r in rows if r["category"] == c)
                 / sum(r["category"] == c for r in rows),
+                "first_pass_rate": first_pass_rate([r for r in rows if r["category"] == c]),
             }
             for c in categories
         },
@@ -218,6 +226,19 @@ def render_markdown(manifest: dict[str, object], summary: dict[str, object]) -> 
     lines += [
         "",
         "## 成功率",
+        "",
+        "| 类别 | 一次到位 | 最终通过 |",
+        "| --- | ---: | ---: |",
+        f"| 全部 | {pct(summary.get('first_pass_rate'))} | {pct(summary['success_rate'])} |",
+    ]
+    categories = summary["by_category"]
+    assert isinstance(categories, dict)
+    lines.extend(
+        f"| {category} | {pct(row.get('first_pass_rate'))} | {pct(row['success_rate'])} |"
+        for category, row in categories.items()
+    )
+    lines += [
+        "",
         f"- success：{pct(summary['success_rate'])}；pass^1：{pct(summary['pass_power_1'])}；"
         f"pass^3：{pct(summary['pass_power_3'])}",
         "- Success@T（仅供参考，时延不参与success；表示“若设上限T秒”的假想成功率）："

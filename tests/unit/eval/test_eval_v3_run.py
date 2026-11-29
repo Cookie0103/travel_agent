@@ -16,7 +16,13 @@ from backend.services.runs import RunService
 from eval.core.database import DatabaseEvaluation
 from eval.v3.cases import V3Case
 from eval.v3.facts import Snapshot
-from eval.v3.run import build_parser, l1_predictions, main, require_snapshot_database
+from eval.v3.run import (
+    BaselineDraftGate,
+    build_parser,
+    l1_predictions,
+    main,
+    require_snapshot_database,
+)
 from eval.v3.user import ScriptRunner, choose_card, effective_answers
 
 EVAL_DSN = "postgresql://u:p@localhost:5432/travel_agent_eval_" + "b" * 32
@@ -117,6 +123,65 @@ def test_conditional_script_skips_without_calling_card_or_text(
         click.assert_not_awaited()
         assert [item.args[0] for item in submit.await_args_list] == ["继续。"]
     assert snapshot.await_count == 2
+
+
+@pytest.mark.parametrize("requires_draft", [True, False])
+def test_script_tail_prefers_card_and_caps_actions(
+    monkeypatch: pytest.MonkeyPatch, requires_draft: bool
+) -> None:
+    runner = ScriptRunner(
+        case(requires_draft=requires_draft, user_script=[{"say": "你好。"}]),
+        cast(DatabaseEvaluation, None),
+        cast(RunService, None),
+        {},
+        mode="offline",
+        root=Path("."),
+        prompt_reader=AsyncMock(return_value=None),
+    )
+    card = {"kind": "form", "form": {"purpose": "trip_ask"}}
+    page = AsyncMock(side_effect=[{"choices": [card]}, {"choices": []}])
+    monkeypatch.setattr("eval.v3.user.page", page)
+    snapshot = AsyncMock(return_value=Snapshot(TravelRequest()))
+    monkeypatch.setattr("eval.v3.user.read_snapshot", snapshot)
+    events: list[tuple[str, ...]] = []
+
+    async def act(
+        *args: object, conditional_predicates: tuple[str, ...] = (), **kwargs: object
+    ) -> bool:
+        if conditional_predicates:
+            events.append(conditional_predicates)
+        return True
+
+    monkeypatch.setattr(runner, "click_card", act)
+    monkeypatch.setattr(runner, "submit", act)
+
+    async def play() -> None:
+        await runner.start(uuid4(), uuid4())
+        await runner.run()
+
+    asyncio.run(play())
+    if requires_draft:
+        assert events == [("tail:card",), ("tail:no_draft",)]
+        assert page.await_count == 2
+        assert snapshot.await_count == 1
+    else:
+        assert events == []
+        page.assert_not_awaited()
+
+
+@pytest.mark.parametrize(("drafts", "stop"), [(3, "paid_baseline_drafts:3/8"), (4, None)])
+def test_new_baseline_gate_counts_first_fifteen_completed(drafts: int, stop: str | None) -> None:
+    gate = BaselineDraftGate()
+    expected = case(requires_draft=True)
+    no_draft_needed = case(requires_draft=False)
+    gate.note(expected, {"infra_error": "paid_peak_pause"})
+    for index in range(14):
+        gate.note(expected if index < 8 else no_draft_needed, {"draft_exists": index < drafts})
+    assert gate.stopped() is None
+    gate.note(no_draft_needed, {"draft_exists": False})
+    assert gate.stopped() == stop
+    gate.note(expected, {"draft_exists": True})
+    assert gate.stopped() == stop
 
 
 def test_l1_predictions_derive_update_from_superseded_by() -> None:

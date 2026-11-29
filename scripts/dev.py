@@ -257,6 +257,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     v3.add_argument("--resume-force", action="store_true")
     v3.add_argument("--paid-stage")
     v3.add_argument("--paid-state", type=Path)
+    v3.add_argument("--baseline-draft-gate", action="store_true")
     v3.add_argument("--no-judge", action="store_true")
     v3.add_argument("--judge-check", action="store_true")
     v3.add_argument("--variant", choices=("full", "no_skills"), default="full")
@@ -426,6 +427,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 command.extend(["--paid-stage", args.paid_stage])
             if args.paid_state:
                 command.extend(["--paid-state", str(args.paid_state)])
+            if args.baseline_draft_gate:
+                command.append("--baseline-draft-gate")
             if args.no_judge:
                 command.append("--no-judge")
             if args.judge_check:

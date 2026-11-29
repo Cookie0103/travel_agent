@@ -2,8 +2,9 @@
 
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +37,33 @@ class Snapshot:
     plan_saved: bool = False
     draft_scope: Mapping[str, object] | None = None
     transport_default: Transport | None = None
+
+
+def draft_coverage(
+    request: TravelRequest, draft: PlanDraft | None
+) -> tuple[dict[str, int] | None, tuple[str, ...]]:
+    places: dict[str, set[UUID]] = {}
+    for item in draft.content.items if draft else ():
+        places.setdefault(item.start.date().isoformat(), set()).add(item.place_evidence_id)
+    trip_dates: tuple[str, ...] = ()
+    if request.start_date and request.end_date:
+        span = (request.end_date - request.start_date).days
+        trip_dates = tuple(
+            (request.start_date + timedelta(days=n)).isoformat() for n in range(span + 1)
+        )
+    return ({day: len(ids) for day, ids in places.items()} if draft else None), trip_dates
+
+
+def draft_has_min_places(
+    counts: Mapping[str, int] | None, dates: Sequence[str], minimum: int
+) -> bool:
+    """检查所有整天的去重景点数。短途用全草稿的景点数。"""
+    if counts is None or not dates:
+        return False
+    full_days = dates[1:-1]
+    if not full_days:
+        return sum(counts.values()) >= minimum
+    return all(counts.get(day, 0) >= minimum for day in full_days)
 
 
 async def hotel_picks(db: AsyncSession, context: RunContext) -> dict[date, HotelPick]:
@@ -233,7 +261,9 @@ def _draft_stale(snapshot: Snapshot) -> bool:
     return selected != drafted
 
 
-def predicate_matches(predicate: str, facts: Snapshot, events: Sequence[RuntimeEvent]) -> bool:
+def predicate_matches(
+    predicate: str, facts: Snapshot, events: Sequence[RuntimeEvent], *, min_per_day: int = 2
+) -> bool:
     name, number = split_predicate(predicate)
     request, draft = facts.request, facts.draft
     match name:
@@ -276,6 +306,11 @@ def predicate_matches(predicate: str, facts: Snapshot, events: Sequence[RuntimeE
             return draft is None or any(
                 check.status == "conflict" for check in draft.validation.checks
             )
+        case "draft_sparse":
+            if draft is None:
+                return False
+            counts, dates = draft_coverage(request, draft)
+            return not draft_has_min_places(counts, dates, min_per_day)
         case "plan_unsaved":
             return not facts.plan_saved
     raise AssertionError(name)

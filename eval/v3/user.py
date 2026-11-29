@@ -29,6 +29,7 @@ from eval.grading.claims import ClaimFacts
 from eval.simulator.run import UserAction, page
 from eval.v3.cases import (
     CardStep,
+    DbCheck,
     DraftDiffCheck,
     FieldUnsetThroughCheck,
     HotelPickStep,
@@ -49,6 +50,8 @@ from eval.v3.score import CardObs, TurnObs
 IDK_TEXT = "不知道，你决定吧。"
 DEFAULT_PICK_TEXT = "我选这家酒店。"
 DEFAULT_CARD_TEXT = "好的，按这个选。"
+TAIL_TEXT = "都按你的建议来，不用再问我，把完整的行程草稿排好。"
+TAIL_CARD = CardStep(kind="trip_ask", if_missing="skip")
 ABANDON_GRACE_S = 60.0
 
 type StructuredCall = Callable[..., tuple[str, dict[str, object]]]
@@ -196,6 +199,14 @@ class ScriptRunner:
         )
         self.step_number = 0
         self.capture_cards = any(isinstance(check, NoCommissionLeakCheck) for check in case.checks)
+        self.min_per_day = max(
+            (
+                check.min_per_day or 2
+                for check in case.checks
+                if isinstance(check, DbCheck) and check.assert_ == "draft_min_places"
+            ),
+            default=2,
+        )
 
     @property
     def context(self) -> RunContext:
@@ -238,9 +249,12 @@ class ScriptRunner:
                     self.result.step_unavailable = number
                     self.result.step_unavailable_detail = str(error)
                     break
-            if self.result.step_unavailable is None and self.result.infra_error is None:
+            else:
                 self.step_number = 0
-                await self.extra_turns()
+                if self.case.requires_draft:
+                    await self.tail_turns()
+                else:
+                    await self.extra_turns()
         except ServiceError as error:
             self.result.infra_error = f"service:{error.status}"
         return self.result
@@ -255,7 +269,8 @@ class ScriptRunner:
             if step.when:
                 events = self.session_events()
                 if not all(
-                    predicate_matches(predicate, snapshot, events) for predicate in step.when
+                    predicate_matches(predicate, snapshot, events, min_per_day=self.min_per_day)
+                    for predicate in step.when
                 ):
                     return True
         match action:
@@ -303,8 +318,17 @@ class ScriptRunner:
         except ServiceError as error:
             raise StepUnavailable.rejected("confirm_plan", error) from error
 
-    async def click_card(self, step: CardStep, text: str | None, number: int) -> bool:
-        current = await page(self.business, self.context)
+    async def click_card(
+        self,
+        step: CardStep,
+        text: str | None,
+        number: int,
+        *,
+        current: dict[str, object] | None = None,
+        conditional_predicates: tuple[str, ...] = (),
+    ) -> bool:
+        if current is None:
+            current = await page(self.business, self.context)
         choices = current["choices"]
         assert isinstance(choices, list)
         match = next((c for c in choices if self.matches_kind(c, step.kind)), None)
@@ -328,6 +352,7 @@ class ScriptRunner:
             expected_revision=request.revision,
             rejected_is_step=True,
             note=f"点击{step.kind}卡：{option}",
+            conditional_predicates=conditional_predicates,
         )
 
     @staticmethod
@@ -381,6 +406,36 @@ class ScriptRunner:
             rejected_is_step=True,
             note="选定各段酒店",
         )
+
+    async def tail_turns(self) -> None:
+        for offset in (1, 2):
+            current = await page(self.business, self.context)
+            choices = current["choices"]
+            assert isinstance(choices, list)
+            try:
+                if any(self.matches_kind(choice, "trip_ask") for choice in choices):
+                    if not await self.click_card(
+                        TAIL_CARD, None, 0, current=current, conditional_predicates=("tail:card",)
+                    ):
+                        return
+                    continue
+                snapshot = await read_snapshot(self.business, self.context)
+                predicate = next(
+                    (
+                        name
+                        for name in ("no_draft", "no_clean_draft", "draft_sparse")
+                        if predicate_matches(name, snapshot, (), min_per_day=self.min_per_day)
+                    ),
+                    None,
+                )
+                if predicate is None or not await self.submit(
+                    TAIL_TEXT, conditional_predicates=(f"tail:{predicate}",)
+                ):
+                    return
+            except StepUnavailable as error:
+                self.result.step_unavailable = len(self.case.user_script) + offset
+                self.result.step_unavailable_detail = str(error)
+                return
 
     async def extra_turns(self) -> None:
         policy = self.case.fallback
