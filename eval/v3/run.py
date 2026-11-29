@@ -14,7 +14,7 @@ import signal
 import subprocess
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -45,6 +45,8 @@ from backend.persistence.temporary import temporary_database
 from backend.profile import A7_LONG_PROFILE, LOCAL_EVAL_PROFILE_ENV
 from backend.providers.claude_agent.application import GuardedRuntime
 from backend.providers.claude_agent.budget import Phase2ReviewRequired
+from backend.providers.claude_agent.ledger import exclusive
+from backend.providers.claude_agent.paid_eval import PEAK_PAUSE, PaidStage, active_paid_stage
 from backend.providers.claude_agent.response import cache_totals
 from backend.services.common import transaction
 from backend.services.memory import MemoryService
@@ -223,6 +225,7 @@ class TrialConfig:
     skills: SkillConfig = field(default_factory=SkillConfig)
     local_model: bool = False
     private_hotels: PrivateHotelEvaluation | None = None
+    paid_stage: PaidStage | None = None
 
     def __post_init__(self) -> None:
         if self.private_hotels and (self.cloud or (self.live and not self.local_model)):
@@ -624,6 +627,8 @@ async def run_trial(
         await service.close()
         if fixture is not None:
             await fixture.close()
+    if config.paid_stage is not None:
+        result.infra_error = result.infra_error or config.paid_stage.auxiliary_infra
     try:
         observation = await collect(business, case, result, events, orders_before)
     except Exception as error:
@@ -815,10 +820,13 @@ async def run_all(
     infra_error结束时停止，避免把剩余trial都烧成infra_error。"""
     spent = Decimal(0)
     streak: list[str] = []
+    paid_stage = config.paid_stage
     for case in cases:
         for trial in range(1, repeat + 1):
             if (case.case_id, trial) in skip:
                 continue
+            if paid_stage is not None and (stop := paid_stage.trial_start(datetime.now(UTC))):
+                return stop
             if max_cny is not None and spent >= Decimal(str(max_cny)):
                 return f"max_cny_reached:{spent}"
             if config.budget is not None:
@@ -866,15 +874,37 @@ async def run_all(
                     "evaluation.trial", attributes=attributes
                 ) as span:
                     trace_id = format(span.get_span_context().trace_id, "032x")
-                    row = await run_trial(business, case, trial, config, trace_id)
+                    if paid_stage is not None:
+                        paid_stage.auxiliary_infra = None
+                    token = active_paid_stage.set(paid_stage)
+                    try:
+                        row = await run_trial(business, case, trial, config, trace_id)
+                    finally:
+                        active_paid_stage.reset(token)
                     span.set_attribute("rule_pass", bool(row["success"]))
                 provider.shutdown()
             after = config.budget.totals()[1] if config.budget is not None else Decimal(0)
             cost = after - before
             spent += cost
             row["cost_cny"] = str(cost)
+            if paid_stage is not None:
+                row["paid_stage"] = paid_stage.stage
+                if paid_stage.stopped() == PEAK_PAUSE and not row["success"]:
+                    row["reason"] = row["infra_error"] = PEAK_PAUSE
+                elif row.get("infra_error") is not None:
+                    identity = f"{config.meta['run_name']}:{case.case_id}:{trial}"
+                    paid_stage.note_failure(identity)
             finish_trial(row, config)
             on_row(row)
+            if paid_stage is not None:
+                if config.budget is not None:
+                    try:
+                        config.budget.check_authorization()
+                    except Phase2ReviewRequired as error:
+                        return f"phase2_review:{error.cumulative}"
+                if stop := paid_stage.stopped():
+                    return stop
+                continue
             code = row.get("infra_error")
             streak = [*streak, str(code)] if code in LIMIT_ERRORS else []
             if len(streak) >= QUOTA_STREAK:
@@ -960,6 +990,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--resume-force", action="store_true", help="题库或case-id与原运行不一致时仍然续跑"
     )
+    parser.add_argument("--paid-stage", help="付费阶段与计划试验数，例 H20:11")
+    parser.add_argument("--paid-state", type=Path, help="该批次共用的本机付费停止记录")
     parser.add_argument(
         "--no-judge", action="store_true", help="兼容旧续跑命令；第二阶段默认关闭付费评审"
     )
@@ -1006,12 +1038,15 @@ def latest_rows(rows: Sequence[dict[str, object]]) -> list[dict[str, object]]:
     return list(latest.values())
 
 
-def completed_keys(rows: Sequence[dict[str, object]], repeat: int) -> set[tuple[str, int]]:
-    """已完成=最新一行没有infra_error（成功或真实失败都算）；缺失或infra_error的要重跑。"""
+def completed_keys(
+    rows: Sequence[dict[str, object]], repeat: int, *, paid_stage: bool = False
+) -> set[tuple[str, int]]:
+    """付费阶段只续跑缺失和时段暂停的行；旧模式仍重跑设施错误。"""
     return {
         (str(r["case_id"]), int(str(r["trial"])))
         for r in latest_rows(rows)
-        if r.get("infra_error") is None and int(str(r["trial"])) <= repeat
+        if int(str(r["trial"])) <= repeat
+        and (r.get("infra_error") is None or paid_stage and r.get("infra_error") != PEAK_PAUSE)
     }
 
 
@@ -1063,6 +1098,9 @@ def resume_command(args: argparse.Namespace, directory: PurePath) -> str:
         parts.append("--judge-check")
     if args.resume_force:
         parts.append("--resume-force")
+    if args.paid_stage:
+        parts.extend(("--paid-stage", shlex.quote(args.paid_stage)))
+        parts.extend(("--paid-state", shlex.quote(str(args.paid_state))))
     return " ".join(parts)
 
 
@@ -1073,13 +1111,27 @@ def _raise_interrupt(signum: int, frame: object) -> None:
 def main(argv: Sequence[str] | None = None, *, run_parent: Path | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    refuse_live_under_pytest(args.live or args.local_model)
+    with ExitStack() as locks:
+        if args.live and args.paid_stage and args.paid_state:
+            path: Path = args.paid_state.resolve()
+            try:
+                locks.enter_context(exclusive(path.with_suffix(path.suffix + ".lock")))
+            except (OSError, ProbeError):
+                print("无法锁定本机付费批次状态，未发起请求。")
+                return 1
+        return run_main(args, parser, run_parent=run_parent)
+
+
+def run_main(
+    args: argparse.Namespace, parser: argparse.ArgumentParser, *, run_parent: Path | None = None
+) -> int:
     if args.cases is None and args.split is None:
         args.split = "reflection"
     if args.profile == A7_LONG_PROFILE and not args.local_model:
         parser.error("A7 长档需要 --local-model")
     if args.private_world and (args.live or args.trace_cloud or not args.split):
         parser.error("--private-world 只在使用冻结题库的本机评测中启用")
-    refuse_live_under_pytest(args.live or args.local_model)
     private = None
     if args.private_world:
         try:
@@ -1094,6 +1146,18 @@ def main(argv: Sequence[str] | None = None, *, run_parent: Path | None = None) -
         parser.error("第二阶段评测不调用付费 rubric 模型")
     if args.resume_force and args.resume is None:
         parser.error("--resume-force需要--resume")
+    paid_stage = None
+    if args.paid_stage is not None or args.paid_state is not None:
+        if not args.live or not args.paid_stage or not args.paid_state:
+            parser.error("--paid-stage 与 --paid-state 须和 --live 同时使用")
+        try:
+            stage, _, planned = args.paid_stage.partition(":")
+            paid_stage = PaidStage(stage, int(planned), args.paid_state)
+        except (OSError, ValueError):
+            parser.error("无法核对付费阶段或状态记录")
+        if stop := paid_stage.stopped():
+            print(f"付费评测停止：{stop}")
+            return 1
     try:
         skills = SkillConfig(
             variant=args.variant,
@@ -1138,6 +1202,12 @@ def main(argv: Sequence[str] | None = None, *, run_parent: Path | None = None) -
         except (OSError, json.JSONDecodeError):
             print(f"无法续跑：{directory}里没有可读的manifest.json")
             return 2
+        previous_paid_state = previous.get("paid_state")
+        if previous_paid_state and (
+            paid_stage is None or str(paid_stage.path) != previous_paid_state
+        ):
+            print("拒绝续跑：需要原付费阶段状态文件")
+            return 2
         if bool(previous.get("local_model")) != args.local_model:
             print("拒绝续跑：本机模型线路与原运行不同")
             return 2
@@ -1163,13 +1233,12 @@ def main(argv: Sequence[str] | None = None, *, run_parent: Path | None = None) -
         except (OSError, ValueError) as error:
             print(f"无法固定本次 Skill 候选：{error}")
             return 2
-    skip = completed_keys(old_rows, args.repeat) if args.resume is not None else set()
+    skip = completed_keys(old_rows, args.repeat, paid_stage=paid_stage is not None)
     total = len(cases) * args.repeat
     pending = sum((c.case_id, t) not in skip for c in cases for t in range(1, args.repeat + 1))
     if args.resume is not None:
-        print(
-            f"已完成 {total - pending}，待跑 {pending}（含需重跑的infra_error trial）", flush=True
-        )
+        pending_note = "仅补缺失和时段暂停" if paid_stage else "含需重跑的infra_error trial"
+        print(f"已完成 {total - pending}，待跑 {pending}（{pending_note}）", flush=True)
     from scripts.dev import configure_environment, pinned_cli
 
     configure_environment()
@@ -1212,6 +1281,7 @@ def main(argv: Sequence[str] | None = None, *, run_parent: Path | None = None) -
         skills=skills,
         local_model=args.local_model,
         private_hotels=private,
+        paid_stage=paid_stage,
     )
     manifest: dict[str, object] = {
         **previous,
@@ -1231,6 +1301,12 @@ def main(argv: Sequence[str] | None = None, *, run_parent: Path | None = None) -
         "started_at": previous.get("started_at", datetime.now(UTC).isoformat()),
         "prompt_snapshot_env": os.environ.get(PROMPT_ENV) == "1",
     }
+    if paid_stage is not None:
+        manifest.update(
+            paid_stage=paid_stage.stage,
+            paid_stage_trials=paid_stage.trials,
+            paid_state=str(paid_stage.path),
+        )
     if args.split:
         manifest.update(case_suite=CASE_SUITE, case_split=args.split)
     if private:
@@ -1315,7 +1391,8 @@ def main(argv: Sequence[str] | None = None, *, run_parent: Path | None = None) -
         )
     elif not str(stopped[0]).startswith("max_cny_reached"):
         print(f"提前结束：{stopped[0]}")
-    print(f"接着跑：{resume_command(args, directory)}")
+    if not str(stopped[0]).startswith("paid_") or stopped[0] == PEAK_PAUSE:
+        print(f"接着跑：{resume_command(args, directory)}")
     return 130 if stopped[0] == "interrupted" else (0 if "max_cny" in str(stopped[0]) else 1)
 
 

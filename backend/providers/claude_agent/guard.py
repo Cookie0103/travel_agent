@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from backend.limits import ProbeError, Settings, StallError, price_for
 from backend.profile import current
 from backend.providers.claude_agent.budget import Budget
+from backend.providers.claude_agent.paid_eval import PaidStage
 from backend.providers.claude_agent.request import (
     TOOL_NAME,
     RequestTooLarge,
@@ -51,6 +52,7 @@ class Guard:
     stop_reason: str = "local_guard"  # 只设置固定原因；运行事件仍按RUN_REASONS白名单持久化。
     http_retries: int = 0
     last_http_retries: int = 0
+    paid_stage: PaidStage | None = None
 
     def accept(self, path: str, token: str, body: bytes) -> tuple[int, bytes]:
         if not secrets.compare_digest(token, "Bearer " + self.token):
@@ -89,14 +91,14 @@ class Guard:
                 if http_retried:
                     time.sleep(retry_delay)
                 try:
-                    request_id = self.budget.reserve(request.charge, datetime.now(UTC), self.run)
+                    now = datetime.now(UTC)
+                    if self.paid_stage is not None:
+                        self.paid_stage.require_request(now)
+                    request_id = self.budget.reserve(request.charge, now, self.run)
                 except ProbeError:
                     self.stop_reason = "budget_limit"
                     raise
                 self.attempts += 1
-                if http_retried:
-                    self.http_retries += 1
-                    self.last_http_retries = 1
                 trace(
                     "model_req_start",
                     self.run,
@@ -116,7 +118,31 @@ class Guard:
                 self.http_requests.append(http_request)
                 try:
                     requested_at = datetime.now(UTC)
-                    status, content = self.forward(request.body)
+                    if self.paid_stage is not None:
+                        try:
+                            self.paid_stage.require_request(requested_at)
+                        except ProbeError:
+                            # 写盘期间跨过高峰线时尚未发请求，零金额结算已预占条目。
+                            self.budget.settle(request_id, Decimal(0))
+                            self.attempts -= 1
+                            self.http_requests.pop()
+                            self.stop_reason = "budget_limit"
+                            raise
+                    if http_retried:
+                        self.http_retries += 1
+                        self.last_http_retries = 1
+                    upstream_status = None
+                    try:
+                        status, content = self.forward(request.body)
+                        upstream_status = status
+                    except (ProbeError, OSError, http.client.HTTPException) as error:
+                        http_request["error_kind"] = (
+                            error.code if isinstance(error, ProbeError) else "unavailable"
+                        )
+                        raise
+                    finally:
+                        if self.paid_stage is not None:
+                            self.paid_stage.note_http(upstream_status)
                     http_request["status"] = status
                     if (status == 429 or 500 <= status <= 599) and not retries and not http_retried:
                         delay = (1 if status == 429 else 0.5) + random.uniform(0, 0.3)

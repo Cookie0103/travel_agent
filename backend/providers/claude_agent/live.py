@@ -38,6 +38,7 @@ from backend.providers.claude_agent.events import EventReader
 from backend.providers.claude_agent.guard import Guard, serve
 from backend.providers.claude_agent.http import forward_messages
 from backend.providers.claude_agent.ledger import exclusive
+from backend.providers.claude_agent.paid_eval import active_paid_stage
 from backend.providers.claude_agent.process import invoke_worker, run_process
 from backend.providers.claude_agent.response import cache_totals
 from backend.providers.claude_agent.settings import load_runtime_settings
@@ -222,6 +223,7 @@ def run_live(
     budget = runtime_budget(root, settings, phase2=phase2)
     budget.check_authorization()
     cli = find_cli(os.environ)
+    paid_stage = active_paid_stage.get() if phase2 and not local_evaluation else None
     with exclusive(budget.path.parent / "active.lock"):
         if event_path.exists():
             raise ProbeError("conflict", "此run已有执行记录，不能自动重复付费执行")
@@ -233,6 +235,8 @@ def run_live(
             allowed_tools=frozenset(sdk_tool_name(d.name) for d in definitions),
             max_attempts=max_attempts,
         )
+        if paid_stage is not None:
+            guard.paid_stage = paid_stage
         guard.run = run[:8]
         upstream.child_trace = (trace_path, run[:8])  # 每个run开始时覆盖；独占锁保证一次一个
         if persona_judge:
@@ -316,6 +320,12 @@ def run_live(
                 grant_accounted_cny=str(charge), run_accounted_cny=str(charge - before_charge)
             )
         if guard.failures:
+            if persona_judge and paid_stage is not None and guard.http_requests:
+                last_request = guard.http_requests[-1]
+                if guard.upstream_status is not None:
+                    paid_stage.auxiliary_infra = f"auxiliary:upstream_http_{guard.upstream_status}"
+                elif isinstance(error_kind := last_request.get("error_kind"), str):
+                    paid_stage.auxiliary_infra = f"auxiliary:{error_kind}"
             report["status"] = "error"
             if "timeout" in guard.failures and report.get("code") != "cancelled":
                 trace(

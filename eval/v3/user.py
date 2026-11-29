@@ -19,6 +19,7 @@ from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import TravelRequest
 from backend.persistence import plans, runs
 from backend.persistence.models import ChoiceCardRow
+from backend.providers.claude_agent.paid_eval import active_paid_stage
 from backend.services.common import ServiceError, transaction
 from backend.services.plans import PlanService
 from backend.services.runs import MessageInput, RunService
@@ -485,7 +486,9 @@ class ScriptRunner:
         self.result.context = run_context
         if abandoned:
             return False
-        if final.error_code in {"provider_error", "timeout", "rate_limited"}:
+        if final.error_code in {"provider_error", "timeout", "rate_limited"} or (
+            final.error_code == "unavailable" and active_paid_stage.get() is not None
+        ):
             self.result.infra_error = final.error_code
             return False
         return True

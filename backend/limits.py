@@ -94,15 +94,20 @@ def price_for(model: str) -> Price:
     return prices[model]
 
 
+def deepseek_peak_at(requested_at: datetime) -> bool:
+    """北京时间工作日 09:00–12:00、14:00–18:00。"""
+    if requested_at.utcoffset() is None:
+        raise ProbeError("validation", "请求计费时间须包含时区")
+    beijing = requested_at.astimezone(timezone(timedelta(hours=8)))
+    return beijing.weekday() < 5 and (9 <= beijing.hour < 12 or 14 <= beijing.hour < 18)
+
+
 def settlement_price(model: str, requested_at: datetime | None) -> Price:
     """以请求开始时刻结算，按北京时间的工作日与周末划分，不另算法定节假日。"""
     price = price_for(model)
     if requested_at is None or model not in {"deepseek-flash", "deepseek-v4-pro"}:
         return price
-    if requested_at.utcoffset() is None:
-        raise ProbeError("validation", "请求计费时间须包含时区")
-    beijing = requested_at.astimezone(timezone(timedelta(hours=8)))
-    if beijing.weekday() < 5 and (9 <= beijing.hour < 12 or 14 <= beijing.hour < 18):
+    if deepseek_peak_at(requested_at):
         return price
     return replace(
         price,

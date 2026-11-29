@@ -255,6 +255,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     v3.add_argument("--max-cny", type=float)
     v3.add_argument("--resume", type=Path)
     v3.add_argument("--resume-force", action="store_true")
+    v3.add_argument("--paid-stage")
+    v3.add_argument("--paid-state", type=Path)
     v3.add_argument("--no-judge", action="store_true")
     v3.add_argument("--judge-check", action="store_true")
     v3.add_argument("--variant", choices=("full", "no_skills"), default="full")
@@ -420,13 +422,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 command.extend(["--resume", str(args.resume)])
             if args.resume_force:
                 command.append("--resume-force")
+            if args.paid_stage:
+                command.extend(["--paid-stage", args.paid_stage])
+            if args.paid_state:
+                command.extend(["--paid-state", str(args.paid_state)])
             if args.no_judge:
                 command.append("--no-judge")
             if args.judge_check:
                 command.append("--judge-check")
             for case_id in args.case_id:
                 command.extend(["--case-id", case_id])
-            return run_command(command, timeout=14400)
+            return run_command(command, timeout=None if args.paid_stage else 14400)
         case "eval-evolve":
             return run_command(
                 [python, "-m", "eval.evolve.cli", args.version, *args.arguments],
