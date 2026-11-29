@@ -248,6 +248,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     v3.add_argument("--case-id", action="append", default=[])
     v3.add_argument("--cases", type=Path)
     v3.add_argument("--split", choices=("reflection", "validation"))
+    v3.add_argument("--holdout", type=Path)
     v3.add_argument("--private-world", type=Path)
     v3.add_argument(
         "--profile", choices=("human", "default", "relaxed", "a7-long"), default="human"
@@ -255,6 +256,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     v3.add_argument("--max-cny", type=float)
     v3.add_argument("--resume", type=Path)
     v3.add_argument("--resume-force", action="store_true")
+    v3.add_argument("--resume-after-provider-pause", action="store_true")
     v3.add_argument("--paid-stage")
     v3.add_argument("--paid-state", type=Path)
     v3.add_argument("--baseline-draft-gate", action="store_true")
@@ -409,6 +411,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 command.extend(["--cases", str(args.cases)])
             if args.split:
                 command.extend(["--split", args.split])
+            if args.holdout:
+                command.extend(["--holdout", str(args.holdout)])
             if args.private_world:
                 command.extend(["--private-world", str(args.private_world)])
             if args.variant != "full":
@@ -423,6 +427,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 command.extend(["--resume", str(args.resume)])
             if args.resume_force:
                 command.append("--resume-force")
+            if args.resume_after_provider_pause:
+                command.append("--resume-after-provider-pause")
             if args.paid_stage:
                 command.extend(["--paid-stage", args.paid_stage])
             if args.paid_state:

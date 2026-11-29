@@ -21,6 +21,7 @@ def structured_call(
     trace_cloud: bool = False,
     trace_id: str | None = None,
     evaluation: dict[str, object] | None = None,
+    private_workspace: Path | None = None,
 ) -> tuple[str, dict[str, object]]:
     context = RunContext(uuid4())
     report = run_live(
@@ -32,6 +33,7 @@ def structured_call(
         trace_cloud=trace_cloud,
         trace_id=trace_id,
         evaluation=evaluation,
+        private_workspace=private_workspace,
     )
     requests = report.get("requests")
     events = report.get("events")

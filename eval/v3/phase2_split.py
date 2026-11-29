@@ -119,6 +119,32 @@ def frozen_cases(split: Split, directory: Path = DIRECTORY) -> list[V3Case]:
     part = registration(manifest_path).splits[split]
     if part.file != f"{split}.jsonl":
         raise ValueError(f"{split} 的 v2 题文件路径不符")
+    return load_cases(path, verified_text=registered_text(path, part, split))
+
+
+def holdout_cases(path: Path, directory: Path = DIRECTORY) -> tuple[list[V3Case], str]:
+    """专用于终末盲测。只把已核验的同一份字节交给运行器。"""
+    manifest_path = directory / "split-manifest.json"
+    if manifest_path.is_symlink():
+        raise ValueError("留出题清单路径不符")
+    part = registration(manifest_path).splits["holdout"]
+    registered_name = part.file.removesuffix(" (outside this directory)")
+    if path.name != registered_name or not path.is_absolute():
+        raise ValueError("留出题需要清单登记文件名和显式绝对路径")
+    try:
+        text = registered_text(path, part, "holdout")
+    except OSError:
+        raise ValueError("无法读取留出题文件") from None
+    except (UnicodeError, json.JSONDecodeError):
+        raise ValueError("留出题文件格式无效") from None
+    try:
+        return load_cases(path, verified_text=text), part.file_sha256
+    except ValueError:
+        # Pydantic 的输入片段可能包含题文，不能交给 CLI 错误输出。
+        raise ValueError("留出题文件格式无效") from None
+
+
+def registered_text(path: Path, part: SplitRegistration, split: str) -> str:
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != part.file_sha256:
         raise ValueError(f"{split} 的 v2 多轮题内容哈希已变")
@@ -136,4 +162,4 @@ def frozen_cases(split: Split, directory: Path = DIRECTORY) -> list[V3Case]:
             or digest(case, ascii_only=False) != entry.sha256
         ):
             raise ValueError(f"{split} 的 v2 题目与清单登记不符")
-    return load_cases(path, verified_text=text)
+    return text

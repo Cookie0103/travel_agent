@@ -1,7 +1,7 @@
 """付费评测批次的时段与故障停止条件，不记录内容或凭据。"""
 
 from contextvars import ContextVar
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from backend.limits import ProbeError, deepseek_peak_at
@@ -10,6 +10,15 @@ from backend.providers.claude_agent.ledger import append_line, read_jsonl
 
 AUTH_STATUS = frozenset({401, 402, 403})
 PEAK_PAUSE = "paid_peak_pause"
+PROVIDER_PAUSE = "paid_provider_auth_or_balance_5"
+RESUMABLE_PAUSES = frozenset({PEAK_PAUSE, PROVIDER_PAUSE})
+PROVIDER_RESUME_FIELDS = {
+    "resume_after_provider_pause",
+    "stage",
+    "planned",
+    "auth_failures",
+    "at_utc",
+}
 
 
 class PaidStage:
@@ -31,6 +40,23 @@ class PaidStage:
                 if status is not None and (type(status) is not int or not 100 <= status <= 599):
                     raise ValueError("付费阶段 HTTP 状态损坏")
                 self.auth_streak = self.auth_streak + 1 if status in AUTH_STATUS else 0
+            elif row.keys() == PROVIDER_RESUME_FIELDS:
+                if (
+                    not isinstance(row["resume_after_provider_pause"], str)
+                    or not row["resume_after_provider_pause"].strip()
+                    or not isinstance(row["stage"], str)
+                    or not row["stage"]
+                    or type(row["planned"]) is not int
+                    or row["planned"] < 1
+                    or (row["stage"] == stage and row["planned"] != trials)
+                    or type(row["auth_failures"]) is not int
+                    or row["auth_failures"] != self.auth_streak
+                    or self.auth_streak < 5
+                    or not isinstance(row["at_utc"], str)
+                    or datetime.fromisoformat(row["at_utc"]).utcoffset() != timedelta(0)
+                ):
+                    raise ValueError("付费阶段供应商恢复记录损坏或与原阶段不一致")
+                self.auth_streak = 0
             elif (
                 row.keys()
                 not in ({"stage", "planned", "trial"}, {"stage", "planned", "trial", "infra"})
@@ -53,7 +79,7 @@ class PaidStage:
         if self.log_failed:
             return "paid_state_unavailable"
         if self.auth_streak >= 5:
-            return "paid_provider_auth_or_balance_5"
+            return PROVIDER_PAUSE
         if len(self.failed) >= 3 and len(self.failed) * 10 > len(self.completed):
             return f"paid_infra_limit:{len(self.failed)}/{len(self.completed)}"
         if self.paused:
@@ -77,6 +103,23 @@ class PaidStage:
     def note_http(self, status: int | None) -> None:
         self._append({"http_status": status})
         self.auth_streak = self.auth_streak + 1 if status in AUTH_STATUS else 0
+
+    def resume_after_provider_pause(self, run_name: str) -> None:
+        """仅由已核对同一运行的续跑入口调用，保留全部原始记录。"""
+        if not run_name.strip():
+            raise ValueError("供应商恢复必须记录原运行编号")
+        if self.stopped() != PROVIDER_PAUSE:
+            raise ValueError("当前状态未达到连续五次余额或鉴权失败")
+        self._append(
+            {
+                "resume_after_provider_pause": run_name,
+                "stage": self.stage,
+                "planned": self.trials,
+                "auth_failures": self.auth_streak,
+                "at_utc": datetime.now(UTC).isoformat(),
+            }
+        )
+        self.auth_streak = 0
 
     def note_trial(self, identity: str, *, infra: bool) -> None:
         if identity not in self.completed:

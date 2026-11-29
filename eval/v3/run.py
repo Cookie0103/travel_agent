@@ -18,7 +18,9 @@ from contextlib import ExitStack, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from functools import partial
 from pathlib import Path, PurePath
+from tempfile import TemporaryDirectory
 from time import perf_counter
 from typing import Any, get_args
 from uuid import UUID, uuid4
@@ -51,7 +53,13 @@ from backend.profile import A7_LONG_PROFILE, LOCAL_EVAL_PROFILE_ENV
 from backend.providers.claude_agent.application import GuardedRuntime
 from backend.providers.claude_agent.budget import Phase2ReviewRequired
 from backend.providers.claude_agent.ledger import exclusive
-from backend.providers.claude_agent.paid_eval import PEAK_PAUSE, PaidStage, active_paid_stage
+from backend.providers.claude_agent.paid_eval import (
+    PEAK_PAUSE,
+    PROVIDER_PAUSE,
+    RESUMABLE_PAUSES,
+    PaidStage,
+    active_paid_stage,
+)
 from backend.providers.claude_agent.response import cache_totals
 from backend.services.common import transaction
 from backend.services.memory import MemoryService
@@ -82,6 +90,7 @@ from eval.v3.phase2_split import (
     DIRECTORY,
     LEGACY_CASES,
     frozen_cases,
+    holdout_cases,
     public_path,
 )
 from eval.v3.report import write_reports
@@ -156,6 +165,7 @@ class V3Runtime(GuardedRuntime):
         world: EvaluationWorld | None = None,
         *,
         local_model: bool = False,
+        private_workspace: Path | None = None,
     ) -> None:
         super().__init__(
             ROOT,
@@ -171,6 +181,7 @@ class V3Runtime(GuardedRuntime):
             },
             prompt_snapshot=True,
             skill_config=skills,
+            private_workspace=private_workspace,
         )
         self.recording = Recording(store)
         self.usage = usage
@@ -222,7 +233,7 @@ class BaselineDraftGate:
     drafted: int = 0
 
     def note(self, case: V3Case, row: dict[str, object]) -> None:
-        if self.completed >= 15 or row.get("infra_error") == PEAK_PAUSE:
+        if self.completed >= 15 or row.get("infra_error") in RESUMABLE_PAUSES:
             return
         self.completed += 1
         if case.requires_draft:
@@ -252,6 +263,7 @@ class TrialConfig:
     private_hotels: PrivateHotelEvaluation | None = None
     paid_stage: PaidStage | None = None
     baseline_draft_gate: BaselineDraftGate | None = None
+    private_workspace: Path | None = None
 
     def __post_init__(self) -> None:
         if self.private_hotels and (self.cloud or (self.live and not self.local_model)):
@@ -536,8 +548,7 @@ def prompt_reader_for(
     async def read(context: RunContext) -> str | None:
         if config.live:
             path = (
-                ROOT
-                / ".cache"
+                (config.private_workspace or ROOT / ".cache")
                 / "sessions"
                 / str(context.user_id)
                 / str(context.session_id)
@@ -550,11 +561,18 @@ def prompt_reader_for(
     return read
 
 
-async def phase2_memory_call(payload: dict[str, object]) -> str:
+async def phase2_memory_call(
+    payload: dict[str, object], *, private_workspace: Path | None = None
+) -> str:
     from backend.providers.claude_agent.structured import structured_call
 
     text, _ = await asyncio.to_thread(
-        structured_call, "memory", payload, ROOT, evaluation={"suite": "v3"}
+        structured_call,
+        "memory",
+        payload,
+        ROOT,
+        evaluation={"suite": "v3"},
+        private_workspace=private_workspace,
     )
     return text
 
@@ -594,7 +612,7 @@ async def run_trial(
             business.sessions.database,
             live_enabled=True,
             trace_cloud=config.cloud,
-            trace_directory=config.directory / "traces",
+            trace_directory=(config.private_workspace or config.directory) / "traces",
             travel_today=travel_today,
             runtime_factory=lambda _: V3Runtime(
                 business,
@@ -605,9 +623,13 @@ async def run_trial(
                 config.skills,
                 world,
                 local_model=config.local_model,
+                private_workspace=config.private_workspace,
             ),
             memory_extractor=(
-                MemoryExtractor(business.sessions.database, call=phase2_memory_call)
+                MemoryExtractor(
+                    business.sessions.database,
+                    call=partial(phase2_memory_call, private_workspace=config.private_workspace),
+                )
                 if not config.local_model
                 else None
             ),
@@ -677,7 +699,11 @@ async def run_trial(
         observation, l3_source="prompt_snapshot" if config.live else "service_snapshot"
     )
     score = score_trial(case, observation)
-    transcript = write_transcript(config.directory, case, repeat, observation)
+    transcript = (
+        write_transcript(config.directory, case, repeat, observation)
+        if config.private_workspace is None
+        else None
+    )
     judge = None
     if config.judge and config.judge_call is not None and observation.turns:
         # 评审与被测运行同处trial前后账本窗口内，成本计入cost_cny；任何失败只记judge_error。
@@ -848,6 +874,33 @@ def git_sha() -> str:
         return "unknown"
 
 
+def holdout_row(row: dict[str, object]) -> dict[str, object]:
+    """盲测只保留结果和断点元数据，不持久化对话、快照或题级费用。"""
+    fields = (
+        "case_id",
+        "category",
+        "seed_id",
+        "trial",
+        "repeat",
+        "success",
+        "first_pass",
+        "paid_stage",
+        "infra_error",
+        "step_unavailable",
+        "step_unavailable_detail",
+        "conditional_reply_count",
+        "conditional_reply_predicates",
+    )
+    checks = row["checks"]
+    assert isinstance(checks, list)
+    failed = [
+        check["id"]
+        for check in checks
+        if check["outcome"] == "fail" or (check["outcome"] == "unknown" and check["tier"] == "hard")
+    ]
+    return {**{key: row[key] for key in fields if key in row}, "failed_check_ids": failed}
+
+
 async def run_all(
     business: DatabaseEvaluation,
     cases: list[V3Case],
@@ -888,7 +941,11 @@ async def run_all(
                 shutdown_on_exit=False,
             )
             root_file = config.directory / f"{case.case_id}-{trial}-root.jsonl"
-            with root_file.open("w", encoding="utf-8") if config.live else nullcontext() as handle:
+            with (
+                root_file.open("w", encoding="utf-8")
+                if config.live and config.private_workspace is None
+                else nullcontext()
+            ) as handle:
                 if handle is not None:
                     provider.add_span_processor(
                         SimpleSpanProcessor(ConsoleSpanExporter(out=handle))
@@ -936,13 +993,14 @@ async def run_all(
             row["cost_cny"] = str(cost)
             if paid_stage is not None:
                 row["paid_stage"] = paid_stage.stage
-                if paid_stage.stopped() == PEAK_PAUSE and not row["success"]:
-                    row["reason"] = row["infra_error"] = PEAK_PAUSE
+                pause = paid_stage.stopped()
+                if pause in RESUMABLE_PAUSES and not row["success"]:
+                    row["reason"] = row["infra_error"] = pause
             on_row(row)
             if draft_gate is not None:
                 draft_gate.note(case, row)
             if paid_stage is not None:
-                if row.get("infra_error") != PEAK_PAUSE:
+                if row.get("infra_error") not in RESUMABLE_PAUSES:
                     identity = f"{config.meta['run_name']}:{case.case_id}:{trial}"
                     paid_stage.note_trial(identity, infra=row.get("infra_error") is not None)
             finish_trial(row, config)
@@ -1021,6 +1079,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--case-id", action="append", default=[])
     parser.add_argument("--cases", type=Path)
     parser.add_argument("--split", choices=("reflection", "validation"))
+    parser.add_argument("--holdout", type=Path, help="仅用于最终付费盲测的登记留出题路径")
     parser.add_argument("--private-world", type=Path)
     parser.add_argument("--profile", choices=PROFILES, default="human")
     parser.add_argument("--variant", choices=("full", "no_skills"), default="full")
@@ -1041,6 +1100,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--resume-force", action="store_true", help="题库或case-id与原运行不一致时仍然续跑"
+    )
+    parser.add_argument(
+        "--resume-after-provider-pause",
+        action="store_true",
+        help="确认已充值或修复鉴权后，恢复原付费运行",
     )
     parser.add_argument("--paid-stage", help="付费阶段与计划试验数，例 H20:11")
     parser.add_argument("--paid-state", type=Path, help="该批次共用的本机付费停止记录")
@@ -1096,19 +1160,28 @@ def latest_rows(rows: Sequence[dict[str, object]]) -> list[dict[str, object]]:
 def completed_keys(
     rows: Sequence[dict[str, object]], repeat: int, *, paid_stage: bool = False
 ) -> set[tuple[str, int]]:
-    """付费阶段只续跑缺失和时段暂停的行；旧模式仍重跑设施错误。"""
+    """付费阶段只续跑缺失或已标记暂停的行；旧模式仍重跑设施错误。"""
     return {
         (str(r["case_id"]), int(str(r["trial"])))
         for r in latest_rows(rows)
         if int(str(r["trial"])) <= repeat
-        and (r.get("infra_error") is None or paid_stage and r.get("infra_error") != PEAK_PAUSE)
+        and (
+            r.get("infra_error") is None
+            or paid_stage
+            and r.get("infra_error") not in RESUMABLE_PAUSES
+        )
     }
 
 
 def resume_mismatch(
-    manifest: Mapping[str, object], cases_file: Path, case_ids: Sequence[str], live: bool
+    manifest: Mapping[str, object],
+    cases_file: Path,
+    case_ids: Sequence[str],
+    live: bool,
+    *,
+    verified_hash: str | None = None,
 ) -> str | None:
-    if manifest.get("cases_sha256") != file_sha256(cases_file):
+    if manifest.get("cases_sha256") != (verified_hash or file_sha256(cases_file)):
         return "题库文件内容与原运行不同"
     if sorted(map(str, manifest.get("cases", []))) != sorted(case_ids):  # type: ignore[call-overload]
         return "所选case-id与原运行不同"
@@ -1131,7 +1204,9 @@ def resume_command(args: argparse.Namespace, directory: PurePath) -> str:
         f"--profile {args.profile}",
     ]
     parts += [f"--case-id {c}" for c in args.case_id]
-    if args.split:
+    if args.holdout:
+        parts.append(f"--holdout {shlex.quote(Path(args.holdout).as_posix())}")
+    elif args.split:
         parts.append(f"--split {args.split}")
     elif args.cases:
         parts.append(f"--cases {shlex.quote(Path(args.cases).as_posix())}")
@@ -1183,7 +1258,23 @@ def main(argv: Sequence[str] | None = None, *, run_parent: Path | None = None) -
 def run_main(
     args: argparse.Namespace, parser: argparse.ArgumentParser, *, run_parent: Path | None = None
 ) -> int:
-    if args.cases is None and args.split is None:
+    holdout = args.holdout is not None
+    if holdout and (
+        not args.live
+        or not args.paid_stage
+        or not args.paid_state
+        or args.case_id
+        or args.split
+        or args.cases
+        or args.repeat != 1
+        or args.trace_cloud
+        or args.private_world
+        or args.resume_force
+        or args.disable_skill
+        or args.variant != "full"
+    ):
+        parser.error("--holdout 仅允许付费完整盲测，不能与其他题库、变体或云跟踪混用")
+    if not holdout and args.cases is None and args.split is None:
         args.split = "reflection"
     if args.profile == A7_LONG_PROFILE and not args.local_model:
         parser.error("A7 长档需要 --local-model")
@@ -1203,6 +1294,12 @@ def run_main(
         parser.error("第二阶段评测不调用付费 rubric 模型")
     if args.resume_force and args.resume is None:
         parser.error("--resume-force需要--resume")
+    if args.resume_after_provider_pause and (
+        not (args.resume and args.live and args.paid_stage and args.paid_state) or args.resume_force
+    ):
+        parser.error(
+            "--resume-after-provider-pause 需原 --live、--resume、--paid-stage 和 --paid-state"
+        )
     if args.baseline_draft_gate and (
         not args.live
         or not args.paid_stage
@@ -1221,7 +1318,12 @@ def run_main(
             paid_stage = PaidStage(stage, int(planned), args.paid_state)
         except (OSError, ValueError):
             parser.error("无法核对付费阶段或状态记录")
-        if stop := paid_stage.stopped():
+        stop = paid_stage.stopped()
+        if args.resume_after_provider_pause:
+            if stop != PROVIDER_PAUSE:
+                print("拒绝恢复：付费状态未因连续余额或鉴权失败而暂停")
+                return 2
+        elif stop:
             print(f"付费评测停止：{stop}")
             return 1
     try:
@@ -1240,8 +1342,12 @@ def run_main(
             skill_manifest["versions"] = versions
     except (OSError, ValueError) as error:
         parser.error(f"无法使用 Skill 配置：{error}")
+    verified_hash = None
     try:
-        if args.split:
+        if holdout:
+            args.cases = args.holdout
+            source, verified_hash = holdout_cases(args.holdout)
+        elif args.split:
             selected = public_path(args.split)
             if args.cases is not None and args.cases.resolve() != selected:
                 parser.error("--cases 与所选 v2 划分不一致")
@@ -1249,6 +1355,8 @@ def run_main(
             source = frozen_cases(args.split)
         else:
             path = args.cases.resolve()
+            if path.name == "holdout.jsonl":
+                parser.error("留出题须使用专用 --holdout 入口")
             if path.is_relative_to(DIRECTORY):
                 parser.error("冻结的第二阶段 v2 题库需要显式 --split")
             if path == LEGACY_CASES or path.is_relative_to(ARCHIVE):
@@ -1267,6 +1375,9 @@ def run_main(
             previous = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             print(f"无法续跑：{directory}里没有可读的manifest.json")
+            return 2
+        if (previous.get("case_split") == "holdout") != holdout:
+            print("拒绝续跑：盲测和公开评测不能混用")
             return 2
         previous_paid_state = previous.get("paid_state")
         if (previous_paid_state or paid_stage is not None) and (
@@ -1289,9 +1400,21 @@ def run_main(
         if bool(previous.get("baseline_draft_gate")) != bool(args.baseline_draft_gate):
             print("拒绝续跑：需要保留原基线草稿门槛配置")
             return 2
-        mismatch = resume_mismatch(previous, args.cases, [c.case_id for c in cases], args.live)
+        if args.resume_after_provider_pause and (
+            previous.get("stopped") != PROVIDER_PAUSE
+            or previous.get("run_name") != directory.resolve().name
+            or previous.get("repeat") != args.repeat
+            or previous.get("profile") != args.profile
+            or previous.get("max_cny") != args.max_cny
+        ):
+            print("拒绝恢复：需要同一暂停运行和原重复数、档位、费用配置")
+            return 2
+        mismatch = resume_mismatch(
+            previous, args.cases, [c.case_id for c in cases], args.live, verified_hash=verified_hash
+        )
         if mismatch and not args.resume_force:
-            print(f"拒绝续跑：{mismatch}（确认无误可加 --resume-force）")
+            hint = "" if holdout else "（确认无误可加 --resume-force）"
+            print(f"拒绝续跑：{mismatch}{hint}")
             return 2
         old_rows = read_rows(directory)
         run_name = str(previous.get("run_name", directory.name))
@@ -1300,11 +1423,13 @@ def run_main(
             for row in latest_rows(old_rows):
                 if (
                     row.get("paid_stage") == paid_stage.stage
-                    and row.get("infra_error") != PEAK_PAUSE
+                    and row.get("infra_error") not in RESUMABLE_PAUSES
                 ):
                     identity = f"{run_name}:{row['case_id']}:{row['trial']}"
                     paid_stage.note_trial(identity, infra=row.get("infra_error") is not None)
-            if stop := paid_stage.stopped():
+            if (stop := paid_stage.stopped()) and not (
+                args.resume_after_provider_pause and stop == PROVIDER_PAUSE
+            ):
                 print(f"付费评测停止：{stop}")
                 return 1
     else:
@@ -1326,7 +1451,7 @@ def run_main(
     total = len(cases) * args.repeat
     pending = sum((c.case_id, t) not in skip for c in cases for t in range(1, args.repeat + 1))
     if args.resume is not None:
-        pending_note = "仅补缺失和时段暂停" if paid_stage else "含需重跑的infra_error trial"
+        pending_note = "仅补缺失和已有暂停标记" if paid_stage else "含需重跑的infra_error trial"
         print(f"已完成 {total - pending}，待跑 {pending}（{pending_note}）", flush=True)
     from scripts.dev import configure_environment, pinned_cli
 
@@ -1335,6 +1460,7 @@ def run_main(
         pinned_cli()
     configure_profile(args.profile)
     budget = None
+    provider_model = None
     if args.live:
         from dotenv import load_dotenv
 
@@ -1345,11 +1471,29 @@ def run_main(
         os.environ["LLM_PROVIDER"] = "deepseek"
         if any(c.memory.l3.present or c.memory.l3.absent for c in cases):
             os.environ[PROMPT_ENV] = "1"
-        budget = runtime_budget(ROOT, load_runtime_settings(os.environ), phase2=True)
+        settings = load_runtime_settings(os.environ)
+        provider_model = settings.model
+        if previous.get("provider_model", provider_model) != provider_model:
+            print("拒绝续跑：付费模型与原运行不同")
+            return 2
+        budget = runtime_budget(ROOT, settings, phase2=True)
         try:
             budget.check_authorization()
         except Phase2ReviewRequired as error:
             print(f"{error}。剩余 {pending} 次试验，等待预算决定。")
+            return 1
+    if args.resume_after_provider_pause:
+        assert paid_stage is not None
+        if draft_gate is not None and (stop := draft_gate.stopped()):
+            print(f"付费评测停止：{stop}")
+            return 1
+        try:
+            paid_stage.resume_after_provider_pause(run_name)
+        except (ProbeError, ValueError) as error:
+            print(error)
+            return 1
+        if stop := paid_stage.stopped():
+            print(f"付费评测停止：{stop}")
             return 1
     if args.local_model and any(c.memory.l3.present or c.memory.l3.absent for c in cases):
         os.environ[PROMPT_ENV] = "1"
@@ -1382,7 +1526,7 @@ def run_main(
         "repeat": args.repeat,
         "cases": [c.case_id for c in cases],
         "cases_file": str(args.cases),
-        "cases_sha256": file_sha256(args.cases),
+        "cases_sha256": verified_hash or file_sha256(args.cases),
         "max_cny": args.max_cny,
         "judge": config.judge,
         "judge_check": config.judge_check,
@@ -1397,9 +1541,13 @@ def run_main(
             paid_stage_trials=paid_stage.trials,
             paid_state=str(paid_stage.path),
         )
+    if provider_model is not None:
+        manifest["provider_model"] = provider_model
     if draft_gate is not None:
         manifest["baseline_draft_gate"] = True
-    if args.split:
+    if holdout:
+        manifest.update(case_suite=CASE_SUITE, case_split="holdout")
+    elif args.split:
         manifest.update(case_suite=CASE_SUITE, case_split=args.split)
     if private:
         manifest["hotel_snapshot"] = private.provenance
@@ -1421,26 +1569,40 @@ def run_main(
     save_manifest()
 
     def record(row: dict[str, object]) -> None:
+        if holdout:
+            row = holdout_row(row)
         rows.append(row)
         with (directory / "trials.jsonl").open("a", encoding="utf-8") as out:
             out.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
             if paid_stage is not None:
                 out.flush()
                 os.fsync(out.fileno())
-        print(
-            row["case_id"],
-            row["trial"],
-            row["status"],
-            row["reason"],
-            row.get("cost_cny"),
-            flush=True,
-        )
+        if holdout:
+            print(
+                row["case_id"],
+                row["category"],
+                "通过" if row["success"] else "未通过",
+                row["failed_check_ids"],
+                flush=True,
+            )
+        else:
+            print(
+                row["case_id"],
+                row["trial"],
+                row["status"],
+                row["reason"],
+                row.get("cost_cny"),
+                flush=True,
+            )
 
     signal.signal(signal.SIGTERM, _raise_interrupt)
     with (
+        TemporaryDirectory(prefix="travel-agent-blind-") if holdout else nullcontext() as scratch,
         temporary_database(_database_url(), "eval") as url,
         selector_runner() as runner,
     ):
+        if scratch is not None:
+            config.private_workspace = Path(scratch)
 
         async def execute() -> None:
             async with database_evaluation(url) as business:
@@ -1467,15 +1629,21 @@ def run_main(
             stopped[0] = "interrupted"  # 在途trial不记录，续跑时重跑
         except ProbeError as error:
             stopped[0] = f"authorization_failed:{error.code}"
+        except Exception as error:
+            if not holdout:
+                raise
+            # SDK、数据库等未处理的错误消息可能包含原始输入。
+            stopped[0] = f"holdout_runtime_failure:{type(error).__name__}"
     save_manifest()
     # 报告用全部行（旧+新）；同一(case, trial)以最新一行为准。
-    write_reports(directory, manifest, latest_rows(rows), args.repeat, stopped[0])
+    if not holdout:
+        write_reports(directory, manifest, latest_rows(rows), args.repeat, stopped[0])
     print(directory)
     if stopped[0] is None:
         return 0
     if stopped[0] is not None and stopped[0].startswith("phase2_review:"):
         cumulative = stopped[0].split(":", 1)[1]
-        completed = completed_keys(rows, args.repeat)
+        completed = completed_keys(rows, args.repeat, paid_stage=paid_stage is not None)
         remaining = sum(
             (case.case_id, trial) not in completed
             for case in cases
@@ -1486,7 +1654,12 @@ def run_main(
         )
     elif not str(stopped[0]).startswith("max_cny_reached"):
         print(f"提前结束：{stopped[0]}")
-    if not str(stopped[0]).startswith("paid_") or stopped[0] == PEAK_PAUSE:
+    if stopped[0] == PROVIDER_PAUSE:
+        print(
+            f"确认充值或修复鉴权后续跑：{resume_command(args, directory)} "
+            "--resume-after-provider-pause"
+        )
+    elif not str(stopped[0]).startswith("paid_") or stopped[0] == PEAK_PAUSE:
         print(f"接着跑：{resume_command(args, directory)}")
     return 130 if stopped[0] == "interrupted" else (0 if "max_cny" in str(stopped[0]) else 1)
 

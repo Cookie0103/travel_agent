@@ -132,6 +132,7 @@ def run_live(
     prompt_snapshot: bool = False,
     skill_config: SkillConfig | None = None,
     evaluation_world: EvaluationWorld | None = None,
+    private_workspace: Path | None = None,
 ) -> dict[str, object]:
     snapshot_enabled = prompt_snapshot_enabled(prompt_snapshot, database_dsn, os.environ)
     try:
@@ -148,6 +149,8 @@ def run_live(
             "validation", "故障评测需要专用本地评测库；不能混用生产/评审路径"
         ) from None
     phase2 = evaluation is not None and evaluation.get("suite") == "v3"
+    if private_workspace is not None and (not phase2 or trace_cloud):
+        raise ProbeError("blocked", "私有临时目录只用于无云跟踪的 v3 评测")
     v3_evaluation = (
         evaluation is not None
         and evaluation.get("suite") == "v3"
@@ -201,7 +204,7 @@ def run_live(
     )
     if persona_judge and settings.provider != "deepseek":
         raise ProbeError("blocked", "语气评审仅核验了DeepSeek固定温度线路")
-    cache = root / ".cache"
+    cache = private_workspace if private_workspace is not None else root / ".cache"
     directory = cache / "sessions" / str(context.user_id) / str(context.session_id)
     event_path = directory / f"events-{context.run_id}.jsonl"
     reader = EventReader(event_path, context, emit)
@@ -210,7 +213,8 @@ def run_live(
     tail, run = Tail(trace_path), str(context.run_id)
 
     def drain() -> None:
-        tail.drain()
+        if private_workspace is None:
+            tail.drain()
         reader.drain()
 
     definitions = (
@@ -285,7 +289,8 @@ def run_live(
                 cancelled=cancelled,
                 progress=drain,
             )
-            tail.drain()  # 超时/被杀时也要转印已写出的子进程TRACE
+            if private_workspace is None:
+                tail.drain()  # 超时/被杀时也要转印已写出的子进程TRACE
             cache_usage = cache_totals(guard.observations)
             trace(
                 "worker_exited",

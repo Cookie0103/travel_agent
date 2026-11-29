@@ -46,11 +46,13 @@ class GuardedRuntime:
         prompt_snapshot: bool = False,
         skill_config: SkillConfig | None = None,
         evaluation_world: EvaluationWorld | None = None,
+        private_workspace: Path | None = None,
     ) -> None:
         self.root, self.database_dsn = root, database_dsn
         self.prompt_snapshot = prompt_snapshot
         self.skill_config = skill_config
         self.evaluation_world = evaluation_world
+        self.private_workspace = private_workspace
         self.real_data = real_data
         validate_fault(
             evaluation_fault, profile="eval", database_dsn=database_dsn, world=evaluation_world
@@ -113,6 +115,7 @@ class GuardedRuntime:
                 prompt_snapshot=self.prompt_snapshot,
                 skill_config=self.skill_config,
                 evaluation_world=self.evaluation_world,
+                private_workspace=self.private_workspace,
             )
         )
         watcher = asyncio.create_task(cancelled.wait())
