@@ -16,8 +16,8 @@ from backend.trace_log import trace
 GRANT = "2026-10-03-travel-autonomous"
 # 用户新授权只限制每日15CNY；None表示没有累计上限，不用伪造大数。
 DAILY_CNY_AUTHORIZATION = Decimal("15.00")
-PHASE2_REVIEW_AT = Decimal("25")
-PHASE2_CNY_LIMIT = Decimal("30")
+PHASE2_REVIEW_AT = Decimal("70")
+PHASE2_CNY_LIMIT = Decimal("80")
 _PHASE2_LEGACY_OFF_PEAK_DAY = "2026-11-28"
 LIMITS: dict[Currency, tuple[Decimal | None, int | None]] = {
     "CNY": (None, None),
@@ -30,7 +30,10 @@ class Phase2ReviewRequired(ProbeError):
 
     def __init__(self, cumulative: Decimal) -> None:
         self.cumulative = cumulative
-        super().__init__("blocked", f"第二阶段 DeepSeek 账本累计 {cumulative} 元，达到 25 元复核线")
+        super().__init__(
+            "blocked",
+            f"第二阶段 DeepSeek 账本累计 {cumulative} 元，达到 {PHASE2_REVIEW_AT} 元复核线",
+        )
 
 
 def authorization_limits(

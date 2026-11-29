@@ -14,7 +14,7 @@ DIRECTORY = ROOT / "eval" / "cases" / "p2v2"
 ARCHIVE = ROOT / "eval" / "cases" / "archive" / "phase2-v1"
 LEGACY_CASES = ROOT / "eval" / "cases" / "p2_multiturn.jsonl"
 CASE_SUITE = "p2v2.1"
-MANIFEST_SHA256 = "60f246015212d3044ec7b6714093f1089ccca5f4c52aa06b52d04df127099f53"
+MANIFEST_SHA256 = "186c1f782a819aee1e3fa9ccf3dd2af13fc7d2ffc668467ea4d68299ddd645f5"
 SIZES = {"reflection": 61, "validation": 60, "holdout": 80}
 PUBLIC_SPLITS = ("reflection", "validation")
 type Split = Literal["reflection", "validation"]
@@ -41,6 +41,7 @@ class SplitRegistration(BaseModel):
 class Manifest(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     version: Literal["p2v2.1"]
+    holdout_revision: Literal[2]
     splits: dict[str, SplitRegistration]
 
 

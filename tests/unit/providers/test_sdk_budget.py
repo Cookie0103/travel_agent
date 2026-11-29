@@ -183,14 +183,14 @@ def test_phase2_checks_review_line_and_caps_total_reservations(tmp_path: Path) -
 
     settings = Settings("fixture", "deepseek-flash", Decimal(15), Decimal(0))
     budget = runtime_budget(tmp_path, settings, phase2=True)
-    budget.reserve(Decimal("24.99"), NOW)
+    budget.reserve(Decimal("69.99"), NOW)
     with pytest.raises(ProbeError, match="累计"):
-        budget.reserve(Decimal("5.02"), NOW)
+        budget.reserve(Decimal("10.02"), NOW)
     budget.reserve(Decimal("0.01"), NOW)
     resumed = runtime_budget(tmp_path, settings, phase2=True)
-    with pytest.raises(ProbeError, match="25 元"):
+    with pytest.raises(ProbeError, match="70 元"):
         resumed.check_authorization()
-    assert resumed.totals() == (2, Decimal(25))
+    assert resumed.totals() == (2, Decimal(70))
     assert runtime_budget(tmp_path, settings).totals() == (0, Decimal(0))
 
 

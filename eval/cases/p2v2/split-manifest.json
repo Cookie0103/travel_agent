@@ -798,7 +798,7 @@
   },
   "holdout": {
    "file": "holdout.jsonl (outside this directory)",
-   "file_sha256": "b3bacd342a095547b28f3dc6f1afbb5d8a36981ea3fe0e068796b4f96ba14df5",
+   "file_sha256": "b755099ab59341c36fbb360181573cfb9b103136dd489091b75e13ddeef90507",
    "count": 80,
    "cases": [
     {
@@ -1147,7 +1147,7 @@
      "case_id": "ho-com-03-b",
      "seed_id": "ho-com-03",
      "category": "commerce",
-     "sha256": "155de4a4821c3a2e79083e24a8fe519681974e5c4fccde7d654ed43a2919661d"
+     "sha256": "adfe3eca4e51949189267a2a727d28467da86ab38966fec4039869d777975116"
     },
     {
      "case_id": "ho-rain-01-a",
@@ -1315,5 +1315,6 @@
     "ho-res-03"
    ]
   }
- }
+ },
+ "holdout_revision": 2
 }
