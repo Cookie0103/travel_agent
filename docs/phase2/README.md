@@ -28,6 +28,8 @@ phase2/
 
 [自进化候选审核](evolution/README.md)记录本地审核页位置和对外可提交的内容。
 
+第六批 v2.1 评测证据见[反思基线](evidence/p2v2-baseline.md)、[三版本验证](evidence/p2v2-validation.md)、[自进化对照](evidence/p2v2-evolution-comparison.md)和[留出盲测](evidence/p2v2-holdout.md)。
+
 ## 五条工作线
 
 | 工作线 | 一句话 | 设计 |
