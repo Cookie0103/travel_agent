@@ -237,6 +237,8 @@ def run_live(
         )
         if paid_stage is not None:
             guard.paid_stage = paid_stage
+        if evaluation_world is not None:
+            guard.evaluation_today = evaluation_world.today
         guard.run = run[:8]
         upstream.child_trace = (trace_path, run[:8])  # 每个run开始时覆盖；独占锁保证一次一个
         if persona_judge:

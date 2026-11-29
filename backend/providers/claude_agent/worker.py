@@ -159,10 +159,19 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
         )
         if evaluation_fault and (real_data or persona_judge):
             raise ValueError
+        if world is not None and len(prompts) != 1:
+            raise ValueError
     except ValueError:
         return {"status": "error", "code": "validation"}
     if real_data:
         definitions = live_definitions(definitions)
+    evaluation_today = world.today if world is not None else None
+    calendar = (
+        f"\n评测当前日期（日本时间）：{evaluation_today.isoformat()}。"
+        "以该日期为基准解释未写年份的月日和相对日期，用户明确写出的年份照原文。"
+        if evaluation_today is not None
+        else ""
+    )
     if variant == "no_tools":
         return await run_prompts(
             prompts,
@@ -171,7 +180,9 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             cli,
             definitions,
             SearchExecutor(),
-            travel_prompt() + "\n本次纯模型对照没有工具或外部事实，不能声称已查询/校验/保存/预订。",
+            travel_prompt()
+            + calendar
+            + "\n本次纯模型对照没有工具或外部事实，不能声称已查询/校验/保存/预订。",
             max_turns=12,
         )
     if isinstance(dsn, str):
@@ -192,7 +203,7 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             )
             rounds = executor.executor.max_validations
             definitions = skill_definitions(repair_definitions(definitions, rounds), skills)
-            system = travel_prompt(repair_rounds(rounds)) + executor.guidance()
+            system = travel_prompt(repair_rounds(rounds)) + calendar + executor.guidance()
             if skills.variant == "no_skills":
                 system = "\n".join(
                     line

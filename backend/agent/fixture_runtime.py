@@ -14,7 +14,7 @@ from backend.agent.fixture_conditions import (
 from backend.agent.runtime import EventSink
 from backend.domain.conversation import Task
 from backend.domain.execution import RunContext, RuntimeEvent, RuntimeIdentity, RuntimeOutcome
-from backend.domain.travel_request import TravelRequest, tokyo_today
+from backend.domain.travel_request import TravelRequest
 from backend.tools.contracts import ToolExecutor
 from backend.tools.execution import execute_observed
 from backend.tools.fencing import unfence
@@ -67,7 +67,7 @@ class FixtureRuntime:
             patch = fixture_patch(
                 prompt,
                 request,
-                tokyo_today(),
+                self.executor.travel.travel_today(),
                 protect_hard_constraints=protect_hard,
                 awaiting_field=awaiting if isinstance(awaiting, str) else None,
             )

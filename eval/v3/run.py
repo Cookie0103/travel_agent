@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from contextlib import ExitStack, nullcontext
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path, PurePath
 from time import perf_counter
@@ -42,7 +42,7 @@ from backend.domain.execution import RunContext, RuntimeEvent, RuntimeOutcome
 from backend.domain.external_data import supplier_refusal
 from backend.domain.plans import PlanDraft
 from backend.domain.tool_facts import EXPERIMENTAL_SKILLS, SkillName
-from backend.domain.travel_request import RequestPatch, city_key, pace_of
+from backend.domain.travel_request import RequestPatch, city_key, pace_of, tokyo_today
 from backend.limits import ProbeError
 from backend.persistence import memory as memory_rows
 from backend.persistence.models import BookingRow, MemoryFactRow, PlanDraftRow, SupplierOrderRow
@@ -246,17 +246,17 @@ async def create_trial_context(
     state = case.setup
     if state is not None:
         fields = state.request.model_dump(mode="json", exclude_unset=True, exclude_none=True)
+        travel = (
+            TravelService(business.sessions.database, today=lambda: world.today)
+            if world is not None
+            else business.travel
+        )
         if fields:
-            travel = (
-                TravelService(business.sessions.database, today=lambda: world.today)
-                if world is not None
-                else business.travel
-            )
             await travel.patch_request(
                 context, RequestPatch.model_validate({"expected_revision": 0, "set": fields})
             )
         await prepare_state(
-            business.travel, context, state, business.supplier_url or "http://127.0.0.1:8001"
+            travel, context, state, business.supplier_url or "http://127.0.0.1:8001"
         )
     return context
 
@@ -569,6 +569,9 @@ async def run_trial(
         else None
     )
 
+    def travel_today() -> date:
+        return world.today if world is not None else tokyo_today()
+
     def offline_runtime(executor: ToolExecutor) -> OfflineRuntime:
         if fixture is not None and isinstance(executor, TravelToolExecutor):
             executor.travel.live = fixture
@@ -580,6 +583,7 @@ async def run_trial(
             live_enabled=True,
             trace_cloud=config.cloud,
             trace_directory=config.directory / "traces",
+            travel_today=travel_today,
             runtime_factory=lambda _: V3Runtime(
                 business,
                 case,
@@ -600,6 +604,7 @@ async def run_trial(
         service = RunService(
             business.sessions.database,
             trace_directory=config.directory / "traces",
+            travel_today=travel_today,
             runtime_factory=offline_runtime,
         )
     started = perf_counter()

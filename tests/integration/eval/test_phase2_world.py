@@ -1,7 +1,11 @@
 """第二阶段六城的业务链，对既有 v3 多轮入口使用离线夹具。"""
 
 import asyncio
+import json
+import re
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from uuid import UUID
 
@@ -17,15 +21,23 @@ from backend.domain.execution import RunContext, RuntimeOutcome
 from backend.domain.itinerary import ItineraryProposal, ProposedItem
 from backend.domain.opening_hours import opening_state
 from backend.domain.regional_rules import context_checks
-from backend.domain.travel_request import TravelRequest, pace_of
+from backend.domain.travel_request import RequestPatch, TravelRequest, pace_of
+from backend.limits import Settings
+from backend.providers.claude_agent import live as sdk_live
+from backend.providers.claude_agent.environment import worker_environment
+from backend.services.common import ServiceError
+from backend.services.travel import TravelService
 from backend.tools.contracts import ToolResult
 from backend.tools.execution import execute_observed
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from eval.core.database import DatabaseEvaluation
 from eval.core.evaluation_world import phase2_world
+from eval.v3.cases import ROOT
 from eval.v3.report import write_reports
-from eval.v3.run import TrialConfig, run_all
+from eval.v3.run import TrialConfig, create_trial_context, run_all
 from tests.integration.eval.test_eval_v3_smoke import REQUEST, in_eval_db, make
+from tests.support.cli import requires_claude_cli
+from tests.unit.providers.test_sdk_cli_offline import scripted_response
 
 pytestmark = pytest.mark.integration
 
@@ -250,5 +262,94 @@ def test_v2_weather_tool_and_validation_cache_cover_rain_window_transition(
             )
         finally:
             await live.close()
+
+    in_eval_db(postgres_url, exercise)
+
+
+@requires_claude_cli
+def test_eval_date_reaches_service_weather_and_actual_sdk_request(
+    postgres_url: URL, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = phase2_world()
+    assert world.today == date(2026, 10, 24)
+    starts_today = {"start_date": "2026-10-24", "end_date": "2026-10-25"}
+    before_today = {**starts_today, "start_date": "2026-10-23"}
+
+    def local_sdk_environment(
+        source: Mapping[str, str],
+        directory: Path,
+        root: Path,
+        endpoint: str,
+        token: str,
+        model: str,
+        *,
+        live: bool = False,
+    ) -> dict[str, str]:
+        return worker_environment(source, directory, ROOT, endpoint, token, model, live=live)
+
+    sdk_requests: list[dict[str, object]] = []
+
+    def local_model(provider: str, key: str, body: bytes) -> tuple[int, bytes]:
+        assert (provider, key) == ("deepseek", "offline-only")
+        request = json.loads(body)
+        sdk_requests.append(request)
+        # 借用测试消息格式回复一条终止文本，无实际模型、工具请求或外部 API。
+        request = {**request, "messages": [{"content": [{"type": "tool_result", "content": "ok"}]}]}
+        return scripted_response(json.dumps(request).encode())
+
+    monkeypatch.setattr(sdk_live, "worker_environment", local_sdk_environment)
+    monkeypatch.setattr(sdk_live, "forward_messages", local_model)
+    monkeypatch.setattr(
+        sdk_live,
+        "load_runtime_settings",
+        lambda env: Settings("offline-only", "deepseek-flash", Decimal(5), Decimal(0)),
+    )
+
+    async def exercise(business: DatabaseEvaluation) -> None:
+        context = await create_trial_context(
+            business,
+            make(setup={"request": {**REQUEST, **starts_today}}, user_script=[{"say": "你好"}]),
+            world,
+        )
+        fixture = evaluation_data("phase2-world", business.sessions.database, business.dsn(), world)
+        try:
+            travel = TravelService(business.sessions.database, live=fixture)
+            request = await travel.read_request(context)
+            assert request.start_date == world.today
+            with pytest.raises(ServiceError, match="不能早于今天（2026-10-24）"):
+                await travel.patch_request(
+                    context,
+                    RequestPatch.model_validate(
+                        {"expected_revision": request.revision, "set": before_today}
+                    ),
+                )
+            forecast = await city_forecast(
+                fixture, TravelRequest.model_validate({**REQUEST, **before_today})
+            )
+            days = forecast["days"]
+            assert isinstance(days, list) and [day["date"] for day in days] == [
+                "2026-10-24",
+                "2026-10-25",
+            ]
+        finally:
+            await fixture.close()
+
+        report = await asyncio.to_thread(
+            sdk_live.run_live,
+            "请解释没指定年份的旅行日期。",
+            context,
+            tmp_path,
+            database_dsn=business.dsn(),
+            evaluation_fault="phase2-world",
+            evaluation_world=world,
+            evaluation={"suite": "v3"},
+        )
+        assert report["status"] == "success", report.get("code")
+        assert sdk_requests
+        system_prompt = json.dumps(sdk_requests[0]["system"], ensure_ascii=False)
+        assert "评测当前日期（日本时间）：2026-10-24" in system_prompt
+        outbound = json.dumps(sdk_requests[0], ensure_ascii=False)
+        cli_dates = set(re.findall(r"Today's date is (?:now )?(\d{4}-\d{2}-\d{2})", outbound))
+        assert cli_dates <= {"2026-10-24"}
 
     in_eval_db(postgres_url, exercise)

@@ -1,6 +1,9 @@
 """用真实产品服务验证 v2.1 恢复使用的换城和跨会话题。"""
 
+import json
+import re
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from uuid import UUID
 
@@ -70,10 +73,15 @@ class RememberTransportAgent(ScriptedAgent):
             return await super().turn(executor, context, prompt, call)
 
         request = await executor.travel.read_request(context)
+        today = executor.travel.travel_today()
+        assert today == date(2026, 10, 24)
+        period = re.search(r"(\d+)月(\d+)日到(\d+)日", prompt)
+        assert period is not None
+        month, first_day, last_day = map(int, period.groups())
         fields = {
             "city": "奈良",
-            "start_date": "2026-11-21",
-            "end_date": "2026-11-23",
+            "start_date": date(today.year, month, first_day).isoformat(),
+            "end_date": date(today.year, month, last_day).isoformat(),
             "adults": 1,
             "rooms": 1,
             "child_ages": [],
@@ -124,5 +132,10 @@ def test_restored_cases_pass_all_hard_checks(
         assert {outcome for outcome in check_outcomes(row).values()} == {"pass"}, row["checks"]
         assert row["success"] is True, row
         verify_draft_flow(fixture.events, row)
+        if case_id == "rf-mem-01-b":
+            transcript = (tmp_path / str(row["transcript_path"])).read_text(encoding="utf-8")
+            state = json.loads(transcript.rpartition("\n## 服务器状态\n")[2])
+            assert state["request"]["start_date"] == "2026-11-21"
+            assert state["request"]["end_date"] == "2026-11-23"
 
     in_eval_db(postgres_url, exercise)

@@ -9,7 +9,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Literal
@@ -53,6 +53,7 @@ class Guard:
     http_retries: int = 0
     last_http_retries: int = 0
     paid_stage: PaidStage | None = None
+    evaluation_today: date | None = None
 
     def accept(self, path: str, token: str, body: bytes) -> tuple[int, bytes]:
         if not secrets.compare_digest(token, "Bearer " + self.token):
@@ -76,7 +77,11 @@ class Guard:
             ):
                 raise ProbeError("blocked", "模型计费币种与账本不一致")
             request = validate_request(
-                body, self.settings.model, self.allowed_tools, temperature=self.temperature
+                body,
+                self.settings.model,
+                self.allowed_tools,
+                temperature=self.temperature,
+                evaluation_today=self.evaluation_today,
             )
             retries = 0
             http_retried = False
