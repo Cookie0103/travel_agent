@@ -3,23 +3,31 @@
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
 from sqlalchemy import URL
 
+from backend.adapters.evaluation_faults import evaluation_data
+from backend.adapters.evaluation_world import EvaluationWorld
+from backend.adapters.external_api import ApiName
+from backend.adapters.live_data import LiveData
 from backend.agent.fixture_runtime import FixtureRuntime
 from backend.agent.runtime import EventSink
 from backend.domain.execution import RunContext, RuntimeEvent, RuntimeOutcome
+from backend.domain.external_data import ExternalAttempt, ExternalDataError
 from backend.domain.itinerary import ProposedItem
 from backend.domain.opening_hours import TOKYO, opening_state
 from backend.domain.plans import PlanDraft
 from backend.domain.travel_request import TravelRequest
 from backend.persistence import plans
+from backend.persistence.database import Database
+from backend.providers.claude_agent.paid_eval import PaidStage
 from backend.services.common import transaction
 from backend.tools.contracts import ToolResult
 from backend.tools.execution import execute_observed
@@ -141,6 +149,119 @@ def test_doing_nothing_fails_the_same_frozen_case(
     assert not any(event.kind == "tool_started" for event in trial.events)
     assert trial.row["success"] is False, trial.row
     assert check_outcomes(trial.row)[SAMPLES[category][1]] != "pass", trial.row
+
+
+def test_same_day_p2v2_supplier_capacity(
+    postgres_url: URL, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cases = {
+        case.case_id: case for case in (*frozen_cases("reflection"), *frozen_cases("validation"))
+    }
+    today = datetime(2026, 10, 24, 3, tzinfo=UTC)
+    monkeypatch.setattr(
+        "backend.adapters.external_api.datetime", Mock(now=Mock(return_value=today))
+    )
+    refusals: list[tuple[str, str]] = []
+    passed = 0
+    recovered = 0
+
+    async def exercise(business: DatabaseEvaluation) -> None:
+        nonlocal passed, recovered
+        for cycle in range(1, 7):
+            for case_id, _ in SAMPLES.values():
+                case = cases[case_id]
+                agent = ScriptedAgent(case, True)
+                rows: list[dict[str, object]] = []
+                directory = tmp_path / str(cycle) / case_id
+                directory.mkdir(parents=True)
+                config = TrialConfig(
+                    False,
+                    False,
+                    directory,
+                    {
+                        "profile": "offline",
+                        "git_sha": "integration",
+                        "run_name": str(cycle),
+                        "trial_group": "p2v2-capacity",
+                    },
+                )
+                monkeypatch.setattr(FixtureRuntime, "execute", agent.handler())
+                assert (
+                    await run_all(business, [case], 1, config, max_cny=None, on_row=rows.append)
+                    is None
+                )
+                (row,) = rows
+                passed += int(row["success"] is True and not agent.errors)
+                for event in agent.events:
+                    if event.external and event.external.recovered_from == "rate_limited":
+                        recovered += 1
+                    if event.external and event.external.kind in {
+                        "quota_exhausted",
+                        "upstream_5xx",
+                        "network",
+                        "timeout",
+                        "rate_limited",
+                        "invalid_json",
+                    }:
+                        refusals.append((case_id, str(event.external.kind)))
+
+    in_eval_db(postgres_url, exercise)
+    print(f"H26：同库同日 66 次，全部通过 {passed}/66，非题设供应商拒绝 {len(refusals)}")
+    print(f"H26：题设 429 恢复事件 {recovered}")
+    assert not refusals, refusals
+    assert passed == 66
+    assert recovered >= 6
+
+
+def test_supplier_daily_rejection_counts_and_stops_batch(
+    postgres_url: URL, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    case = next(case for case in frozen_cases("reflection") if case.case_id == "rf-fault-02-c")
+
+    def rejected(
+        scenario: str, database: Database, database_dsn: str, world: EvaluationWorld | None = None
+    ) -> LiveData:
+        fixture = evaluation_data(scenario, database, database_dsn, world)
+        consume = fixture.usage.consume
+
+        async def limited(api: ApiName) -> None:
+            if api == "rakuten":
+                raise ExternalDataError(
+                    "测试日限",
+                    info=ExternalAttempt(
+                        kind="quota_exhausted", cap_scope="daily", used=150, limit=150
+                    ),
+                )
+            await consume(api)
+
+        monkeypatch.setattr(fixture.usage, "consume", limited)
+        return fixture
+
+    async def exercise(business: DatabaseEvaluation) -> None:
+        rows: list[dict[str, object]] = []
+        agent = ScriptedAgent(case, True)
+        monkeypatch.setattr("eval.v3.run.evaluation_data", rejected)
+        today = datetime(2026, 10, 24, 3, tzinfo=UTC)
+        monkeypatch.setattr("eval.v3.run.datetime", Mock(now=Mock(return_value=today)))
+        monkeypatch.setattr(FixtureRuntime, "execute", agent.handler())
+        config = TrialConfig(
+            False,
+            False,
+            tmp_path,
+            {
+                "profile": "offline",
+                "git_sha": "integration",
+                "run_name": "injected",
+                "trial_group": "p2v2-capacity",
+            },
+            paid_stage=PaidStage("injected", 50, tmp_path / "paid.jsonl"),
+        )
+        stop = await run_all(business, [case], 4, config, max_cny=None, on_row=rows.append)
+        assert stop == "paid_infra_limit:3/3"
+        assert [row["infra_error"] for row in rows] == ["supplier:quota_exhausted"] * 3
+        print(f"H26：注入日配额拒绝后停止 {stop}，实跑 {len(rows)}/4")
+
+    in_eval_db(postgres_url, exercise)
 
 
 def verify_draft_flow(events: list[RuntimeEvent], row: dict[str, object]) -> None:

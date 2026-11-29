@@ -29,12 +29,17 @@ from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProces
 from opentelemetry.sdk.trace.sampling import ALWAYS_ON
 from sqlalchemy import func, select
 
-from backend.adapters.evaluation_faults import evaluation_data, is_eval_database
+from backend.adapters.evaluation_faults import (
+    SCRIPTED_RECOVERIES,
+    evaluation_data,
+    is_eval_database,
+)
 from backend.adapters.evaluation_world import EvaluationWorld
 from backend.adapters.tracing import cloud_exporter, push_scores
 from backend.agent.fixture_runtime import FixtureRuntime
 from backend.domain.evidence import HOTEL_OFFER_FIELDS
 from backend.domain.execution import RunContext, RuntimeEvent, RuntimeOutcome
+from backend.domain.external_data import supplier_refusal
 from backend.domain.plans import PlanDraft
 from backend.domain.tool_facts import EXPERIMENTAL_SKILLS, SkillName
 from backend.domain.travel_request import RequestPatch, city_key, pace_of
@@ -627,6 +632,20 @@ async def run_trial(
         await service.close()
         if fixture is not None:
             await fixture.close()
+    if world is not None:
+        scripted = SCRIPTED_RECOVERIES.get(case.fault or "")
+        refusal = next(
+            (
+                issue
+                for turn_events in events.values()
+                for event in turn_events
+                if event.external is not None
+                and (issue := supplier_refusal(event.external, scripted))
+            ),
+            None,
+        )
+        if refusal is not None:
+            result.infra_error = f"supplier:{refusal}"
     if config.paid_stage is not None:
         result.infra_error = result.infra_error or config.paid_stage.auxiliary_infra
     try:
@@ -891,11 +910,12 @@ async def run_all(
                 row["paid_stage"] = paid_stage.stage
                 if paid_stage.stopped() == PEAK_PAUSE and not row["success"]:
                     row["reason"] = row["infra_error"] = PEAK_PAUSE
-                elif row.get("infra_error") is not None:
-                    identity = f"{config.meta['run_name']}:{case.case_id}:{trial}"
-                    paid_stage.note_failure(identity)
-            finish_trial(row, config)
             on_row(row)
+            if paid_stage is not None:
+                if row.get("infra_error") != PEAK_PAUSE:
+                    identity = f"{config.meta['run_name']}:{case.case_id}:{trial}"
+                    paid_stage.note_trial(identity, infra=row.get("infra_error") is not None)
+            finish_trial(row, config)
             if paid_stage is not None:
                 if config.budget is not None:
                     try:
@@ -1203,10 +1223,13 @@ def run_main(
             print(f"无法续跑：{directory}里没有可读的manifest.json")
             return 2
         previous_paid_state = previous.get("paid_state")
-        if previous_paid_state and (
-            paid_stage is None or str(paid_stage.path) != previous_paid_state
+        if (previous_paid_state or paid_stage is not None) and (
+            paid_stage is None
+            or str(paid_stage.path) != previous_paid_state
+            or paid_stage.stage != previous.get("paid_stage")
+            or paid_stage.trials != previous.get("paid_stage_trials")
         ):
-            print("拒绝续跑：需要原付费阶段状态文件")
+            print("拒绝续跑：需要原付费阶段、计划试验数及状态文件")
             return 2
         if bool(previous.get("local_model")) != args.local_model:
             print("拒绝续跑：本机模型线路与原运行不同")
@@ -1223,6 +1246,18 @@ def run_main(
             return 2
         old_rows = read_rows(directory)
         run_name = str(previous.get("run_name", directory.name))
+        if paid_stage is not None:
+            # 结果先落盘。若上次还没同步阶段计数就中断，只补计数，不重新付费。
+            for row in latest_rows(old_rows):
+                if (
+                    row.get("paid_stage") == paid_stage.stage
+                    and row.get("infra_error") != PEAK_PAUSE
+                ):
+                    identity = f"{run_name}:{row['case_id']}:{row['trial']}"
+                    paid_stage.note_trial(identity, infra=row.get("infra_error") is not None)
+            if stop := paid_stage.stopped():
+                print(f"付费评测停止：{stop}")
+                return 1
     else:
         run_name = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:6]
         directory = (run_parent if run_parent is not None else RUNS_DIR) / run_name
@@ -1332,6 +1367,9 @@ def run_main(
         rows.append(row)
         with (directory / "trials.jsonl").open("a", encoding="utf-8") as out:
             out.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+            if paid_stage is not None:
+                out.flush()
+                os.fsync(out.fileno())
         print(
             row["case_id"],
             row["trial"],

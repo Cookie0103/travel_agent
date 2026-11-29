@@ -17,6 +17,7 @@ from backend.adapters.external_api import ApiUsage
 from backend.adapters.google_maps import GoogleMaps
 from backend.adapters.live_data import LiveData
 from backend.adapters.rakuten import Rakuten
+from backend.domain.external_data import ExternalKind
 from backend.persistence.database import Database
 
 type EvaluationFault = Literal[
@@ -48,6 +49,7 @@ CITY_CENTERS = {
     "大阪": (34.6937, 135.5023),
     "奈良": (34.6851, 135.8048),
 }
+SCRIPTED_RECOVERIES: dict[str, ExternalKind] = {"429-ok": "rate_limited", "timeout-ok": "timeout"}
 
 
 def city_name(text: str) -> str:
@@ -84,10 +86,14 @@ def evaluation_data(
     http = httpx.AsyncClient(
         transport=fault_transport(scenario, profile="eval", database_dsn=database_dsn, world=world)
     )
-    usage = ApiUsage(
-        database,
-        {"RAKUTEN_MIN_INTERVAL_SECONDS": "0", "GOOGLE_PLACES_DAILY_CAP": "60"},
-        run_limits=world is None,
+    usage = (
+        _SyntheticUsage(database)
+        if world is not None and world.source == "synthetic"
+        else ApiUsage(
+            database,
+            {"RAKUTEN_MIN_INTERVAL_SECONDS": "0", "GOOGLE_PLACES_DAILY_CAP": "60"},
+            run_limits=world is None,
+        )
     )
     return LiveData(
         GoogleMaps("synthetic", http, usage, data_mode="synthetic"),
@@ -109,16 +115,15 @@ def evaluation_data(
             if world is not None
             else ()
         ),
+        evaluation_scripted_recovery=SCRIPTED_RECOVERIES.get(scenario),
     )
 
 
-class _InventoryUsage(ApiUsage):
-    """隔离库存查询只用合成传输，不建立数据库或消费供应商账本。"""
+class _SyntheticUsage(ApiUsage):
+    """合成传输保留尝试记录，绕过真实供应商的共享额度。"""
 
-    def __init__(self) -> None:
-        super().__init__(
-            cast(Database, None), {"RAKUTEN_MIN_INTERVAL_SECONDS": "0"}, run_limits=False
-        )
+    def __init__(self, database: Database) -> None:
+        super().__init__(database, {"RAKUTEN_MIN_INTERVAL_SECONDS": "0"}, run_limits=False)
 
     async def consume(self, api: str) -> None:
         # 内存传输不产生供应商流量，因此不占用供应商调用额度。
@@ -139,7 +144,8 @@ async def evaluation_inventory(world: EvaluationWorld) -> AsyncIterator[Rakuten]
 
     transport = httpx.MockTransport(respond)
     async with httpx.AsyncClient(transport=transport, trust_env=False) as http:
-        yield Rakuten("fixture", "fixture", "", "", http, _InventoryUsage(), data_mode="synthetic")
+        usage = _SyntheticUsage(cast(Database, None))  # 静态库存只访问乐天夹具。
+        yield Rakuten("fixture", "fixture", "", "", http, usage, data_mode="synthetic")
 
 
 def is_eval_database(database_dsn: str) -> bool:

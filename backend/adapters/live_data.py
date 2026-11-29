@@ -11,7 +11,7 @@ from backend.adapters.external_api import ApiUsage
 from backend.adapters.google_maps import GoogleMaps
 from backend.adapters.rakuten import Rakuten
 from backend.domain.evidence import EvidenceRecord
-from backend.domain.external_data import ProviderDataMode
+from backend.domain.external_data import ExternalKind, ProviderDataMode
 from backend.persistence.database import Database
 
 
@@ -26,6 +26,7 @@ class LiveData:
     evaluation_today: date | None = None
     evaluation_weather_calendar: bool = False
     evaluation_place_names: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    evaluation_scripted_recovery: ExternalKind | None = None
 
     @classmethod
     def from_environment(

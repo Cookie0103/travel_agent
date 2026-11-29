@@ -20,7 +20,12 @@ from backend.domain.choices import ChoiceKind, FormInput
 from backend.domain.condition_labels import update_message
 from backend.domain.conversation import ConversationStateInput
 from backend.domain.execution import RunContext, ToolReason
-from backend.domain.external_data import ExternalAttempt, ExternalDataError, external_code
+from backend.domain.external_data import (
+    ExternalAttempt,
+    ExternalDataError,
+    external_code,
+    supplier_refusal,
+)
 from backend.domain.hotel_details import HotelDisplayDetails
 from backend.domain.itinerary import ItineraryProposal, RouteInput, ValidationReport
 from backend.domain.opening_hours import TOKYO
@@ -691,6 +696,16 @@ class TravelToolExecutor:
                 if live and observed:
                     # 优先保留已恢复的请求，逐晚正常核价不覆盖其重试证据。
                     info = next((o for o in observed if o.recovered_from), observed[-1])
+                    if live.data_mode == "synthetic" and live.evaluation_today is not None:
+                        # 先保留非题设拒绝，避免多次查价时被脚本恢复记录覆盖。
+                        info = next(
+                            (
+                                o
+                                for o in observed
+                                if supplier_refusal(o, live.evaluation_scripted_recovery)
+                            ),
+                            info,
+                        )
                     result = replace(
                         result,
                         external=info,

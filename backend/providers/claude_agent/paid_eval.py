@@ -18,6 +18,7 @@ class PaidStage:
             raise ValueError("付费阶段需要有效编号和计划试验数")
         self.stage, self.trials, self.path = stage, trials, path.resolve()
         self.auth_streak = 0
+        self.completed: set[str] = set()
         self.failed: set[str] = set()
         self.paused = False
         self.log_failed = False
@@ -31,24 +32,30 @@ class PaidStage:
                     raise ValueError("付费阶段 HTTP 状态损坏")
                 self.auth_streak = self.auth_streak + 1 if status in AUTH_STATUS else 0
             elif (
-                row.keys() != {"stage", "planned", "trial"}
+                row.keys()
+                not in ({"stage", "planned", "trial"}, {"stage", "planned", "trial", "infra"})
                 or not isinstance(row["stage"], str)
                 or type(row["planned"]) is not int
                 or not isinstance(row["trial"], str)
+                or ("infra" in row and type(row["infra"]) is not bool)
             ):
                 raise ValueError("付费阶段试验记录损坏")
             elif row["stage"] == stage:
                 if row["planned"] != trials:
                     raise ValueError("续跑时付费阶段计划试验数必须一致")
-                self.failed.add(row["trial"])
+                if "infra" not in row:
+                    raise ValueError("旧版付费阶段记录缺少已完成数，重跑须使用新的状态路径")
+                self.completed.add(row["trial"])
+                if row["infra"]:
+                    self.failed.add(row["trial"])
 
     def stopped(self) -> str | None:
         if self.log_failed:
             return "paid_state_unavailable"
         if self.auth_streak >= 5:
             return "paid_provider_auth_or_balance_5"
-        if len(self.failed) * 10 > self.trials:
-            return f"paid_infra_limit:{len(self.failed)}/{self.trials}"
+        if len(self.failed) >= 3 and len(self.failed) * 10 > len(self.completed):
+            return f"paid_infra_limit:{len(self.failed)}/{len(self.completed)}"
         if self.paused:
             return PEAK_PAUSE
         return None
@@ -71,10 +78,14 @@ class PaidStage:
         self._append({"http_status": status})
         self.auth_streak = self.auth_streak + 1 if status in AUTH_STATUS else 0
 
-    def note_failure(self, identity: str) -> None:
-        if identity not in self.failed:
-            self._append({"stage": self.stage, "planned": self.trials, "trial": identity})
-            self.failed.add(identity)
+    def note_trial(self, identity: str, *, infra: bool) -> None:
+        if identity not in self.completed:
+            self._append(
+                {"stage": self.stage, "planned": self.trials, "trial": identity, "infra": infra}
+            )
+            self.completed.add(identity)
+            if infra:
+                self.failed.add(identity)
 
     def _append(self, row: dict[str, object]) -> None:
         try:

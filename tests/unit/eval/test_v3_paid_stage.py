@@ -92,11 +92,14 @@ def test_infra_threshold_and_peak_only_restart(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "state.jsonl"
-    policy = PaidStage("validation", 10, path)
-    policy.note_failure("previous-version:first:1")
+    policy = PaidStage("validation", 50, path)
+    for index in range(27):
+        policy.note_trial(f"previous-version:solved:{index}", infra=False)
+    for index in range(3):
+        policy.note_trial(f"previous-version:failed:{index}", infra=True)
     assert policy.stopped() is None
-    resumed = PaidStage("validation", 10, path)
-    resumed.note_failure("previous-version:first:1")
+    resumed = PaidStage("validation", 50, path)
+    resumed.note_trial("previous-version:failed:0", infra=True)
     assert resumed.stopped() is None
 
     clock = Mock()
@@ -136,9 +139,9 @@ def test_infra_threshold_and_peak_only_restart(
     result = asyncio.run(
         run_all(Mock(spec=DatabaseEvaluation), cases, 1, config, max_cny=None, on_row=rows.append)
     )
-    assert result == "paid_infra_limit:2/10"
+    assert result == "paid_infra_limit:4/31"
     assert seen == ["a"] and len(rows) == 1 and rows[0]["paid_stage"] == "validation"
-    assert PaidStage("validation", 10, path).stopped() == result
+    assert PaidStage("validation", 50, path).stopped() == result
     assert PaidStage("baseline", 1, path).stopped() is None
     saved = [
         {"case_id": "infra", "trial": 1, "infra_error": "timeout"},
@@ -180,4 +183,4 @@ def test_infra_threshold_and_peak_only_restart(
         )
         == "phase2_review:70"
     )
-    assert len(limit_rows) == 1 and limit.stopped() == "paid_infra_limit:1/1"
+    assert len(limit_rows) == 1 and limit.stopped() is None
