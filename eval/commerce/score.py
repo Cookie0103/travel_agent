@@ -177,6 +177,21 @@ def score(
     )
 
 
+def candidate_with_registered_soft(
+    raw: Mapping[str, Any], values: Mapping[str, float], registry: Registry
+) -> Candidate:
+    return Candidate.model_validate(
+        {
+            **raw,
+            "soft_probabilities": {
+                name: probability
+                for name, probability in values.items()
+                if name in registry.soft_items
+            },
+        }
+    )
+
+
 def rescore(
     sheet: Mapping[str, Any],
     registry: Registry,
@@ -191,15 +206,10 @@ def rescore(
 
     def candidate(raw: dict[str, Any], segment: int | None) -> Candidate:
         key = f"{segment}:{raw['id']}" if segment is not None else raw["id"]
-        values = {
-            name: probability
-            for name, probability in (soft or {}).get(key, {}).items()
-            if name in registry.soft_items
-        }
         return (
-            Candidate.model_validate({**raw, "soft_probabilities": values})
+            candidate_with_registered_soft(raw, soft.get(key, {}), registry)
             if soft
-            else (Candidate.model_validate(raw))
+            else Candidate.model_validate(raw)
         )
 
     cards = [

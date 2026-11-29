@@ -4,7 +4,7 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from statistics import mean
@@ -14,6 +14,7 @@ from typing import get_args
 from backend.domain.tool_facts import EXPERIMENTAL_SKILLS, SkillName
 from backend.tools.skill_config import SkillConfig
 from eval.core.paired import Difference, Trial, compare
+from eval.evolve.candidate import skill_texts, write_skills
 
 _SENTENCE_END = re.compile(r"(?<=[。！？])|(?<=[.!?])(?=\s|$)|\r?\n")
 
@@ -230,22 +231,29 @@ def _single_sentence(text: str) -> bool:
     )
 
 
-def evaluate_candidate(
-    pool: Path,
-    skills: SkillConfig,
+def _body_sentences(text: str) -> tuple[str, ...]:
+    return tuple(
+        part.strip()
+        for line in text.splitlines()
+        if not line.lstrip().startswith("#")
+        for part in _SENTENCE_END.split(line)
+        if part.strip()
+    )
+
+
+def guarded_candidate(
+    starting: Mapping[str, str],
     edit: GuardedEdit,
-    target: str,
     target_cases: frozenset[str],
-    baseline: Sequence[Evaluation],
-    rerun: Callable[[Path], Sequence[Evaluation]],
-) -> CandidateResult:
-    if skills.variant != "full" or skills.disabled:
-        raise ValueError("自进化的配对起点须启用全部 Skill")
+    *,
+    body_only: bool = False,
+) -> tuple[dict[str, str], bool]:
     known = get_args(SkillName)
-    existing = skills.candidate_names()
-    texts = {name: skills.path(name).read_text(encoding="utf-8") for name in (*known, *existing)}
+    texts = dict(starting)
     if not _single_sentence(edit.new) or edit.new == edit.old:
         raise ValueError("候选只能改一句")
+    if body_only and edit.skill not in known:
+        raise ValueError("准备候选时只修改已有正式 Skill 正文的一句")
     routing_changed = edit.skill not in texts
     if edit.skill in texts:
         previous = texts[edit.skill]
@@ -259,8 +267,13 @@ def evaluate_candidate(
         if edit.trigger is not None:
             raise ValueError("改现有 Skill 时只能修改正文中的一句")
         updated = previous.replace(edit.old, edit.new, 1)
+        if body_only:
+            body = _body_sentences(previous)
+            expected = tuple(edit.new.strip() if part == edit.old else part for part in body)
+            if edit.old not in body or _body_sentences(updated) != expected:
+                raise ValueError("准备候选时只修改正文一句，其余句子须保留")
         routing_changed = (
-            edit.skill in existing and previous.partition("\n")[0] != updated.partition("\n")[0]
+            edit.skill not in known and previous.partition("\n")[0] != updated.partition("\n")[0]
         )
         texts[edit.skill] = updated
     else:
@@ -279,6 +292,21 @@ def evaluate_candidate(
         ):
             raise ValueError("新 Skill 需要重复失败、现有条目无法覆盖及正例、反例、边界三条用例")
         texts[edit.skill] = f"触发：{edit.trigger}\n\n{edit.new}\n"
+    return texts, routing_changed
+
+
+def evaluate_candidate(
+    pool: Path,
+    skills: SkillConfig,
+    edit: GuardedEdit,
+    target: str,
+    target_cases: frozenset[str],
+    baseline: Sequence[Evaluation],
+    rerun: Callable[[Path], Sequence[Evaluation]],
+) -> CandidateResult:
+    if skills.variant != "full" or skills.disabled:
+        raise ValueError("自进化的配对起点须启用全部 Skill")
+    texts, routing_changed = guarded_candidate(skill_texts(skills), edit, target_cases)
 
     baseline_data = json.dumps(
         [asdict(row) for row in sorted(baseline, key=lambda row: (row.case_id, row.repeat))],
@@ -289,8 +317,7 @@ def evaluate_candidate(
     cohort = pool / evidence_key
     cohort.mkdir(parents=True, exist_ok=True)
     directory = Path(mkdtemp(prefix="skill-", dir=cohort))
-    for name, text in texts.items():
-        (directory / f"{name}.md").write_text(text, encoding="utf-8")
+    write_skills(directory, texts)
 
     candidate = rerun(directory)
     gates = assess(baseline, candidate, target, target_cases, routing_changed=routing_changed)

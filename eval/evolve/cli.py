@@ -3,8 +3,8 @@
 import argparse
 import json
 import math
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import mean
 from typing import Any
@@ -14,11 +14,18 @@ from pydantic import TypeAdapter
 from backend.domain.execution import scrub_internal_ids
 from backend.tools.skill_config import SkillConfig
 from eval.commerce.parameters import REGISTRY, Registry, load_parameters
-from eval.commerce.score import Candidate, score
+from eval.commerce.score import candidate_with_registered_soft, score
 from eval.core.jsonl import read_jsonl
+from eval.evolve.candidate import skill_diff, skill_texts, write_skills
 from eval.evolve.codex import Proposal, reflect
-from eval.evolve.guarded import Evaluation, GuardedEdit, classify, evaluate_candidate
-from eval.evolve.round import first_round
+from eval.evolve.guarded import (
+    Evaluation,
+    GuardedEdit,
+    classify,
+    evaluate_candidate,
+    guarded_candidate,
+)
+from eval.evolve.round import first_round, propose_candidate
 from eval.v3 import run
 from eval.v3.cases import ROOT
 from eval.v3.phase2_split import CASE_SUITE, Split, split_identity
@@ -33,9 +40,12 @@ class Evidence:
     directory: Path
     manifest: dict[str, Any]
     rows: dict[Key, Row]
+    excluded_infra: dict[Key, str] = field(default_factory=dict)
 
 
-def evidence(directory: Path, split: Split, *, archived_v1: bool = False) -> Evidence:
+def evidence(
+    directory: Path, split: Split, *, archived_v1: bool = False, prepare_reflection: bool = False
+) -> Evidence:
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     ids = set(manifest["cases"])
     registered, sha256 = split_identity(split, archived_v1=archived_v1)
@@ -51,13 +61,18 @@ def evidence(directory: Path, split: Split, *, archived_v1: bool = False) -> Evi
     soft = directory / "trials-with-soft.jsonl"
     records = run.latest_rows(read_jsonl(soft if soft.is_file() else directory / "trials.jsonl"))
     rows = {(str(row["case_id"]), int(str(row["repeat"]))): row for row in records}
-    if (
-        not expected
-        or rows.keys() != expected
-        or any(row.get("infra_error") for row in rows.values())
-    ):
+    excluded = {key: str(row["infra_error"]) for key, row in rows.items() if row.get("infra_error")}
+    allow_exclusions = prepare_reflection and split == "reflection" and not archived_v1
+    if not expected or rows.keys() != expected or (excluded and not allow_exclusions):
         raise ValueError(f"{split} 组须包含有完整结果的同题同重复试验")
-    return Evidence(directory, manifest, rows)
+    if len(excluded) * 10 > len(rows):
+        raise ValueError("反思试验基础设施错误超过 10%")
+    return Evidence(
+        directory,
+        manifest,
+        {key: row for key, row in rows.items() if key not in excluded},
+        excluded,
+    )
 
 
 def verify_start(source: Evidence, skills: SkillConfig) -> None:
@@ -77,9 +92,9 @@ def compare_provenance(
         row.get("seed_id") != candidate.rows[key].get("seed_id") for key, row in source.rows.items()
     ):
         raise ValueError("候选须使用与基线相同的题、种子和重复次数")
-    for field in ("cases_sha256", "hotel_snapshot", "live", "local_model", "judge", "judge_check"):
-        if source.manifest.get(field) != candidate.manifest.get(field):
-            raise ValueError(f"候选的 {field} 与基线不一致")
+    for name in ("cases_sha256", "hotel_snapshot", "live", "local_model", "judge", "judge_check"):
+        if source.manifest.get(name) != candidate.manifest.get(name):
+            raise ValueError(f"候选的 {name} 与基线不一致")
     if same_profile and source.manifest.get("profile") != candidate.manifest.get("profile"):
         raise ValueError("候选的运行 profile 与基线不一致")
     if candidate.manifest.get("skills", {}).get("versions") != skills.versions():
@@ -140,6 +155,67 @@ def transcripts(source: Evidence) -> dict[str, str]:
     return {case_id: "\n\n".join(values) for case_id, values in by_case.items()}
 
 
+def preparation_provenance(source: Evidence) -> Row:
+    return {
+        "reflection_run": str(source.directory.resolve()),
+        "included_trials": [
+            {"case_id": case, "repeat": repeat} for case, repeat in sorted(source.rows)
+        ],
+        "excluded_infra": [
+            {"case_id": case, "repeat": repeat, "reason": reason}
+            for (case, repeat), reason in sorted(source.excluded_infra.items())
+        ],
+    }
+
+
+def write_prepared(
+    output: Path,
+    source: Evidence,
+    before: Mapping[str, str],
+    after: Mapping[str, str],
+    details: Row,
+) -> None:
+    directory = output / "candidate"
+    directory.mkdir(parents=True, exist_ok=False)
+    write_skills(directory, after)
+    (output / "candidate.diff").write_text(skill_diff(before, after), encoding="utf-8")
+    metadata = {
+        **preparation_provenance(source),
+        **details,
+        "versions": SkillConfig(directory=directory).versions(),
+    }
+    (output / "prepare.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"候选 {directory}，差异 {output / 'candidate.diff'}；待验证组复跑")
+
+
+def prepared_versions(directory: Path, source: Evidence, target: str) -> dict[str, str]:
+    root = directory.resolve()
+    candidate = root / "candidate"
+    record = root / "prepare.json"
+    if (
+        not root.is_relative_to(ROOT / ".cache")
+        or candidate.is_symlink()
+        or not candidate.is_dir()
+        or record.is_symlink()
+    ):
+        raise ValueError("已准备候选须在项目 .cache 内")
+    metadata = json.loads(record.read_text(encoding="utf-8"))
+    versions = SkillConfig(directory=candidate).versions()
+    expected = {
+        **preparation_provenance(source),
+        "version": "guarded",
+        "target": target,
+        "versions": versions,
+    }
+    if not isinstance(metadata, dict) or any(
+        metadata.get(key) != value for key, value in expected.items()
+    ):
+        raise ValueError("已准备候选的内容哈希或反思来源不一致")
+    return versions
+
+
 def observation(row: Row, parameters: Registry) -> Evaluation:
     sheet = row["commerce"]
     soft_values = row.get("commerce_soft", {}).get("by_hotel", {})
@@ -151,9 +227,11 @@ def observation(row: Row, parameters: Registry) -> Evaluation:
     for group in sheet["groups"]:
         hotels = []
         for hotel in group["inputs"]:
-            values = soft_values.get(f"{group['segment']}:{hotel['id']}", {})
+            segment = group.get("segment")
+            key = f"{segment}:{hotel['id']}" if segment is not None else hotel["id"]
+            values = soft_values.get(key, {})
             explanation.extend(values.values())
-            hotels.append(Candidate.model_validate({**hotel, "soft_probabilities": values}))
+            hotels.append(candidate_with_registered_soft(hotel, values, parameters))
         groups.append(score(hotels, group["budget_jpy"], group["persona"], parameters))
     expected = frozenset(
         name
@@ -188,9 +266,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     guarded = versions.add_parser("guarded", help="第二版在验证组应用四道闸")
     guarded.add_argument("--reflection-run", type=Path, required=True)
     guarded.add_argument("--edit", type=Path, required=True)
+    guarded.add_argument("--prepared", type=Path, help="复核同一个已准备候选")
     for command in (first, guarded):
-        command.add_argument("--baseline", type=Path, required=True)
+        command.add_argument("--baseline", type=Path, required=command is first)
         command.add_argument("--candidate-run", type=Path)
+        command.add_argument("--prepare-only", action="store_true", help="只生成候选与差异")
         command.add_argument(
             "--archived-v1", action="store_true", help="复核已归档 v1 的同分区成对结果"
         )
@@ -200,6 +280,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             "--parameters", type=Path, default=REGISTRY.with_name("parameters-rakuten-v1.json")
         )
     args = parser.parse_args(argv)
+    prepared = getattr(args, "prepared", None)
+    if args.prepare_only and (args.archived_v1 or args.candidate_run or prepared):
+        parser.error("准备候选只接收当前反思结果")
+    if args.version == "guarded":
+        if args.prepare_only and args.baseline:
+            parser.error("准备第二版候选时无需验证基线")
+        if not args.prepare_only and args.baseline is None:
+            parser.error("复核第二版候选须提供 --baseline")
+    if prepared and (args.candidate_run is None or args.archived_v1):
+        parser.error("复核一个已准备候选时须提供当前验证组的 --candidate-run")
     if args.archived_v1 and (args.candidate_run is None or getattr(args, "use_codex", False)):
         parser.error("已归档 v1 只复核已有运行，须提供 --candidate-run 和已有提案")
     output = args.output.resolve()
@@ -207,9 +297,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("输出必须是项目 .cache 下的新目录")
     try:
         skills = SkillConfig(directory=args.skills)
-        parameters = load_parameters(args.parameters)
         if args.version == "first":
-            baseline = evidence(args.baseline, "reflection", archived_v1=args.archived_v1)
+            baseline = evidence(
+                args.baseline,
+                "reflection",
+                archived_v1=args.archived_v1,
+                prepare_reflection=args.prepare_only,
+            )
             verify_start(baseline, skills)
             propose: Callable[[dict[str, object]], Proposal]
             if args.use_codex:
@@ -223,6 +317,22 @@ def main(argv: Sequence[str] | None = None) -> int:
 
                 propose = local_proposal
                 texts = {}
+            if args.prepare_only:
+                starting = skill_texts(skills)
+                proposal, candidate = propose_candidate(starting, texts, propose)
+                write_prepared(
+                    output,
+                    baseline,
+                    starting,
+                    candidate,
+                    {
+                        "version": "first",
+                        "proposal": proposal.model_dump(mode="json"),
+                        "proposal_source": "codex" if args.use_codex else "local",
+                    },
+                )
+                return 0
+            parameters = load_parameters(args.parameters)
             result = first_round(
                 output,
                 skills,
@@ -243,11 +353,32 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             print(f"审核页 {output / 'review.md'}，候选分数提高 {result.kept}")
         else:
-            anchor = evidence(args.reflection_run, "reflection", archived_v1=args.archived_v1)
+            anchor = evidence(
+                args.reflection_run,
+                "reflection",
+                archived_v1=args.archived_v1,
+                prepare_reflection=args.prepare_only or prepared is not None,
+            )
             verify_start(anchor, skills)
+            parameters = load_parameters(args.parameters)
             issue = classify([observation(row, parameters) for row in anchor.rows.values()])
             if issue is None:
                 raise ValueError("反思组缺少可归类的失败")
+            if args.prepare_only:
+                edit = TypeAdapter(GuardedEdit).validate_json(args.edit.read_bytes())
+                starting = skill_texts(skills)
+                revision, _ = guarded_candidate(starting, edit, frozenset(), body_only=True)
+                write_prepared(
+                    output,
+                    anchor,
+                    starting,
+                    revision,
+                    {"version": "guarded", "target": issue.code, "target_cases": issue.case_ids},
+                )
+                return 0
+            versions_expected = (
+                prepared_versions(prepared, anchor, issue.code) if prepared else None
+            )
             baseline = evidence(args.baseline, "validation", archived_v1=args.archived_v1)
             verify_start(baseline, skills)
             target = issue.code.removeprefix("component:")
@@ -259,6 +390,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 or target in row.get("weak_components", ())
             )
             edit = TypeAdapter(GuardedEdit).validate_json(args.edit.read_bytes())
+
+            def evaluate(directory: Path) -> list[Evaluation]:
+                if (
+                    versions_expected is not None
+                    and SkillConfig(directory=directory).versions() != versions_expected
+                ):
+                    raise ValueError("验收使用的改动与已准备候选不一致")
+                candidate = replay(
+                    baseline,
+                    "validation",
+                    directory,
+                    args.candidate_run,
+                    archived_v1=args.archived_v1,
+                )
+                return [observation(row, parameters) for row in candidate.rows.values()]
+
             checked = evaluate_candidate(
                 output,
                 skills,
@@ -266,16 +413,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 issue.code,
                 target_cases,
                 [observation(row, parameters) for row in baseline.rows.values()],
-                lambda directory: [
-                    observation(row, parameters)
-                    for row in replay(
-                        baseline,
-                        "validation",
-                        directory,
-                        args.candidate_run,
-                        archived_v1=args.archived_v1,
-                    ).rows.values()
-                ],
+                evaluate,
             )
             print(f"审核页 {checked.review}，四道闸通过 {checked.gates.passed}")
     except (KeyError, OSError, ValueError) as error:
