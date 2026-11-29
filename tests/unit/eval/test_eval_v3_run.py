@@ -279,3 +279,87 @@ def test_trial_row_reports_terminal_rule_gate() -> None:
         "passed": False,
         "violations": [{"code": "arrival_boundary", "subject": "day:1"}],
     }
+
+
+def test_hotel_pick_keeps_only_safe_service_rejection_details(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import date
+
+    from backend.domain.execution import RunContext, RuntimeEvent
+    from backend.services.runs import MessageInput
+
+    async def play() -> None:
+        context = RunContext(uuid4(), uuid4())
+        request = TravelRequest(
+            city="京都",
+            start_date=date(2026, 12, 26),
+            end_date=date(2026, 12, 28),
+            adults=2,
+            child_ages=(),
+            rooms=1,
+            revision=2,
+        )
+        evidence = str(uuid4())
+        stay = request.model_dump(
+            mode="json", include={"city", "start_date", "end_date", "adults", "child_ages", "rooms"}
+        )
+        event = RuntimeEvent(
+            context,
+            "presentation",
+            presentation={
+                "data": {
+                    "component": "hotel_comparison",
+                    "cards": [{**hotel_card(evidence, "14500"), "stay": stay}],
+                    "segments": [
+                        {
+                            "check_in": "2026-12-26",
+                            "check_out": "2026-12-28",
+                            "evidence_ids": [evidence],
+                        }
+                    ],
+                }
+            },
+        )
+        monkeypatch.setattr("eval.v3.user.read_snapshot", AsyncMock(return_value=Snapshot(request)))
+        read_request = AsyncMock(return_value=request)
+        service_submit = AsyncMock(
+            side_effect=ServiceError(
+                409, "conflict", "内部详情不能泄露", "evidence_stale:hotel_offer"
+            )
+        )
+        runner = ScriptRunner(
+            case(
+                user_script=[
+                    {
+                        "hotel_pick": {"segment": 0, "rank": "first"},
+                        "when": ["hotel_list_shown:0", "hotel_unpicked:0"],
+                    }
+                ]
+            ),
+            cast(
+                DatabaseEvaluation,
+                SimpleNamespace(travel=SimpleNamespace(read_request=read_request)),
+            ),
+            cast(RunService, SimpleNamespace(submit=service_submit)),
+            {context.run_id: [event]},
+            mode="live",
+            root=Path("."),
+            prompt_reader=AsyncMock(return_value=None),
+        )
+        await runner.start(context.user_id, context.session_id)
+        result = await runner.run()
+        assert result.step_unavailable == 1 and result.infra_error is None
+        assert (
+            result.step_unavailable_detail
+            == "hotel_pick:service:409:conflict:evidence_stale:hotel_offer"
+        )
+        awaited = service_submit.await_args
+        assert awaited is not None
+        message = awaited.args[2]
+        assert isinstance(message, MessageInput)
+        assert message.expected_revision == 2 and message.hotel_stays is not None
+        assert str(message.hotel_stays[0].hotel_evidence_id) == evidence
+        assert message.mode == "deepseek"
+
+    asyncio.run(play())

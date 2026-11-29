@@ -95,6 +95,7 @@ class Observation:
     l3_source: str | None = None
     claim_facts: ClaimFacts = field(default_factory=ClaimFacts)
     step_unavailable: int | None = None
+    step_unavailable_detail: str | None = None
     infra_error: str | None = None
     selected_hotels: tuple[dict[str, object], ...] = ()
     final_snapshot: Snapshot | None = None

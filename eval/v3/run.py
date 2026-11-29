@@ -514,6 +514,7 @@ async def collect(
         card_payloads=(*result.card_payloads, *picked.recorded.values()),
         conditional_reply_predicates=tuple(result.conditional_reply_predicates),
         step_unavailable=result.step_unavailable,
+        step_unavailable_detail=result.step_unavailable_detail,
         infra_error=result.infra_error,
     )
 
@@ -783,6 +784,7 @@ def trial_row(
         "selected_hotels": list(observation.selected_hotels),
         "infra_error": score.infra_error,
         "step_unavailable": observation.step_unavailable,
+        "step_unavailable_detail": observation.step_unavailable_detail,
         "conditional_reply_count": len(observation.conditional_reply_predicates),
         "conditional_reply_predicates": [
             list(predicates) for predicates in observation.conditional_reply_predicates

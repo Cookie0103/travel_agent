@@ -60,6 +60,7 @@ type PromptReader = Callable[[RunContext], Awaitable[str | None]]
 class ScriptResult:
     turns: list[TurnObs] = field(default_factory=list)
     step_unavailable: int | None = None
+    step_unavailable_detail: str | None = None
     infra_error: str | None = None
     users: dict[str, UUID] = field(default_factory=dict)
     current_user: str = "A"
@@ -73,7 +74,15 @@ class ScriptResult:
 
 
 class StepUnavailable(Exception):
-    """脚本步骤在当前页面上无法执行（卡片/酒店/草稿缺失）。"""
+    """脚本步骤无法执行，异常参数只放固定诊断码。"""
+
+    @classmethod
+    def rejected(cls, action: str, error: ServiceError) -> "StepUnavailable":
+        detail = f"{action}:service:{error.status}:{error.code}"
+        # ServiceError 的正文可能包含条件或ID，只允许已知的固定原因进入评测结果。
+        if error.reason in {"revision_stale", "evidence_missing", "evidence_stale:hotel_offer"}:
+            detail += f":{error.reason}"
+        return cls(detail)
 
 
 def card_kind(row: ChoiceCardRow) -> str:
@@ -225,8 +234,9 @@ class ScriptRunner:
                 try:
                     if not await self.step(number, step.action, step):
                         break
-                except StepUnavailable:
+                except StepUnavailable as error:
                     self.result.step_unavailable = number
+                    self.result.step_unavailable_detail = str(error)
                     break
             if self.result.step_unavailable is None and self.result.infra_error is None:
                 self.step_number = 0
@@ -287,11 +297,11 @@ class ScriptRunner:
             row = await plans.latest_draft(db, self.context)
             draft_id = row.id if row else None
         if draft_id is None:
-            raise StepUnavailable
+            raise StepUnavailable("confirm_plan:missing_draft")
         try:
             await PlanService(self.business.travel).confirm(self.context.user_id, draft_id)
         except ServiceError as error:
-            raise StepUnavailable from error
+            raise StepUnavailable.rejected("confirm_plan", error) from error
 
     async def click_card(self, step: CardStep, text: str | None, number: int) -> bool:
         current = await page(self.business, self.context)
@@ -301,11 +311,11 @@ class ScriptRunner:
         if match is None:
             if step.if_missing == "skip":
                 return True
-            raise StepUnavailable
+            raise StepUnavailable("card:missing")
         options = {o["option_id"] for o in match["options"]}
         option = step.option or match.get("default_option_id") or "confirm"
         if option not in options:
-            raise StepUnavailable
+            raise StepUnavailable("card:missing_option")
         request = await self.business.travel.read_request(self.context)
         selection = ChoiceSelection(
             choice_id=UUID(str(match["choice_id"])),
@@ -346,12 +356,12 @@ class ScriptRunner:
             segment_count = len(segments)
             segment = segments[step.segment] if step.segment < segment_count else None
         if segment is None:
-            raise StepUnavailable
+            raise StepUnavailable("hotel_pick:missing_segment")
         cards = segment["cards"]
         assert isinstance(cards, list)
         card = choose_card(cards, step.rank)
         if card is None or not segment["check_in"] or not segment["check_out"]:
-            raise StepUnavailable
+            raise StepUnavailable("hotel_pick:missing_card_or_dates")
         try:
             self.picks[step.segment] = HotelStay(
                 check_in=date.fromisoformat(str(segment["check_in"])),
@@ -359,7 +369,7 @@ class ScriptRunner:
                 hotel_evidence_id=UUID(str(card["evidence_id"])),
             )
         except (ValueError, KeyError) as error:
-            raise StepUnavailable from error
+            raise StepUnavailable("hotel_pick:invalid_stay") from error
         if len(self.picks) < segment_count:
             return True  # 段未选齐：继续累积，不产生run
         stays = tuple(self.picks[i] for i in sorted(self.picks))
@@ -429,7 +439,8 @@ class ScriptRunner:
             view = await self.service.submit(context.user_id, context.session_id, message)
         except ServiceError as error:
             if rejected_is_step:
-                raise StepUnavailable from error
+                action = "hotel_pick" if hotel_stays is not None else "card"
+                raise StepUnavailable.rejected(action, error) from error
             raise
         if conditional_predicates:
             self.result.conditional_reply_predicates.append(conditional_predicates)
