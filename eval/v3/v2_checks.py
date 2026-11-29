@@ -203,10 +203,13 @@ def _draft_diff(check: DraftDiffCheck, baseline: Snapshot | None, final: PlanDra
         return False
     day = baseline.request.start_date + timedelta(days=check.day - 1)
 
-    def in_part(item: tuple[UUID, datetime, datetime]) -> bool:
-        value = item[1].astimezone(TOKYO)
-        part = "morning" if value.hour < 12 else "afternoon" if value.hour < 18 else "evening"
-        return value.date() == day and part == check.part
+    def in_part(item: tuple[UUID, datetime, datetime | None]) -> bool:
+        _, start, end = item
+        local_start = start.astimezone(TOKYO)
+        local_end = end.astimezone(TOKYO) if end is not None else local_start
+        hour = (local_start + (local_end - local_start) / 2).hour
+        part = "morning" if hour < 12 else "afternoon" if hour < 18 else "evening"
+        return local_start.date() == day and part == check.part
 
     if Counter(item for item in old_items if not in_part(item)) != Counter(
         item for item in new_items if not in_part(item)

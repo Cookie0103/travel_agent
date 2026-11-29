@@ -302,6 +302,33 @@ def test_draft_diff_only_allows_target_local_part_and_requires_baseline() -> Non
     )
 
 
+@pytest.mark.parametrize(
+    ("utc_hour", "expected"), [(2, "pass"), (8, "fail")], ids=["noon", "evening"]
+)
+def test_draft_diff_uses_item_midpoint_for_the_target_part(utc_hour: int, expected: str) -> None:
+    # JST 11:40–13:40 属于下午；17:40–19:40 属于晚上。
+    start = NOW.replace(hour=utc_hour, minute=40)
+    item = PlanItem(place_evidence_id=uuid4(), start=start, end=start + timedelta(hours=2))
+    revised = item.model_copy(update={"place_evidence_id": uuid4()})
+    baseline = draft(utc_hour).model_copy(update={"content": PlanContent(items=(item,))})
+    final = baseline.model_copy(update={"content": PlanContent(items=(revised,))})
+    check = EVIDENCE.validate_python(
+        {
+            "id": "only-target-part-changed",
+            "type": "draft_diff",
+            "after_step": 7,
+            "mode": "only_part",
+            "day": 1,
+            "part": "afternoon",
+            "require_change": True,
+        }
+    )
+    observation = Observation(
+        final_snapshot=Snapshot(REQUEST, final), before_steps={7: Snapshot(REQUEST, baseline)}
+    )
+    assert run_check(check, observation)[0] == expected
+
+
 def test_field_unset_uses_script_indices_through_the_limit() -> None:
     good = Observation(
         final_snapshot=Snapshot(REQUEST),
