@@ -21,9 +21,9 @@ from backend.domain.plans import PlanContent, PlanDraft, PlanItem, draft_request
 from backend.domain.travel_request import TravelRequest
 from backend.tools.contracts import ToolResult
 from backend.tools.execution import empty_hotel_payload
-from eval.v3.cases import Check
+from eval.v3.cases import Check, V3Case
 from eval.v3.facts import Snapshot, predicate_matches, selected_cards
-from eval.v3.score import Observation, TurnObs, run_check
+from eval.v3.score import Observation, TurnObs, run_check, score_trial
 from eval.v3.v2_checks import commission_rates
 
 DAY = date(2026, 11, 10)
@@ -285,6 +285,35 @@ def test_validator_status_distinguishes_absent_draft_and_existing_check() -> Non
         unrated,
         Observation(final_snapshot=Snapshot(REQUEST)),
     )
+
+
+def test_soft_validator_status_only_requires_data_for_presence_check() -> None:
+    case = V3Case.model_validate(
+        {
+            "case_id": "unit",
+            "category": "main_flow",
+            "title": "晚晴",
+            "user_script": [{"say": "安排行程"}],
+            "rubric": [{"id": f"r{i}", "q": "q"} for i in range(3)],
+            "soft_checks": [
+                {
+                    "id": "presence",
+                    "type": "validator_status",
+                    "code": "rain_plan",
+                    "expect": "present",
+                },
+                {
+                    "id": "resolved",
+                    "type": "validator_status",
+                    "code": "rain_plan",
+                    "expect": "none_unresolved",
+                },
+            ],
+        }
+    )
+    unrated = score_trial(case, Observation(final_snapshot=Snapshot(REQUEST, draft(3))))
+    assert [check.outcome for check in unrated.checks] == ["n/a", "pass"]
+    assert unrated.soft_score == 1
 
 
 def test_draft_diff_only_allows_target_local_part_and_requires_baseline() -> None:

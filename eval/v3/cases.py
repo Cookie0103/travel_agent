@@ -162,7 +162,7 @@ class CheckBase(Strict):
 
 
 class ValidatorCheck(CheckBase):
-    """最后一份计划草稿里的validator结果；缺草稿/缺该项按unknown，硬检查不算通过。"""
+    """最后一份草稿的校验结果。缺草稿记unknown，草稿中的缺项在软检查中记n/a。"""
 
     type: Literal["validator"]
     code: str = Field(min_length=1, max_length=40)

@@ -26,7 +26,7 @@ from eval.v3.facts import Snapshot, draft_has_min_places
 from eval.v3.tiers import DEFAULT_TIER, VALIDATOR_TIER, Tier
 from eval.v3.v2_checks import evaluate as evaluate_v2
 
-type Outcome = Literal["pass", "fail", "unknown"]
+type Outcome = Literal["pass", "fail", "unknown", "n/a"]
 
 PRESENTATION_OVERLAY = ("trip_ask", "form")
 
@@ -188,9 +188,9 @@ def last_turn(turns: Sequence[TurnObs], which: int | str) -> list[TurnObs]:
     return [t for t in turns if t.index == which]
 
 
-def run_check(check: Check, obs: Observation) -> tuple[Outcome, str]:
+def run_check(check: Check, obs: Observation, *, tier: Tier = "hard") -> tuple[Outcome, str]:
     if isinstance(check, ValidatorCheck):
-        return validator_outcome(check, obs.validation)
+        return validator_outcome(check, obs.validation, tier=tier)
     if isinstance(check, StateCheck):
         if not obs.state:
             return "unknown", "无终态快照"
@@ -219,7 +219,7 @@ def run_check(check: Check, obs: Observation) -> tuple[Outcome, str]:
         )
         return ("pass" if ok else "fail"), ""
     if not isinstance(check, CardCheck):
-        return evaluate_v2(check, obs)
+        return evaluate_v2(check, obs, tier=tier)
     picked = last_turn(obs.turns, check.turn)
     if not picked:
         return "unknown", "该轮不存在"
@@ -233,7 +233,10 @@ def run_check(check: Check, obs: Observation) -> tuple[Outcome, str]:
 
 
 def validator_outcome(
-    check: ValidatorCheck, validation: Sequence[Mapping[str, object]] | None
+    check: ValidatorCheck,
+    validation: Sequence[Mapping[str, object]] | None,
+    *,
+    tier: Tier = "hard",
 ) -> tuple[Outcome, str]:
     if validation is None:
         return "unknown", "无计划草稿"
@@ -244,7 +247,7 @@ def validator_outcome(
         and (check.subject is None or c.get("subject") == check.subject)
     ]
     if not found:
-        return "unknown", "草稿中没有该项"
+        return ("n/a" if tier == "soft" else "unknown"), "草稿中没有该项"
     statuses = {c.get("status") for c in found}
     if "conflict" in statuses:
         return "fail", "conflict"
@@ -411,7 +414,7 @@ def score_trial(case: V3Case, obs: Observation) -> Score:
         outcome, detail = run_check(check, obs)
         explicit.append(CheckResult(check.id, "hard", outcome, detail))
     for check in case.soft_checks:
-        outcome, detail = run_check(check, obs)
+        outcome, detail = run_check(check, obs, tier="soft")
         explicit.append(CheckResult(check.id, "soft", outcome, detail))
     auto = auto_validator_results(obs.validation)
     checks = tuple(explicit + auto)
@@ -421,7 +424,9 @@ def score_trial(case: V3Case, obs: Observation) -> Score:
     ]
     hard_pass = not hard_failures
     weights = {c.id: c.weight for c in (*case.hard_checks, *case.soft_checks)}
-    soft_items = [(c, weights.get(c.id, 1)) for c in checks if c.tier == "soft"]
+    soft_items = [
+        (c, weights.get(c.id, 1)) for c in checks if c.tier == "soft" and c.outcome != "n/a"
+    ]
     soft_score = (
         sum(w for c, w in soft_items if c.outcome == "pass") / sum(w for _, w in soft_items)
         if soft_items

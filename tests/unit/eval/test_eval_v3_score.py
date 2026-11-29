@@ -182,6 +182,42 @@ def test_explicit_hard_check_unknown_is_not_a_pass() -> None:
     ).success
 
 
+def test_missing_soft_validator_drops_weight_without_changing_hard_check() -> None:
+    soft = [
+        {"id": "edit-soft", "type": "validator", "code": "edit_scope", "weight": 5},
+        {"id": "dates-soft", "type": "validator", "code": "trip_dates", "weight": 2},
+        {"id": "stay-soft", "type": "validator", "code": "hotel_stay_scope", "weight": 3},
+    ]
+    hard = [{"id": "edit-hard", "type": "validator", "code": "edit_scope"}]
+    obs = Observation(
+        turns=(turn(),),
+        validation=draft_checks(("trip_dates", "verified"), ("hotel_stay_scope", "unknown")),
+    )
+
+    soft_only = score_trial(case(soft_checks=soft), obs)
+    assert soft_only.success and soft_only.infra_error is None
+    assert soft_only.soft_score == pytest.approx(2 / 5)
+    outcomes = {check.id: check.outcome for check in soft_only.checks}
+    assert outcomes["edit-soft"] == "n/a"
+    assert outcomes["stay-soft"] == "unknown"
+
+    hard_required = score_trial(case(hard_checks=hard, soft_checks=soft), obs)
+    assert not hard_required.success and hard_required.reason == "hard:edit-hard"
+    assert next(c for c in hard_required.checks if c.id == "edit-hard").outcome == "unknown"
+
+
+def test_all_missing_soft_validator_checks_have_no_score() -> None:
+    spec = case(soft_checks=[{"id": "edit-soft", "type": "validator", "code": "edit_scope"}])
+
+    draft = score_trial(spec, Observation(validation=()))
+    assert draft.checks[0].outcome == "n/a"
+    assert draft.soft_score is None
+
+    no_draft = score_trial(spec, Observation())
+    assert no_draft.checks[0].outcome == "unknown"
+    assert no_draft.soft_score == 0
+
+
 def test_db_state_reply_and_card_checks() -> None:
     checks: list[dict[str, Any]] = [
         {"id": "a", "type": "db", "assert": "no_plan_saved"},

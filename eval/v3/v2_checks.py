@@ -38,6 +38,7 @@ from eval.v3.facts import (
     request_value,
     segment_at,
 )
+from eval.v3.tiers import Tier
 
 if TYPE_CHECKING:
     from eval.v3.score import Observation, Outcome, TurnObs
@@ -279,7 +280,7 @@ def _tool_order(check: ToolOrderCheck, turns: Sequence[TurnObs]) -> bool:
     return False
 
 
-def evaluate(check: V2Check, obs: Observation) -> tuple[Outcome, str]:
+def evaluate(check: V2Check, obs: Observation, *, tier: Tier = "hard") -> tuple[Outcome, str]:
     snapshot = obs.final_snapshot
     if snapshot is None:
         return "fail", "无终态服务端事实"
@@ -292,14 +293,14 @@ def evaluate(check: V2Check, obs: Observation) -> tuple[Outcome, str]:
                 if snapshot.draft
                 else []
             )
-            success = (
-                bool(matching)
-                if check.expect == "present"
-                else (
-                    snapshot.draft is not None
-                    and not {"unknown", "conflict"}.intersection(matching)
+            if check.expect == "present":
+                if tier == "soft" and snapshot.draft is not None and not matching:
+                    return "n/a", "草稿中没有该项"
+                success = bool(matching)
+            else:
+                success = snapshot.draft is not None and not {"unknown", "conflict"}.intersection(
+                    matching
                 )
-            )
         case DraftDiffCheck():
             success = _draft_diff(check, obs.before_steps.get(check.after_step), snapshot.draft)
         case FieldUnsetThroughCheck():
