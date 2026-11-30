@@ -336,7 +336,7 @@ def test_provider_resume_cli_checks_original_run_and_skips_historical_outcomes(
     other_state.write_bytes(before)
     assert main([*args, flag, "--paid-state", str(other_state)]) == 2
     assert other_state.read_bytes() == before
-    budget.check_authorization.side_effect = Phase2ReviewRequired(Decimal(88))
+    budget.check_authorization.side_effect = Phase2ReviewRequired(Decimal(210))
     assert main([*args, flag]) == 1
     assert state.read_bytes() == before
     run.assert_not_awaited()
@@ -426,11 +426,11 @@ def test_infra_threshold_and_peak_only_restart(
     assert completed_keys(saved, 1) == {("business_failure", 1)}
     assert completed_keys(saved, 1, paid_stage=True) == {("infra", 1), ("business_failure", 1)}
 
-    # 即使这就是最后一题，88 元先于设施阈值，且试验结果已经落盘。
+    # 即使这就是最后一题，210 元先于设施阈值，且试验结果已经落盘。
     limit = PaidStage("other", 1, path)
     limit_config = TrialConfig(False, False, tmp_path, config.meta, paid_stage=limit)
     budget = Mock()
-    budget.totals.return_value = 1, Decimal(88)
+    budget.totals.return_value = 1, Decimal(210)
     limit_config.budget = budget
     limit_rows: list[dict[str, object]] = []
 
@@ -441,7 +441,7 @@ def test_infra_threshold_and_peak_only_restart(
         config: TrialConfig,
         trace_id: str,
     ) -> dict[str, object]:
-        budget.check_authorization.side_effect = Phase2ReviewRequired(Decimal(88))
+        budget.check_authorization.side_effect = Phase2ReviewRequired(Decimal(210))
         return {"success": False, "infra_error": "provider_error"}
 
     monkeypatch.setattr("eval.v3.run.run_trial", reaches_limit)
@@ -456,6 +456,6 @@ def test_infra_threshold_and_peak_only_restart(
                 on_row=limit_rows.append,
             )
         )
-        == "phase2_review:88"
+        == "phase2_review:210"
     )
     assert len(limit_rows) == 1 and limit.stopped() is None

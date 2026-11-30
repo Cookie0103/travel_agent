@@ -16,8 +16,8 @@ from backend.trace_log import trace
 GRANT = "2026-10-03-travel-autonomous"
 # 用户新授权只限制每日15CNY；None表示没有累计上限，不用伪造大数。
 DAILY_CNY_AUTHORIZATION = Decimal("15.00")
-PHASE2_REVIEW_AT = Decimal("88")
-PHASE2_CNY_LIMIT = Decimal("90")
+PHASE2_REVIEW_AT = Decimal("210")
+PHASE2_CNY_LIMIT = Decimal("215")
 _PHASE2_LEGACY_OFF_PEAK_DAY = "2026-11-28"
 LIMITS: dict[Currency, tuple[Decimal | None, int | None]] = {
     "CNY": (None, None),
