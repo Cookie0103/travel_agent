@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 
 from backend.adapters.evaluation_faults import fault_transport
+from backend.adapters.evaluation_places import city_places, search_places
 from backend.adapters.evaluation_world import places, serve
 from eval.core.evaluation_world import phase2_world
 
@@ -119,3 +120,16 @@ def test_phase2_weather_can_select_rain_and_sun_on_consecutive_days() -> None:
         )
     assert response.json()["daily"]["precipitation_probability_max"] == [85, 10]
     assert response.json()["daily"]["weather_code"] == [61, 0]
+
+
+def test_six_cities_each_have_two_verifiable_evening_ramen_restaurants() -> None:
+    for city in phase2_world().cities:
+        catalog = city_places(city.city, city.latitude, city.longitude)
+        matches = search_places(catalog, "拉面", city.city)
+        assert len({place.identity for place in matches}) == 2
+        assert all(
+            "拉面" in place.name and place.category.code == "restaurant" for place in matches
+        )
+        assert all(place.closed_day is None and place.close_minute >= 21 * 60 for place in matches)
+        assert search_places(catalog, "ラーメン", city.city) == matches
+        assert search_places(catalog, matches[0].name, city.city) == (matches[0],)

@@ -172,6 +172,20 @@ def city_places(city: str, latitude: float, longitude: float) -> tuple[FixturePl
                     and category.code in {"museum", "art_gallery", "aquarium"},
                 )
             )
+    # 追加供给，保留旧目录的坐标、身份和排序。
+    for number in (1, 2):
+        result.append(
+            FixturePlace(
+                f"phase2-{city}-ramen-{number}",
+                f"合成{city}拉面店{number}",
+                CATEGORIES_BY_CODE["restaurant"],
+                *_location(latitude, longitude, len(result)),
+                11 * 60,
+                22 * 60,
+                None,
+                ("拉面", "拉麵", "ラーメン", "ramen"),
+            )
+        )
     return tuple(result)
 
 
@@ -183,6 +197,9 @@ def search_places(
     catalog: tuple[FixturePlace, ...], query: str, city: str
 ) -> tuple[FixturePlace, ...]:
     query_key = _key(query)
+    exact = tuple(place for place in catalog if _key(place.name) in query_key)
+    if exact:
+        return exact
     named = tuple(
         place
         for place in catalog

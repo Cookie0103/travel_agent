@@ -651,6 +651,25 @@ async def stage(
             items.extend(fresh_items(segment.arrive, last, local, category))
     else:
         items = fresh_items(request.start_date, request.end_date, candidates, category)
+    if not repair_local and edit_hour == 18:
+        # 初稿第三天有一顿可替换的晚餐，查询原餐厅的真实证据。
+        dinner_day = request.start_date + timedelta(days=edit_day - 1)
+        dinner_time = datetime.combine(dinner_day, time(edit_hour), TOKYO)
+        meals = await destinations(request.city, category, True, call, replacement="餐厅")
+        original = next(
+            meal
+            for meal in meals
+            if opening_state(meal.opening_hours, dinner_time, dinner_time + timedelta(hours=1))
+            == "open"
+        )
+        items.append(
+            ProposedItem(
+                place_evidence_id=original.evidence_id,
+                start=dinner_time,
+                end=dinner_time + timedelta(hours=1),
+            )
+        )
+        items.sort(key=lambda item: item.start)
     await add_routes(items, revision, call)
     draft = await call(
         "stage_plan_change",
