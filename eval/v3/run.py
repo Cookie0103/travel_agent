@@ -83,6 +83,7 @@ from eval.grading.claims import ClaimFacts
 from eval.grading.memory_metrics import memory_scores, proposal_failures
 from eval.v3.cases import ROOT, RequestFieldCheck, V3Case, load_cases
 from eval.v3.facts import Snapshot, draft_coverage, hotel_picks, hotel_presentations, selected_cards
+from eval.v3.feedback_replay import archive_frames
 from eval.v3.judge import JudgeCall, judge_scores, judge_trial, write_transcript
 from eval.v3.phase2_split import (
     ARCHIVE,
@@ -92,6 +93,7 @@ from eval.v3.phase2_split import (
     frozen_cases,
     holdout_cases,
     public_path,
+    split_identity,
 )
 from eval.v3.report import write_reports
 from eval.v3.score import DbFacts, Observation, Score, TurnObs, rule_gate, score_trial
@@ -674,6 +676,17 @@ async def run_trial(
         )
         await runner.start(context.user_id, context.session_id)
         result = await runner.run()
+        if config.skills.record_reflection:
+            if (
+                config.private_workspace is not None
+                or case.case_id not in split_identity("reflection")[0]
+            ):
+                raise ValueError("草稿归档仅用于公开反思题")
+            await archive_frames(
+                business,
+                result.sessions,
+                config.directory / "feedback-frames" / f"{case.case_id}-{repeat}.json",
+            )
     except Exception as error:  # 设施故障：该trial记infra_error，不拖垮整批
         result.infra_error = f"harness:{type(error).__name__}"
         if runner is not None:
@@ -1102,6 +1115,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--disable-skill", choices=get_args(SkillName))
     parser.add_argument("--candidate-skills", type=Path)
     parser.add_argument(
+        "--record-reflection", action="store_true", help="反思基线归档工具调用当时的完整草稿"
+    )
+    parser.add_argument(
         "--max-cny",
         type=float,
         default=None,
@@ -1154,6 +1170,21 @@ def freeze_candidate(
         data = destination.read_bytes() if destination.is_file() else skills.path(name).read_bytes()
         if hashlib.sha256(data).hexdigest() != versions[name]:
             raise ValueError("Skill 候选内容与评测清单不一致")
+        if not destination.exists():
+            with destination.open("xb") as output:
+                output.write(data)
+    for key, source in (
+        ("feedback", skills.feedback_path()),
+        ("phase3-targets", skills.feedback_path("phase3-targets.json")),
+    ):
+        if key not in versions:
+            continue
+        destination = snapshot / (key + ".json")
+        if destination.is_symlink() or source is None:
+            raise ValueError("即时提示快照不能使用链接或缺失文件")
+        data = (destination if destination.is_file() else source).read_bytes()
+        if hashlib.sha256(data).hexdigest() != versions[key]:
+            raise ValueError("即时提示与冻结候选清单不一致")
         if not destination.exists():
             with destination.open("xb") as output:
                 output.write(data)
@@ -1226,6 +1257,8 @@ def resume_command(args: argparse.Namespace, directory: PurePath) -> str:
         parts.append(f"--split {args.split}")
     elif args.cases:
         parts.append(f"--cases {shlex.quote(Path(args.cases).as_posix())}")
+    if args.record_reflection:
+        parts.append("--record-reflection")
     if args.private_world:
         parts.append(f"--private-world {shlex.quote(args.private_world.resolve().as_posix())}")
     if args.max_cny is not None:
@@ -1284,7 +1317,7 @@ def run_main(
         or args.case_id
         or args.split
         or args.cases
-        or args.repeat != 1
+        or args.repeat not in (1, 2)
         or args.trace_cloud
         or args.private_world
         or args.resume_force
@@ -1346,7 +1379,12 @@ def run_main(
             print(f"付费评测停止：{stop}")
             return 1
     try:
+        if args.record_reflection and (
+            args.split != "reflection" or args.holdout or args.candidate_skills
+        ):
+            parser.error("只允许对明确指定的公开反思基线归档完整草稿")
         skills = SkillConfig(
+            record_reflection=args.record_reflection,
             variant=args.variant,
             placement=args.skill_placement,
             disabled=args.disable_skill,

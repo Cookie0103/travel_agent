@@ -2,11 +2,12 @@
 
 import hashlib
 from pathlib import Path
-from typing import Literal, get_args
+from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from backend.adapters.evaluation_faults import is_eval_database
+from backend.domain.draft_feedback import FeedbackSignal
 from backend.domain.tool_facts import (
     EXPERIMENTAL_SKILLS,
     EvaluationSkillName,
@@ -25,6 +26,7 @@ class SkillConfig(BaseModel):
     disabled: SkillName | None = None
     directory: Path | None = None
     placement: SkillPlacement = "layered"
+    record_reflection: bool = False
 
     def authorize(self, *, evaluation: bool, dsn: str) -> None:
         if self == SkillConfig():
@@ -70,12 +72,38 @@ class SkillConfig(BaseModel):
             raise ValueError("评测候选 Skill 文件不存在")
         return BUILTIN_SKILLS / filename
 
+    def feedback_path(
+        self, filename: Literal["feedback.json", "phase3-targets.json"] = "feedback.json"
+    ) -> Path | None:
+        if self.directory is None:
+            return None
+        path = self.directory / filename
+        if path.is_symlink():
+            raise ValueError("提示清单必须是候选目录中的普通文件")
+        return path if path.is_file() else None
+
+    def feedback_hints(self) -> dict[str, str] | None:
+        path = self.feedback_path()
+        if path is None:
+            return None
+        parsed = TypeAdapter(
+            dict[FeedbackSignal, Annotated[str, Field(min_length=1, max_length=120)]]
+        ).validate_json(path.read_bytes())
+        return {str(signal): value for signal, value in parsed.items()}
+
     def versions(self) -> dict[str, str]:
         if self.directory is None:
             return {}
         names = (*get_args(SkillName), *self.candidate_names())
-        return {
+        hashes = {
             name: hashlib.sha256(self.path(name).read_bytes()).hexdigest()
             for name in names
             if self.enabled(name)
         }
+        versions: dict[str, str] = dict(hashes)
+        if path := self.feedback_path():
+            self.feedback_hints()
+            versions["feedback"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        if path := self.feedback_path("phase3-targets.json"):
+            versions["phase3-targets"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        return versions

@@ -1,0 +1,106 @@
+"""从工具返回当时的事实生成待办，模型文字仅由隔离实验的候选包提供。"""
+
+import re
+from collections.abc import Mapping
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from backend.domain.itinerary import ValidationCheck
+
+type FeedbackSignal = Literal[
+    "day_too_sparse",
+    "repeated_place",
+    "must_visit_missing",
+    "rain_outdoor_no_backup",
+    "hotel_unpicked_for_segment",
+    "draft_stale",
+    "edit_outside_scope",
+]
+SCOPE_NAMES = {
+    "city": "城市",
+    "segments": "城市段",
+    "start_date": "起日",
+    "end_date": "止日",
+    "adults": "成人人数",
+    "child_ages": "儿童",
+    "rooms": "房间数",
+    "budget": "总预算",
+    "lodging_budget": "住宿预算",
+    "lodging_budget_unlimited": "住宿上限",
+}
+
+
+class FeedbackFrame(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    checks: list[ValidationCheck] = Field(default_factory=list)
+    item_labels: dict[str, str] = Field(default_factory=dict)
+    changes: list[str] = Field(default_factory=list)
+    missing_stays: list[str] = Field(default_factory=list)
+    original_scope: dict[str, object] | None = None
+    current_scope: dict[str, object] = Field(default_factory=dict)
+    draft_hotels: list[str] | None = None
+    picked_hotels: list[str] = Field(default_factory=list)
+
+
+def feedback_facts(frame: FeedbackFrame) -> dict[str, list[str]]:
+    facts: dict[str, list[str]] = {}
+    for check in frame.checks:
+        signal = ""
+        fact = check.message.partition("；")[0].partition("。")[0]
+        if check.code == "pace_too_sparse" and check.status == "unknown":
+            signal = "day_too_sparse"
+        elif check.code == "repeated_place_warning" and check.status == "conflict":
+            signal = "repeated_place"
+        elif check.code == "must_visit" and check.status == "conflict":
+            signal = "must_visit_missing"
+        elif (
+            check.code in {"rain_plan", "rain_plan_required"}
+            and check.status != "verified"
+            and re.match(r"降水概率 \d+%，请换室内", check.message)
+        ):
+            signal = "rain_outdoor_no_backup"
+            fact = (
+                frame.item_labels.get(check.subject, check.subject)
+                + "，"
+                + fact.partition("，")[0]
+                + "，缺可用室内备选"
+            )
+        elif check.code == "edit_scope" and check.status == "conflict":
+            signal = "edit_outside_scope"
+            fact = (
+                "限定范围核对有冲突，版本间有变化的条目：" + "、".join(frame.changes)
+                if frame.changes
+                else "限定范围内外的住宿选择发生变化"
+            )
+        if signal:
+            facts.setdefault(signal, []).append(fact)
+    if frame.missing_stays:
+        facts["hotel_unpicked_for_segment"] = frame.missing_stays
+    stale = []
+    if frame.original_scope is not None:
+        for key, label in SCOPE_NAMES.items():
+            if key in frame.original_scope and frame.original_scope[key] != frame.current_scope.get(
+                key
+            ):
+                stale.append(
+                    f"{label}：草稿 {frame.original_scope[key]}，"
+                    f"当前 {frame.current_scope.get(key)}"
+                )
+    if frame.draft_hotels is not None and sorted(frame.draft_hotels) != sorted(frame.picked_hotels):
+        stale.append("草稿的住宿与本次已选酒店不一致")
+    if stale:
+        facts["draft_stale"] = stale
+    return facts
+
+
+def with_hints(
+    facts: dict[str, list[str]], hints: Mapping[str, str], seen: set[str]
+) -> dict[str, object]:
+    if not facts:
+        return {}
+    directives = {
+        signal: hints[signal] for signal in facts if signal in hints and signal not in seen
+    }
+    seen.update(directives)
+    return {"todos": facts, **({"hints": directives} if directives else {})}

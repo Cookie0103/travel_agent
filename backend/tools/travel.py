@@ -19,6 +19,7 @@ from backend.domain.booking import HoldHotelInput
 from backend.domain.choices import ChoiceKind, FormInput
 from backend.domain.condition_labels import update_message
 from backend.domain.conversation import ConversationStateInput
+from backend.domain.draft_feedback import feedback_facts, with_hints
 from backend.domain.execution import RunContext, ToolReason
 from backend.domain.external_data import (
     ExternalAttempt,
@@ -29,7 +30,7 @@ from backend.domain.external_data import (
 from backend.domain.hotel_details import HotelDisplayDetails
 from backend.domain.itinerary import ItineraryProposal, RouteInput, ValidationReport
 from backend.domain.opening_hours import TOKYO
-from backend.domain.plans import InitialStage, StageInput
+from backend.domain.plans import InitialStage, PlanDraft, StageInput
 from backend.domain.room_choices import room_choices_view
 from backend.domain.tool_facts import EvaluationSkillName, SkillName, SkillUse
 from backend.domain.travel_request import (
@@ -41,6 +42,7 @@ from backend.services.bookings import BookingService
 from backend.services.catalog import CatalogResult, CatalogService
 from backend.services.choices import ChoiceService
 from backend.services.common import ServiceError
+from backend.services.draft_feedback import STATE_TOOLS, observe_feedback
 from backend.services.hotel_selection import HotelSelectionService
 from backend.services.hotels import HotelService, cards
 from backend.services.planning import PlanningService
@@ -473,6 +475,10 @@ class TravelToolExecutor:
         self.best: tuple[ItineraryProposal, ValidationReport] | None = None
         self.loaded_skills: set[EvaluationSkillName] = set()
         self.skill_config = SkillConfig()
+        self.feedback_hints: dict[str, str] | None = None
+        self.feedback_seen: set[str] = set()
+        self.feedback_run: UUID | None = None
+        self.feedback_staged: PlanDraft | None = None
         # 状态登记与写工具全程持锁串行；CONCURRENT_READS只在登记/结算时持锁，查询本身在锁外。
         self.lock = asyncio.Lock()
         # 并发纯查询的门：相同调用(修正窗口内同一scope)排队，保证失败缓存和“只修正一次”。
@@ -488,6 +494,29 @@ class TravelToolExecutor:
         dsn = self.travel.database.engine.url.render_as_string(hide_password=False)
         config.authorize(evaluation=evaluation, dsn=dsn)
         self.skill_config = config
+        self.feedback_hints = config.feedback_hints()
+
+    async def feedback(
+        self, context: RunContext, name: str, result: ToolResult, *, staged: PlanDraft | None = None
+    ) -> ToolResult:
+        if self.feedback_hints is None and not self.skill_config.record_reflection:
+            return result
+        frame = await observe_feedback(
+            self.travel,
+            context,
+            name,
+            staged=staged,
+            selection_required="hotel_selection_required" in result.detail,
+            archive=self.skill_config.record_reflection,
+        )
+        if self.feedback_hints is None:
+            return result
+        # 从 await 返回到结算没有让出执行；SDK 入口同样在业务事件循环执行。
+        if self.feedback_run != context.run_id:
+            self.feedback_run = context.run_id
+            self.feedback_seen.clear()
+        addition = with_hints(feedback_facts(frame), self.feedback_hints, self.feedback_seen)
+        return replace(result, draft_feedback=addition) if addition else result
 
     async def execute(
         self, context: RunContext, name: str, arguments: dict[str, object]
@@ -502,6 +531,11 @@ class TravelToolExecutor:
             result = self._cached(key, scope)
             if result is None:
                 result = self._record(key, scope, await self._execute(context, name, arguments))
+            if self.feedback_staged is not None:
+                staged, self.feedback_staged = self.feedback_staged, None
+                result = await self.feedback(context, name, result, staged=staged)
+            elif name in STATE_TOOLS or "hotel_selection_required" in result.detail:
+                result = await self.feedback(context, name, result)
             return self._with_signalled_skills(name, self._settle(name, arguments, result))
 
     async def _execute_concurrent(
@@ -528,6 +562,8 @@ class TravelToolExecutor:
             async with self.lock:
                 if attempted:
                     result = self._record(key, scope, result)
+                if name in STATE_TOOLS or "hotel_selection_required" in result.detail:
+                    result = await self.feedback(context, name, result)
                 return self._with_signalled_skills(name, self._settle(name, arguments, result))
 
     def _skill_text(self, name: EvaluationSkillName) -> tuple[SkillUse, str]:
@@ -893,6 +929,8 @@ class TravelToolExecutor:
                         "memory_note": "服务端已展示一组偏好记忆确认卡（默认记住，"
                         "可改为这次而已/不要记，一次确认）；只提示用户在卡片里确认，不代为保存。",
                     }
+            if self.feedback_hints is not None or self.skill_config.record_reflection:
+                self.feedback_staged = draft
             return ToolResult(data, detail=report_detail(draft.validation))
         if isinstance(parsed, PlanInput):
             data = await self.plans.get(

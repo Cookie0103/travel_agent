@@ -1,0 +1,145 @@
+"""只对注册反思题的原始观察进行离线计数与候选信号筛选。"""
+
+import json
+from collections import Counter, defaultdict
+from collections.abc import Sequence
+from itertools import chain
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+
+from backend.domain.draft_feedback import FeedbackFrame, feedback_facts
+from backend.domain.execution import RunContext
+from backend.domain.plans import PlanDraft
+from backend.persistence.models import BusinessOperationRow, PlanDraftRow
+from backend.services.common import transaction
+from backend.services.draft_feedback import FEEDBACK_EVENT
+from eval.core.database import DatabaseEvaluation
+from eval.core.jsonl import read_jsonl
+from eval.v3.phase2_split import split_identity
+
+
+async def archive_frames(
+    business: DatabaseEvaluation, sessions: Sequence[RunContext], target: Path
+) -> None:
+    async with transaction(business.sessions.database) as db:
+        records = list(
+            await db.scalars(
+                select(BusinessOperationRow.payload).where(
+                    BusinessOperationRow.session_id.in_([s.session_id for s in sessions]),
+                    BusinessOperationRow.name == FEEDBACK_EVENT,
+                )
+            )
+        )
+        # 开场夹具可能已带草稿。保留草稿当时的校验，不能用终态条件倒推当时的选宿或过期。
+        staged_ids = {
+            entry["draft_id"]
+            for record in records
+            if isinstance(entry := record.get("staged"), dict)
+        }
+        drafts = await db.scalars(
+            select(PlanDraftRow).where(
+                PlanDraftRow.session_id.in_([session.session_id for session in sessions])
+            )
+        )
+        for saved in drafts:
+            if str(saved.id) in staged_ids:
+                continue
+            draft = PlanDraft.model_validate(saved.payload)
+            frame = FeedbackFrame(
+                checks=list(draft.validation.checks),
+                item_labels={
+                    f"item:{i}": f"{item.start.date()} {item.place_evidence_id}"
+                    for i, item in enumerate(draft.content.items)
+                },
+            )
+            records.append(
+                {
+                    "time": "",
+                    "run_id": None,
+                    "tool": "persisted_without_stage_event",
+                    "staged": saved.payload,
+                    "frame": frame.model_dump(mode="json"),
+                }
+            )
+    target.parent.mkdir(exist_ok=True)
+    records.sort(key=lambda record: str(record["time"]))
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
+    temp.replace(target)
+
+
+def reflection_rows(directory: Path) -> list[dict[str, Any]]:
+    manifest = json.loads((directory / "manifest.json").read_bytes())
+    expected, _ = split_identity("reflection")
+    if set(manifest["cases"]) != expected or manifest.get("repeat") != 2:
+        raise ValueError("需要完整的冻结反思题两遍清单")
+    if not manifest.get("skills", {}).get("record_reflection"):
+        raise ValueError("反思基线缺工具调用时的草稿归档配置")
+    records = read_jsonl(directory / "trials.jsonl")
+    rows = {(r["case_id"], r["trial"]): r for r in records}
+    if set(rows) != {(case, repeat) for case in expected for repeat in (1, 2)}:
+        raise ValueError("反思题数量或遍次不符")
+    return list(rows.values())
+
+
+def check_outcomes(row: dict[str, Any]) -> dict[str, str]:
+    # 自动校验的序号随条目位置改变，不是可冻结的题目检查 ID。
+    # 与 score_trial 相同，显式硬检查的 unknown 也表示未通过；软项 unknown 不进入分母。
+    return {
+        c["id"]: "fail" if c["tier"] == "hard" and c["outcome"] != "pass" else c["outcome"]
+        for c in row["checks"]
+        if not c["id"].startswith("validator_")
+    }
+
+
+def screen(directory: Path) -> dict[str, Any]:
+    rows = reflection_rows(directory)
+    failures = Counter(
+        key for r in rows for key, status in check_outcomes(r).items() if status == "fail"
+    )
+    by_check: dict[str, Any] = {}
+    trials = []
+    eligible = {key for key, count in failures.items() if count >= 8}
+    for r in rows:
+        filename = directory / "feedback-frames" / f"{r['case_id']}-{r['trial']}.json"
+        records = (
+            []
+            if r.get("infra_error") and not filename.exists()
+            else json.loads(filename.read_bytes())
+        )
+        signals = set(
+            chain.from_iterable(
+                feedback_facts(FeedbackFrame.model_validate(event["frame"]))
+                for event in records
+                if event["tool"] != "persisted_without_stage_event"
+            )
+        )
+        trials.append((check_outcomes(r), signals))
+    for check in sorted(eligible):
+        counts: dict[str, Counter[str]] = defaultdict(Counter)
+        totals: Counter[str] = Counter()
+        for outcomes, signals in trials:
+            status = outcomes.get(check)
+            if status in {"pass", "fail"}:
+                totals[status] += 1
+                counts[status].update(signals)
+        hits = sorted(counts["fail"].keys() | counts["pass"].keys())
+        by_check[check] = {
+            "failures": totals["fail"],
+            "passes": totals["pass"],
+            "signals": {
+                signal: {
+                    "failed_hits": counts["fail"][signal],
+                    "passed_hits": counts["pass"][signal],
+                    "accepted": bool(
+                        totals["pass"]
+                        and 5 * counts["fail"][signal] >= 4 * totals["fail"]
+                        and 10 * counts["pass"][signal] <= totals["pass"]
+                    ),
+                }
+                for signal in hits
+            },
+        }
+    return {"trials": len(rows), "failure_counts": dict(failures), "eligible": by_check}

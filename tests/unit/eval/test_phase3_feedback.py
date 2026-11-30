@@ -1,0 +1,195 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from backend.domain.draft_feedback import FeedbackFrame, feedback_facts, with_hints
+
+
+def test_feedback_is_observed_from_actual_check_and_directive_only_once() -> None:
+    frame = FeedbackFrame.model_validate(
+        {
+            "checks": [
+                {
+                    "subject": "day:2026-12-05",
+                    "status": "unknown",
+                    "code": "pace_too_sparse",
+                    "message": "2026-12-05 只有1个，至少2个；请补充。",
+                },
+                {
+                    "subject": "item:0",
+                    "status": "unknown",
+                    "code": "rain_plan",
+                    "message": "大阪 2026-12-05 的降水概率未核实。",
+                },
+            ]
+        }
+    )
+    facts = feedback_facts(frame)
+    assert set(facts) == {"day_too_sparse"}
+    hints = {"day_too_sparse": "补足出现缺口的完整游览日。"}
+    seen: set[str] = set()
+    first, second = with_hints(facts, hints, seen), with_hints(facts, hints, seen)
+    assert first["todos"] == second["todos"]
+    assert first["hints"] == hints and "hints" not in second
+
+
+def test_feedback_requires_matching_server_facts_for_each_signal() -> None:
+    checks = [
+        ("place:p1", "conflict", "repeated_place_warning", "大阪公园安排2次（12月5、6日）。修复。"),
+        ("required_place:0", "conflict", "must_visit", "未安排已核实的寺院。"),
+        (
+            "item:0",
+            "unknown",
+            "rain_plan",
+            "降水概率 85%，请换室内项目或提供同城且该时段可用的室内备选。",
+        ),
+        ("revision", "conflict", "edit_scope", "前一版有范围外的修改。"),
+        ("required_place:1", "unknown", "must_visit", "地点不存在。"),
+    ]
+    frame = FeedbackFrame.model_validate(
+        {
+            "checks": [
+                dict(zip(("subject", "status", "code", "message"), values, strict=True))
+                for values in checks
+            ],
+            "item_labels": {"item:0": "2026-12-05 大阪公园"},
+            "changes": ["2026-12-05 18:00 晚餐"],
+            "missing_stays": ["大阪 12月5日至7日"],
+            "original_scope": {"city": "大阪", "pace": "标准"},
+            "current_scope": {"city": "京都", "pace": "慢节奏"},
+            "draft_hotels": ["hotel-1"],
+            "picked_hotels": ["hotel-2"],
+        }
+    )
+    facts = feedback_facts(frame)
+    assert set(facts) == {
+        "repeated_place",
+        "must_visit_missing",
+        "rain_outdoor_no_backup",
+        "edit_outside_scope",
+        "hotel_unpicked_for_segment",
+        "draft_stale",
+    }
+    assert (
+        len(facts["must_visit_missing"]) == 1 and "大阪公园" in facts["rain_outdoor_no_backup"][0]
+    )
+    assert len(facts["draft_stale"]) == 2 and "18:00" in facts["edit_outside_scope"][0]
+    assert (
+        feedback_facts(
+            FeedbackFrame(original_scope={"pace": "标准"}, current_scope={"pace": "慢节奏"})
+        )
+        == {}
+    )
+
+
+def test_frozen_directive_length_and_hash(tmp_path: Path) -> None:
+
+    from backend.tools.skill_config import SkillConfig
+    from eval.v3.run import freeze_candidate
+
+    directory = tmp_path / "candidate"
+    directory.mkdir()
+    hints = directory / "feedback.json"
+    config = SkillConfig(directory=directory)
+    hints.write_text(json.dumps({"day_too_sparse": "改" * 121}))
+    with pytest.raises(ValueError):
+        config.versions()
+    hints.write_text(json.dumps({"day_too_sparse": "改足景点"}))
+    versions = config.versions()
+    frozen = freeze_candidate(config, tmp_path, versions)
+    hints.write_text("{}")
+    assert frozen.versions() == versions and config.versions() != versions
+
+
+def test_two_gates_reject_small_target_and_regression() -> None:
+    from eval.v3.phase3_gates import decide
+
+    left = {
+        "check_failures": {"target": 10},
+        "passes": 60,
+        "blocking": {"opening_hours": 2},
+        "mean_business_jpy": 2,
+        "mean_probability": 0.1,
+        "skill_recall": {"hotel-comparison": {"hit": 7, "eligible": 10}},
+    }
+    right = {**left, "check_failures": {"target": 6}, "passes": 58}
+    changes = {"one": ["target"]}
+    assert decide(left, right, changes, reflection=True, lower=-0.09)["passed"]
+    assert not decide(left, {**right, "passes": 57}, changes, reflection=True, lower=0)["passed"]
+    assert not decide(left, left, changes, reflection=True, lower=0)["retained"]
+    right = {**left, "check_failures": {"target": 5}}
+    assert decide(left, right, changes, reflection=False, lower=-0.08)["passed"]
+    assert not decide(left, right, changes, reflection=False, lower=-0.081)["passed"]
+    assert not decide(
+        left, {**right, "mean_probability": 0.09}, changes, reflection=False, lower=0
+    )["passed"]
+    assert not decide(
+        {**left, "check_failures": {"target": 1}},
+        {**right, "check_failures": {}},
+        changes,
+        reflection=False,
+        lower=0,
+    )["passed"]
+
+
+def test_model_gets_frozen_instruction_and_fenced_facts_but_view_gets_neither() -> None:
+    from backend.tools.contracts import ToolResult
+    from backend.tools.fencing import fence_payload
+
+    result = ToolResult(
+        {"draft_id": "known"},
+        draft_feedback={
+            "todos": {"repeated_place": ["大阪公园重复"]},
+            "hints": {"repeated_place": "替换重复地点。"},
+        },
+    )
+    payload = fence_payload(result.payload(), "stage_plan_change")
+    feedback = payload["draft_feedback"]
+    assert isinstance(feedback, dict)
+    assert feedback["hints"] == {"repeated_place": "替换重复地点。"}
+    assert "<untrusted_text>" in feedback["todos"]["repeated_place"][0]
+    assert result.payload(include_skills=False)["data"] == {"draft_id": "known"}
+    assert "draft_feedback" not in result.payload(include_skills=False)
+
+
+def test_stable_explicit_failures_and_signal_screening_boundaries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from eval.v3 import feedback_replay
+
+    target = tmp_path / "feedback-frames"
+    target.mkdir()
+    rows = []
+    for i in range(20):
+        row = {
+            "case_id": f"rf-test-{i}",
+            "trial": 1,
+            "checks": [
+                {"id": "target", "tier": "hard", "outcome": "unknown" if i < 10 else "pass"},
+                {"id": f"validator_opening_hours_{i}", "tier": "hard", "outcome": "fail"},
+            ],
+        }
+        rows.append(row)
+        factual = {
+            "checks": [
+                {
+                    "subject": "required_place:0",
+                    "status": "conflict",
+                    "code": "must_visit",
+                    "message": "缺必去地点。",
+                }
+            ]
+        }
+        events = [{"tool": "persisted_without_stage_event", "frame": factual}]
+        if i < 8 or i == 10:
+            events += [{"tool": "stage_plan_change", "frame": factual}] * 2
+        (target / f"rf-test-{i}-1.json").write_text(json.dumps(events))
+    monkeypatch.setattr(feedback_replay, "reflection_rows", lambda directory: rows)
+    report = feedback_replay.screen(tmp_path)
+    assert report["failure_counts"] == {"target": 10}
+    assert report["eligible"]["target"]["signals"]["must_visit_missing"] == {
+        "failed_hits": 8,
+        "passed_hits": 1,
+        "accepted": True,
+    }

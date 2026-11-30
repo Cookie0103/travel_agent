@@ -125,13 +125,18 @@ class DatabaseTools:
                     detail=("conversation_incomplete",),
                 )
             if state.get("requires_hotel_selection"):
-                return ToolResult(
+                blocked = ToolResult(
                     {},
                     code="validation",
                     suggestion="用户还没为每个住宿段选定酒店（单城市就是一段）。未展示候选就先逐段search_hotel_offers再"
                     "present_travel_result展示全部候选，然后停下：用户可点页面按钮选、在聊天里贴乐天链接/说酒店名"
                     "（你调用select_hotel_from_chat），或点“先不选酒店，先排行程”。不要自动选酒店，不要估算路线或暂存。",
                     detail=("hotel_selection_required",),
+                )
+                return await asyncio.wrap_future(
+                    asyncio.run_coroutine_threadsafe(
+                        self.executor.feedback(context, name, blocked), self.loop
+                    )
                 )
         return await asyncio.wrap_future(
             asyncio.run_coroutine_threadsafe(

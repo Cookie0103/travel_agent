@@ -268,9 +268,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     v3.add_argument("--disable-skill")
     v3.add_argument("--candidate-skills", type=Path)
+    v3.add_argument("--record-reflection", action="store_true")
     evolution = commands.add_parser("eval-evolve", help="生成、重跑并审核两版 Skill 候选")
     evolution.add_argument("version", choices=("first", "guarded"))
     evolution.add_argument("arguments", nargs=argparse.REMAINDER)
+    phase3 = commands.add_parser("eval-phase3", help="第三阶段反思回放、筛选与配对关卡")
+    phase3.add_argument("arguments", nargs=argparse.REMAINDER)
     ranking = commands.add_parser("eval-hotel-display", help="用已登记的公开展示配对复算酒店排序")
     ranking.add_argument("--results-root", type=Path, required=True)
     ranking.add_argument("--out", type=Path, required=True)
@@ -430,6 +433,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 command.extend(["--skill-placement", args.skill_placement])
             if args.disable_skill:
                 command.extend(["--disable-skill", args.disable_skill])
+            if args.record_reflection:
+                command.append("--record-reflection")
             if args.candidate_skills:
                 command.extend(["--candidate-skills", str(args.candidate_skills)])
             if args.max_cny is not None:
@@ -458,6 +463,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 [python, "-m", "eval.evolve.cli", args.version, *args.arguments],
                 timeout=14400,
             )
+        case "eval-phase3":
+            return run_command([python, "-m", "eval.v3.phase3_gates", *args.arguments])
         case "eval-hotel-display":
             return run_command(
                 [

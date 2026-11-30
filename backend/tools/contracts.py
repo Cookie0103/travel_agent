@@ -74,6 +74,7 @@ class ToolResult:
     attached_skills: tuple[tuple[SkillUse, str], ...] = ()
     segmented: bool = False
     external_skill_needed: bool = False
+    draft_feedback: dict[str, object] | None = None
 
     def payload(self, *, include_skills: bool = True) -> dict[str, object]:
         """正文状态是工具契约的一部分，兼容忽略 MCP is_error 的模型。"""
@@ -87,6 +88,8 @@ class ToolResult:
         }
         if self.data_mode == "synthetic":
             payload["source_label"] = "合成评测数据"
+        if include_skills and self.draft_feedback:
+            payload["draft_feedback"] = self.draft_feedback
         if include_skills and self.attached_skills:
             payload["skill_instructions"] = [
                 {**usage.model_dump(mode="json"), "instructions": text}
