@@ -32,6 +32,8 @@ phase2/
 
 第七批离线校验见[口味校准 v2](evidence/commerce-calibration-rakuten-v2.md)和[政策前沿 v2](evidence/commerce-policy-rakuten-v2.md)。
 
+[E5 缩小版放置对照](evidence/p2v2-skill-placement.md)复用公开 C 基线并运行两个隔离提示变体。
+
 ## 五条工作线
 
 | 工作线 | 一句话 | 设计 |
