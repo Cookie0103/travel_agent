@@ -376,8 +376,8 @@ class TravelService:
                 state,
                 current,
                 live_hotels=self.live is not None,
-                transport_default=await memory_store.transport_default(
-                    db, context.user_id, context.session_id
+                session_defaults=await memory_store.session_defaults(
+                    db, context.user_id, context.session_id, current
                 ),
             )
             missing = view["missing_fields"]

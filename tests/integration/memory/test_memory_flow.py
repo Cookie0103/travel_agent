@@ -135,6 +135,16 @@ def test_new_session_context_has_confirmed_long_term_prefs_and_trip_fact_does_no
             ("wake_time", "7:30 左右", "long_term"),
             ("evening_end", "22:00 左右", "long_term"),
         }  # 新会话：四项都在，另一会话的trip事实不在
+        dialogue = (await travel.business_context(fresh))["conversation"]
+        assert isinstance(dialogue, dict)
+        defaults = dialogue["defaults"]
+        assert {key: item["value"] for key, item in defaults.items()} == {
+            "transport": "transit",
+            "pace": "特种兵",
+            "wake_time": "7:30 左右",
+            "evening_end": "22:00 左右",
+        }
+        assert {item["source"] for item in defaults.values()} == {"long_term"}
         origin = memory_of(await model_context(travel, await run_of(travel, context)))
         assert ("dietary", "这次只吃素", "trip") in {
             (f["key"], f["value"], f["scope"]) for f in origin

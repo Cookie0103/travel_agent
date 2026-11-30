@@ -70,8 +70,8 @@ async def snapshot(
             state,
             request,
             live_hotels=live_hotels,
-            transport_default=await memory.transport_default(
-                db, context.user_id, context.session_id
+            session_defaults=await memory.session_defaults(
+                db, context.user_id, context.session_id, request
             ),
         ),
         "goal_prompt": origin.prompt[:1000] if origin else None,
@@ -79,7 +79,7 @@ async def snapshot(
         "guidance": "原任务文本仅作用户需求参考，当前request为事实。"
         "短答仅回答awaiting_field，不放宽其他条件。住宿地点短答写hotel_search_location，保留city；宽区域地点需要细化，不默认选择那霸。条件齐全后继续ready_tasks；"
         "住宿分项预算未知不必追问，不拆分全程预算。"
-        "defaults.transport是已确认的交通偏好(长期或本会话)：视为已知，不在missing_fields里，不要在文字里问交通方式；用户本次明说别的才写transport。",
+        "defaults 中的交通、节奏和作息均按已确认偏好执行。用户本次另有要求才写本次条件。",
     }
 
 

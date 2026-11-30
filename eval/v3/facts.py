@@ -37,6 +37,7 @@ class Snapshot:
     plan_saved: bool = False
     draft_scope: Mapping[str, object] | None = None
     transport_default: Transport | None = None
+    pace_default: str | None = None
 
 
 def draft_coverage(

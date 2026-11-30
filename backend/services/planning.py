@@ -266,13 +266,13 @@ async def validate_proposal(
     records = tuple(resolved)
     records = await hydrate_records(records, live)
     try:
-        default = await memory.transport_default(db, context.user_id, context.session_id)
+        defaults = await memory.session_defaults(db, context.user_id, context.session_id, request)
         report = validate_itinerary(
-            request,
+            defaults.schedule(request),
             proposal,
             records,
             datetime.now(UTC),
-            transport_default=default[0] if default else None,
+            transport_default=defaults.transport,
             place_catalog=await _place_catalog(db, request, live),
             weather=await cached_rain(
                 db,

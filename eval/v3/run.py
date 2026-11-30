@@ -471,6 +471,18 @@ async def collect(
         "bookings": [b.card() for b in after.bookings],
         "memory": await memory.snapshot(final),
     }
+    # 只采集服务端实际启用的会话节奏；B0 只公开交通默认值。
+    pace_default = None
+    if pace_of(request) is None and any(
+        isinstance(check, RequestFieldCheck) and check.field == "pace" for check in case.checks
+    ):
+        dialogue = (await business.travel.business_context(final)).get("conversation")
+        defaults = dialogue.get("defaults") if isinstance(dialogue, dict) else None
+        entry = defaults.get("pace") if isinstance(defaults, dict) else None
+        if isinstance(entry, dict) and isinstance(entry.get("value"), str):
+            pace_default = entry["value"]
+    if pace_default:
+        request_facts["pace"] = pace_default
     current_facts = tuple(
         f.model_dump(mode="json") for f in await memory.facts(final.user_id, include_history=True)
     )
@@ -530,6 +542,7 @@ async def collect(
             picked.available,
             after.saved is not None,
             transport_default=transport_default[0] if transport_default else None,
+            pace_default=pace_default,
         ),
         before_steps=result.before_steps,
         step_requests=tuple(result.step_requests),

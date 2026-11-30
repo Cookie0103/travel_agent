@@ -225,6 +225,8 @@ def _request_field(check: RequestFieldCheck, snapshot: Snapshot) -> bool:
         if check.field == "effective_transport"
         else request_value(snapshot.request, check.field)
     )
+    if check.field == "pace" and value is None:
+        value = snapshot.pace_default
     expected = check.value
     if check.field == "city" and isinstance(value, str) and isinstance(expected, str):
         value, expected = city_key(value), city_key(expected)
