@@ -30,6 +30,8 @@ phase2/
 
 第六批 v2.1 评测证据见[反思基线](evidence/p2v2-baseline.md)、[三版本验证](evidence/p2v2-validation.md)、[自进化对照](evidence/p2v2-evolution-comparison.md)和[留出盲测](evidence/p2v2-holdout.md)。
 
+第七批离线校验见[口味校准 v2](evidence/commerce-calibration-rakuten-v2.md)和[政策前沿 v2](evidence/commerce-policy-rakuten-v2.md)。
+
 ## 五条工作线
 
 | 工作线 | 一句话 | 设计 |
