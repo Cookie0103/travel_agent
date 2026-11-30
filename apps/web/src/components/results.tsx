@@ -139,6 +139,11 @@ function Hotel({
           <p className="hotel-fine">{card.room_tags.join(" · ")}</p>
         )}
         <ul className="hotel-facts">
+          <li title="按酒店与所在城市主要车站的直线距离、每分钟 80 米估算">
+            {card.station_walk_minutes == null
+              ? "距离未知"
+              : `到车站步行约 ${Math.round(card.station_walk_minutes)} 分钟`}
+          </li>
           {card.partner_label && <li>{card.partner_label}</li>}
           <li className={card.breakfast ? "is-yes" : undefined}>
             {card.breakfast === null

@@ -6,6 +6,7 @@ import random
 from collections.abc import Sequence
 from pathlib import Path
 
+from backend.domain.hotel_ranking import STATIONS
 from data.eval_world.world import (
     ROOT,
     Commission,
@@ -16,14 +17,6 @@ from data.eval_world.world import (
 )
 
 SEED = 20261127
-STATIONS = (
-    ("京都", "京都站", 34.985556, 135.758611, "Q801046"),
-    ("大阪", "大阪站", 34.702500, 135.496111, "Q801694"),
-    ("奈良", "奈良站", 34.680661, 135.819022, "Q1150978"),
-    ("東京", "东京站", 35.680833, 139.766944, "Q283196"),
-    ("札幌", "札幌站", 43.068611, 141.350778, "Q801404"),
-    ("福岡", "博多站", 33.589995, 130.420560, "Q137752767"),
-)
 
 
 def make_hotels(stations: Sequence[Station]) -> tuple[Hotel, ...]:

@@ -964,6 +964,8 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Station Walk Minutes */
+            station_walk_minutes?: number | null;
             /**
              * Partner
              * @default false
@@ -2272,6 +2274,11 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /**
+             * Station Walk Minutes
+             * @default null
+             */
+            station_walk_minutes: number | null;
             /**
              * Partner
              * @default false

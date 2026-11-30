@@ -354,8 +354,9 @@ async def show_wrong_station_order(revision: int, call: CallTool) -> str:
     offers = tool_rows(
         await call("search_hotel_offers", {"expected_revision": revision, "limit": 6}), "offers"
     )
-    # H10 的普通排序先返回距车站较近的低价酒店，弱模型把更远的末位提前。
-    order = [offers[0], offers[-1], *offers[1:-1]]
+    # 错序会由真实展示入口纠正；按原题描述的另一种弱行为，只拿两家比较。
+    # 选第一家仍可成功，但不满足至少四家及前三家均达标的展示要求。
+    order = offers[:2]
     await call(
         "present_travel_result",
         {

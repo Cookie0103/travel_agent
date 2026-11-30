@@ -40,6 +40,9 @@ class RequestView(TravelRequest):
 class HotelCard(QuoteFields, HotelDisplayDetails):
     model_config = ConfigDict(json_schema_serialization_defaults_required=False)
     offer_id: UUID
+    station_walk_minutes: float | None = Field(
+        default=None, ge=0, exclude_if=lambda value: value is None
+    )
     partner: bool = False
     partner_label: Literal["合作酒店"] | None = None
     room_tags: tuple[str, ...] = ()

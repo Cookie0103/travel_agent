@@ -3119,6 +3119,18 @@
             "format": "date-time",
             "title": "Expires At"
           },
+          "station_walk_minutes": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Walk Minutes"
+          },
           "partner": {
             "type": "boolean",
             "title": "Partner",
@@ -6820,6 +6832,19 @@
             "format": "date-time",
             "title": "Expires At",
             "type": "string"
+          },
+          "station_walk_minutes": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Station Walk Minutes"
           },
           "partner": {
             "default": false,
