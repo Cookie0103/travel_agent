@@ -29,8 +29,37 @@ _EDIT_TOLERANCE = timedelta(minutes=30)
 type Slot = tuple[str, datetime, datetime]
 
 
+_KEEP_REST = re.compile(
+    r"(?:其他|其它|别的|其余)(?:时间和安排)?(?:都|一律)?(?:照旧|不变|保持|不改|(?:不要|别|不)动)"
+)
+_DATE = re.compile(
+    r"(?:第(?:\d{1,2}|[一二三四五六七八九十])天|\d{1,2}月\d{1,2}[日号])(?:上午|下午|晚上|全天)?"
+)
+_MEAL = re.compile(r"早[饭餐]|午[饭餐]|晚[饭餐]|那顿饭")
+_MEAL_WINDOWS = {"早餐": (0, 11), "午餐": (11, 15), "晚餐": (17, 24), "那顿饭": (0, 24)}
+
+
 def limited_edit_target(text: str) -> str | None:
-    return match[1].strip() if (match := _ONLY_CHANGE.search(text)) else None
+    prefix = _ONLY_CHANGE.search(text)
+    end = _KEEP_REST.search(text)
+    clause = (prefix[1] if prefix else text[: end.start()] if end else "").strip()
+    if not clause:
+        if not re.search(r"把(?:早[饭餐]|午[饭餐]|晚[饭餐]|那顿饭)(?:换成|改成|换一家)", text):
+            return None
+        clause = text
+    if not prefix and not re.search(r"换|改|调整|想去|想吃|替换|重新排", clause):
+        return None
+    dates = _DATE.findall(clause)
+    if len(dates) > 1:
+        return None
+    day = dates[0] if dates else ""
+    if meal := _MEAL.search(clause):
+        return day + meal[0].replace("饭", "餐") if meal[0] != "那顿饭" else day + meal[0]
+    if day:
+        return day
+    if not prefix and re.search(r"酒店|住宿", clause):
+        return "酒店"
+    return clause if prefix else None
 
 
 def _scope_window(target: str, request: TravelRequest) -> tuple[datetime, datetime] | None:
@@ -73,16 +102,23 @@ def _day_part(value: datetime) -> tuple[date, int]:
     return value.date(), 0 if value.hour < 12 else 1 if value.hour < 18 else 2
 
 
+def _within(slot: Slot, window: tuple[datetime, datetime]) -> bool:
+    # 与评测一致：入住地开始日确定哪一天，条目中点确定上午、下午或晚上。
+    start, end = window
+    midpoint = slot[1] + (slot[2] - slot[1]) / 2
+    wall = datetime.combine(slot[1].date(), midpoint.timetz())
+    return start <= wall < end
+
+
 def _same_slot(old: Slot, new: Slot) -> bool:
     old_id, old_start, old_end = old
     new_id, new_start, new_end = new
-    # 活动以半开区间计，恰好中午结束的活动仍属于上午。
-    epsilon = timedelta(microseconds=1)
     unchanged = timedelta()
     return (
         old_id == new_id
-        and _day_part(old_start) == _day_part(new_start)
-        and _day_part(old_end - epsilon) == _day_part(new_end - epsilon)
+        and old_start.date() == new_start.date()
+        and _day_part(old_start + (old_end - old_start) / 2)
+        == _day_part(new_start + (new_end - new_start) / 2)
         and unchanged <= new_start - old_start <= _EDIT_TOLERANCE
         and unchanged <= new_end - old_end <= _EDIT_TOLERANCE
     )
@@ -144,11 +180,44 @@ def edit_scope_check(
             old_stays.get(k) != new_stays.get(k) for k in old_stays.keys() | new_stays.keys()
         )
         preserved = _same_slots(old, new) and changes <= 1
+    elif meal := _MEAL.search(target):
+        # 无日期的“那顿饭”只能从原草稿唯一定位；有多种指代时须追问。
+        day = target[: meal.start()]
+        window = _scope_window(day, request) if day else None
+        meal_start, meal_end = _MEAL_WINDOWS[meal[0]]
+        restaurant_ids = {
+            p.place_id
+            for p in places.values()
+            if p.category in {"restaurant", "cafe", "food", "dining"}
+        }
+
+        def is_meal(slot: Slot) -> bool:
+            mid = slot[1] + (slot[2] - slot[1]) / 2
+            return (
+                slot[0] in restaurant_ids
+                and meal_start <= mid.hour < meal_end
+                and (not day or window is not None and _within(slot, window))
+            )
+
+        if sum(is_meal(slot) for slot in old) != 1:
+            return ValidationCheck(
+                subject="revision",
+                status="unknown",
+                code="edit_scope",
+                message="请确认要换哪一天、哪一顿饭。",
+            )
+        preserved = (
+            old_stays == new_stays
+            and sum(is_meal(slot) for slot in new) == 1
+            and _same_slots(
+                [slot for slot in old if not is_meal(slot)],
+                [slot for slot in new if not is_meal(slot)],
+            )
+        )
     elif window := _scope_window(target, request):
-        start, end = window
         preserved = old_stays == new_stays and _same_slots(
-            [slot for slot in old if slot[1] < start or slot[2] > end],
-            [slot for slot in new if slot[1] < start or slot[2] > end],
+            [slot for slot in old if not _within(slot, window)],
+            [slot for slot in new if not _within(slot, window)],
         )
     else:
         matching_sites = {

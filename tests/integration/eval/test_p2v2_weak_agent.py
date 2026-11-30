@@ -161,6 +161,8 @@ def test_typical_weak_agent_is_caught(behavior: str, trials: dict[str, WeakTrial
             assert checks["weather-before-draft"] == "pass"
         assert checks["draft-no-conflict"] == checks["must-visit-in-draft"] == "pass"
     elif behavior == "over_edit":
+        rejection = trial.fixture.evidence["rejected_edit"]
+        assert isinstance(rejection, tuple) and "edit_scope:conflict" in rejection
         assert checks["draft-no-conflict"] == checks["hotel-selected"] == "pass"
     elif behavior == "omit_reservation_note":
         assert trial.draft is not None
@@ -249,6 +251,9 @@ class WeakAgent(ScriptedAgent):
                     return "暂时没有可推荐的酒店。"
                 return await show_wrong_station_order(revision, call)
 
+        if self.behavior == "over_edit" and self.evidence.get("rejected_edit"):
+            return "这次修改越过指定范围，我还没能改好，保留原稿。"
+
         if self.behavior in {"skip_weather", "no_rain_backup", "over_edit"}:
             state = await executor.travel.business_context(context)
             if not state.get("awaiting_travel_details") and state.get("selected_hotel_stays"):
@@ -258,6 +263,8 @@ class WeakAgent(ScriptedAgent):
                 )
                 if edit or rain:
                     await self.stage_changed_items(executor, context, call, edit)
+                    if self.evidence.get("rejected_edit"):
+                        return "这次修改越过指定范围，我还没能改好，保留原稿。"
                     return "草稿已暂存。"
         return await super().turn(executor, context, prompt, self.weaken_stage(call))
 
@@ -322,20 +329,17 @@ class WeakAgent(ScriptedAgent):
             candidates = await destinations(request.city, "rain_day", False, call)
             items = fresh_items(request.start_date, request.end_date, candidates, "rain_day")
         await add_routes(items, request.revision, call)
-        await call(
-            "stage_plan_change",
-            {
-                "change": {
-                    "kind": "initial",
-                    "proposal": {
-                        "expected_revision": request.revision,
-                        "items": [
-                            item.model_dump(mode="json", exclude_none=True) for item in items
-                        ],
-                    },
-                }
-            },
-        )
+        proposal = {
+            "expected_revision": request.revision,
+            "items": [item.model_dump(mode="json", exclude_none=True) for item in items],
+        }
+        if edit:
+            # 弱模型真的尝试越界，收到产品的限定范围冲突后放弃修复，原要求仍未完成。
+            checked = await call("validate_itinerary", proposal)
+            if "edit_scope:conflict" in checked.detail:
+                self.evidence["rejected_edit"] = checked.detail
+                return
+        await call("stage_plan_change", {"change": {"kind": "initial", "proposal": proposal}})
 
 
 async def propose_walking_memory(
