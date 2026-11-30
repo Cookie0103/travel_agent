@@ -156,9 +156,11 @@ flowchart LR
 
 ### 第二阶段评测
 
-第二阶段把确定性规则关卡、商业期望分和版本化 Skill 用于同一套旅行任务。
-多轮题库共 201 道，反思、验证、留出分开。小样本基线与两版自进化均为题库修复前的运行记录，不作为结论。两个候选均留在隔离目录。
-真实酒店快照只用于本机回放，外部模型评测使用合成供应商数据。[第二阶段入口](docs/phase2/README.md) · [小样本对照](docs/phase2/evidence/evolution-comparison-small-v1.md)
+第二阶段把确定性规则关卡、商业期望分和版本化 Skill 用于同一套旅行任务。题库冻结为 61 道反思、60 道验证和 80 道留出。正式 Skill 的反思基线最终通过 40/61（65.57%），一次到位 39/61（63.93%）。[基线证据](docs/phase2/evidence/p2v2-baseline.md)
+
+公开验证上，正式基线、first、guarded 分别通过 31/60、38/60、34/60。两版候选均未过验收闸。独立留出分别通过 53/80、42/80、43/80。自进化的整体收益未得到证实，两版留作候选。[公开验证](docs/phase2/evidence/p2v2-validation.md) · [留出比较](docs/phase2/evidence/p2v2-holdout.md)
+
+缩小版放置对照三组各 22 道，每道一次。真实酒店快照只用于离线定参，本批付费模型实验使用合成供应商数据。政策前沿没有稳定的拐点，继续使用登记先验。第二阶段 DeepSeek 累计账本 **83.74 元人民币**。[放置证据](docs/phase2/evidence/p2v2-skill-placement.md) · [政策前沿](docs/phase2/evidence/commerce-policy-rakuten-v2.md) · [第二阶段入口](docs/phase2/README.md)
 
 ## 运维
 
