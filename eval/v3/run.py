@@ -68,7 +68,7 @@ from backend.services.runs import RunService
 from backend.services.sessions import DemoLogin
 from backend.services.travel import TravelService
 from backend.tools.contracts import ToolExecutor
-from backend.tools.skill_config import SkillConfig
+from backend.tools.skill_config import SkillConfig, SkillPlacement
 from backend.tools.travel import TravelToolExecutor
 from data.eval_world.world import load_world, world_files
 from eval.commerce.parameters import REGISTRY, Registry, load_parameters
@@ -1083,6 +1083,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--private-world", type=Path)
     parser.add_argument("--profile", choices=PROFILES, default="human")
     parser.add_argument("--variant", choices=("full", "no_skills"), default="full")
+    parser.add_argument(
+        "--skill-placement", choices=get_args(SkillPlacement.__value__), default="layered"
+    )
     parser.add_argument("--disable-skill", choices=get_args(SkillName))
     parser.add_argument("--candidate-skills", type=Path)
     parser.add_argument(
@@ -1216,6 +1219,8 @@ def resume_command(args: argparse.Namespace, directory: PurePath) -> str:
         parts.append(f"--max-cny {args.max_cny}")
     if args.variant != "full":
         parts.append(f"--variant {args.variant}")
+    if args.skill_placement != "layered":
+        parts.append(f"--skill-placement {args.skill_placement}")
     if args.disable_skill:
         parts.append(f"--disable-skill {args.disable_skill}")
     if args.candidate_skills:
@@ -1272,6 +1277,7 @@ def run_main(
         or args.resume_force
         or args.disable_skill
         or args.variant != "full"
+        or args.skill_placement != "layered"
     ):
         parser.error("--holdout 仅允许付费完整盲测，不能与其他题库、变体或云跟踪混用")
     if not holdout and args.cases is None and args.split is None:
@@ -1329,6 +1335,7 @@ def run_main(
     try:
         skills = SkillConfig(
             variant=args.variant,
+            placement=args.skill_placement,
             disabled=args.disable_skill,
             directory=args.candidate_skills.resolve() if args.candidate_skills else None,
         )

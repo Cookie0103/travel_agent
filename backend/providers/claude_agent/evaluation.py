@@ -1,10 +1,13 @@
 """仅供评测的基线/单因素配置；parent守卫与SDK worker共享工具集合。"""
 
+from pathlib import Path
 from typing import Literal, get_args
 
-from backend.agent.persona import JudgeKind
-from backend.tools.contracts import ToolDefinition
+from backend.agent.persona import JudgeKind, load_persona, travel_prompt
+from backend.domain.tool_facts import SkillName
+from backend.tools.contracts import ToolDefinition, repair_rounds, with_repair_rounds
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
+from backend.tools.skill_config import SkillConfig
 from backend.tools.travel import DEFINITIONS as TRAVEL_DEFINITIONS
 from backend.tools.workflow import WorkflowName
 
@@ -26,6 +29,37 @@ def validate_variant(
         raise ValueError("评测对照不能混用固定workflow或语气评审")
     if variant not in {"full", "no_tools"} and not database:
         raise ValueError("业务评测对照需要数据库")
+
+
+def skill_placement_prompt(skills: SkillConfig, validations: int | None) -> str:
+    if skills.placement == "model_load":
+        _, persona = load_persona()
+        text = Path(__file__).with_name("pre_e1_travel_prompt.txt").read_text(encoding="utf-8")
+        rounds = repair_rounds(validations)
+        return (
+            persona
+            + "\n\n"
+            + text.replace(
+                "首次校验后最多3轮",
+                "首次校验后按反馈修复" if rounds is None else f"首次校验后最多{rounds}轮",
+            )
+        )
+    prompt = travel_prompt(repair_rounds(validations))
+    if skills.placement == "layered":
+        return prompt
+    prompt = "\n".join(
+        line
+        for line in prompt.split("\n")
+        if not line.startswith(("低频场景先load_skill", "比较已查到的酒店"))
+    ).replace(
+        "顶层skill_instructions是服务端附带的工具步骤，可按本轮条件使用。",
+        "按以下 Skill 中与本轮条件相关的说明处理。",
+    )
+    bodies = [
+        with_repair_rounds(skills.path(name).read_text(encoding="utf-8"), validations)
+        for name in get_args(SkillName)
+    ]
+    return prompt + "\n" + "\n\n".join(bodies)
 
 
 def judge_combo_invalid(

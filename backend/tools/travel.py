@@ -316,6 +316,8 @@ def repair_definitions(
 def skill_definitions(
     definitions: tuple[ToolDefinition, ...], skills: SkillConfig
 ) -> tuple[ToolDefinition, ...]:
+    if skills.placement == "all_inline":
+        return tuple(d for d in definitions if d.name != "load_skill")
     names = skills.candidate_names()
     if not names:
         return definitions
@@ -536,7 +538,11 @@ class TravelToolExecutor:
         return SkillUse(name=name, sha256=hashlib.sha256(text.encode()).hexdigest()), text
 
     def _with_signalled_skills(self, name: str, result: ToolResult) -> ToolResult:
-        if name == "load_skill" or self.skill_config.variant == "no_skills":
+        if (
+            name == "load_skill"
+            or self.skill_config.variant == "no_skills"
+            or self.skill_config.placement != "layered"
+        ):
             return result
         attachments = []
         for skill in signalled_skills(name, result):
@@ -643,7 +649,9 @@ class TravelToolExecutor:
         """同步准入：通过时预占一次调用额度，持锁调用即可保证并发下计数不超限。"""
         definitions = live_definitions(DEFINITIONS) if self.travel.live else DEFINITIONS
         definition = next((d for d in definitions if d.name == name), None)
-        if definition is None:
+        if definition is None or (
+            name == "load_skill" and self.skill_config.placement == "all_inline"
+        ):
             return ToolResult(
                 {},
                 code="blocked",

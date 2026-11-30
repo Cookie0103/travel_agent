@@ -31,6 +31,7 @@ from backend.providers.claude_agent.evaluation import (
     EvaluationVariant,
     evaluation_definitions,
     judge_combo_invalid,
+    skill_placement_prompt,
     validate_variant,
 )
 from backend.providers.claude_agent.events import save_event
@@ -203,7 +204,7 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             )
             rounds = executor.executor.max_validations
             definitions = skill_definitions(repair_definitions(definitions, rounds), skills)
-            system = travel_prompt(repair_rounds(rounds)) + calendar + executor.guidance()
+            system = skill_placement_prompt(skills, rounds) + calendar + executor.guidance()
             if skills.variant == "no_skills":
                 system = "\n".join(
                     line

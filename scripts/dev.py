@@ -263,6 +263,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     v3.add_argument("--no-judge", action="store_true")
     v3.add_argument("--judge-check", action="store_true")
     v3.add_argument("--variant", choices=("full", "no_skills"), default="full")
+    v3.add_argument(
+        "--skill-placement", choices=("layered", "all_inline", "model_load"), default="layered"
+    )
     v3.add_argument("--disable-skill")
     v3.add_argument("--candidate-skills", type=Path)
     evolution = commands.add_parser("eval-evolve", help="生成、重跑并审核两版 Skill 候选")
@@ -420,6 +423,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 command.extend(["--private-world", str(args.private_world)])
             if args.variant != "full":
                 command.extend(["--variant", args.variant])
+            if args.skill_placement != "layered":
+                command.extend(["--skill-placement", args.skill_placement])
             if args.disable_skill:
                 command.extend(["--disable-skill", args.disable_skill])
             if args.candidate_skills:

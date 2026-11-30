@@ -15,6 +15,7 @@ from backend.domain.tool_facts import (
 )
 
 SkillVariant = Literal["full", "no_skills"]
+type SkillPlacement = Literal["layered", "all_inline", "model_load"]
 BUILTIN_SKILLS = Path(__file__).resolve().parent / "skills"
 
 
@@ -23,6 +24,7 @@ class SkillConfig(BaseModel):
     variant: SkillVariant = "full"
     disabled: SkillName | None = None
     directory: Path | None = None
+    placement: SkillPlacement = "layered"
 
     def authorize(self, *, evaluation: bool, dsn: str) -> None:
         if self == SkillConfig():
@@ -31,6 +33,10 @@ class SkillConfig(BaseModel):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
         if self.variant == "no_skills" and (self.disabled or self.directory):
             raise ValueError("关闭全部 Skill 时不能再指定单个关闭项或候选目录")
+        if self.placement != "layered" and (
+            self.variant != "full" or self.disabled is not None or self.directory is not None
+        ):
+            raise ValueError("Skill 放置对照不可与候选目录或其他消融混用")
         if self.directory is not None and not self.directory.is_dir():
             raise ValueError("Skill 候选目录不存在")
 

@@ -43,7 +43,7 @@ from backend.providers.claude_agent.process import invoke_worker, run_process
 from backend.providers.claude_agent.response import cache_totals
 from backend.providers.claude_agent.settings import load_runtime_settings
 from backend.tools.skill_config import SkillConfig
-from backend.tools.travel import live_definitions
+from backend.tools.travel import live_definitions, skill_definitions
 from backend.tools.workflow import WorkflowName
 from backend.trace_log import FILE_ENV, RUN_ENV, Tail, trace
 
@@ -224,6 +224,8 @@ def run_live(
     )
     if real_data:
         definitions = live_definitions(definitions)
+    if skill_config is not None and skill_config.placement == "all_inline":
+        definitions = skill_definitions(definitions, skill_config)
     budget = runtime_budget(root, settings, phase2=phase2)
     budget.check_authorization()
     cli = find_cli(os.environ)
