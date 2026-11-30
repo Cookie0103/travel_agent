@@ -107,8 +107,8 @@ def run_tests(paths: Sequence[str] = (), keyword: str | None = None) -> int:
                 "-o",
                 f"cache_dir={run_root / 'cache'}",
             ],
-            # 整套PG/SDK回归已有约五分钟；外层预算不改变各操作自己的期限。
-            timeout=600,
+            # GitHub 共享 runner 曾在进度到 100% 时触及 600 秒，留出 pytest 收尾时间。
+            timeout=900 if os.environ.get("GITHUB_ACTIONS") == "true" else 600,
         )
     finally:
         if previous is None:

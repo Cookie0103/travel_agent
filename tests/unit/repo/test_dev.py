@@ -200,6 +200,21 @@ def test_full_offline_suite_keeps_failure_exit_after_long_but_bounded_run(
         assert dev.main(["test"]) == 7
 
 
+@pytest.mark.parametrize(("actions", "seconds"), [(None, 600), ("true", 900)])
+def test_offline_suite_uses_runner_time_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, actions: str | None, seconds: int
+) -> None:
+    monkeypatch.setattr(dev, "ROOT", tmp_path)
+    if actions is None:
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    else:
+        monkeypatch.setenv("GITHUB_ACTIONS", actions)
+    with patch.object(dev, "run_command", return_value=7) as run:
+        assert dev.main(["test"]) == 7
+    assert run.call_args.kwargs["timeout"] == seconds
+    assert run.call_args.args[0][3:5] == ["-m", "not live"]
+
+
 def test_stopped_docker_records_blocker_without_running_compose(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
