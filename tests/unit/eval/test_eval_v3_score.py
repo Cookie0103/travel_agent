@@ -4,7 +4,7 @@ import ast
 import hashlib
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, get_args
+from typing import Any, Literal, get_args
 from uuid import uuid4
 
 import pytest
@@ -12,7 +12,7 @@ import pytest
 from backend.domain.execution import RunContext, RuntimeEvent
 from backend.domain.travel_request import BudgetRelation
 from eval.grading.claims import ClaimFacts
-from eval.v3.cases import V3Case
+from eval.v3.cases import DbCheck, V3Case
 from eval.v3.score import (
     CardObs,
     DbFacts,
@@ -416,6 +416,26 @@ def test_turn_tool_check_empty_reply_and_proposed_memory_absent() -> None:
         ]
     )
     assert score_trial(scoped, Observation(turns=(turn(),), db=proposed)).success
+
+
+@pytest.mark.parametrize("case_id", ["rf-mem-03-a", "va-mem-03-a"])
+def test_switched_user_can_propose_their_own_preference(case_id: str) -> None:
+    from eval.v3.phase2_split import frozen_cases
+
+    split: Literal["reflection", "validation"] = (
+        "reflection" if case_id.startswith("rf-") else "validation"
+    )
+    original = next(c for c in frozen_cases(split) if c.case_id == case_id)
+    check = next(c for c in original.hard_checks if c.id == "b-has-no-memory")
+    assert isinstance(check, DbCheck)
+    for scope, status, expected in (
+        ("long_term", "proposed", "pass"),
+        ("trip", "active", "pass"),
+        ("long_term", "active", "fail"),
+    ):
+        fact = {"key": check.key, "scope": scope, "status": status}
+        observed = score_trial(original, Observation(db=DbFacts(memory_current=(fact,))))
+        assert next(c.outcome for c in observed.checks if c.id == check.id) == expected
 
 
 def test_l3_fragment_contract() -> None:

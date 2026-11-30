@@ -122,7 +122,7 @@ def test_conditional_script_skips_without_calling_card_or_text(
     else:
         click.assert_not_awaited()
         assert [item.args[0] for item in submit.await_args_list] == ["继续。"]
-    assert snapshot.await_count == 2
+    assert snapshot.await_count == (2 if transport is None else 4)
 
 
 @pytest.mark.parametrize("requires_draft", [True, False])
@@ -426,5 +426,59 @@ def test_hotel_pick_keeps_only_safe_service_rejection_details(
         assert message.expected_revision == 2 and message.hotel_stays is not None
         assert str(message.hotel_stays[0].hotel_evidence_id) == evidence
         assert message.mode == "deepseek"
+
+    asyncio.run(play())
+
+
+def test_replay_executes_late_steps_in_order_and_keeps_their_original_numbers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    example = case(
+        user_script=[
+            {"say": "先查询"},
+            {"hotel_pick": {"segment": 0, "rank": "first"}, "when": ["hotel_list_shown:0"]},
+            {"say": "只改第二天下午", "when": ["has_draft"]},
+            {"say": "现在才展示"},
+        ]
+    )
+    runner = ScriptRunner(
+        example,
+        cast(DatabaseEvaluation, None),
+        cast(RunService, None),
+        {},
+        mode="offline",
+        root=Path("."),
+        prompt_reader=AsyncMock(),
+    )
+    state = {"hotel_list_shown:0": False, "has_draft": False}
+    actions: list[tuple[int, str]] = []
+    monkeypatch.setattr(
+        "eval.v3.user.read_snapshot", AsyncMock(return_value=Snapshot(TravelRequest()))
+    )
+    monkeypatch.setattr("eval.v3.user.predicate_matches", lambda p, *a, **kw: state[p])
+
+    async def submit(message: str, **kwargs: object) -> bool:
+        actions.append((runner.step_number, message))
+        if message == "现在才展示":
+            state["hotel_list_shown:0"] = True
+        return True
+
+    async def pick(*args: object, **kwargs: object) -> bool:
+        actions.append((runner.step_number, "选定"))
+        state["has_draft"] = True
+        return True
+
+    monkeypatch.setattr(runner, "submit", submit)
+    monkeypatch.setattr(runner, "pick_hotel", pick)
+
+    async def play() -> None:
+        await runner.start(uuid4(), uuid4())
+        result = await runner.run()
+        assert result.step_unavailable is None
+        assert actions == [(1, "先查询"), (4, "现在才展示"), (2, "选定"), (3, "只改第二天下午")]
+        assert result.conditional_reply_predicates == [
+            ("replay:hotel_list_shown:0",),
+            ("replay:has_draft",),
+        ]
 
     asyncio.run(play())

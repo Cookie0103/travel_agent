@@ -198,6 +198,8 @@ class ScriptRunner:
             default=0,
         )
         self.step_number = 0
+        self.skipped: dict[int, Step] = {}
+        self.replaying = False
         self.capture_cards = any(isinstance(check, NoCommissionLeakCheck) for check in case.checks)
         self.min_per_day = max(
             (
@@ -224,6 +226,7 @@ class ScriptRunner:
         self.result.sessions.append(self.result.context)
         self.fresh = True
         self.picks.clear()
+        self.skipped.clear()
 
     async def switch_user(self, label: str) -> None:
         if label not in self.result.users:
@@ -237,24 +240,19 @@ class ScriptRunner:
         self.result.sessions.append(self.result.context)
         self.fresh = True
         self.picks.clear()
+        self.skipped.clear()
 
     async def run(self) -> ScriptResult:
         try:
             for number, step in enumerate(self.case.user_script, start=1):
-                self.step_number = number
-                try:
-                    if not await self.step(number, step.action, step):
-                        break
-                except StepUnavailable as error:
-                    self.result.step_unavailable = number
-                    self.result.step_unavailable_detail = str(error)
+                if not await self.step(number, step.action, step):
                     break
             else:
-                self.step_number = 0
-                if self.case.requires_draft:
-                    await self.tail_turns()
-                else:
+                if await self.finish_script() and not self.case.requires_draft:
                     await self.extra_turns()
+        except StepUnavailable as error:
+            self.result.step_unavailable = self.step_number
+            self.result.step_unavailable_detail = str(error)
         except ServiceError as error:
             self.result.infra_error = f"service:{error.status}"
         return self.result
@@ -262,21 +260,25 @@ class ScriptRunner:
     async def step(self, number: int, action: str, step: object) -> bool:
         """返回False=脚本应停止（放弃/基础设施错误）。"""
         assert isinstance(step, Step)
+        self.step_number = number
         if step.when or number in self.before_steps:
             snapshot = await read_snapshot(self.business, self.context)
-            if number in self.before_steps:
-                self.result.before_steps[number] = snapshot
             if step.when:
                 events = self.session_events()
                 if not all(
                     predicate_matches(predicate, snapshot, events, min_per_day=self.min_per_day)
                     for predicate in step.when
                 ):
+                    self.skipped[number] = step
                     return True
+            if number in self.before_steps:
+                self.result.before_steps[number] = snapshot
         match action:
             case "say":
                 assert step.say is not None
-                return await self.submit(step.say, conditional_predicates=step.when or ())
+                return await self.submit(
+                    step.say, conditional_predicates=() if self.replaying else step.when or ()
+                )
             case "card":
                 assert step.card is not None
                 return await self.click_card(step.card, step.say, number)
@@ -334,6 +336,9 @@ class ScriptRunner:
         match = next((c for c in choices if self.matches_kind(c, step.kind)), None)
         if match is None:
             if step.if_missing == "skip":
+                if number:
+                    self.skipped[number] = self.case.user_script[number - 1]
+                    self.result.before_steps.pop(number, None)
                 return True
             raise StepUnavailable("card:missing")
         options = {o["option_id"] for o in match["options"]}
@@ -407,35 +412,52 @@ class ScriptRunner:
             note="选定各段酒店",
         )
 
-    async def tail_turns(self) -> None:
-        for offset in (1, 2):
-            current = await page(self.business, self.context)
-            choices = current["choices"]
-            assert isinstance(choices, list)
-            try:
-                if any(self.matches_kind(choice, "trip_ask") for choice in choices):
-                    if not await self.click_card(
-                        TAIL_CARD, None, 0, current=current, conditional_predicates=("tail:card",)
-                    ):
-                        return
-                    continue
-                snapshot = await read_snapshot(self.business, self.context)
-                predicate = next(
-                    (
-                        name
-                        for name in ("no_draft", "no_clean_draft", "draft_sparse")
-                        if predicate_matches(name, snapshot, (), min_per_day=self.min_per_day)
-                    ),
-                    None,
-                )
-                if predicate is None or not await self.submit(
-                    TAIL_TEXT, conditional_predicates=(f"tail:{predicate}",)
-                ):
-                    return
-            except StepUnavailable as error:
-                self.result.step_unavailable = len(self.case.user_script) + offset
-                self.result.step_unavailable_detail = str(error)
-                return
+    async def finish_script(self) -> bool:
+        # 同一会话的晚到事实可以解锁先前跳过的步骤。每次成功只消费一次。
+        tails = 0
+        for cycle in range(1, 4):
+            acted = False
+            self.replaying = True
+            for number in sorted(self.skipped):
+                step = self.skipped.pop(number)
+                if not await self.step(number, step.action, step):
+                    return False
+                if number not in self.skipped:
+                    labels = step.when or (f"card:{step.card.kind}" if step.card else step.action,)
+                    self.result.conditional_reply_predicates.append(
+                        tuple(f"replay:{label}" for label in labels)
+                    )
+                    acted = True
+            self.replaying = False
+            self.step_number = 0
+            if self.case.requires_draft and tails < 2:
+                try:
+                    tail = await self.tail_action()
+                except StepUnavailable:
+                    self.step_number = len(self.case.user_script) + cycle
+                    raise
+                if tail is False:
+                    return False
+                if tail is True:
+                    tails += 1
+                    acted = True
+            if not acted:
+                break
+        return True
+
+    async def tail_action(self) -> bool | None:
+        current = await page(self.business, self.context)
+        choices = current["choices"]
+        assert isinstance(choices, list)
+        if any(self.matches_kind(choice, "trip_ask") for choice in choices):
+            return await self.click_card(
+                TAIL_CARD, None, 0, current=current, conditional_predicates=("tail:card",)
+            )
+        snapshot = await read_snapshot(self.business, self.context)
+        for name in ("no_draft", "no_clean_draft", "draft_sparse"):
+            if predicate_matches(name, snapshot, (), min_per_day=self.min_per_day):
+                return await self.submit(TAIL_TEXT, conditional_predicates=(f"tail:{name}",))
+        return None
 
     async def extra_turns(self) -> None:
         policy = self.case.fallback

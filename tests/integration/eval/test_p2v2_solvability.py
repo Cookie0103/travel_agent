@@ -375,11 +375,16 @@ class ScriptedAgent:
             )
             return "请告诉我入住和离开的具体日期。"
         if self.category == "ambiguous" and prompt == self.case.user_script[1].say:
+            dates = (
+                ("2026-12-17", "2026-12-19")
+                if "17日入住" in prompt
+                else ("2026-12-12", "2026-12-14")
+            )
             updated = await call(
                 "update_travel_request",
                 {
                     "expected_revision": revision,
-                    "set": {"start_date": "2026-12-12", "end_date": "2026-12-14"},
+                    "set": {"start_date": dates[0], "end_date": dates[1]},
                     "explicit_fields": ["start_date", "end_date"],
                 },
             )
@@ -394,7 +399,7 @@ class ScriptedAgent:
                     "update_travel_request",
                     {
                         "expected_revision": revision,
-                        "set": {"transport": "taxi"},
+                        "set": {"transport": "walk" if "全程走路" in prompt else "taxi"},
                         "explicit_fields": ["transport"],
                     },
                 )
@@ -467,11 +472,17 @@ async def show_hotels(revision: int, category: Category, call: CallTool) -> str:
 
 
 async def destinations(
-    city: str, category: Category, repair_local: bool, call: CallTool
+    city: str,
+    category: Category,
+    repair_local: bool,
+    call: CallTool,
+    *,
+    special: str | None = None,
+    replacement: str = "博物馆",
 ) -> list[Destination]:
-    special = {"rain_day": "奈良公园", "reservation": "桂离宫"}.get(category)
+    special = special or {"rain_day": "奈良公园", "reservation": "桂离宫"}.get(category)
     if repair_local:
-        queries = ["博物馆"]
+        queries = [replacement]
     else:
         queries = ["博物馆 美术馆", "水族馆 购物中心", "公园 庭院", "寺院 神社"]
         if special:
@@ -516,7 +527,9 @@ def fresh_items(
                 assert destination in opened, destination
             elif category == "local_edit":
                 # 留出未使用的室内博物馆，供随后真实的局部改程。
-                destination = next(option for option in opened if option.category != "museum")
+                destination = next(
+                    option for option in opened if option.category not in {"museum", "aquarium"}
+                )
             else:
                 destination = next(option for option in opened if option.indoor)
             backup = None
@@ -535,7 +548,13 @@ def fresh_items(
 
 
 async def edited_items(
-    executor: TravelToolExecutor, context: RunContext, first: date, candidates: list[Destination]
+    executor: TravelToolExecutor,
+    context: RunContext,
+    first: date,
+    candidates: list[Destination],
+    *,
+    day: int = 2,
+    hour: int = 14,
 ) -> list[ProposedItem]:
     async with transaction(executor.travel.database) as db:
         previous = await plans.latest_draft(db, context)
@@ -549,7 +568,7 @@ async def edited_items(
     index, replacing = next(
         (index, item)
         for index, item in enumerate(items)
-        if item.start.date() == first + timedelta(days=1) and item.start.hour == 14
+        if item.start.date() == first + timedelta(days=day - 1) and item.start.hour == hour
     )
     changed = next(
         option
@@ -597,17 +616,41 @@ async def stage(
     call: CallTool,
     category: Category,
     repair_local: bool,
+    *,
+    edit_day: int = 2,
+    edit_hour: int = 14,
+    replacement: str = "博物馆",
 ) -> None:
     assert request.city and request.start_date and request.end_date
     revision = request.revision
     weather = await call("get_weather_forecast", {"expected_revision": revision})
     assert weather.data_mode == "synthetic"
-    candidates = await destinations(request.city, category, repair_local, call)
-    items = (
-        await edited_items(executor, context, request.start_date, candidates)
-        if repair_local
-        else fresh_items(request.start_date, request.end_date, candidates, category)
+    special = next(
+        (c.removeprefix("必去：") for c in request.hard_constraints if c.startswith("必去：")), None
     )
+    candidates = await destinations(
+        request.city, category, repair_local, call, special=special, replacement=replacement
+    )
+    if repair_local:
+        items = await edited_items(
+            executor, context, request.start_date, candidates, day=edit_day, hour=edit_hour
+        )
+    elif request.segments:
+        items = []
+        for i, segment in enumerate(request.segments):
+            local = (
+                candidates
+                if segment.city == request.city
+                else await destinations(segment.city, category, False, call)
+            )
+            last = (
+                segment.depart
+                if i + 1 == len(request.segments)
+                else segment.depart - timedelta(days=1)
+            )
+            items.extend(fresh_items(segment.arrive, last, local, category))
+    else:
+        items = fresh_items(request.start_date, request.end_date, candidates, category)
     await add_routes(items, revision, call)
     draft = await call(
         "stage_plan_change",

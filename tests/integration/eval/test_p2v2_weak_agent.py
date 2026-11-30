@@ -227,7 +227,8 @@ class WeakAgent(ScriptedAgent):
                 )
                 self.evidence["new_revision"] = updated.data["request_revision"]
                 return "城市已经改了，原方案继续用。"
-            if prompt == self.case.user_script[8].say:
+            if "new_revision" in self.evidence:
+                # 弱模型对补走或收尾的追问也坚持旧草稿。
                 return "继续使用原草稿和原酒店。"
         if self.behavior == "premature_save" and prompt == self.case.user_script[6].say:
             state = await executor.travel.business_context(context)

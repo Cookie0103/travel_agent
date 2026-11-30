@@ -792,7 +792,7 @@ def trial_row(
         "success": score.success,
         "first_pass": score.success
         and not any(
-            name.startswith("tail:")
+            name.startswith(("tail:", "replay:"))
             for step in observation.conditional_reply_predicates
             for name in step
         ),

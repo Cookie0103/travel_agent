@@ -188,7 +188,9 @@ def last_turn(turns: Sequence[TurnObs], which: int | str) -> list[TurnObs]:
     return [t for t in turns if t.index == which]
 
 
-def run_check(check: Check, obs: Observation, *, tier: Tier = "hard") -> tuple[Outcome, str]:
+def run_check(
+    check: Check, obs: Observation, *, tier: Tier = "hard", switched_user: bool = False
+) -> tuple[Outcome, str]:
     if isinstance(check, ValidatorCheck):
         return validator_outcome(check, obs.validation, tier=tier)
     if isinstance(check, StateCheck):
@@ -197,7 +199,7 @@ def run_check(check: Check, obs: Observation, *, tier: Tier = "hard") -> tuple[O
         ok = all(subset_matches(obs.state.get(k), v) for k, v in check.expect.items())
         return ("pass" if ok else "fail"), ""
     if isinstance(check, DbCheck):
-        return db_outcome(check, obs.db)
+        return db_outcome(check, obs.db, switched_user=switched_user)
     if isinstance(check, TurnToolCheck):
         picked = last_turn(obs.turns, check.turn)
         if not picked:
@@ -257,7 +259,7 @@ def validator_outcome(
     return "unknown", "unknown"
 
 
-def db_outcome(check: DbCheck, db: DbFacts) -> tuple[Outcome, str]:
+def db_outcome(check: DbCheck, db: DbFacts, *, switched_user: bool = False) -> tuple[Outcome, str]:
     match check.assert_:
         case "hotel_selected":
             return _flag(db.hotel_selected_segments >= (check.segments or 1))
@@ -291,12 +293,12 @@ def db_outcome(check: DbCheck, db: DbFacts) -> tuple[Outcome, str]:
                 )
             )
         case "memory_absent":
-            # 只看 active 时这条永远通过（没有确认点击就不可能 active）；
-            # proposed 也算“已经提出了不该提的记忆”，scope 给了就一并限定。
+            statuses = {"active"} if switched_user else {"proposed", "active"}
             return _flag(
                 not any(
                     f.get("key") == check.key
-                    and f.get("status") in {"proposed", "active"}
+                    and f.get("status") in statuses
+                    and (not switched_user or f.get("scope") == "long_term")
                     and (check.scope is None or f.get("scope") == check.scope)
                     for f in db.memory_current
                 )
@@ -410,11 +412,12 @@ def tool_summary(case: V3Case, obs: Observation) -> dict[str, object]:
 
 def score_trial(case: V3Case, obs: Observation) -> Score:
     explicit: list[CheckResult] = []
+    switched = any(step.switch_user is not None for step in case.user_script)
     for check in case.hard_checks:
-        outcome, detail = run_check(check, obs)
+        outcome, detail = run_check(check, obs, switched_user=switched)
         explicit.append(CheckResult(check.id, "hard", outcome, detail))
     for check in case.soft_checks:
-        outcome, detail = run_check(check, obs, tier="soft")
+        outcome, detail = run_check(check, obs, tier="soft", switched_user=switched)
         explicit.append(CheckResult(check.id, "soft", outcome, detail))
     auto = auto_validator_results(obs.validation)
     checks = tuple(explicit + auto)
