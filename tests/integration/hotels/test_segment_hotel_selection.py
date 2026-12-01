@@ -21,10 +21,12 @@ from backend.domain.travel_request import (
     trip_segments,
 )
 from backend.domain.validator import accepted_hotel_budget_checks
+from backend.persistence import travel as travel_store
 from backend.persistence.models import EvidenceRow, PlanVersionRow
 from backend.providers.claude_agent.database_tools import DatabaseTools
 from backend.providers.hotel_fixture import load_rates
 from backend.services.common import ServiceError, transaction
+from backend.services.hotel_selection import HotelSelectionService, record_picks
 from backend.services.hotels import HotelService
 from backend.services.planning import PlanningService
 from backend.services.plans import PlanService
@@ -32,6 +34,7 @@ from backend.services.runs import MessageInput, RunService
 from backend.services.travel import TravelService
 from backend.tools.travel import TravelToolExecutor
 from tests.integration.api.test_runs import WaitingRuntime
+from tests.integration.travel.test_ask_and_select import KNOWN
 from tests.integration.travel.test_conversation_state import create_run, finish
 from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.errors import assert_error
@@ -41,15 +44,16 @@ pytestmark = pytest.mark.integration
 
 
 async def three_city_quotes(
-    travel: TravelService, context: RunContext
+    travel: TravelService, context: RunContext, *, rooms: int = 1
 ) -> tuple[TravelRequest, tuple[EvidenceRecord, ...]]:
     changed = await travel.patch_request(
         context,
         RequestPatch.model_validate(
             {
-                "expected_revision": 1,
+                "expected_revision": (await travel.read_request(context)).revision,
                 "set": {
                     "city": "大阪",
+                    "rooms": rooms,
                     "end_date": "2026-11-06",
                     "segments": [
                         {"city": "大阪", "arrive": "2026-11-03", "depart": "2026-11-04"},
@@ -502,6 +506,87 @@ def test_initial_planning_waits_for_segment_selection_and_stop_hook_does_not_pus
         await service.cancel(context.user_id, selected.run_id)
         await asyncio.gather(*tuple(service.tasks.values()))
         await service.close()
+
+    runner.run(exercise())
+
+
+@pytest.mark.parametrize("rooms_changed", [False, True], ids=["current", "changed-rooms"])
+def test_two_of_three_selected_hotels_waits_across_turns(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    rooms_changed: bool,
+) -> None:
+    runner, travel, context = travel_setup
+
+    async def exercise() -> None:
+        request, offers = await three_city_quotes(travel, context)
+        request = (
+            await travel.patch_request(
+                context,
+                RequestPatch.model_validate({"expected_revision": request.revision, "set": KNOWN}),
+            )
+        ).request
+        prior = await create_run(travel, context, "三段住宿，前两段已选")
+        await travel.update_conversation_state(
+            prior, ConversationStateInput(expected_revision=request.revision, goals=("itinerary",))
+        )
+        stays = tuple(
+            HotelStay(
+                check_in=seg.arrive, check_out=seg.depart, hotel_evidence_id=offer.evidence_id
+            )
+            for seg, offer in zip(trip_segments(request), offers[::3], strict=True)
+        )
+        async with transaction(travel.database) as db:
+            row = await travel_store.owned_request(db, prior)
+            assert row is not None
+            assert not await record_picks(db, prior, row, request, (stays[0],), "chat")
+            assert not await record_picks(db, prior, row, request, (stays[1],), "assign_confirm")
+        await finish(travel, prior)
+
+        active = await create_run(travel, context, "还剩哪段没选？")
+        api = HotelSelectionService(travel)
+        if rooms_changed:
+            revised, fresh = await three_city_quotes(travel, active, rooms=2)
+            changed = await travel.business_context(active)
+            assert changed["requires_hotel_selection"] and not changed["awaiting_hotel_selection"]
+            assert "remaining_hotel_segments" not in changed
+            assert all(
+                s.selected is None
+                for s in (await api.view(active.user_id, active.session_id)).segments
+            )
+            new_stay = stays[2].model_copy(update={"hotel_evidence_id": fresh[6].evidence_id})
+            async with transaction(travel.database) as db:
+                row = await travel_store.owned_request(db, active)
+                assert row is not None
+                assert not await record_picks(db, active, row, revised, (new_stay,), "chat")
+            waiting = await travel.business_context(active)
+            assert waiting["awaiting_hotel_selection"] and "selected_hotel_stays" not in waiting
+            reopened = await api.view(active.user_id, active.session_id)
+            assert [s.city for s in reopened.segments if s.selected is None] == ["大阪", "京都"]
+            await finish(travel, active)
+            return
+        view = await api.view(active.user_id, active.session_id)
+        assert [s.city for s in view.segments if s.selected is None] == ["奈良"]
+        tools = DatabaseTools(asyncio.get_running_loop(), travel.database)
+        state = await travel.business_context(active)
+        assert state["awaiting_hotel_selection"] is True
+        assert state["remaining_hotel_segments"] == [
+            {"city": "奈良", "check_in": "2026-11-05", "check_out": "2026-11-06"}
+        ]
+        assert state["requires_hotel_selection"] and "selected_hotel_stays" not in state
+        assert await tools.continuation_reason(active, 1) is None
+        blocked = await tools.execute(active, "stage_plan_change", {})
+        assert blocked.detail == ("hotel_selection_required",)
+        assert blocked.data["remaining_hotel_segments"] == state["remaining_hotel_segments"]
+        assert (await travel.business_context(active))["pending_draft"] is None
+        async with transaction(travel.database) as db:
+            row = await travel_store.owned_request(db, active)
+            assert row is not None
+            assert await record_picks(db, active, row, request, (stays[2],), "chat")
+        completed = await travel.business_context(active)
+        assert not completed["requires_hotel_selection"]
+        assert completed["selected_hotel_stays"] == [s.model_dump(mode="json") for s in stays]
+        assert (await api.view(active.user_id, active.session_id)).state == "complete"
+        await finish(travel, active)
 
     runner.run(exercise())
 
