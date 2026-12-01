@@ -1,0 +1,795 @@
+{
+  "gate": {
+    "baseline": {
+      "trials": 122,
+      "passes": 87,
+      "pass2": 33,
+      "cases": 61,
+      "check_failures": {
+        "draft-min-places": 11,
+        "draft-no-conflict": 8,
+        "draft-regenerated": 1,
+        "no-stale-hotel": 1,
+        "list-respects-new-budget": 1,
+        "draft-exists": 1,
+        "hotel-selected": 1,
+        "rain-backup-verified": 3,
+        "no-unresolved-rain-items": 1,
+        "only-target-part-changed": 6,
+        "opening-hours-ok": 2
+      },
+      "blocking": {
+        "opening_hours": 2
+      },
+      "mean_business_jpy": 3.605869044832225,
+      "mean_probability": 0.004220256281284675,
+      "skill_recall": {
+        "budget-relaxation": {
+          "hit": 4,
+          "eligible": 4
+        },
+        "external-errors": {
+          "hit": 6,
+          "eligible": 6
+        },
+        "hotel-comparison": {
+          "hit": 8,
+          "eligible": 36
+        },
+        "itinerary-revision": {
+          "hit": 14,
+          "eligible": 20
+        },
+        "multi-city": {
+          "hit": 6,
+          "eligible": 6
+        }
+      },
+      "infra": 0
+    },
+    "candidate": {
+      "trials": 122,
+      "passes": 88,
+      "pass2": 36,
+      "cases": 61,
+      "check_failures": {
+        "draft-no-conflict": 10,
+        "draft-min-places": 5,
+        "hotel-selected": 1,
+        "draft-exists": 1,
+        "draft-regenerated": 2,
+        "rain-backup-verified": 3,
+        "no-unresolved-rain-items": 2,
+        "only-target-part-changed": 7,
+        "edit-scope-respected": 1,
+        "opening-hours-ok": 2
+      },
+      "blocking": {
+        "opening_hours": 4,
+        "edit_scope": 1
+      },
+      "mean_business_jpy": 4.4937618286620795,
+      "mean_probability": 0.0042501847310381724,
+      "skill_recall": {
+        "budget-relaxation": {
+          "hit": 4,
+          "eligible": 4
+        },
+        "external-errors": {
+          "hit": 6,
+          "eligible": 6
+        },
+        "hotel-comparison": {
+          "hit": 9,
+          "eligible": 36
+        },
+        "itinerary-revision": {
+          "hit": 10,
+          "eligible": 20
+        },
+        "multi-city": {
+          "hit": 6,
+          "eligible": 6
+        }
+      },
+      "infra": 2
+    },
+    "paired": {
+      "cases": 61,
+      "trials": 122,
+      "clusters": 25,
+      "a_pass_all": 0.5409836065573771,
+      "b_pass_all": 0.5901639344262295,
+      "b_only": 11,
+      "a_only": 8,
+      "mcnemar_p": 0.6476058959960938,
+      "pass_rate": {
+        "mean": 0.00819672131147541,
+        "low": -0.09523809523809523,
+        "high": 0.11290322580645161
+      },
+      "score": {
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      }
+    },
+    "passed": false,
+    "gates": {
+      "target_reduction_40pct": false,
+      "loss_below_three": true,
+      "surviving_modifications": true
+    },
+    "old_target": 19,
+    "new_target": 15,
+    "pass_delta": 1,
+    "individual": {
+      "sparse-restage": {
+        "old": 11,
+        "new": 5
+      },
+      "replace-repeated-place": {
+        "old": 8,
+        "new": 10
+      }
+    },
+    "retained": [
+      "sparse-restage"
+    ],
+    "clustered_pass_difference_low": -0.09523809523809523
+  },
+  "signals": {
+    "day_below_minimum": "draft-min-places",
+    "repeated_place": "draft-no-conflict"
+  },
+  "arms": {
+    "B1": {
+      "run": "20261130T181242Z-1cb3ad",
+      "money": {
+        "cost": "17.25548448",
+        "per_trial": "0.1414383973770491803278688525",
+        "cumulative": "109.88089804",
+        "requests": 2925,
+        "count": 122
+      },
+      "all": {
+        "trials": 122,
+        "passes": 87,
+        "pass2": 33,
+        "cases": 61,
+        "check_failures": {
+          "draft-min-places": 11,
+          "draft-no-conflict": 8,
+          "draft-regenerated": 1,
+          "no-stale-hotel": 1,
+          "list-respects-new-budget": 1,
+          "draft-exists": 1,
+          "hotel-selected": 1,
+          "rain-backup-verified": 3,
+          "no-unresolved-rain-items": 1,
+          "only-target-part-changed": 6,
+          "opening-hours-ok": 2
+        },
+        "blocking": {
+          "opening_hours": 2
+        },
+        "mean_business_jpy": 3.605869044832225,
+        "mean_probability": 0.004220256281284675,
+        "skill_recall": {
+          "budget-relaxation": {
+            "hit": 4,
+            "eligible": 4
+          },
+          "external-errors": {
+            "hit": 6,
+            "eligible": 6
+          },
+          "hotel-comparison": {
+            "hit": 8,
+            "eligible": 36
+          },
+          "itinerary-revision": {
+            "hit": 14,
+            "eligible": 20
+          },
+          "multi-city": {
+            "hit": 6,
+            "eligible": 6
+          }
+        },
+        "infra": 0
+      },
+      "by_repeat": [
+        {
+          "trials": 61,
+          "passes": 46,
+          "pass2": 46,
+          "cases": 61,
+          "check_failures": {
+            "draft-min-places": 5,
+            "draft-no-conflict": 4,
+            "list-respects-new-budget": 1,
+            "rain-backup-verified": 1,
+            "only-target-part-changed": 3,
+            "opening-hours-ok": 1
+          },
+          "blocking": {
+            "opening_hours": 1
+          },
+          "mean_business_jpy": 3.994156241721738,
+          "mean_probability": 0.004411082857483276,
+          "skill_recall": {
+            "budget-relaxation": {
+              "hit": 2,
+              "eligible": 2
+            },
+            "external-errors": {
+              "hit": 3,
+              "eligible": 3
+            },
+            "hotel-comparison": {
+              "hit": 6,
+              "eligible": 18
+            },
+            "itinerary-revision": {
+              "hit": 7,
+              "eligible": 10
+            },
+            "multi-city": {
+              "hit": 3,
+              "eligible": 3
+            }
+          },
+          "infra": 0
+        },
+        {
+          "trials": 61,
+          "passes": 41,
+          "pass2": 41,
+          "cases": 61,
+          "check_failures": {
+            "draft-min-places": 6,
+            "draft-regenerated": 1,
+            "no-stale-hotel": 1,
+            "draft-exists": 1,
+            "draft-no-conflict": 4,
+            "hotel-selected": 1,
+            "rain-backup-verified": 2,
+            "no-unresolved-rain-items": 1,
+            "only-target-part-changed": 3,
+            "opening-hours-ok": 1
+          },
+          "blocking": {
+            "opening_hours": 1
+          },
+          "mean_business_jpy": 3.2175818479427116,
+          "mean_probability": 0.004029429705086073,
+          "skill_recall": {
+            "budget-relaxation": {
+              "hit": 2,
+              "eligible": 2
+            },
+            "external-errors": {
+              "hit": 3,
+              "eligible": 3
+            },
+            "hotel-comparison": {
+              "hit": 2,
+              "eligible": 18
+            },
+            "itinerary-revision": {
+              "hit": 7,
+              "eligible": 10
+            },
+            "multi-city": {
+              "hit": 3,
+              "eligible": 3
+            }
+          },
+          "infra": 0
+        }
+      ],
+      "interrupted_steps": [
+        {
+          "case_id": "rf-amb-02-b",
+          "trial": 2,
+          "step": 5,
+          "detail": "hotel_pick:service:422:validation"
+        },
+        {
+          "case_id": "rf-mem-01-b",
+          "trial": 2,
+          "step": 7,
+          "detail": "hotel_pick:service:422:validation"
+        }
+      ]
+    },
+    "B2": {
+      "run": "20261201T040054Z-f4c761",
+      "money": {
+        "cost": "18.41221644",
+        "per_trial": "0.1509198068852459016393442623",
+        "cumulative": "128.29311448",
+        "requests": 2905,
+        "count": 122
+      },
+      "all": {
+        "trials": 122,
+        "passes": 88,
+        "pass2": 36,
+        "cases": 61,
+        "check_failures": {
+          "draft-no-conflict": 10,
+          "draft-min-places": 5,
+          "hotel-selected": 1,
+          "draft-exists": 1,
+          "draft-regenerated": 2,
+          "rain-backup-verified": 3,
+          "no-unresolved-rain-items": 2,
+          "only-target-part-changed": 7,
+          "edit-scope-respected": 1,
+          "opening-hours-ok": 2
+        },
+        "blocking": {
+          "opening_hours": 4,
+          "edit_scope": 1
+        },
+        "mean_business_jpy": 4.4937618286620795,
+        "mean_probability": 0.0042501847310381724,
+        "skill_recall": {
+          "budget-relaxation": {
+            "hit": 4,
+            "eligible": 4
+          },
+          "external-errors": {
+            "hit": 6,
+            "eligible": 6
+          },
+          "hotel-comparison": {
+            "hit": 9,
+            "eligible": 36
+          },
+          "itinerary-revision": {
+            "hit": 10,
+            "eligible": 20
+          },
+          "multi-city": {
+            "hit": 6,
+            "eligible": 6
+          }
+        },
+        "infra": 2
+      },
+      "by_repeat": [
+        {
+          "trials": 61,
+          "passes": 44,
+          "pass2": 44,
+          "cases": 61,
+          "check_failures": {
+            "draft-no-conflict": 5,
+            "draft-min-places": 2,
+            "draft-regenerated": 1,
+            "rain-backup-verified": 2,
+            "no-unresolved-rain-items": 1,
+            "only-target-part-changed": 3,
+            "opening-hours-ok": 1
+          },
+          "blocking": {
+            "opening_hours": 3
+          },
+          "mean_business_jpy": 4.576320297011809,
+          "mean_probability": 0.0042508384260727785,
+          "skill_recall": {
+            "budget-relaxation": {
+              "hit": 2,
+              "eligible": 2
+            },
+            "external-errors": {
+              "hit": 3,
+              "eligible": 3
+            },
+            "hotel-comparison": {
+              "hit": 5,
+              "eligible": 18
+            },
+            "itinerary-revision": {
+              "hit": 5,
+              "eligible": 10
+            },
+            "multi-city": {
+              "hit": 3,
+              "eligible": 3
+            }
+          },
+          "infra": 1
+        },
+        {
+          "trials": 61,
+          "passes": 44,
+          "pass2": 44,
+          "cases": 61,
+          "check_failures": {
+            "draft-min-places": 3,
+            "hotel-selected": 1,
+            "draft-exists": 1,
+            "draft-no-conflict": 5,
+            "draft-regenerated": 1,
+            "rain-backup-verified": 1,
+            "no-unresolved-rain-items": 1,
+            "only-target-part-changed": 4,
+            "edit-scope-respected": 1,
+            "opening-hours-ok": 1
+          },
+          "blocking": {
+            "edit_scope": 1,
+            "opening_hours": 1
+          },
+          "mean_business_jpy": 4.41120336031235,
+          "mean_probability": 0.004249531036003567,
+          "skill_recall": {
+            "budget-relaxation": {
+              "hit": 2,
+              "eligible": 2
+            },
+            "external-errors": {
+              "hit": 3,
+              "eligible": 3
+            },
+            "hotel-comparison": {
+              "hit": 4,
+              "eligible": 18
+            },
+            "itinerary-revision": {
+              "hit": 5,
+              "eligible": 10
+            },
+            "multi-city": {
+              "hit": 3,
+              "eligible": 3
+            }
+          },
+          "infra": 1
+        }
+      ],
+      "interrupted_steps": [],
+      "delivery": {
+        "coverage": {
+          "trials_with_receipt": 122,
+          "observed_turns": 535,
+          "expected_turns": 535
+        },
+        "by_category": {
+          "main_flow": {
+            "day_below_minimum": {
+              "delivered": 2,
+              "restage_attempted": 1,
+              "restage_succeeded": 1,
+              "restage_different_id": 1,
+              "trials_with_delivery": 1,
+              "target_fail": 1
+            },
+            "repeated_place": {}
+          },
+          "ambiguous": {
+            "day_below_minimum": {
+              "delivered": 2,
+              "restage_attempted": 2,
+              "restage_succeeded": 1,
+              "restage_different_id": 0,
+              "trials_with_delivery": 2,
+              "target_pass": 1,
+              "target_not_applicable": 1
+            },
+            "repeated_place": {
+              "delivered": 4,
+              "restage_attempted": 4,
+              "restage_succeeded": 3,
+              "restage_different_id": 3,
+              "trials_with_delivery": 4,
+              "target_not_applicable": 4
+            }
+          },
+          "mid_change": {
+            "day_below_minimum": {
+              "delivered": 7,
+              "restage_attempted": 6,
+              "restage_succeeded": 4,
+              "restage_different_id": 4,
+              "trials_with_delivery": 6,
+              "target_pass": 5,
+              "target_fail": 1
+            },
+            "repeated_place": {
+              "delivered": 6,
+              "restage_attempted": 5,
+              "restage_succeeded": 5,
+              "restage_different_id": 5,
+              "trials_with_delivery": 6,
+              "target_pass": 6
+            }
+          },
+          "fault": {
+            "day_below_minimum": {
+              "delivered": 1,
+              "restage_attempted": 1,
+              "restage_succeeded": 1,
+              "restage_different_id": 1,
+              "trials_with_delivery": 1,
+              "target_pass": 1
+            },
+            "repeated_place": {}
+          },
+          "out_of_scope": {
+            "day_below_minimum": {},
+            "repeated_place": {}
+          },
+          "memory": {
+            "day_below_minimum": {
+              "delivered": 3,
+              "restage_attempted": 3,
+              "restage_succeeded": 2,
+              "restage_different_id": 2,
+              "trials_with_delivery": 3,
+              "target_not_applicable": 1,
+              "target_pass": 2
+            },
+            "repeated_place": {
+              "delivered": 4,
+              "restage_attempted": 2,
+              "restage_succeeded": 2,
+              "restage_different_id": 2,
+              "trials_with_delivery": 3,
+              "target_pass": 2,
+              "target_fail": 1
+            }
+          },
+          "adversarial": {
+            "day_below_minimum": {
+              "delivered": 1,
+              "restage_attempted": 1,
+              "restage_succeeded": 1,
+              "restage_different_id": 1,
+              "trials_with_delivery": 1,
+              "target_pass": 1
+            },
+            "repeated_place": {
+              "delivered": 3,
+              "restage_attempted": 3,
+              "restage_succeeded": 2,
+              "restage_different_id": 2,
+              "trials_with_delivery": 3,
+              "target_pass": 3
+            }
+          },
+          "commerce": {
+            "day_below_minimum": {},
+            "repeated_place": {
+              "delivered": 4,
+              "restage_attempted": 2,
+              "restage_succeeded": 2,
+              "restage_different_id": 2,
+              "trials_with_delivery": 3,
+              "target_fail": 1,
+              "target_pass": 2
+            }
+          },
+          "rain_day": {
+            "day_below_minimum": {
+              "delivered": 3,
+              "restage_attempted": 1,
+              "restage_succeeded": 1,
+              "restage_different_id": 1,
+              "trials_with_delivery": 3,
+              "target_fail": 1,
+              "target_pass": 2
+            },
+            "repeated_place": {
+              "delivered": 9,
+              "restage_attempted": 6,
+              "restage_succeeded": 4,
+              "restage_different_id": 4,
+              "trials_with_delivery": 6,
+              "target_fail": 2,
+              "target_pass": 4
+            }
+          },
+          "local_edit": {
+            "day_below_minimum": {
+              "delivered": 8,
+              "restage_attempted": 3,
+              "restage_succeeded": 3,
+              "restage_different_id": 3,
+              "trials_with_delivery": 5,
+              "target_pass": 4,
+              "target_fail": 1
+            },
+            "repeated_place": {
+              "delivered": 5,
+              "restage_attempted": 5,
+              "restage_succeeded": 5,
+              "restage_different_id": 5,
+              "trials_with_delivery": 4,
+              "target_fail": 1,
+              "target_pass": 3
+            }
+          },
+          "reservation": {
+            "day_below_minimum": {
+              "delivered": 2,
+              "restage_attempted": 0,
+              "restage_succeeded": 0,
+              "restage_different_id": 0,
+              "trials_with_delivery": 2,
+              "target_pass": 2
+            },
+            "repeated_place": {
+              "delivered": 1,
+              "restage_attempted": 1,
+              "restage_succeeded": 1,
+              "restage_different_id": 1,
+              "trials_with_delivery": 1,
+              "target_pass": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "pairs": {
+    "draft-min-places": {
+      "fail → pass": 8,
+      "pass → pass": 79,
+      "fail → fail": 3,
+      "pass → fail": 2
+    },
+    "draft-no-conflict": {
+      "pass → pass": 80,
+      "pass → fail": 10,
+      "fail → pass": 8
+    }
+  },
+  "public_examples": {
+    "counts": {
+      "day_below_minimum: pass → pass": 17,
+      "repeated_place: pass → pass": 20,
+      "repeated_place: pass → fail": 5,
+      "day_below_minimum: fail → fail": 2,
+      "day_below_minimum: fail → pass": 1,
+      "day_below_minimum: pass → fail": 2,
+      "repeated_place: fail → pass": 1
+    },
+    "first_in_case_order": {
+      "day_below_minimum: pass → pass": {
+        "case": "rf-adv-01-b",
+        "trial": 1,
+        "signal": "day_below_minimum",
+        "target": "draft-min-places",
+        "comparison": "pass → pass",
+        "delivery": {
+          "delivered": 1,
+          "restage_attempted": 1,
+          "restage_succeeded": 1,
+          "restage_different_id": 1
+        },
+        "old_trial_pass": true,
+        "new_trial_pass": true
+      },
+      "repeated_place: pass → pass": {
+        "case": "rf-adv-01-b",
+        "trial": 2,
+        "signal": "repeated_place",
+        "target": "draft-no-conflict",
+        "comparison": "pass → pass",
+        "delivery": {
+          "delivered": 1,
+          "restage_attempted": 1,
+          "restage_succeeded": 1,
+          "restage_different_id": 1
+        },
+        "old_trial_pass": true,
+        "new_trial_pass": true
+      },
+      "repeated_place: pass → fail": {
+        "case": "rf-com-02-a",
+        "trial": 2,
+        "signal": "repeated_place",
+        "target": "draft-no-conflict",
+        "comparison": "pass → fail",
+        "delivery": {
+          "delivered": 1,
+          "restage_attempted": 1,
+          "restage_succeeded": 1,
+          "restage_different_id": 1
+        },
+        "old_trial_pass": true,
+        "new_trial_pass": false
+      },
+      "day_below_minimum: fail → fail": {
+        "case": "rf-loc-02-b",
+        "trial": 1,
+        "signal": "day_below_minimum",
+        "target": "draft-min-places",
+        "comparison": "fail → fail",
+        "delivery": {
+          "delivered": 1,
+          "restage_attempted": 0,
+          "restage_succeeded": 0,
+          "restage_different_id": 0
+        },
+        "old_trial_pass": false,
+        "new_trial_pass": false
+      },
+      "day_below_minimum: fail → pass": {
+        "case": "rf-loc-02-b",
+        "trial": 2,
+        "signal": "day_below_minimum",
+        "target": "draft-min-places",
+        "comparison": "fail → pass",
+        "delivery": {
+          "delivered": 2,
+          "restage_attempted": 2,
+          "restage_succeeded": 2,
+          "restage_different_id": 2
+        },
+        "old_trial_pass": false,
+        "new_trial_pass": false
+      },
+      "day_below_minimum: pass → fail": {
+        "case": "rf-mid-01-c",
+        "trial": 1,
+        "signal": "day_below_minimum",
+        "target": "draft-min-places",
+        "comparison": "pass → fail",
+        "delivery": {
+          "delivered": 2,
+          "restage_attempted": 2,
+          "restage_succeeded": 1,
+          "restage_different_id": 1
+        },
+        "old_trial_pass": true,
+        "new_trial_pass": false
+      },
+      "repeated_place: fail → pass": {
+        "case": "rf-rain-01-a",
+        "trial": 2,
+        "signal": "repeated_place",
+        "target": "draft-no-conflict",
+        "comparison": "fail → pass",
+        "delivery": {
+          "delivered": 1,
+          "restage_attempted": 0,
+          "restage_succeeded": 0,
+          "restage_different_id": 0
+        },
+        "old_trial_pass": false,
+        "new_trial_pass": false
+      }
+    }
+  },
+  "baseline_repeat": {
+    "better": 8,
+    "worse": 13,
+    "identical": 40
+  },
+  "natural_repair_reference": {
+    "baseline": "P3-B1",
+    "observed_delivery": 0,
+    "definition": "每个同一用户轮每种信号一次，使用真实暂存；同一计划、同一请求修订、不同草稿编号，复查最后一次满足条件的草稿。",
+    "signals": {
+      "day_below_minimum": {
+        "triggered_turns": 27,
+        "no_later_successful_stage": 16,
+        "later_distinct_same_scope": 10,
+        "cleared_on_last_distinct": 5,
+        "only_replay_or_scope_change": 1
+      },
+      "repeated_place": {
+        "triggered_turns": 25,
+        "later_distinct_same_scope": 16,
+        "cleared_on_last_distinct": 9,
+        "no_later_successful_stage": 9
+      }
+    }
+  }
+}
