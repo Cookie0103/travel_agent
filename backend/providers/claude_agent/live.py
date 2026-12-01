@@ -35,6 +35,7 @@ from backend.providers.claude_agent.evaluation import (
     validate_variant,
 )
 from backend.providers.claude_agent.events import EventReader
+from backend.providers.claude_agent.feedback_receipts import FeedbackReceipts
 from backend.providers.claude_agent.guard import Guard, serve
 from backend.providers.claude_agent.http import forward_messages
 from backend.providers.claude_agent.ledger import exclusive
@@ -245,6 +246,8 @@ def run_live(
             guard.paid_stage = paid_stage
         if evaluation_world is not None:
             guard.evaluation_today = evaluation_world.today
+        if v3_evaluation and skill_config is not None and (hints := skill_config.feedback_hints()):
+            guard.feedback_receipts = FeedbackReceipts(hints)
         guard.run = run[:8]
         upstream.child_trace = (trace_path, run[:8])  # 每个run开始时覆盖；独占锁保证一次一个
         if persona_judge:

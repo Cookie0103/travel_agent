@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from backend.limits import ProbeError, Settings, StallError, price_for
 from backend.profile import current
 from backend.providers.claude_agent.budget import Budget
+from backend.providers.claude_agent.feedback_receipts import FeedbackReceipts
 from backend.providers.claude_agent.paid_eval import PaidStage
 from backend.providers.claude_agent.request import (
     TOOL_NAME,
@@ -25,7 +26,7 @@ from backend.providers.claude_agent.request import (
     request_byte_limit,
     validate_request,
 )
-from backend.providers.claude_agent.response import cache_hit_rate, summarize
+from backend.providers.claude_agent.response import cache_hit_rate, summarize, travel_call_ids
 from backend.trace_log import trace
 
 Forward = Callable[[bytes], tuple[int, bytes]]
@@ -54,6 +55,8 @@ class Guard:
     last_http_retries: int = 0
     paid_stage: PaidStage | None = None
     evaluation_today: date | None = None
+
+    feedback_receipts: FeedbackReceipts | None = None
 
     def accept(self, path: str, token: str, body: bytes) -> tuple[int, bytes]:
         if not secrets.compare_digest(token, "Bearer " + self.token):
@@ -230,11 +233,17 @@ class Guard:
                 Decimal(str(observation["usage_cost_upper"])),
                 requested_at=requested_at,
             )
+            if self.feedback_receipts is not None:
+                observation["feedback_received"] = self.feedback_receipts.accepted(
+                    request.body, datetime.now(UTC)
+                )
             self.observations.append(observation)
             # 已发生的费用照实结算；违规工具响应不能交给 CLI 继续发请求。
             names = observation["tool_names"]
             if not isinstance(names, list) or any(name not in self.allowed_tools for name in names):
                 raise ProbeError("blocked", "上游返回未授权工具，停止后续请求")
+            if self.feedback_receipts is not None:
+                self.feedback_receipts.calls.update(travel_call_ids(content))
             return 200, content
         except RequestTooLarge as error:
             return self.reject_size(error)

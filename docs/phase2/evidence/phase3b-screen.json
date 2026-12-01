@@ -1,0 +1,88 @@
+{
+  "original_frozen_file_sha256": "52884e2285d69d1c1e61bbee8f816f75f3eabbde3cac51af371ac33458e92842",
+  "trial_sha256": "c0e2b97582a68bee9f83af4f0f9b1017b9e21a1320e3d4ac92cf421ba48b2525",
+  "candidates": [
+    {
+      "id": "sparse-restage",
+      "signal": "day_below_minimum",
+      "check": "draft-min-places",
+      "failures": 11,
+      "passes": 81,
+      "failed_hits": 11,
+      "passed_hits": 0,
+      "accepted": true,
+      "text": "按清单逐日补入已核实、全程未用的地点，核对营业时间和相邻路线后重新暂存，再按新草稿实际保留的条目复点。用户限定只改一处时，保留范围外安排并说明剩余缺口。",
+      "utf8_sha256": "bf4c1682a5e0ca113d702638e2da41f228d8e9030e3a30c7b9387a4cd67742db"
+    },
+    {
+      "id": "replace-repeated-place",
+      "signal": "repeated_place",
+      "check": "draft-no-conflict",
+      "failures": 7,
+      "passes": 90,
+      "failed_hits": 6,
+      "passed_hits": 0,
+      "accepted": true,
+      "text": "保留用户点名或锁定的那一次，在获准修改的范围内，用同城已核实、全程未用且当时开放的地点替换重复项。重估相邻路线，重新暂存并复查全程，防止换入另一个重复地点。",
+      "utf8_sha256": "ef57fb87cd5c2e7322d6f55152d52416eaeeb090e692048d0ed5fc0327c41ceb"
+    }
+  ],
+  "package": {
+    "feedback.json": "d51d59774de4a8c3dd938c3990b7f5cd87c717f214bea5aff4f554f510d168cc",
+    "phase3-targets.json": "d27691d7e550bd3e41c2d473439c325a3e430bd1c7fa04b4852acc615eb1b774"
+  },
+  "eligible": {
+    "draft-min-places": {
+      "failures": 11,
+      "passes": 81,
+      "signals": {
+        "day_below_minimum": {
+          "failed_hits": 11,
+          "passed_hits": 0,
+          "accepted": true
+        },
+        "day_too_sparse": {
+          "failed_hits": 11,
+          "passed_hits": 46,
+          "accepted": false
+        },
+        "rain_outdoor_no_backup": {
+          "failed_hits": 2,
+          "passed_hits": 11,
+          "accepted": false
+        },
+        "repeated_place": {
+          "failed_hits": 1,
+          "passed_hits": 5,
+          "accepted": false
+        }
+      }
+    },
+    "draft-no-conflict": {
+      "failures": 7,
+      "passes": 90,
+      "signals": {
+        "day_below_minimum": {
+          "failed_hits": 1,
+          "passed_hits": 10,
+          "accepted": false
+        },
+        "day_too_sparse": {
+          "failed_hits": 6,
+          "passed_hits": 53,
+          "accepted": false
+        },
+        "rain_outdoor_no_backup": {
+          "failed_hits": 2,
+          "passed_hits": 11,
+          "accepted": false
+        },
+        "repeated_place": {
+          "failed_hits": 6,
+          "passed_hits": 0,
+          "accepted": true
+        }
+      }
+    }
+  }
+}

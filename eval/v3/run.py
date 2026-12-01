@@ -90,6 +90,7 @@ from eval.grading.claims import ClaimFacts
 from eval.grading.memory_metrics import memory_scores, proposal_failures
 from eval.v3.cases import ROOT, DraftDiffCheck, RequestFieldCheck, V3Case, load_cases
 from eval.v3.facts import Snapshot, draft_coverage, hotel_picks, hotel_presentations, selected_cards
+from eval.v3.feedback_delivery import BlindDeliveryCounts, delivery_counts, trial_deliveries
 from eval.v3.feedback_replay import archive_frames
 from eval.v3.judge import JudgeCall, judge_scores, judge_trial, write_transcript
 from eval.v3.phase2_split import (
@@ -194,6 +195,7 @@ class V3Runtime(GuardedRuntime):
         )
         self.recording = Recording(store)
         self.usage = usage
+        self.receipts: list[dict[str, dict[str, int]] | None] | None = None
 
     async def execute(  # type: ignore[no-untyped-def]
         self, context, prompt, sdk_session_id, emit, cancelled
@@ -205,6 +207,12 @@ class V3Runtime(GuardedRuntime):
         if self.usage is not None:
             self.usage.extend(
                 self.trace_metadata.requests if self.trace_metadata else [{"unknown": True}]
+            )
+        if self.receipts is not None:
+            self.receipts.append(
+                delivery_counts(self.trace_metadata.requests, self.observed_events)
+                if self.trace_metadata is not None
+                else None
             )
         return outcome
 
@@ -620,6 +628,7 @@ async def run_trial(
     config.skills.authorize(evaluation=True, dsn=business.dsn())
     events: dict[UUID, list[RuntimeEvent]] = {}
     usage: list[Mapping[str, object]] = []
+    receipts: list[dict[str, dict[str, int]] | None] = []
     world = None
     private = config.private_hotels
     if case.world == "phase2" or case.seed_id:
@@ -640,6 +649,23 @@ async def run_trial(
             executor.travel.live = fixture
         return OfflineRuntime(executor, events, config.skills)
 
+    def live_runtime(_: ToolExecutor) -> V3Runtime:
+        runtime = V3Runtime(
+            business,
+            case,
+            repeat,
+            events,
+            usage,
+            config.skills,
+            world,
+            local_model=config.local_model,
+            private_workspace=config.private_workspace,
+        )
+        if monitor_delivery:
+            runtime.receipts = receipts
+        return runtime
+
+    monitor_delivery = bool(config.live and config.skills.feedback_hints())
     if config.live:
         service = RunService(
             business.sessions.database,
@@ -647,17 +673,7 @@ async def run_trial(
             trace_cloud=config.cloud,
             trace_directory=(config.private_workspace or config.directory) / "traces",
             travel_today=travel_today,
-            runtime_factory=lambda _: V3Runtime(
-                business,
-                case,
-                repeat,
-                events,
-                usage,
-                config.skills,
-                world,
-                local_model=config.local_model,
-                private_workspace=config.private_workspace,
-            ),
+            runtime_factory=live_runtime,
             memory_extractor=(
                 MemoryExtractor(
                     business.sessions.database,
@@ -765,6 +781,12 @@ async def run_trial(
         transcript=transcript,
         cache=cache_totals(usage) if config.live else None,
     )
+    if monitor_delivery:
+        row["feedback_delivery"] = {
+            "observed_turns": sum(turn is not None for turn in receipts),
+            "expected_turns": len(receipts),
+            "signals": trial_deliveries([turn for turn in receipts if turn is not None]),
+        }
     if world is not None:
         gate = row["rule_gate"]
         assert isinstance(gate, dict)
@@ -945,6 +967,18 @@ def holdout_row(row: dict[str, object]) -> dict[str, object]:
     return {**{key: row[key] for key in fields if key in row}, "failed_check_ids": failed}
 
 
+def trial_batches(
+    cases: Sequence[V3Case], repeat: int, *, by_pass: bool
+) -> Iterator[list[tuple[V3Case, int]]]:
+    """最终配对盲测先遍历全题一遍，便于两版本按相同进度轮转与收尾。"""
+    if by_pass:
+        for index in range(1, repeat + 1):
+            yield [(case, index) for case in cases]
+    else:
+        for case in cases:
+            yield [(case, index) for index in range(1, repeat + 1)]
+
+
 async def run_all(
     business: DatabaseEvaluation,
     cases: list[V3Case],
@@ -965,8 +999,13 @@ async def run_all(
     draft_gate = config.baseline_draft_gate
     if draft_gate is not None and (stop := draft_gate.stopped()):
         return stop
-    for case in cases:
-        for trial in range(1, repeat + 1):
+    by_pass = (
+        config.private_workspace is not None
+        and paid_stage is not None
+        and paid_stage.stage in {"P5-B1", "P5-B2"}
+    )
+    for batch in trial_batches(cases, repeat, by_pass=by_pass):
+        for case, trial in batch:
             if (case.case_id, trial) in skip:
                 continue
             if paid_stage is not None and (stop := paid_stage.trial_start(datetime.now(UTC))):
@@ -1644,15 +1683,27 @@ def run_main(
 
     save_manifest()
 
+    blind_counts = BlindDeliveryCounts(directory) if holdout and skills.feedback_hints() else None
+    if blind_counts is not None:
+        blind_counts.recover()
+
     def record(row: dict[str, object]) -> None:
+        receipt = (
+            row.get("feedback_delivery") if row.get("infra_error") not in RESUMABLE_PAUSES else None
+        )
         if holdout:
             row = holdout_row(row)
+        encoded = json.dumps(row, ensure_ascii=False, default=str) + "\n"
+        if blind_counts is not None and isinstance(receipt, dict):
+            blind_counts.prepare(str(row["category"]), receipt, encoded)
         rows.append(row)
         with (directory / "trials.jsonl").open("a", encoding="utf-8") as out:
-            out.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+            out.write(encoded)
             if paid_stage is not None:
                 out.flush()
                 os.fsync(out.fileno())
+        if blind_counts is not None and isinstance(receipt, dict):
+            blind_counts.recover()
         if holdout:
             print(
                 row["case_id"],

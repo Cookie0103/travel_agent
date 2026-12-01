@@ -131,6 +131,20 @@ def _events(content: bytes) -> list[dict[str, object]]:
     return events
 
 
+def travel_call_ids(content: bytes) -> set[str]:
+    """仅从已校验的响应中提取旅行工具调用编号，用于同轮出站回执。"""
+    return {
+        block["id"]
+        for event in _events(content)
+        if event.get("type") == "content_block_start"
+        and isinstance(block := event.get("content_block"), dict)
+        and block.get("type") == "tool_use"
+        and isinstance(name := block.get("name"), str)
+        and name.startswith("mcp__travel__")
+        and isinstance(block.get("id"), str)
+    }
+
+
 def _tokens(
     initial: dict[str, object], final: dict[str, object], *, local_estimate: bool
 ) -> dict[str, int]:
