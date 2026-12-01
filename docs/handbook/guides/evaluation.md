@@ -92,13 +92,32 @@ uv run python scripts/dev.py eval-simulator [--live] [--repeat 1..3]   # 模拟�
 | `uv run python scripts/dev.py eval-v3` | 加载 p2v2.1 反思集，离线模式验证评测设施 |
 | `uv run python scripts/dev.py eval-v3 --split validation` | 显式加载 p2v2.1 验证集 |
 | `uv run python scripts/dev.py eval-v3 --local-model --split reflection` | 本机 Agent 线路，模型版本和启动条件见 ADR-032 |
-| `uv run python -m eval.v3.skill_health --trials <run>/trials.jsonl --out .cache/skill-health.md` | 从事件统计加载召回、误加载率及字符数 |
+| `uv run python scripts/dev.py eval-skill-health --trials <run>/trials.jsonl --out .cache/skill-health.md` | 从已保存的事件统计每项加载覆盖、正例召回、显式负例误加载；公开 v2 按冻结标签，内联正文单列 |
 
 配对报告用 `python -m eval.commerce.compare` 重算两组同题同重复结果。参数平台区来自校准命令。模拟下单的价格吸引力按每房晚计算，佣金按入住段总价计算。软性条目可通过 `python -m eval.commerce.soft_replay` 另存补算明细，两组的软性覆盖不完整时，配对统一计算硬分。决策服务与已通过项目的版本参见[本机体检](../../phase2/evidence/local-decision-health-v1.md)。
 
 第二阶段 p2v2.1 冻结为反思 61、验证 60、留出 80。开发入口只运行反思与验证，两份各自校验题文件与清单。留出仅登记元数据，由后续独立验收使用。选题和对照使用相同的划分、重复数与配置。商业评分使用服务端终态、实际已展示报价和分数明细，软性服务缺席时权重为零。
 
 实时 DeepSeek 的费用按阶段账本统计，25 元进入人工确认，30 元为阶段硬上限。模型权重、正式酒店快照和当前实验进度以[开发计划](../../phase2/plans/2026-11-27-judge-evolution.md)为准。
+
+### 怎样读 Skill 的命中率
+
+同一份报告有三个分母。加载覆盖问「全部有遥测的试验中，有几次工具完成事件记录了正文」；触发召回问「题目明确需要它时，有几次记录了正文」；误加载率只在明确标了不应加载的样本中计算。主动调用 `load_skill` 和工具结果自动附带都计入加载。历史遥测不能证明模型收到或采纳了内容，也不能估算主动加载增加了几次模型往返。
+
+以下复算取 B1 的 61 道公开反思题各两遍，122/122 次带遥测，0 次设施错误。每个试验内按 Skill 去重。
+
+| Skill | 至少加载过 / 全部试验 | 已标应加载时命中 / 机会 |
+| --- | --- | --- |
+| 酒店比较 | 14/122（11.5%） | 8/36（22.2%） |
+| 局部改程 | 23/122（18.9%） | 14/20（70.0%） |
+| 多城市 | 6/122（4.9%） | 6/6 |
+| 预算放宽 | 6/122（4.9%） | 4/4 |
+| 外部错误 | 11/122（9.0%） | 6/6 |
+| 修复次数用尽 | 5/122（4.1%） | 未标正例 |
+
+至少加载一项为 52/122。五项有正例的 Skill 共命中 38/72 个机会，一次试验可能有多项机会。v2.1 的标签只登记正机会，误加载率待测。早期有显式正负例的覆盖范围见[原体检](../../phase2/evidence/skill-trigger-fixture-v1.md)；同批对照见[冻结结果](../../phase2/evidence/phase3b-p3-results.json)。
+
+复算命令为 `uv run python scripts/dev.py eval-skill-health --trials .cache/eval-v3/20261130T181242Z-1cb3ad/trials.jsonl --out .cache/skill-health.md`。这组题按类型取样，缺少线上各类请求占比。Anthropic 给出的约三分之一是估计指令在全部用户流量中有多常需要时的放置起点。把 4/12 次触发召回当成三分之一用户需要这个 Skill，会得出错误的放置结论。[原文](https://claude.com/resources/articles/the-anatomy-of-effective-commerce-agents) · [22 道放置对照](../../phase2/evidence/p2v2-skill-placement.md)
 
 ### 本机乐天快照
 

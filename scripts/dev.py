@@ -274,6 +274,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     evolution.add_argument("arguments", nargs=argparse.REMAINDER)
     phase3 = commands.add_parser("eval-phase3", help="第三阶段反思回放、筛选与配对关卡")
     phase3.add_argument("arguments", nargs=argparse.REMAINDER)
+    skills = commands.add_parser("eval-skill-health", help="离线统计已保存试验的 Skill 覆盖和触发")
+    skills.add_argument("--trials", type=Path, required=True)
+    skills.add_argument("--out", type=Path, required=True)
     ranking = commands.add_parser("eval-hotel-display", help="用已登记的公开展示配对复算酒店排序")
     ranking.add_argument("--results-root", type=Path, required=True)
     ranking.add_argument("--out", type=Path, required=True)
@@ -465,6 +468,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         case "eval-phase3":
             return run_command([python, "-m", "eval.v3.phase3_gates", *args.arguments])
+        case "eval-skill-health":
+            return run_command(
+                [
+                    python,
+                    "-m",
+                    "eval.v3.skill_health",
+                    "--trials",
+                    str(args.trials),
+                    "--out",
+                    str(args.out),
+                ]
+            )
         case "eval-hotel-display":
             return run_command(
                 [

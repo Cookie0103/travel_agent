@@ -13,25 +13,9 @@ from eval.commerce.parameters import load_parameters
 from eval.core.jsonl import read_jsonl
 from eval.core.paired import Trial, compare
 from eval.evolve.cli import observation
-from eval.v3.cases import DbCheck, DraftDiffCheck, HotelCheck, V3Case
 from eval.v3.feedback_replay import check_outcomes, screen
 from eval.v3.phase2_split import Split, frozen_cases, split_identity
-
-
-def expected_skills(case: V3Case) -> set[str]:
-    """沿用 H40 预先定义的触发分母。"""
-    hotels = [c for c in case.checks if isinstance(c, HotelCheck) and c.scope == "shown"]
-    rules = {
-        "hotel-comparison": any((c.min_offers or 0) >= 2 for c in hotels),
-        "itinerary-revision": any(isinstance(c, DraftDiffCheck) for c in case.checks),
-        "multi-city": any(
-            isinstance(c, DbCheck) and c.assert_ == "hotel_selected" and (c.segments or 0) >= 2
-            for c in case.checks
-        ),
-        "budget-relaxation": case.fault == "empty" and any(c.max_offers == 0 for c in hotels),
-        "external-errors": case.fault in {"429-ok", "timeout-ok", "429-twice", "400"},
-    }
-    return {k for k, v in rules.items() if v}
+from eval.v3.skill_health import expected_skills as expected_skills
 
 
 def public_rows(directory: Path, split: Split) -> list[dict[str, Any]]:

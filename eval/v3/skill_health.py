@@ -11,6 +11,9 @@ from backend.tools.contracts import ToolResult
 from backend.tools.skill_config import SkillConfig
 from backend.tools.travel import signalled_skills
 from eval.core.jsonl import read_jsonl
+from eval.v3.cases import DbCheck, DraftDiffCheck, HotelCheck, V3Case
+from eval.v3.phase2_split import CASE_SUITE, frozen_cases, split_identity
+from eval.v3.run import latest_rows
 
 
 class Trigger(NamedTuple):
@@ -133,35 +136,85 @@ def service_report() -> list[str]:
     return lines
 
 
+def expected_skills(case: V3Case) -> set[str]:
+    """沿用 H40 预先定义的触发分母。"""
+    hotels = [c for c in case.checks if isinstance(c, HotelCheck) and c.scope == "shown"]
+    rules = {
+        "hotel-comparison": any((c.min_offers or 0) >= 2 for c in hotels),
+        "itinerary-revision": any(isinstance(c, DraftDiffCheck) for c in case.checks),
+        "multi-city": any(
+            isinstance(c, DbCheck) and c.assert_ == "hotel_selected" and (c.segments or 0) >= 2
+            for c in case.checks
+        ),
+        "budget-relaxation": case.fault == "empty" and any(c.max_offers == 0 for c in hotels),
+        "external-errors": case.fault in {"429-ok", "timeout-ok", "429-twice", "400"},
+    }
+    return {k for k, v in rules.items() if v}
+
+
 def report(result: Path | None) -> str:
-    rows = read_jsonl(result) if result else []
     manifest = result.with_name("manifest.json") if result else None
-    recorded = (
-        json.loads(manifest.read_text(encoding="utf-8")).get("started_at", "")[:10]
-        if manifest and manifest.is_file()
-        else ""
-    )
+    meta = json.loads(manifest.read_bytes()) if manifest and manifest.is_file() else {}
+    split = meta.get("case_split")
+    if split == "holdout":
+        raise ValueError("Skill 分析只使用公开试验")
+    labels: dict[str, set[str]] = {}
+    if meta.get("case_suite") == CASE_SUITE and split in ("reflection", "validation"):
+        if meta.get("cases_sha256") != split_identity(split)[1]:
+            raise ValueError("运行清单与公开题组哈希不符")
+        labels = {case.case_id: expected_skills(case) for case in frozen_cases(split)}
+    rows = latest_rows(read_jsonl(result)) if result else []
+    observed: list[tuple[str, set[str]]] = []
+    for row in rows:
+        events = row.get("skills")
+        if row.get("infra_error") or not isinstance(events, list):
+            continue
+        case_id = str(row["case_id"])
+        if labels and case_id not in labels:
+            raise ValueError("试验题号不属于运行清单的公开题组")
+        observed.append((case_id, {event["name"] for event in events}))
+    inline = meta.get("skills", {}).get("placement") == "all_inline"
+    recorded = str(meta.get("started_at", ""))[:10]
     lines = [
         "# Skill 触发体检",
         "",
-        "| Skill | 触发召回 | 误加载率 | 字符数 | 最近评测 | 加载增益 |",
-        "| --- | --- | --- | ---: | --- | --- |",
+        f"观测到 {len(observed)}/{len(rows)} 次试验的加载记录。每道题每遍取最后一条记录，"
+        "排除设施错误和缺少 Skill 遥测的试验。同一试验多次加载同一 Skill 只计一次。",
+        "",
+    ]
+    if inline:
+        lines.append("本次六份正文已全部内联。动态加载覆盖和触发召回不适用。")
+    elif observed:
+        with_skill = sum(bool(loaded) for _, loaded in observed)
+        lines.append(f"至少加载一项的试验为 {with_skill}/{len(observed)}。")
+    lines += [
+        "",
+        "覆盖以全部可观察试验为分母，包含主动加载与服务端附带。召回以标注应加载的机会为分母，"
+        "误加载只统计明确标注不应加载的机会。评测样本的加载频率与真实用户流量中的需求占比需要分别测量。",
+        "",
+        "| Skill | 加载覆盖 | 触发召回 | 误加载率 | 当前正文字符数 | 运行日期 | 加载增益 |",
+        "| --- | --- | --- | --- | ---: | --- | --- |",
     ]
     for name in get_args(SkillName):
-        loaded = {True: [0, 0], False: [0, 0]}
-        for trigger in TRIGGERS[name]:
-            for row in rows:
-                if row["case_id"] != trigger.case_id or row.get("infra_error"):
-                    continue
-                detected = any(skill["name"] == name for skill in row.get("skills", []))
-                loaded[trigger.expected][0] += detected
-                loaded[trigger.expected][1] += 1
-        recall = f"{loaded[True][0]}/{loaded[True][1]}" if loaded[True][1] else "待测"
-        extra = f"{loaded[False][0]}/{loaded[False][1]}" if loaded[False][1] else "待测"
+        tagged = {t.case_id: t.expected for t in TRIGGERS[name]}
+        if labels:
+            # v2 的结构化检查和故障只登记正机会，其他加载没有负例标签。
+            tagged = {key: True for key, needed in labels.items() if name in needed}
+        hits = [name in loaded for key, loaded in observed if tagged.get(key) is True]
+        negatives = [name in loaded for key, loaded in observed if tagged.get(key) is False]
+        coverage = [name in loaded for _, loaded in observed]
+        if inline:
+            rates = ["不适用"] * 3
+        else:
+            rates = [
+                f"{sum(values)}/{len(values)}" if values else "待测"
+                for values in (coverage, hits, negatives)
+            ]
         chars = len(SkillConfig().path(name).read_text(encoding="utf-8"))
-        last = recorded if recorded and (loaded[True][1] or loaded[False][1]) else "待测"
-        lines.append(f"| {name} | {recall} | {extra} | {chars} | {last} | 待 E5 |")
-    lines += ["", *service_report(), "", "## 用例预期", ""]
+        lines.append(
+            f"| {name} | {' | '.join(rates)} | {chars} | {recorded or '未知'} | 单项未测 |"
+        )
+    lines += ["", *service_report(), "", "## 旧版 v1 手标用例（v2 统计不使用）", ""]
     for name, triggers in TRIGGERS.items():
         lines.append(f"### {name}\n")
         for trigger in triggers:
