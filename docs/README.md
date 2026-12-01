@@ -25,6 +25,7 @@ archive/
 | 我想知道…… | 去哪看 |
 | --- | --- |
 | 现在要做什么、做到哪了 | [开发计划](phase2/plans/2026-11-27-judge-evolution.md) |
+| 第三阶段为何止于免费筛选、证据在哪 | [自进化全过程、实测与费用](phase2/evidence/phase3-evolution-history.md) |
 | 第二阶段每条线为什么这么设计 | [设计](phase2/design.md)；论文与数据依据在[调研笔记](../archive/phase1/research/judge-scoring-notes/) |
 | 写代码要守哪些规矩 | [工作流](handbook/execution/workflow.md)、[工程标准](handbook/execution/standards.md)、[长期方法约定](handbook/guides/reuse.md#项目长期方法约定2026-10-21) |
 | 开发过程怎么记录 | [记录规则](handbook/recording.md) |

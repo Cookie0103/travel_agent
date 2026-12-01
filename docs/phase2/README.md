@@ -44,4 +44,4 @@ phase2/
 | 自进化 | 按违规和分数提议改 Skill；两版对照实验 | [§4](design.md#4-自进化) |
 | 评测集 | 规则题约 600 道 + 多轮题 201 道，分反思、验证、留出三份 | [§5](design.md#5-评测集) |
 
-第三阶段的 183 次公开反思试验见[产品修复对照](evidence/phase3-reflection.md)。
+第三阶段实测了 61 道反思题、183 次试验。[完整复盘](evidence/phase3-evolution-history.md)串起了历史候选、产品修复、[逐题对照](evidence/phase3-reflection.md)和[新候选的免费筛选](evidence/phase3-candidate-screen.md)。
