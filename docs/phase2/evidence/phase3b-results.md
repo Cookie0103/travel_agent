@@ -201,3 +201,9 @@ ASSUMED。下一项待验证的改动可以很小。以反思集中一种反复�
 | 3b | 4f591819fc28 |
 
 证据文件。[原始冻结提示](phase3-proposals.json) · [八次改程重判](phase3b-regrade.md) · [筛选分子分母和哈希](phase3b-screen.json) · [选宿 422 的脱敏复现](phase3b-hotel-422.md) · [反思关卡和收件的完整数据](phase3b-p3-results.json) · [冲突检查实际失败类别](phase3b-final-diagnosis.json)。
+
+## 已知问题：同一场馆的两份证据
+
+VERIFIED。同一天到同一场馆两次，如果两次查询拿到不同证据编号，评测的 `draft_coverage` 按编号得到两个地点，最低两处的 `draft_has_min_places` 检查可以通过。B2 提示的 `minimum_place_gaps` 按已知场馆实体去重，在同一完整游览日得到一个地点，仍提示补一处。缺少场馆映射时，提示才回退到证据编号。[评测计数](../../../eval/v3/facts.py) · [提示计数](../../../backend/domain/draft_feedback.py)
+
+REASONED。评测可能因此漏报地点不足。这个差异对 B2 已完成的 122 次反思试验影响了几次，尚未逐行核对。历史评分沿用原判；关卡一仍为目标失败 19 → 15，要求最多 11 次。
