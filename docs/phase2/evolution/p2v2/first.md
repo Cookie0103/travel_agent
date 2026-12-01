@@ -6,7 +6,7 @@ VERIFIED · 反思来源 `20261129T085520Z-2b083f` · 基线证据提交 `7acb7d
 
 候选 `itinerary-revision` SHA-256 为 `374117f54d1c2197b58d61622bfffb57185a065141ff72d99c8eba99ed19b371`。
 
-候选只供验证与盲评，验收结论随后单独提交。
+最终验收未通过，候选未合并。[验收与盲测](../../evidence/p2v2-evolution-comparison.md)
 
 ```diff
 --- 原版/itinerary-revision.md
