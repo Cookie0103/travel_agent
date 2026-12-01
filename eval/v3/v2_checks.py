@@ -13,7 +13,7 @@ from uuid import UUID
 
 from backend.domain.geo import haversine_m
 from backend.domain.opening_hours import TOKYO
-from backend.domain.plans import PlanDraft
+from backend.domain.plans import PlanContent, PlanDraft
 from backend.domain.travel_request import TripSegment, city_key
 from data.eval_world.world import load_world
 from eval.v3.cases import (
@@ -188,35 +188,55 @@ def _hotel(check: HotelCheck, obs: Observation) -> bool:
     return True
 
 
-def _draft_diff(check: DraftDiffCheck, baseline: Snapshot | None, final: PlanDraft | None) -> bool:
+def _draft_diff(
+    check: DraftDiffCheck,
+    baseline: Snapshot | None,
+    final: PlanDraft | None,
+    identities: Mapping[UUID, str],
+) -> bool:
     previous = baseline.draft if baseline is not None else None
     if previous is None or final is None:
         return False
     old, new = previous.content, final.content
     old_stays = (old.hotel_evidence_id, old.hotel_stays)
     new_stays = (new.hotel_evidence_id, new.hotel_stays)
-    old_items = [(item.place_evidence_id, item.start, item.end) for item in old.items]
-    new_items = [(item.place_evidence_id, item.start, item.end) for item in new.items]
     if check.mode == "changed":
-        return old_stays != new_stays or Counter(old_items) != Counter(new_items)
+
+        def exact(content: PlanContent) -> Counter[tuple[UUID, datetime, datetime]]:
+            return Counter((i.place_evidence_id, i.start, i.end) for i in content.items)
+
+        return old_stays != new_stays or exact(old) != exact(new)
     assert baseline is not None and check.day is not None and check.part is not None
     if baseline.request.start_date is None or old_stays != new_stays:
         return False
     day = baseline.request.start_date + timedelta(days=check.day - 1)
 
-    def in_part(item: tuple[UUID, datetime, datetime | None]) -> bool:
-        _, start, end = item
-        local_start = start.astimezone(TOKYO)
-        local_end = end.astimezone(TOKYO) if end is not None else local_start
-        hour = (local_start + (local_end - local_start) / 2).hour
-        part = "morning" if hour < 12 else "afternoon" if hour < 18 else "evening"
-        return local_start.date() == day and part == check.part
+    def partition(
+        content: PlanContent,
+    ) -> tuple[Counter[str], list[tuple[date, str, str, datetime]]]:
+        target: Counter[str] = Counter()
+        others = []
+        for item in content.items:
+            start = item.start.astimezone(TOKYO)
+            end = item.end.astimezone(TOKYO)
+            hour = (start + (end - start) / 2).hour
+            part = "morning" if hour < 12 else "afternoon" if hour < 18 else "evening"
+            place = identities.get(item.place_evidence_id, str(item.place_evidence_id))
+            if (start.date(), part) == (day, check.part):
+                target[place] += 1
+            else:
+                others.append((start.date(), part, place, start))
+        return target, sorted(others)
 
-    if Counter(item for item in old_items if not in_part(item)) != Counter(
-        item for item in new_items if not in_part(item)
-    ):
+    old_target, old_other = partition(old)
+    new_target, new_other = partition(new)
+    if len(old_other) != len(new_other):
         return False
-    return not check.require_change or Counter(old_items) != Counter(new_items)
+    # 同地点可出现多次。按日/时段/地点/开始时刻排序后一一匹配，容差取双向绝对值。
+    for before, after in zip(old_other, new_other, strict=True):
+        if before[:3] != after[:3] or abs(after[3] - before[3]) > timedelta(minutes=30):
+            return False
+    return not check.require_change or old_target != new_target
 
 
 def _request_field(check: RequestFieldCheck, snapshot: Snapshot) -> bool:
@@ -304,7 +324,9 @@ def evaluate(check: V2Check, obs: Observation, *, tier: Tier = "hard") -> tuple[
                     matching
                 )
         case DraftDiffCheck():
-            success = _draft_diff(check, obs.before_steps.get(check.after_step), snapshot.draft)
+            success = _draft_diff(
+                check, obs.before_steps.get(check.after_step), snapshot.draft, obs.place_identities
+            )
         case FieldUnsetThroughCheck():
             field = check.field
             if field == "saved_plan":

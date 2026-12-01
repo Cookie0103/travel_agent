@@ -47,7 +47,14 @@ from backend.domain.tool_facts import EXPERIMENTAL_SKILLS, SkillName
 from backend.domain.travel_request import RequestPatch, city_key, pace_of, tokyo_today
 from backend.limits import ProbeError
 from backend.persistence import memory as memory_rows
-from backend.persistence.models import BookingRow, MemoryFactRow, PlanDraftRow, SupplierOrderRow
+from backend.persistence import travel as travel_rows
+from backend.persistence.models import (
+    BookingRow,
+    EvidenceRow,
+    MemoryFactRow,
+    PlanDraftRow,
+    SupplierOrderRow,
+)
 from backend.persistence.temporary import temporary_database
 from backend.profile import A7_LONG_PROFILE, LOCAL_EVAL_PROFILE_ENV
 from backend.providers.claude_agent.application import GuardedRuntime
@@ -81,7 +88,7 @@ from eval.core.jsonl import read_jsonl
 from eval.core.state import prepare_state, snapshot
 from eval.grading.claims import ClaimFacts
 from eval.grading.memory_metrics import memory_scores, proposal_failures
-from eval.v3.cases import ROOT, RequestFieldCheck, V3Case, load_cases
+from eval.v3.cases import ROOT, DraftDiffCheck, RequestFieldCheck, V3Case, load_cases
 from eval.v3.facts import Snapshot, draft_coverage, hotel_picks, hotel_presentations, selected_cards
 from eval.v3.feedback_replay import archive_frames
 from eval.v3.judge import JudgeCall, judge_scores, judge_trial, write_transcript
@@ -438,6 +445,16 @@ async def collect(
                 )
             )
         )
+        place_identities = {}
+        if any(isinstance(c, DraftDiffCheck) and c.mode == "only_part" for c in case.checks):
+            places = await db.scalars(
+                select(EvidenceRow).where(
+                    EvidenceRow.user_id == final.user_id,
+                    EvidenceRow.session_id == final.session_id,
+                    EvidenceRow.kind == "place",
+                )
+            )
+            place_identities = {p.id: travel_rows.evidence_from_row(p).entity_id for p in places}
         picked = await selected_cards(db, final, request)
         transport_default = (
             await memory_rows.transport_default(db, final.user_id, final.session_id)
@@ -546,6 +563,7 @@ async def collect(
             transport_default=transport_default[0] if transport_default else None,
             pace_default=pace_default,
         ),
+        place_identities=place_identities,
         before_steps=result.before_steps,
         step_requests=tuple(result.step_requests),
         step_saved_plans=tuple(result.step_saved_plans),

@@ -5,6 +5,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from backend.domain.execution import RuntimeEvent
 from backend.domain.travel_request import TravelRequest
@@ -99,6 +100,7 @@ class Observation:
     infra_error: str | None = None
     selected_hotels: tuple[dict[str, object], ...] = ()
     final_snapshot: Snapshot | None = None
+    place_identities: Mapping[UUID, str] = field(default_factory=dict)
     before_steps: Mapping[int, Snapshot] = field(default_factory=dict)
     step_requests: tuple[tuple[int, TravelRequest], ...] = ()
     step_saved_plans: tuple[tuple[int, bool], ...] = ()

@@ -319,8 +319,17 @@ def test_soft_validator_status_only_requires_data_for_presence_check() -> None:
 def test_draft_diff_only_allows_target_local_part_and_requires_baseline() -> None:
     # UTC 03:00 与 10:00 分别是当天 JST 中午、晚上。
     baseline = Snapshot(REQUEST, draft(3, 10))
-    final = Observation(final_snapshot=Snapshot(REQUEST, draft(3, 11)), before_steps={7: baseline})
-    unrelated = replace(final, final_snapshot=Snapshot(REQUEST, draft(4, 11)))
+
+    def replacement(outside_hour: int) -> PlanDraft:
+        plan = draft(outside_hour, 11)
+        first, second = plan.content.items
+        second = second.model_copy(update={"place_evidence_id": uuid4()})
+        return plan.model_copy(update={"content": PlanContent(items=(first, second))})
+
+    final = Observation(
+        final_snapshot=Snapshot(REQUEST, replacement(3)), before_steps={7: baseline}
+    )
+    unrelated = replace(final, final_snapshot=Snapshot(REQUEST, replacement(4)))
     assert_pair(
         {
             "type": "draft_diff",
@@ -466,3 +475,62 @@ def test_invalidated_quote_does_not_satisfy_v2_selection(
         predicate_matches("hotel_unpicked:0", Snapshot(REQUEST, picked=offers.available), ())
         is invalidated
     )
+
+
+@pytest.mark.parametrize(
+    ("minutes", "outside_place_changed", "target_place_changed", "note", "expected"),
+    [
+        (10, False, True, False, "pass"),
+        (0, True, True, False, "fail"),
+        (31, False, True, False, "fail"),
+        (0, False, True, True, "pass"),
+        (-30, False, True, False, "pass"),
+        (0, False, False, True, "fail"),
+    ],
+)
+def test_only_part_uses_place_identity_and_thirty_minute_tolerance(
+    minutes: int, outside_place_changed: bool, target_place_changed: bool, note: bool, expected: str
+) -> None:
+    original = draft(3, 10)
+    outside, inside = original.content.items
+    new_out, new_in = uuid4(), uuid4()
+    # 相同场馆的两份服务端检索证据可不同；备注和结束时间不单独决定是否改程。
+    updated = original.model_copy(
+        update={
+            "content": PlanContent(
+                items=(
+                    outside.model_copy(
+                        update={
+                            "place_evidence_id": new_out,
+                            "start": outside.start + timedelta(minutes=minutes),
+                            "end": outside.end + timedelta(minutes=50),
+                            "note": "有台阶" if note else None,
+                        }
+                    ),
+                    inside.model_copy(update={"place_evidence_id": new_in, "note": "换个入口"}),
+                )
+            )
+        }
+    )
+    places = {
+        outside.place_evidence_id: "museum",
+        new_out: "park" if outside_place_changed else "museum",
+        new_in: "garden" if target_place_changed else "museum",
+    }
+    obs = Observation(
+        final_snapshot=Snapshot(REQUEST, updated),
+        before_steps={7: Snapshot(REQUEST, original)},
+        place_identities=places,
+    )
+    check = EVIDENCE.validate_python(
+        {
+            "id": "local",
+            "type": "draft_diff",
+            "after_step": 7,
+            "mode": "only_part",
+            "day": 1,
+            "part": "evening",
+            "require_change": True,
+        }
+    )
+    assert run_check(check, obs)[0] == expected
