@@ -4,6 +4,8 @@
 
 ## 读的顺序
 
+先读[一页最终结论](final-results.md)，再按需查设计或过程证据。
+
 1. [设计](design.md)：五条工作线各自怎么设计。先看第 0 节的总览图。
 2. [开发计划](plans/2026-11-27-judge-evolution.md)：任务表、待决定事项、每日进展、问题解决记录。**任务状态只在这里改。**
 3. 需要查依据时：[调研笔记](../../archive/phase1/research/judge-scoring-notes/)（9 篇，按主题分）。
@@ -44,4 +46,4 @@ phase2/
 | 自进化 | 按违规和分数提议改 Skill；两版对照实验 | [§4](design.md#4-自进化) |
 | 评测集 | 规则题约 600 道 + 多轮题 201 道，分反思、验证、留出三份 | [§5](design.md#5-评测集) |
 
-第三阶段实测了 61 道反思题、183 次试验。[完整复盘](evidence/phase3-evolution-history.md)串起了历史候选、产品修复、[逐题对照](evidence/phase3-reflection.md)和[新候选的免费筛选](evidence/phase3-candidate-screen.md)。
+第三阶段在同一组 61 道反思题上实测 305 次，含续跑 B2 的 122 次。[续跑结果](evidence/phase3b-results.md)记录关卡一的最终结论。[完整复盘](evidence/phase3-evolution-history.md)串起了历史候选、产品修复、[逐题对照](evidence/phase3-reflection.md)和[新候选的免费筛选](evidence/phase3-candidate-screen.md)。

@@ -1,10 +1,10 @@
 # 文档入口
 
-项目分阶段推进，文档也按阶段放。**现在是第二阶段**（2026-11-27 起）：规则关卡、商业期望分、Skill 分层、自进化、新评测集。
+旅行 Agent 的评测与自进化实验已于 2026-12-01 收尾。[一页最终结论](phase2/final-results.md)汇总产品改进、三版候选的验收结果和累计花费。
 
 ```text
 docs/
-  phase2/      现在在做的：设计、开发计划、过程记录都在这一个目录
+  phase2/      评测与自进化的设计、计划、证据和收尾结论
   handbook/    两个阶段都要遵守的规则和系统说明（工作流、标准、设计、ADR）
   blocked/     真实阻塞记录（dev.py 遇到 Docker 等环境问题会自动写这里）
   assets/      README 用的截图
@@ -25,7 +25,7 @@ archive/
 | 我想知道…… | 去哪看 |
 | --- | --- |
 | 现在要做什么、做到哪了 | [开发计划](phase2/plans/2026-11-27-judge-evolution.md) |
-| 第三阶段为何止于免费筛选、证据在哪 | [自进化全过程、实测与费用](phase2/evidence/phase3-evolution-history.md) |
+| 三版候选在哪一步被淘汰，实际花了多少 | [一页最终结论](phase2/final-results.md) · [第三阶段初次筛选](phase2/evidence/phase3-evolution-history.md) · [续跑关卡一](phase2/evidence/phase3b-results.md) |
 | 第二阶段每条线为什么这么设计 | [设计](phase2/design.md)；论文与数据依据在[调研笔记](../archive/phase1/research/judge-scoring-notes/) |
 | 写代码要守哪些规矩 | [工作流](handbook/execution/workflow.md)、[工程标准](handbook/execution/standards.md)、[长期方法约定](handbook/guides/reuse.md#项目长期方法约定2026-10-21) |
 | 开发过程怎么记录 | [记录规则](handbook/recording.md) |
