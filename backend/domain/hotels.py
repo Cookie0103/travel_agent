@@ -1,5 +1,6 @@
 """模拟酒店报价与同口径比较的纯规则；金额和比较结论不由模型填写。"""
 
+from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal, Self
@@ -82,6 +83,13 @@ class HotelOffer(QuoteFields):
         if self.request.hotel_requirements() or self.expires_at <= self.quoted_at:
             raise ValueError("报价必须具有完整入住条件和有效时间")
         return self
+
+    def matches_evidence_conditions(self, conditions: Mapping[str, object]) -> bool:
+        # ADR015：旧报价快照省略搜索地点，完整地点由外层证据与当前请求核对。
+        expected = dict(conditions)
+        if self.request.hotel_search_location is None:
+            expected.pop("hotel_search_location", None)
+        return evidence_conditions(self.request, "hotel_offer") == expected
 
     @property
     def partner(self) -> bool:

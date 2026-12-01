@@ -25,6 +25,7 @@ from backend.persistence.models import EvidenceRow, PlanVersionRow
 from backend.providers.claude_agent.database_tools import DatabaseTools
 from backend.providers.hotel_fixture import load_rates
 from backend.services.common import ServiceError, transaction
+from backend.services.hotels import HotelService
 from backend.services.planning import PlanningService
 from backend.services.plans import PlanService
 from backend.services.runs import MessageInput, RunService
@@ -140,6 +141,50 @@ def selection_message(revision: int, stays: tuple[HotelStay, ...]) -> MessageInp
         expected_revision=revision,
         hotel_stays=stays,
     )
+
+
+@pytest.mark.parametrize("location", [None, "京都駅"], ids=["city", "search-location"])
+def test_search_quote_can_be_selected_after_storage(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext], location: str | None
+) -> None:
+    runner, travel, context = travel_setup
+    runtime = WaitingRuntime(RuntimeOutcome(text="合成执行", sdk_session_id="synthetic"))
+    service = RunService(travel.database, runtime_factory=lambda _: runtime)
+
+    async def exercise() -> None:
+        request = await travel.read_request(context)
+        if location is not None:
+            request = (
+                await travel.patch_request(
+                    context,
+                    RequestPatch.model_validate(
+                        {
+                            "expected_revision": request.revision,
+                            "set": {"hotel_search_location": location},
+                        }
+                    ),
+                )
+            ).request
+        records = await HotelService(travel).search(context, request.revision)
+        record = records[0]
+        assert record.conditions.get("hotel_search_location") == location
+        assert request.start_date and request.end_date
+        stay = HotelStay(
+            check_in=request.start_date,
+            check_out=request.end_date,
+            hotel_evidence_id=record.evidence_id,
+        )
+        try:
+            submitted = await service.submit(
+                context.user_id, context.session_id, selection_message(request.revision, (stay,))
+            )
+            active = RunContext(context.user_id, context.session_id, submitted.run_id)
+            state = await travel.business_context(active)
+            assert state["selected_hotel_stays"] == [stay.model_dump(mode="json")]
+        finally:
+            await service.close()
+
+    runner.run(exercise())
 
 
 def test_all_selected_stays_survive_model_omission_stage_and_restore(

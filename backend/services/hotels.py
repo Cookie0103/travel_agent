@@ -586,7 +586,7 @@ async def validate_hotel_selection(
             raise ServiceError(422, "validation", "所选酒店报价不属于对应住宿段，请重新选择")
         offer = HotelOffer.model_validate(record.value)
         # 用户决定（2026-10-19）：超预算选择放行，超出额由校验器警告保留。
-        if evidence_conditions(offer.request, "hotel_offer") != record.conditions or (
+        if not offer.matches_evidence_conditions(record.conditions) or (
             offer.request.start_date,
             offer.request.end_date,
         ) != (stay.check_in, stay.check_out):
