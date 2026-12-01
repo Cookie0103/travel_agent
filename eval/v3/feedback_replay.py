@@ -5,12 +5,14 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import select
 
-from backend.domain.draft_feedback import FeedbackFrame, feedback_facts
+from backend.domain.draft_feedback import FeedbackFrame, feedback_facts, minimum_place_gaps
 from backend.domain.execution import RunContext
-from backend.domain.plans import PlanDraft
+from backend.domain.plans import PlanContent, PlanDraft
+from backend.domain.travel_request import TravelRequest
 from backend.persistence.models import BusinessOperationRow, PlanDraftRow
 from backend.services.common import transaction
 from backend.services.draft_feedback import FEEDBACK_EVENT
@@ -93,6 +95,18 @@ def check_outcomes(row: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def archived_place_ids(frame: FeedbackFrame, content: PlanContent) -> dict[UUID, str]:
+    """旧反思帧在每项时刻后记录合成目录的地点名或实体 ID，同地点重新检索可产生新证据号。"""
+    identities = {}
+    for index, item in enumerate(content.items):
+        label = frame.item_labels[f"item:{index}"]
+        prefix = item.start.strftime("%Y-%m-%d %H:%M ")
+        if not label.startswith(prefix):
+            raise ValueError("暂存项与归档地点标签不匹配")
+        identities[item.place_evidence_id] = label[len(prefix) :]
+    return identities
+
+
 def screen(directory: Path) -> dict[str, Any]:
     rows = reflection_rows(directory)
     failures = Counter(
@@ -118,7 +132,18 @@ def screen(directory: Path) -> dict[str, Any]:
             None,
         )
         if final_stage is not None:
-            last_facts = feedback_facts(FeedbackFrame.model_validate(final_stage["frame"]))
+            frame = FeedbackFrame.model_validate(final_stage["frame"])
+            # 首批反思归档尚无新字段，按暂存时的请求和实际写入的草稿复算。
+            if "below_minimum" not in frame.model_fields_set and frame.current_scope:
+                request = TravelRequest.model_validate(frame.current_scope)
+                content = PlanContent.model_validate(final_stage["staged"]["content"])
+                frame.below_minimum = minimum_place_gaps(
+                    request.start_date,
+                    request.end_date,
+                    content.items,
+                    archived_place_ids(frame, content),
+                )
+            last_facts = feedback_facts(frame)
             trials.append((check_outcomes(r), set(last_facts)))
     for check in sorted(eligible):
         counts: dict[str, Counter[str]] = defaultdict(Counter)

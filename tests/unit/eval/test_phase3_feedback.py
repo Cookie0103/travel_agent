@@ -27,7 +27,9 @@ def test_feedback_is_observed_from_actual_check_and_directive_only_once() -> Non
     )
     facts = feedback_facts(frame)
     assert set(facts) == {"day_too_sparse"}
-    hints = {"day_too_sparse": "补足出现缺口的完整游览日。"}
+    frame = frame.model_copy(update={"below_minimum": ["12 月 5 日仅一个地点"]})
+    facts = feedback_facts(frame)
+    hints = {"day_below_minimum": "补足出现缺口的完整游览日。"}
     seen: set[str] = set()
     first, second = with_hints(facts, hints, seen), with_hints(facts, hints, seen)
     assert first["todos"] == second["todos"]
@@ -92,10 +94,10 @@ def test_frozen_directive_length_and_hash(tmp_path: Path) -> None:
     directory.mkdir()
     hints = directory / "feedback.json"
     config = SkillConfig(directory=directory)
-    hints.write_text(json.dumps({"day_too_sparse": "改" * 121}))
+    hints.write_text(json.dumps({"day_below_minimum": "改" * 121}))
     with pytest.raises(ValueError):
         config.versions()
-    hints.write_text(json.dumps({"day_too_sparse": "改足景点"}))
+    hints.write_text(json.dumps({"day_below_minimum": "改足景点"}))
     versions = config.versions()
     frozen = freeze_candidate(config, tmp_path, versions)
     hints.write_text("{}")
@@ -206,4 +208,33 @@ def test_stable_explicit_failures_and_signal_screening_boundaries(
         "failed_hits": 8,
         "passed_hits": 1,
         "accepted": True,
+    }
+
+
+def test_minimum_distinct_places_is_separate_from_pace_advice() -> None:
+    from datetime import date, datetime
+    from uuid import uuid4
+
+    from backend.domain.draft_feedback import minimum_place_gaps
+    from backend.domain.opening_hours import TOKYO
+    from backend.domain.plans import PlanItem
+
+    a, fresh_a, b = uuid4(), uuid4(), uuid4()
+    identities = {a: "museum", fresh_a: "museum", b: "park"}
+    # 2 日同一地点出现两次，3 日空白，4 日有两个不同地点。旅程首末日不触发。
+    items = [
+        PlanItem(
+            place_evidence_id=place,
+            start=datetime(2026, 12, day, hour, tzinfo=TOKYO),
+            end=datetime(2026, 12, day, hour + 1, tzinfo=TOKYO),
+        )
+        for day, hour, place in [(2, 9, a), (2, 12, fresh_a), (4, 9, a), (4, 12, b)]
+    ]
+    assert minimum_place_gaps(date(2026, 12, 1), date(2026, 12, 5), items, identities) == [
+        "2026-12-02 有 1 个不同地点，还需 1 个",
+        "2026-12-03 有 0 个不同地点，还需 2 个",
+    ]
+    assert not minimum_place_gaps(date(2026, 12, 1), date(2026, 12, 2), items, identities)
+    assert with_hints({"day_too_sparse": ["建议四个"]}, {"day_too_sparse": "旧指令"}, set()) == {
+        "todos": {"day_too_sparse": ["建议四个"]}
     }

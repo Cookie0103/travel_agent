@@ -45,7 +45,7 @@ def test_stage_feedback_through_real_tool(
         candidate = tmp_path / "candidate"
         candidate.mkdir()
         (candidate / "feedback.json").write_text(
-            '{"day_too_sparse":"按缺项补充地点。"}', encoding="utf-8"
+            '{"day_below_minimum":"按缺项补充地点。"}', encoding="utf-8"
         )
         skills = SkillConfig(directory=candidate)
     else:
@@ -83,7 +83,8 @@ def test_stage_feedback_through_real_tool(
             )
         else:
             assert "day_too_sparse" in data["draft_feedback"]["todos"]
-            assert data["draft_feedback"]["hints"] == {"day_too_sparse": "按缺项补充地点。"}
+            assert "day_below_minimum" in data["draft_feedback"]["todos"]
+            assert data["draft_feedback"]["hints"] == {"day_below_minimum": "按缺项补充地点。"}
             assert not (tmp_path / "feedback-frames").exists()
 
     in_eval_db(postgres_url, exercise)

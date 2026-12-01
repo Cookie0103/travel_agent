@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from backend.domain.draft_feedback import SCOPE_NAMES, FeedbackFrame
+from backend.domain.draft_feedback import SCOPE_NAMES, FeedbackFrame, minimum_place_gaps
 from backend.domain.execution import RunContext
 from backend.domain.hotel_flow import current_picks, flow_from_details, is_skipped, lodging_segments
 from backend.domain.plans import EVALUATION_DRAFT_SCOPE, PlanDraft, PlanItem
@@ -80,11 +80,17 @@ async def observe_feedback(
             items = staged.content.items
             rows = await travel.find_evidence(db, context, [i.place_evidence_id for i in items])
             names = {}
+            identities = {}
             for evidence in rows:
                 record = travel.evidence_from_row(evidence)
+                identities[evidence.id] = record.entity_id
                 value = record.value
                 if isinstance(value, dict):
                     names[evidence.id] = str(value.get("name") or record.entity_id)
+
+            frame.below_minimum = minimum_place_gaps(
+                request.start_date, request.end_date, items, identities
+            )
 
             def item_label(item: PlanItem) -> str:
                 place = names.get(item.place_evidence_id, str(item.place_evidence_id))

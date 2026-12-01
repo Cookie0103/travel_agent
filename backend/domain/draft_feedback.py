@@ -1,15 +1,18 @@
 """从工具返回当时的事实生成待办，模型文字仅由隔离实验的候选包提供。"""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from datetime import date, timedelta
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.domain.itinerary import ValidationCheck
+from backend.domain.itinerary import ProposedItem, ValidationCheck
+from backend.domain.opening_hours import TOKYO
 
 type FeedbackSignal = Literal[
-    "day_too_sparse",
+    "day_below_minimum",
     "repeated_place",
     "must_visit_missing",
     "rain_outdoor_no_backup",
@@ -33,6 +36,7 @@ SCOPE_NAMES = {
 
 class FeedbackFrame(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    below_minimum: list[str] = Field(default_factory=list)
     checks: list[ValidationCheck] = Field(default_factory=list)
     item_labels: dict[str, str] = Field(default_factory=dict)
     changes: list[str] = Field(default_factory=list)
@@ -43,8 +47,39 @@ class FeedbackFrame(BaseModel):
     picked_hotels: list[str] = Field(default_factory=list)
 
 
+def minimum_place_gaps(
+    first: date | None,
+    last: date | None,
+    items: Sequence[ProposedItem],
+    identities: Mapping[UUID, str],
+) -> list[str]:
+    """按暂存地点证据计数，旅程首末日免查；连续空日合写，避免按旅程跨度分配内存。"""
+    if first is None or last is None or (last - first).days <= 1:
+        return []
+    visits: dict[date, set[str]] = {}
+    for item in items:
+        day = item.start.astimezone(TOKYO).date()
+        if first < day < last:
+            visits.setdefault(day, set()).add(
+                identities.get(item.place_evidence_id, str(item.place_evidence_id))
+            )
+    gaps = []
+    previous = first
+    for day in [*sorted(visits), last]:
+        if (day - previous).days > 1:
+            start, end = previous + timedelta(days=1), day - timedelta(days=1)
+            label = str(start) if start == end else f"{start} 至 {end} 每天"
+            gaps.append(f"{label} 有 0 个不同地点，还需 2 个")
+        if day in visits and len(visits[day]) == 1:
+            gaps.append(f"{day} 有 1 个不同地点，还需 1 个")
+        previous = day
+    return gaps
+
+
 def feedback_facts(frame: FeedbackFrame) -> dict[str, list[str]]:
     facts: dict[str, list[str]] = {}
+    if frame.below_minimum:
+        facts["day_below_minimum"] = frame.below_minimum
     for check in frame.checks:
         signal = ""
         fact = check.message.partition("；")[0].partition("。")[0]
@@ -100,7 +135,9 @@ def with_hints(
     if not facts:
         return {}
     directives = {
-        signal: hints[signal] for signal in facts if signal in hints and signal not in seen
+        signal: hints[signal]
+        for signal in facts
+        if signal != "day_too_sparse" and signal in hints and signal not in seen
     }
     seen.update(directives)
     return {"todos": facts, **({"hints": directives} if directives else {})}
