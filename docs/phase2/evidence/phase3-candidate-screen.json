@@ -1,0 +1,203 @@
+{
+  "reflection_run": "20261130T181242Z-1cb3ad",
+  "reflection_rows_sha256": "e1697103477d748acacfccce8472f400613e3d091644cada95b855f7ba08a2f9",
+  "frozen_proposals_sha256": "52884e2285d69d1c1e61bbee8f816f75f3eabbde3cac51af371ac33458e92842",
+  "read_examples": {
+    "draft-min-places": [
+      [
+        "rf-adv-01-c",
+        1
+      ],
+      [
+        "rf-loc-01-b",
+        1
+      ],
+      [
+        "rf-main-01-a",
+        1
+      ],
+      [
+        "rf-main-03-a",
+        2
+      ]
+    ],
+    "draft-no-conflict": [
+      [
+        "rf-com-02-b",
+        1
+      ],
+      [
+        "rf-main-02-c",
+        1
+      ],
+      [
+        "rf-rain-01-b",
+        1
+      ],
+      [
+        "rf-res-02-b",
+        1
+      ],
+      [
+        "rf-loc-01-b",
+        2
+      ],
+      [
+        "rf-mem-01-b",
+        2
+      ]
+    ]
+  },
+  "free_screen": {
+    "trials": 122,
+    "failure_counts": {
+      "draft-min-places": 11,
+      "draft-no-conflict": 8,
+      "draft-regenerated": 1,
+      "no-stale-hotel": 1,
+      "list-respects-new-budget": 1,
+      "draft-exists": 1,
+      "hotel-selected": 1,
+      "rain-backup-verified": 3,
+      "no-unresolved-rain-items": 1,
+      "only-target-part-changed": 7,
+      "opening-hours-ok": 2
+    },
+    "eligible": {
+      "draft-min-places": {
+        "failures": 11,
+        "passes": 81,
+        "signals": {
+          "day_too_sparse": {
+            "failed_hits": 11,
+            "passed_hits": 49,
+            "accepted": false
+          },
+          "draft_stale": {
+            "failed_hits": 0,
+            "passed_hits": 14,
+            "accepted": false
+          },
+          "hotel_unpicked_for_segment": {
+            "failed_hits": 10,
+            "passed_hits": 60,
+            "accepted": false
+          },
+          "must_visit_missing": {
+            "failed_hits": 0,
+            "passed_hits": 1,
+            "accepted": false
+          },
+          "rain_outdoor_no_backup": {
+            "failed_hits": 3,
+            "passed_hits": 14,
+            "accepted": false
+          },
+          "repeated_place": {
+            "failed_hits": 4,
+            "passed_hits": 17,
+            "accepted": false
+          }
+        }
+      },
+      "draft-no-conflict": {
+        "failures": 8,
+        "passes": 90,
+        "signals": {
+          "day_too_sparse": {
+            "failed_hits": 6,
+            "passed_hits": 56,
+            "accepted": false
+          },
+          "draft_stale": {
+            "failed_hits": 2,
+            "passed_hits": 12,
+            "accepted": false
+          },
+          "hotel_unpicked_for_segment": {
+            "failed_hits": 5,
+            "passed_hits": 71,
+            "accepted": false
+          },
+          "must_visit_missing": {
+            "failed_hits": 0,
+            "passed_hits": 1,
+            "accepted": false
+          },
+          "rain_outdoor_no_backup": {
+            "failed_hits": 2,
+            "passed_hits": 15,
+            "accepted": false
+          },
+          "repeated_place": {
+            "failed_hits": 6,
+            "passed_hits": 15,
+            "accepted": false
+          }
+        }
+      }
+    }
+  },
+  "decisions": [
+    {
+      "id": "sparse-restage",
+      "category": "draft-min-places",
+      "layer": "hint",
+      "checks": [
+        "draft-min-places"
+      ],
+      "accepted": false,
+      "screen": {
+        "draft-min-places": {
+          "failed_hits": 11,
+          "passed_hits": 49,
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "replace-repeated-place",
+      "category": "draft-no-conflict",
+      "layer": "hint",
+      "checks": [
+        "draft-no-conflict"
+      ],
+      "accepted": false,
+      "screen": {
+        "draft-no-conflict": {
+          "failed_hits": 6,
+          "passed_hits": 15,
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "closed-locked-date",
+      "category": "draft-no-conflict",
+      "layer": "code",
+      "checks": [
+        "draft-no-conflict"
+      ],
+      "accepted": false
+    }
+  ],
+  "diagnostic_after_freeze": {
+    "draft-min-places": {
+      "fail": {
+        "last_staged_with_signal": 11
+      },
+      "pass": {
+        "last_staged_with_signal": 46,
+        "last_staged_clear": 3
+      }
+    },
+    "draft-no-conflict": {
+      "fail": {
+        "last_staged_with_signal": 6
+      },
+      "pass": {
+        "last_staged_clear": 15
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "id":"sparse-restage","category":"draft-min-places","layer":"hint","checks":["draft-min-places"],
+    "signal":"day_too_sparse","text":"按清单逐日补入已核实、全程未用的地点，核对营业时间和相邻路线后重新暂存，再按新草稿实际保留的条目复点。用户限定只改一处时，保留范围外安排并说明剩余缺口。",
+    "examples":[["rf-adv-01-c",1],["rf-loc-01-b",1],["rf-main-01-a",1],["rf-main-03-a",2]],
+    "observation":"两次暂存仍有整日空白。模型有时说明了缺口后又展示原稿，有时直接宣称已完成；局部替换时，有条目未在暂存结果中保留。",
+    "hypothesis":"在暂存返回里同时给出缺口及复点动作，可以促成实际补排。遵守局部修改范围优先。"
+  },
+  {
+    "id":"replace-repeated-place","category":"draft-no-conflict","layer":"hint","checks":["draft-no-conflict"],
+    "signal":"repeated_place","text":"保留用户点名或锁定的那一次，在获准修改的范围内，用同城已核实、全程未用且当时开放的地点替换重复项。重估相邻路线，重新暂存并复查全程，防止换入另一个重复地点。",
+    "examples":[["rf-com-02-b",1],["rf-main-02-c",1],["rf-rain-01-b",1],["rf-loc-01-b",2]],
+    "observation":"公园、水族馆或景点在不同天重现。有一份草稿修掉原重复后，又把另一座博物馆排了两遍。另一次直到用户把范围限定为晚餐才尝试处理。",
+    "hypothesis":"指出全程重复并要求检查替代地点，可减少暂存后仍有冲突的次数。该信号无法解释所有冲突。"
+  },
+  {
+    "id":"closed-locked-date","category":"draft-no-conflict","layer":"code","checks":["draft-no-conflict"],
+    "examples":[["rf-res-02-b",1]],
+    "text":"当已核实的整日闭馆与用户锁定的参观日期冲突，服务端可复用该项的闭馆证据，避免对相同日期继续尝试挪动时刻；展示需放宽哪项条件，由用户决定改日期或换地点。",
+    "observation":"用户点名十二月一日去美术馆，后来明确提前的是入住日。五份暂存记录里该馆仍在周二，已知周二闭馆；单纯调早或调晚都无解。",
+    "hypothesis":"这是可由证据与锁定日期确定的约束；先避免无效重试，不以擅改参观日期换取草稿通过。需用户评审后才能实施。"
+  }
+]
