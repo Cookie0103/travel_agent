@@ -161,12 +161,16 @@ def test_stable_explicit_failures_and_signal_screening_boundaries(
     target = tmp_path / "feedback-frames"
     target.mkdir()
     rows = []
-    for i in range(20):
+    for i in range(21):
         row = {
             "case_id": f"rf-test-{i}",
             "trial": 1,
             "checks": [
-                {"id": "target", "tier": "hard", "outcome": "unknown" if i < 10 else "pass"},
+                {
+                    "id": "target",
+                    "tier": "hard",
+                    "outcome": "unknown" if i < 10 or i == 20 else "pass",
+                },
                 {"id": f"validator_opening_hours_{i}", "tier": "hard", "outcome": "fail"},
             ],
         }
@@ -181,13 +185,23 @@ def test_stable_explicit_failures_and_signal_screening_boundaries(
                 }
             ]
         }
-        events = [{"tool": "persisted_without_stage_event", "frame": factual}]
-        if i < 8 or i == 10:
-            events += [{"tool": "stage_plan_change", "frame": factual}] * 2
+        # 每个试验先有带信号的种子草稿。最后的普通展示也能观察到状态，但都不是暂存。
+        stage: dict[str, object] = {
+            "tool": "stage_plan_change",
+            "frame": factual,
+            "staged": {"draft_id": "saved"},
+        }
+        events: list[dict[str, object]] = [{**stage, "tool": "persisted_without_stage_event"}]
+        if i != 20:
+            final: dict[str, object] = stage if i < 8 or i == 10 else {**stage, "frame": {}}
+            events.extend([stage, final])
+        events.append({"tool": "present_travel_result", "frame": factual, "staged": None})
         (target / f"rf-test-{i}-1.json").write_text(json.dumps(events))
     monkeypatch.setattr(feedback_replay, "reflection_rows", lambda directory: rows)
     report = feedback_replay.screen(tmp_path)
-    assert report["failure_counts"] == {"target": 10}
+    assert report["failure_counts"] == {"target": 11}
+    assert report["eligible"]["target"]["failures"] == 10
+    assert report["eligible"]["target"]["passes"] == 10
     assert report["eligible"]["target"]["signals"]["must_visit_missing"] == {
         "failed_hits": 8,
         "passed_hits": 1,

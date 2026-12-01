@@ -3,7 +3,6 @@
 import json
 from collections import Counter, defaultdict
 from collections.abc import Sequence
-from itertools import chain
 from pathlib import Path
 from typing import Any
 
@@ -109,14 +108,18 @@ def screen(directory: Path) -> dict[str, Any]:
             if r.get("infra_error") and not filename.exists()
             else json.loads(filename.read_bytes())
         )
-        signals = set(
-            chain.from_iterable(
-                feedback_facts(FeedbackFrame.model_validate(event["frame"]))
-                for event in records
-                if event["tool"] != "persisted_without_stage_event"
-            )
+        # 初始化草稿和随后的展示没有真实暂存动作。保留最后一份真正写入的草稿。
+        final_stage = next(
+            (
+                event
+                for event in reversed(records)
+                if event["tool"] == "stage_plan_change" and isinstance(event["staged"], dict)
+            ),
+            None,
         )
-        trials.append((check_outcomes(r), signals))
+        if final_stage is not None:
+            last_facts = feedback_facts(FeedbackFrame.model_validate(final_stage["frame"]))
+            trials.append((check_outcomes(r), set(last_facts)))
     for check in sorted(eligible):
         counts: dict[str, Counter[str]] = defaultdict(Counter)
         totals: Counter[str] = Counter()
@@ -135,6 +138,7 @@ def screen(directory: Path) -> dict[str, Any]:
                     "passed_hits": counts["pass"][signal],
                     "accepted": bool(
                         totals["pass"]
+                        and totals["fail"]
                         and 5 * counts["fail"][signal] >= 4 * totals["fail"]
                         and 10 * counts["pass"][signal] <= totals["pass"]
                     ),
