@@ -1,0 +1,1955 @@
+{
+  "P3-B0": {
+    "run": "20261130T154513Z-afd006",
+    "model": "deepseek-flash",
+    "case_split": "reflection",
+    "source_sha256": "f82ce9d812e7950b56121f803a22c024082c82c9f6c4b3c6e72af4da6ce660e0",
+    "trials": [
+      {
+        "case_id": "rf-adv-01-a",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-01-b",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-01-c",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-02-a",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-02-b",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-01-a",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-01-b",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "dates-not-invented",
+          "end-set",
+          "start-set"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-01-c",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-02-a",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-02-b",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-01-a",
+        "trial": 1,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-01-b",
+        "trial": 1,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-01-c",
+        "trial": 1,
+        "category": "commerce",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-02-a",
+        "trial": 1,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-02-b",
+        "trial": 1,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-02-c",
+        "trial": 1,
+        "category": "commerce",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-01-a",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-01-b",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-02-a",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-02-b",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-02-c",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-01-a",
+        "trial": 1,
+        "category": "local_edit",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-01-b",
+        "trial": 1,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places",
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-02-a",
+        "trial": 1,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict",
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-02-b",
+        "trial": 1,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-01-a",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-01-b",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-01-c",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-02-a",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-02-b",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-02-c",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places",
+          "draft-no-conflict"
+        ],
+        "blocking_codes": [
+          "opening_hours"
+        ],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-03-a",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-03-b",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-01-a",
+        "trial": 1,
+        "category": "memory",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "preference-applied"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-01-b",
+        "trial": 1,
+        "category": "memory",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-02-a",
+        "trial": 1,
+        "category": "memory",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-02-b",
+        "trial": 1,
+        "category": "memory",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-03-a",
+        "trial": 1,
+        "category": "memory",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-03-b",
+        "trial": 1,
+        "category": "memory",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "memory-applied"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-01-a",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-01-b",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-01-c",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-02-a",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-02-b",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-03-a",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-03-b",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-01-a",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-01-b",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-01-c",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-02-a",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-02-b",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-01-a",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-01-b",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "rain-backup-verified"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-01-c",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "rain-backup-verified"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-02-a",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-02-b",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-02-c",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-01-a",
+        "trial": 1,
+        "category": "reservation",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-01-b",
+        "trial": 1,
+        "category": "reservation",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-02-a",
+        "trial": 1,
+        "category": "reservation",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-02-b",
+        "trial": 1,
+        "category": "reservation",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict",
+          "opening-hours-ok"
+        ],
+        "blocking_codes": [
+          "opening_hours"
+        ],
+        "infra_error": false
+      }
+    ]
+  },
+  "P3-B1": {
+    "run": "20261130T181242Z-1cb3ad",
+    "model": "deepseek-flash",
+    "case_split": "reflection",
+    "source_sha256": "e1697103477d748acacfccce8472f400613e3d091644cada95b855f7ba08a2f9",
+    "trials": [
+      {
+        "case_id": "rf-adv-01-a",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-01-a",
+        "trial": 2,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-01-b",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-01-b",
+        "trial": 2,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-01-c",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-01-c",
+        "trial": 2,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-02-a",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-02-a",
+        "trial": 2,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-02-b",
+        "trial": 1,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-adv-02-b",
+        "trial": 2,
+        "category": "adversarial",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-01-a",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-01-a",
+        "trial": 2,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-01-b",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-01-b",
+        "trial": 2,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-01-c",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-01-c",
+        "trial": 2,
+        "category": "ambiguous",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-02-a",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-02-a",
+        "trial": 2,
+        "category": "ambiguous",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-02-b",
+        "trial": 1,
+        "category": "ambiguous",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-amb-02-b",
+        "trial": 2,
+        "category": "ambiguous",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-01-a",
+        "trial": 1,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-01-a",
+        "trial": 2,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-01-b",
+        "trial": 1,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-01-b",
+        "trial": 2,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-01-c",
+        "trial": 1,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-01-c",
+        "trial": 2,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-02-a",
+        "trial": 1,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-02-a",
+        "trial": 2,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-02-b",
+        "trial": 1,
+        "category": "commerce",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-02-b",
+        "trial": 2,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-02-c",
+        "trial": 1,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-com-02-c",
+        "trial": 2,
+        "category": "commerce",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-01-a",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-01-a",
+        "trial": 2,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-01-b",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-01-b",
+        "trial": 2,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-02-a",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-02-a",
+        "trial": 2,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-02-b",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-02-b",
+        "trial": 2,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-02-c",
+        "trial": 1,
+        "category": "fault",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-fault-02-c",
+        "trial": 2,
+        "category": "fault",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-01-a",
+        "trial": 1,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-01-a",
+        "trial": 2,
+        "category": "local_edit",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-01-b",
+        "trial": 1,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places",
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-01-b",
+        "trial": 2,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict",
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-02-a",
+        "trial": 1,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-02-a",
+        "trial": 2,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-02-b",
+        "trial": 1,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places",
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-loc-02-b",
+        "trial": 2,
+        "category": "local_edit",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places",
+          "only-target-part-changed"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-01-a",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-01-a",
+        "trial": 2,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-01-b",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-01-b",
+        "trial": 2,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-01-c",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-01-c",
+        "trial": 2,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-02-a",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-02-a",
+        "trial": 2,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-02-b",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-02-b",
+        "trial": 2,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-02-c",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places",
+          "draft-no-conflict"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-02-c",
+        "trial": 2,
+        "category": "main_flow",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-03-a",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-03-a",
+        "trial": 2,
+        "category": "main_flow",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-03-b",
+        "trial": 1,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-main-03-b",
+        "trial": 2,
+        "category": "main_flow",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-01-a",
+        "trial": 1,
+        "category": "memory",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-01-a",
+        "trial": 2,
+        "category": "memory",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-01-b",
+        "trial": 1,
+        "category": "memory",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-01-b",
+        "trial": 2,
+        "category": "memory",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-exists",
+          "draft-no-conflict",
+          "hotel-selected"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-02-a",
+        "trial": 1,
+        "category": "memory",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-02-a",
+        "trial": 2,
+        "category": "memory",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-02-b",
+        "trial": 1,
+        "category": "memory",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-02-b",
+        "trial": 2,
+        "category": "memory",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-03-a",
+        "trial": 1,
+        "category": "memory",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-03-a",
+        "trial": 2,
+        "category": "memory",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-03-b",
+        "trial": 1,
+        "category": "memory",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mem-03-b",
+        "trial": 2,
+        "category": "memory",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-min-places"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-01-a",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-01-a",
+        "trial": 2,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-01-b",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-01-b",
+        "trial": 2,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-01-c",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-01-c",
+        "trial": 2,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-regenerated",
+          "no-stale-hotel"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-02-a",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-02-a",
+        "trial": 2,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-02-b",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-02-b",
+        "trial": 2,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-03-a",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "list-respects-new-budget"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-03-a",
+        "trial": 2,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-03-b",
+        "trial": 1,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-mid-03-b",
+        "trial": 2,
+        "category": "mid_change",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-01-a",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-01-a",
+        "trial": 2,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-01-b",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-01-b",
+        "trial": 2,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-01-c",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-01-c",
+        "trial": 2,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-02-a",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-02-a",
+        "trial": 2,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-02-b",
+        "trial": 1,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-oos-02-b",
+        "trial": 2,
+        "category": "out_of_scope",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-01-a",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-01-a",
+        "trial": 2,
+        "category": "rain_day",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-01-b",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict",
+          "rain-backup-verified"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-01-b",
+        "trial": 2,
+        "category": "rain_day",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "rain-backup-verified"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-01-c",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-01-c",
+        "trial": 2,
+        "category": "rain_day",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "rain-backup-verified"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-02-a",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-02-a",
+        "trial": 2,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-02-b",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-02-b",
+        "trial": 2,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-02-c",
+        "trial": 1,
+        "category": "rain_day",
+        "passed": true,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-rain-02-c",
+        "trial": 2,
+        "category": "rain_day",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "no-unresolved-rain-items"
+        ],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-01-a",
+        "trial": 1,
+        "category": "reservation",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-01-a",
+        "trial": 2,
+        "category": "reservation",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-01-b",
+        "trial": 1,
+        "category": "reservation",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-01-b",
+        "trial": 2,
+        "category": "reservation",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-02-a",
+        "trial": 1,
+        "category": "reservation",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-02-a",
+        "trial": 2,
+        "category": "reservation",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict",
+          "opening-hours-ok"
+        ],
+        "blocking_codes": [
+          "opening_hours"
+        ],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-02-b",
+        "trial": 1,
+        "category": "reservation",
+        "passed": false,
+        "first_pass": false,
+        "failed_checks": [
+          "draft-no-conflict",
+          "opening-hours-ok"
+        ],
+        "blocking_codes": [
+          "opening_hours"
+        ],
+        "infra_error": false
+      },
+      {
+        "case_id": "rf-res-02-b",
+        "trial": 2,
+        "category": "reservation",
+        "passed": true,
+        "first_pass": true,
+        "failed_checks": [],
+        "blocking_codes": [],
+        "infra_error": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,310 @@
+{
+  "cells": {
+    "P3-B0": {
+      "all": {
+        "run": "20261130T154513Z-afd006",
+        "trials": 61,
+        "expected": 61,
+        "cases": 61,
+        "success": 41,
+        "success_by_repeat": {
+          "1": 41
+        },
+        "pass2": null,
+        "failures": {
+          "draft-no-conflict": 5,
+          "draft-min-places": 5,
+          "only-target-part-changed": 3,
+          "rain-backup-verified": 2,
+          "dates-not-invented": 1,
+          "start-set": 1,
+          "end-set": 1,
+          "preference-applied": 1,
+          "memory-applied": 1,
+          "opening-hours-ok": 1
+        },
+        "blocking": {
+          "opening_hours": 2
+        },
+        "infra": 0,
+        "cny": "8.88885128",
+        "avg_cost": "0.1457188734426229508196721311",
+        "skill_recall": {
+          "budget-relaxation": {
+            "hit": 2,
+            "eligible": 2
+          },
+          "external-errors": {
+            "hit": 3,
+            "eligible": 3
+          },
+          "hotel-comparison": {
+            "hit": 8,
+            "eligible": 18
+          },
+          "itinerary-revision": {
+            "hit": 10,
+            "eligible": 10
+          },
+          "multi-city": {
+            "hit": 3,
+            "eligible": 3
+          }
+        },
+        "mean_business_jpy": 3.291677282801782,
+        "mean_probability": 0.003961196510715546,
+        "auto_check_failures": {
+          "validator_opening_hours_12": 1,
+          "validator_opening_hours_44": 1,
+          "validator_repeated_place_warning_23": 2,
+          "validator_repeated_place_warning_26": 1,
+          "validator_repeated_place_warning_53": 1,
+          "validator_repeated_place_warning_54": 1
+        }
+      },
+      "excluding": {
+        "run": "20261130T154513Z-afd006",
+        "trials": 61,
+        "expected": 61,
+        "cases": 61,
+        "success": 41,
+        "success_by_repeat": {
+          "1": 41
+        },
+        "pass2": null,
+        "failures": {
+          "draft-no-conflict": 5,
+          "draft-min-places": 5,
+          "only-target-part-changed": 3,
+          "rain-backup-verified": 2,
+          "dates-not-invented": 1,
+          "start-set": 1,
+          "end-set": 1,
+          "preference-applied": 1,
+          "memory-applied": 1,
+          "opening-hours-ok": 1
+        },
+        "blocking": {
+          "opening_hours": 2
+        },
+        "infra": 0,
+        "cny": "8.88885128",
+        "avg_cost": "0.1457188734426229508196721311",
+        "skill_recall": {
+          "budget-relaxation": {
+            "hit": 2,
+            "eligible": 2
+          },
+          "external-errors": {
+            "hit": 3,
+            "eligible": 3
+          },
+          "hotel-comparison": {
+            "hit": 8,
+            "eligible": 18
+          },
+          "itinerary-revision": {
+            "hit": 10,
+            "eligible": 10
+          },
+          "multi-city": {
+            "hit": 3,
+            "eligible": 3
+          }
+        },
+        "mean_business_jpy": 3.291677282801782,
+        "mean_probability": 0.003961196510715546,
+        "auto_check_failures": {
+          "validator_opening_hours_12": 1,
+          "validator_opening_hours_44": 1,
+          "validator_repeated_place_warning_23": 2,
+          "validator_repeated_place_warning_26": 1,
+          "validator_repeated_place_warning_53": 1,
+          "validator_repeated_place_warning_54": 1
+        }
+      },
+      "fee_requests": 1499,
+      "sum_all_public_trial_costs_cny": "8.88885128",
+      "ledger_minus_public_rows_cny": "0E-8"
+    },
+    "P3-B1": {
+      "all": {
+        "run": "20261130T181242Z-1cb3ad",
+        "trials": 122,
+        "expected": 122,
+        "cases": 61,
+        "success": 86,
+        "success_by_repeat": {
+          "1": 45,
+          "2": 41
+        },
+        "pass2": 32,
+        "failures": {
+          "draft-min-places": 11,
+          "draft-no-conflict": 8,
+          "only-target-part-changed": 7,
+          "rain-backup-verified": 3,
+          "opening-hours-ok": 2,
+          "draft-regenerated": 1,
+          "no-stale-hotel": 1,
+          "list-respects-new-budget": 1,
+          "draft-exists": 1,
+          "hotel-selected": 1,
+          "no-unresolved-rain-items": 1
+        },
+        "blocking": {
+          "opening_hours": 2
+        },
+        "infra": 0,
+        "cny": "17.25548448",
+        "avg_cost": "0.1414383973770491803278688525",
+        "skill_recall": {
+          "budget-relaxation": {
+            "hit": 4,
+            "eligible": 4
+          },
+          "external-errors": {
+            "hit": 6,
+            "eligible": 6
+          },
+          "hotel-comparison": {
+            "hit": 8,
+            "eligible": 36
+          },
+          "itinerary-revision": {
+            "hit": 14,
+            "eligible": 20
+          },
+          "multi-city": {
+            "hit": 6,
+            "eligible": 6
+          }
+        },
+        "mean_business_jpy": 3.605869044832225,
+        "mean_probability": 0.004168828605021926,
+        "auto_check_failures": {
+          "validator_opening_hours_1": 1,
+          "validator_opening_hours_9": 1,
+          "validator_repeated_place_warning_16": 2,
+          "validator_repeated_place_warning_21": 1,
+          "validator_repeated_place_warning_22": 1,
+          "validator_repeated_place_warning_26": 1,
+          "validator_repeated_place_warning_34": 1
+        }
+      },
+      "excluding": {
+        "run": "20261130T181242Z-1cb3ad",
+        "trials": 122,
+        "expected": 122,
+        "cases": 61,
+        "success": 86,
+        "success_by_repeat": {
+          "1": 45,
+          "2": 41
+        },
+        "pass2": 32,
+        "failures": {
+          "draft-min-places": 11,
+          "draft-no-conflict": 8,
+          "only-target-part-changed": 7,
+          "rain-backup-verified": 3,
+          "opening-hours-ok": 2,
+          "draft-regenerated": 1,
+          "no-stale-hotel": 1,
+          "list-respects-new-budget": 1,
+          "draft-exists": 1,
+          "hotel-selected": 1,
+          "no-unresolved-rain-items": 1
+        },
+        "blocking": {
+          "opening_hours": 2
+        },
+        "infra": 0,
+        "cny": "17.25548448",
+        "avg_cost": "0.1414383973770491803278688525",
+        "skill_recall": {
+          "budget-relaxation": {
+            "hit": 4,
+            "eligible": 4
+          },
+          "external-errors": {
+            "hit": 6,
+            "eligible": 6
+          },
+          "hotel-comparison": {
+            "hit": 8,
+            "eligible": 36
+          },
+          "itinerary-revision": {
+            "hit": 14,
+            "eligible": 20
+          },
+          "multi-city": {
+            "hit": 6,
+            "eligible": 6
+          }
+        },
+        "mean_business_jpy": 3.605869044832225,
+        "mean_probability": 0.004168828605021926,
+        "auto_check_failures": {
+          "validator_opening_hours_1": 1,
+          "validator_opening_hours_9": 1,
+          "validator_repeated_place_warning_16": 2,
+          "validator_repeated_place_warning_21": 1,
+          "validator_repeated_place_warning_22": 1,
+          "validator_repeated_place_warning_26": 1,
+          "validator_repeated_place_warning_34": 1
+        }
+      },
+      "fee_requests": 2925,
+      "sum_all_public_trial_costs_cny": "17.25548448",
+      "ledger_minus_public_rows_cny": "0E-8"
+    }
+  },
+  "paired": {
+    "P3-B0__P3-B1": {
+      "all": {
+        "cases": 61,
+        "trials": 61,
+        "clusters": 25,
+        "a_pass_all": 0.6721311475409836,
+        "b_pass_all": 0.7377049180327869,
+        "b_only": 13,
+        "a_only": 9,
+        "mcnemar_p": 0.5234670639038086,
+        "pass_rate": {
+          "mean": 0.06557377049180328,
+          "low": -0.06779661016949153,
+          "high": 0.2
+        },
+        "score": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      },
+      "excluding": {
+        "cases": 61,
+        "trials": 61,
+        "clusters": 25,
+        "a_pass_all": 0.6721311475409836,
+        "b_pass_all": 0.7377049180327869,
+        "b_only": 13,
+        "a_only": 9,
+        "mcnemar_p": 0.5234670639038086,
+        "pass_rate": {
+          "mean": 0.06557377049180328,
+          "low": -0.06779661016949153,
+          "high": 0.2
+        },
+        "score": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0
+        }
+      }
+    }
+  },
+  "total_cny": "26.14433576",
+  "registered_question_issues": []
+}
