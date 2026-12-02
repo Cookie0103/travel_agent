@@ -298,19 +298,20 @@ def sightseeing_checks(
                     f"节奏提醒：{day.isoformat()}安排{len(visits)}个已知景点，{guidance}",
                 )
             )
+    missing_visits = {rule.place_name: set(rule.dates) for rule in request.repeat_visits}
+    bound_places: dict[str, str] = {}
     for place_id, repeated in by_place.items():
         first_place = places[repeated[0][2]]
         assert first_place is not None
-        allowed = {
-            day
-            for rule in request.repeat_visits
-            if rule.place_name in (first_place.name, *first_place.aliases)
-            for day in rule.dates
-        }
-        if allowed and len(repeated) > 1:
+        names = missing_visits.keys() & {first_place.name, *first_place.aliases}
+        if names:
+            same_place = all(bound_places.get(name, place_id) == place_id for name in names)
+            if same_place:
+                bound_places.update(dict.fromkeys(names, place_id))
             for day, place_name, index in repeated:
-                if day in allowed:
-                    allowed.remove(day)
+                if same_place and any(day in missing_visits[name] for name in names):
+                    for name in names:
+                        missing_visits[name].discard(day)
                 else:
                     checks.append(
                         check(
@@ -332,6 +333,16 @@ def sightseeing_checks(
                     "保留一次，把其余游览替换为全行程未使用的景点；候选不足时补搜不同景点，"
                     "不得改名称或换同地点的证据掩盖重复。替换后重新estimate_routes检查相邻路段；"
                     "无可用候选则暂存并如实说明仍重复（服务端可能自动去掉后一次），不确认保存。",
+                )
+            )
+    for name, remaining in missing_visits.items():
+        for day in sorted(remaining):
+            checks.append(
+                check(
+                    f"day:{day}",
+                    "conflict",
+                    "required_visit_missing",
+                    f"{day}缺少用户指定的{name}游览，请保留其他日期的安排并补齐。",
                 )
             )
     return checks

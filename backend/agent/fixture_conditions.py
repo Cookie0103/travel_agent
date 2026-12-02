@@ -7,7 +7,7 @@ from decimal import Decimal
 from backend.domain.conversation import Task, task_missing
 from backend.domain.room_preferences import room_preferences_question
 from backend.domain.travel_request import PACE_ALIASES, TravelRequest, pace_of
-from backend.tools.grounding import money_amounts, segment_clauses
+from backend.tools.grounding import DISTRICT_CLAUSE, money_amounts, segment_clauses
 
 NUMBER = (
     r"(?<![\d.\-一二两三四五六七八九十零〇百千万亿])"
@@ -111,7 +111,7 @@ def fixture_stay_terms(
             values.pop("lodging_budget", None)
             values["lodging_budget_unlimited"] = True
             recognized = True
-        if pref := re.search(r"住好一点|住好点|高档一点|住套房|带早餐", clause):
+        if pref := re.search(r"经济型|住好一点|住好点|高档一点|住套房|带早餐", clause):
             values["lodging_preference"] = pref[0]
             recognized = True
         updated.append(values)
@@ -314,9 +314,7 @@ def fixture_patch(
     if first_day:
         districts = []
         for clause in re.split(r"[，,；;。]", text):
-            match = re.fullmatch(
-                r"第([一二三四五六七八九十]|\d{1,2})天(?:去|游览|逛)(静安|黄浦)区?", clause.strip()
-            )
+            match = DISTRICT_CLAUSE.fullmatch(clause.strip())
             if match and (landing or request.city == "上海"):
                 day = first_day + timedelta(days=number(match[1]) - 1)
                 districts.append(
@@ -325,20 +323,26 @@ def fixture_patch(
         if districts:
             fields["day_districts"] = districts
             explicit.add("day_districts")
-        again = re.fullmatch(
-            r"(?:第一天和第二天|第一、二天)各(?:去|游览)一次(.{2,40})", text.strip("。！ ")
+        again = re.search(
+            r"(?:^|[，,。；;])\s*((?:第一天和第二天|第一、二天|头两天|前两天)"
+            r"(?:各(?:去|游览)一次|都(?:去|游览)(?:同一个)?)([^，,。；;！!]{2,40}?))\s*(?=[，,。；;！!]|$)",
+            text,
         )
         if again:
             fields["repeat_visits"] = [
                 {
-                    "place_name": again[1],
+                    "place_name": again[2],
                     "dates": [first_day.isoformat(), (first_day + timedelta(days=1)).isoformat()],
-                    "source_quote": again[0],
+                    "source_quote": again[1],
                 }
             ]
             explicit.add("repeat_visits")
     pace_choices = "|".join(sorted(PACE_ALIASES, key=len, reverse=True))
     constraints = list(request.hard_constraints)
+    if lodging := re.search(r"(?:^|[，,；;。])\s*(第一晚住园区酒店)\s*(?=[，,；;。！!]|$)", text):
+        constraints = list(dict.fromkeys((*constraints, lodging[1])))
+        fields["hard_constraints"] = constraints.copy()
+        explicit.add("hard_constraints")
     removed_paces: list[str] = []
     pace = (
         re.search(

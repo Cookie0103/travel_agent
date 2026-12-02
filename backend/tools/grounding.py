@@ -391,6 +391,31 @@ def _clear_cued(name: str, text: str) -> bool:
 
 
 _DAY_NUMBER = re.compile(r"第([一二两三四五六七八九十0-9]+)天")
+DISTRICT_CLAUSE = re.compile(
+    r"第([一二三四五六七八九十]|[1-9]\d?)天(?:我(?:想|要)?)?(?:去|游览|逛)(静安|黄浦)区?(?:游玩|玩)?"
+)
+DISTRICT_DATE_QUESTION = "哪一天抵达上海？确认落地日是第一天后，我会绑定每天的行政区。"
+
+
+def clarified_districts(text: str, history: object) -> str:
+    """只在紧接追问且本轮仅确认抵达日期时，读回前一轮旅客明确说出的分区。"""
+    if not re.fullmatch(
+        r"(?:(?:\d{4})年)?\d{1,2}月\d{1,2}[日号](?:落地|抵达)上海[。!]?", _compact(text)
+    ):
+        return text
+    last = history[-1] if isinstance(history, list) and history else None
+    if (
+        not isinstance(last, dict)
+        or last.get("assistant") != DISTRICT_DATE_QUESTION
+        or last.get("truncated")
+    ):
+        return text
+    parts = re.split(r"[，,。；;]", str(last.get("user", "")).strip("。").strip())
+    if not all(DISTRICT_CLAUSE.fullmatch(part.strip()) for part in parts):
+        return text
+    return "，".join((text.rstrip("。！!"), *parts))
+
+
 _DATE_TOKEN = re.compile(r"(?:(\d{4})[-年/])?(\d{1,2})[-月/](\d{1,2})(?:日|号)?")
 _NEGATED_VISIT = re.compile(
     r"不想|别去|不要|取消|不去|不在|避开|改掉|不安排|不确定|可能|如果|假如|也许|考虑|不|别|或|还是|[?？]"
@@ -404,6 +429,8 @@ def _quoted_days(quote: str, user_text: str, start: date | None, today: date) ->
         return set()
     days: set[date] = set()
     if start:
+        if re.match(r"(?:头|前)两天(?:都|各)", quote):
+            days.update((start, start + timedelta(days=1)))
         day_text = re.sub(
             r"第([一二三四五六七八九十0-9]+)、([一二三四五六七八九十0-9]+)天",
             r"第\1天和第\2天",
@@ -421,10 +448,11 @@ def _quoted_days(quote: str, user_text: str, start: date | None, today: date) ->
     return days
 
 
-def _visit_start(value: date, user_text: str, today: date) -> bool:
+def _visit_start_quote(value: date, user_text: str, today: date) -> str | None:
     """同轮用第 N 天推日期时，起点须出自一条肯定的抵达／开始分句。"""
-    candidates: set[date] = set()
-    for clause in re.split(r"[，,。；;！!\n]", _compact(user_text)):
+    candidates: dict[date, str] = {}
+    for raw in re.split(r"[，,。；;！!\n]", user_text):
+        clause = _compact(raw)
         if _NEGATED_VISIT.search(clause) or not re.search(
             r"落地|抵达|到达|出发|开始|第一天", clause
         ):
@@ -439,8 +467,32 @@ def _visit_start(value: date, user_text: str, today: date) -> bool:
                 anchor = anchor.replace(year=today.year + 1)
         except ValueError:
             continue
-        candidates.add(anchor)
-    return candidates == {value}
+        if len(raw.strip()) > 200:
+            return None
+        candidates[anchor] = raw.strip()
+    return candidates.get(value) if len(candidates) == 1 else None
+
+
+def with_date_sources(
+    patch: ConversationRequestPatch, current: TravelRequest, text: str, today: date
+) -> ConversationRequestPatch:
+    """只把服务器从旅客原话核出的日期依据随新规则存档。保留已登记规则的依据。"""
+    fields = patch.set_fields
+    if not fields.day_districts:
+        return patch
+    start = fields.start_date or current.start_date
+    anchor = _visit_start_quote(start, text, today) if start else None
+    old = {(r.date, r.district, r.source_quote): r for r in current.day_districts}
+    rules = tuple(
+        old.get((r.date, r.district, r.source_quote))
+        or r.model_copy(
+            update={"date_source_quote": anchor if _DAY_NUMBER.search(r.source_quote) else None}
+        )
+        for r in fields.day_districts
+    )
+    return patch.model_copy(
+        update={"set_fields": fields.model_copy(update={"day_districts": rules})}
+    )
 
 
 def _grounded_visit_rules(
@@ -453,7 +505,7 @@ def _grounded_visit_rules(
     fields = patch.set_fields
     start = current.start_date if current else None
     if fields.start_date and fields.start_date != start:
-        if not _visit_start(fields.start_date, user_text, today):
+        if not _visit_start_quote(fields.start_date, user_text, today):
             return False
         start = fields.start_date
     if name == "day_districts":
@@ -463,7 +515,7 @@ def _grounded_visit_rules(
                 bool(rule.district.removesuffix("区"))
                 and re.search(
                     rf"(?:去|逛|游览|在|限于)\s*{re.escape(rule.district.removesuffix('区'))}"
-                    r"区?(?:游览|游玩|活动|参观)?$",
+                    r"区?(?:游览|游玩|活动|参观|玩)?$",
                     rule.source_quote.strip(),
                 )
                 is not None
@@ -475,7 +527,7 @@ def _grounded_visit_rules(
         (current is not None and rule in current.repeat_visits)
         or (
             re.search(
-                rf"(?:各|都|每天|均|分别)(?:去|游览|参观)(?:一次)?{re.escape(rule.place_name)}$",
+                rf"(?:各|都|每天|均|分别)(?:去|游览|参观)(?:一次)?(?:同一个)?{re.escape(rule.place_name)}$",
                 _compact(rule.source_quote),
             )
             is not None
@@ -514,7 +566,7 @@ def grounded_fields(
             and patch.set_fields.start_date
             and (patch.set_fields.day_districts or patch.set_fields.repeat_visits)
         ):
-            if _visit_start(patch.set_fields.start_date, user_text, today):
+            if _visit_start_quote(patch.set_fields.start_date, user_text, today):
                 keep.append(name)
         elif name in _FREE_TEXT:
             existing = getattr(current, name) if current else ()
@@ -554,7 +606,7 @@ def segment_clauses(
 
     grouped: dict[date, str] = {}
     active: date | None = None
-    for clause in re.split(r"[，。；;！？?\n]|,(?!\d{3}(?!\d))", text):
+    for clause in re.split(r"[，。；;！？?\n]|、(?=(?:前|后|第))|,(?!\d{3}(?!\d))", text):
         hits = targets(clause)
         if len(hits) > 1:
             active = None

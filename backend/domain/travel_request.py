@@ -110,6 +110,7 @@ class DayDistrict(BaseModel):
     date: date
     district: Place
     source_quote: Text
+    date_source_quote: Text | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class RepeatVisit(BaseModel):

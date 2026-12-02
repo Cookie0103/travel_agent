@@ -42,6 +42,7 @@ def places() -> list[Place]:
             Place(
                 place_id=ref,
                 name=name,
+                aliases=("迪士尼园区",) if key == "disney-park" else (),
                 city="上海",
                 district=district,
                 category=category,

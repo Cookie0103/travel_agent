@@ -15,12 +15,20 @@ import { TripPanel } from "./trip-panel";
 
 export type Workspace = ReturnType<typeof useWorkspace>;
 
-export function Workbench({ articleId }: { articleId?: string }) {
+export function Workbench({
+  articleId,
+  referenceKey = articleId,
+  embedded = false,
+}: {
+  articleId?: string;
+  referenceKey?: string | number;
+  embedded?: boolean;
+}) {
   const workspace = useWorkspace();
   const [text, setText] = useState("");
-  const [consumedArticle, setConsumedArticle] = useState<string>();
-  const attachment = articleId !== consumedArticle ? articleId : undefined;
-  const removeArticle = () => setConsumedArticle(articleId);
+  const [consumedArticle, setConsumedArticle] = useState<string | number>();
+  const attachment = referenceKey !== consumedArticle ? articleId : undefined;
+  const removeArticle = () => setConsumedArticle(referenceKey);
   const { mode, setMode, options, error: modelsError } = useModels();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileTab, setMobileTab] = useState<WorkspaceTab>("chat");
@@ -48,7 +56,7 @@ export function Workbench({ articleId }: { articleId?: string }) {
     void workspace.send(outgoing, via, selection).then((accepted) => {
       if (accepted) {
         setText((current) => (current === message ? "" : current));
-        if (reference) setConsumedArticle(reference);
+        if (reference) setConsumedArticle(referenceKey);
       }
     });
   };
@@ -56,8 +64,13 @@ export function Workbench({ articleId }: { articleId?: string }) {
     !!workspace.plan?.draft_id ||
     workspace.bookings.some((booking) => booking.status === "held");
   const panelClass = `trip-panel${collapsed ? " is-collapsed" : ""}`;
+  const Container = embedded ? "section" : "main";
   return (
-    <main className="chat-main" id="main-content" tabIndex={-1}>
+    <Container
+      className="chat-main"
+      id={embedded ? undefined : "main-content"}
+      tabIndex={-1}
+    >
       {!identity ? (
         <>
           {workspace.error && <Banner kind="error">{workspace.error}</Banner>}
@@ -239,6 +252,6 @@ export function Workbench({ articleId }: { articleId?: string }) {
           />
         </div>
       )}
-    </main>
+    </Container>
   );
 }

@@ -337,6 +337,25 @@
   }
 
   /* /articles/[id] reader */
+  .guide-chat {
+    margin: auto;
+    width: min(72rem, 94vw);
+    max-height: 90dvh;
+    padding: 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .guide-chat::backdrop {
+    background: rgb(0 0 0 / 40%);
+  }
+  .guide-chat form[method="dialog"] {
+    display: flex;
+    justify-content: flex-end;
+  }
   .breadcrumb {
     display: flex;
     flex-wrap: wrap;

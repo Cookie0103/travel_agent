@@ -44,8 +44,8 @@ def test_shanghai_days_and_named_revisit_in_chat(
             runs.append(run)
             return str(run["answer"])
 
-        assert "抵达" in ask("第一天去静安，第二天去黄浦")
-        answer = ask("2026年12 月 10 日落地上海，第一天去静安，第二天去黄浦")
+        assert "抵达" in ask("第一天我要去静安区玩，第二天去黄浦")
+        answer = ask("2026年12 月 10 日落地上海")
         assert "12-10 静安" in answer and "12-11 黄浦" in answer
         ask("12月11日离开，2位成人，无儿童，一间房，全程步行")
         conditions = client.get(f"/sessions/{session}/request", headers=auth).json()
@@ -58,9 +58,12 @@ def test_shanghai_days_and_named_revisit_in_chat(
         request = client.get(f"/sessions/{session}/request", headers=auth).json()
         assert request["repeat_visits"][0]["dates"] == ["2026-12-10", "2026-12-11"]
         assert [r["source_quote"] for r in request["day_districts"]] == [
-            "第一天去静安",
+            "第一天我要去静安区玩",
             "第二天去黄浦",
         ]
+        assert {r["date_source_quote"] for r in request["day_districts"]} == {
+            "2026年12 月 10 日落地上海"
+        }
 
         session = client.post("/sessions", headers=auth).json()["session_id"]
         response = client.patch(
@@ -72,8 +75,19 @@ def test_shanghai_days_and_named_revisit_in_chat(
             headers=auth,
         )
         assert response.status_code == 200, response.text
-        assert "迪士尼" in ask("第一天和第二天各去一次迪士尼")
-        assert "按指定日期" in ask("演示：指定日期重游")
+        assert "迪士尼" in ask("头两天都去同一个迪士尼园区，第一晚住园区酒店")
+        request = client.get(f"/sessions/{session}/request", headers=auth).json()
+        assert request["repeat_visits"] == [
+            {
+                "dates": ["2026-12-10", "2026-12-11"],
+                "place_name": "迪士尼园区",
+                "source_quote": "头两天都去同一个迪士尼园区",
+            }
+        ]
+        assert "第一晚住园区酒店" in request["hard_constraints"]
+        assert "迪士尼" in ask("第一、二天各去一次迪士尼")
+        answer = ask("演示：指定日期重游")
+        assert "按指定日期" in answer and "暂未选定酒店" in answer
         preview = client.get(
             "/plan-drafts/" + runs[-1]["business_result"]["draft_id"], headers=auth
         )
@@ -84,6 +98,6 @@ def test_shanghai_days_and_named_revisit_in_chat(
             ("2026-12-11", "迪士尼"),
         ]
         assert all(
-            check["code"] != "repeated_place_warning"
+            check["code"] not in {"repeated_place_warning", "required_visit_missing"}
             for check in preview.json()["validation"]["checks"]
         )

@@ -17,6 +17,7 @@ from backend.services.choices import ChoiceCard, ChoiceService
 from backend.services.common import ServiceError
 from backend.services.history import HistoryService, RunPage, SessionPage
 from backend.services.hotel_selection import HotelSelectionService
+from backend.services.intent import local_intent_client
 from backend.services.memory import MemoryFactView, MemoryService
 from backend.services.memory_extractor import MemoryExtractor
 from backend.services.models import ModelOption, model_options
@@ -49,6 +50,7 @@ def create_app(
     runs_service: RunService | None = None,
     live_enabled: bool = False,
     trace_cloud: bool = False,
+    intent_port: int | None = None,
     booking_service: BookingService | None = None,
 ) -> FastAPI:
     sessions = service or SessionService.from_environment()
@@ -56,6 +58,7 @@ def create_app(
         sessions.database,
         live_enabled=live_enabled,
         trace_cloud=trace_cloud,
+        intent_client=local_intent_client(intent_port) if intent_port is not None else None,
         # 真实模型轮次结束后异步抽取记忆；离线模式没有模型，不抽取。
         memory_extractor=MemoryExtractor(sessions.database) if live_enabled else None,
     )

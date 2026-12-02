@@ -9,6 +9,7 @@ from backend.domain.execution import RunContext
 from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import RequestPatch
 from backend.persistence.catalog import import_catalog
+from backend.services.hotels import ordered_presentation
 from backend.services.plans import PlanService
 from backend.services.runs import MessageInput, RunService
 from backend.services.travel import TravelService
@@ -46,12 +47,38 @@ def test_kyoto_five_nights_chat_cards_and_draft_use_original_offers(
         )
         runs = RunService(travel.database)
         try:
+            tiers = await run_demo(runs, context, "前三晚住经济型、后两晚住好一点")
+            assert tiers.status == "completed", tiers.answer
             first = await run_demo(runs, context, "前三晚每间每晚最多两万日元，后两晚想住好一点")
             assert first.status == "completed", first.answer
             initial = await travel.read_request(context)
             assert initial.segments and initial.segments[0].lodging_budget
             assert initial.segments[0].lodging_budget.amount.upper == 20000
+            assert initial.segments[0].lodging_preference == "经济型"
             assert initial.segments[1].lodging_preference == "住好一点"
+            cards: list[dict[str, object]] = []
+            for stay in initial.segments:
+                for room, price, rating in (("基础房", 9000, 3), ("庭院套房", 11000, 5)):
+                    cards.append(
+                        {
+                            "stay": {
+                                "city": stay.city,
+                                "start_date": str(stay.arrive),
+                                "end_date": str(stay.depart),
+                                "rooms": 1,
+                            },
+                            "currency": "JPY",
+                            "room_type": room,
+                            "review_average": rating,
+                            "total": price * (stay.depart - stay.arrive).days,
+                        }
+                    )
+            assert [c["room_type"] for c in ordered_presentation(cards, initial, ())] == [
+                "基础房",
+                "庭院套房",
+                "庭院套房",
+                "基础房",
+            ]
             assert (
                 not initial.segments[1].lodging_budget_unlimited and initial.lodging_budget is None
             )

@@ -158,6 +158,11 @@ def test_fixture_chat_updates_only_named_stays_and_can_answer_one_segment() -> N
     assert fields["segments"][0]["lodging_budget"]["amount"]["upper"] == "20000"
     assert fields["segments"][1]["lodging_preference"] == "住好一点"
     assert "lodging_budget_unlimited" not in fields["segments"][1]
+    result = fixture_patch("前三晚住经济型、后两晚住好一点", trip, date(2028, 1, 1))
+    fields = result["set"]
+    assert isinstance(fields, dict)
+    assert [s["lodging_preference"] for s in fields["segments"]] == ["经济型", "住好一点"]
+    assert all("lodging_budget" not in s for s in fields["segments"])
 
 
 @pytest.mark.parametrize(

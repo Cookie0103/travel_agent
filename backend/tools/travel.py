@@ -61,7 +61,12 @@ from backend.tools.contracts import (
     with_repair_rounds,
 )
 from backend.tools.fencing import fence
-from backend.tools.grounding import grounded_fields, scoped_lodging_patch
+from backend.tools.grounding import (
+    clarified_districts,
+    grounded_fields,
+    scoped_lodging_patch,
+    with_date_sources,
+)
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
 from backend.tools.search import ContentSearchInput, PlaceSearchInput
 from backend.tools.skill_config import SkillConfig
@@ -1009,6 +1014,12 @@ class TravelToolExecutor:
             # explicit_fields由模型自填：新值须在本轮用户原话里有出处，否则按未声明处理。
             current = await self.travel.read_request(context)
             user_text = await self.travel.trusted_user_text(context)
+            if parsed.set_fields.day_districts and any(
+                r.source_quote not in user_text for r in parsed.set_fields.day_districts
+            ):
+                snapshot = await self.travel.business_context(context)
+                user_text = clarified_districts(user_text, snapshot.get("recent_dialogue"))
+            parsed = with_date_sources(parsed, current, user_text, self.travel.travel_today())
             if current.segments or parsed.set_fields.segments:
                 previous = await self.travel.previous_answer(context)
                 try:

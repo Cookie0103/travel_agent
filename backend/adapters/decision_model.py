@@ -40,7 +40,7 @@ class DecisionClient:
         endpoint: str,
         model: str,
         revision: str,
-        cache: Path,
+        cache: Path | None,
         *,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
@@ -95,8 +95,12 @@ class DecisionClient:
         data = json.dumps(trace, ensure_ascii=False, sort_keys=True, allow_nan=False)
         if len(data.encode()) > 20_480:
             raise ValueError("决策输入过大，应先裁剪为该问题需要的事实")
-        path = self.cache / (hashlib.sha256(data.encode()).hexdigest() + ".json")
-        if path.is_file():
+        path = (
+            self.cache / (hashlib.sha256(data.encode()).hexdigest() + ".json")
+            if self.cache
+            else None
+        )
+        if path is not None and path.is_file():
             try:
                 stored = json.loads(path.read_text(encoding="utf-8"))
                 cached = _read_answers(stored["response"], self.model, questions)
@@ -116,9 +120,11 @@ class DecisionClient:
         probabilities = _read_answers(response, self.model, questions)
         if probabilities is None:
             return None
-        self.cache.mkdir(parents=True, exist_ok=True)
+        if path is None:
+            return probabilities
+        path.parent.mkdir(parents=True, exist_ok=True)
         with NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=self.cache, delete=False
+            mode="w", encoding="utf-8", dir=path.parent, delete=False
         ) as temporary:
             temporary.write(json.dumps({**trace, "response": response}, ensure_ascii=False) + "\n")
         Path(temporary.name).replace(path)

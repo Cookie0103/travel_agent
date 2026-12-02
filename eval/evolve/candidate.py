@@ -18,7 +18,7 @@ def skill_texts(skills: SkillConfig) -> dict[str, str]:
 
 def write_skills(directory: Path, texts: Mapping[str, str]) -> None:
     for name, text in texts.items():
-        (directory / f"{name}.md").write_text(text, encoding="utf-8")
+        (directory / f"{name}.md").write_text(text, encoding="utf-8", newline="\n")
 
 
 def skill_diff(before: Mapping[str, str], after: Mapping[str, str]) -> str:

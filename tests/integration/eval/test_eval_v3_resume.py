@@ -89,8 +89,12 @@ def env(postgres_url: URL, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> I
     try:
         yield cases
     finally:
-        os.environ.clear()
-        os.environ.update(saved)
+        # Windows 把写入空字符串的环境变量当作删除；保留未改动的 Git 配置与其他继承项。
+        for key in os.environ.keys() - saved.keys():
+            del os.environ[key]
+        for key, value in saved.items():
+            if os.environ.get(key) != value:
+                os.environ[key] = value
 
 
 def start(script: Script, monkeypatch: pytest.MonkeyPatch, cases: Path, *extra: str) -> int:

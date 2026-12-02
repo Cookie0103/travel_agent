@@ -107,8 +107,8 @@ def run_tests(paths: Sequence[str] = (), keyword: str | None = None) -> int:
                 "-o",
                 f"cache_dir={run_root / 'cache'}",
             ],
-            # GitHub 共享 runner 曾在进度到 100% 时触及 600 秒，留出 pytest 收尾时间。
-            timeout=900 if os.environ.get("GITHUB_ACTIONS") == "true" else 600,
+            # Windows 本地完整回归含 PostgreSQL 和 SDK 子进程，共享 CI 也需额外收尾时间。
+            timeout=900 if os.name == "nt" or os.environ.get("GITHUB_ACTIONS") == "true" else 600,
         )
     finally:
         if previous is None:
@@ -205,6 +205,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     api = commands.add_parser("api")
     api.add_argument("--live", action="store_true", help="显式允许已授权的真实模型消息")
     api.add_argument("--trace-cloud", action="store_true", help="显式上传脱敏 Trace")
+    api.add_argument("--intent-port", type=int, help="本机中文意图服务的回环端口")
     evaluation = commands.add_parser("eval-dev")
     evaluation.add_argument("--live", action="store_true", help="显式启用真实模型评测")
     evaluation.add_argument("--suite", choices=("legacy", "frozen"), default="legacy")
@@ -562,6 +563,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         case "api":
             command = [python, "-m", "backend.server"]
+            if args.intent_port is not None:
+                command.extend(("--intent-port", str(args.intent_port)))
             if args.live:
                 command.append("--live")
             if args.trace_cloud:

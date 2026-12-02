@@ -786,6 +786,8 @@ export interface components {
             district: string;
             /** Source Quote */
             source_quote: string;
+            /** Date Source Quote */
+            date_source_quote?: string | null;
         };
         /** DemoIdentity */
         DemoIdentity: {

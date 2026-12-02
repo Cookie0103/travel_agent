@@ -4,17 +4,20 @@ import asyncio
 import json
 from uuid import uuid4
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from psycopg.errors import DeadlockDetected
 from sqlalchemy import URL
 from sqlalchemy.exc import OperationalError
 
+from backend.adapters.decision_model import DecisionClient
 from backend.agent.runtime import EventSink
 from backend.api.app import create_app
 from backend.domain.execution import RunContext, RuntimeOutcome
 from backend.persistence import runs
 from backend.services.common import ServiceError
+from backend.services.intent import SCOPE_REPLY
 from backend.services.runs import MessageInput, RunService
 from backend.services.sessions import SessionService
 from backend.services.travel import TravelService
@@ -25,6 +28,54 @@ from tests.support.fakes import FakeRuntime
 from tests.support.runner import SELECTOR_OPTIONS
 
 pytestmark = pytest.mark.integration
+
+
+def test_optional_local_intent_intercepts_only_consistent_off_topic_decisions(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+) -> None:
+    runner, travel, context = travel_setup
+    runtime = FakeRuntime(RuntimeOutcome(text="继续旅行", sdk_session_id="test"))
+    observed: list[str] = []
+
+    def decide(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        text = json.loads(payload["state"])["用户原话"]
+        observed.append(text)
+        if text == "服务离线":
+            return httpx.Response(503)
+        first = next(iter(payload["questions"]["off_topic"]["criteria"]))
+        p = 0.98 if text == "写排序代码" or (text == "不确定" and first == "yes") else 0.1
+        return httpx.Response(
+            200,
+            json={
+                "model": "test",
+                "answers": {
+                    "off_topic": {"type": "choice", "probabilities": {"yes": p, "no": 1 - p}}
+                },
+            },
+        )
+
+    model = DecisionClient(
+        "http://127.0.0.1:8126", "test", "local", None, transport=httpx.MockTransport(decide)
+    )
+    service = RunService(travel.database, intent_client=model, runtime_factory=lambda _: runtime)
+
+    async def exercise() -> None:
+        for text in ("写排序代码", "不确定", "服务离线", "第二个"):
+            run = await service.submit(
+                context.user_id,
+                context.session_id,
+                MessageInput(client_message_id=uuid4(), text=text),
+            )
+            await asyncio.gather(*tuple(service.tasks.values()))
+            final = await service.get(context.user_id, run.run_id)
+            assert final.status == "completed"
+            assert final.answer == (SCOPE_REPLY if text == "写排序代码" else "继续旅行")
+        assert len(runtime.resumed) == 3
+        assert observed.count("写排序代码") == 2 and observed.count("服务离线") == 1
+        await service.close()
+
+    runner.run(exercise())
 
 
 @pytest.mark.parametrize(

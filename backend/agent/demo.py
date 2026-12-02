@@ -272,7 +272,9 @@ async def revise_demo(
 async def revisit_demo(call: DemoCall, request: TravelRequest) -> str:
     if request.city != "上海" or not request.start_date or not request.end_date:
         raise ServiceError(422, "validation", "请先确认上海行程的起止日期。")
-    rule = next((r for r in request.repeat_visits if r.place_name == "迪士尼"), None)
+    rule = next(
+        (r for r in request.repeat_visits if r.place_name in {"迪士尼", "迪士尼园区"}), None
+    )
     if not rule:
         raise ServiceError(422, "validation", "请说明希望哪几天各去一次迪士尼。")
     items: list[dict[str, object]] = []
@@ -309,7 +311,10 @@ async def revisit_demo(call: DemoCall, request: TravelRequest) -> str:
         await call(
             "present_travel_result", {"component": "itinerary", "draft_id": staged.data["draft_id"]}
         )
-    return "已在模拟草稿中按指定日期各安排一次迪士尼。"
+    reply = "已在模拟草稿中按指定日期各安排一次迪士尼。"
+    if "第一晚住园区酒店" in request.hard_constraints:
+        reply += "第一晚住园区酒店已单独记为住宿要求，草稿暂未选定酒店，仍需核对首晚报价。"
+    return reply
 
 
 async def shanghai_demo(call: DemoCall, request: TravelRequest) -> str:

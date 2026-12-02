@@ -3,7 +3,8 @@
 import { Loading } from "./ui/loading";
 import { Button } from "./ui/button";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { useMemo, useRef, useState } from "react";
 import { sourceHref, type Article } from "@/lib/api";
 import { Banner } from "./banner";
 import { useArticles } from "@/lib/use-articles";
@@ -15,7 +16,9 @@ import { formatTokyo } from "@/lib/format-time";
 const PREVIEW = 8;
 
 const readHref = (id: string) => `/articles/${encodeURIComponent(id)}`;
-const askHref = (id: string) => `/?article=${encodeURIComponent(id)}`;
+const ArticleWorkbench = dynamic(() =>
+  import("./workbench").then((module) => module.Workbench),
+);
 
 function Provenance({ article }: { article: Article }) {
   return (
@@ -48,7 +51,13 @@ function Provenance({ article }: { article: Article }) {
   );
 }
 
-function GuideCard({ article }: { article: Article }) {
+function GuideCard({
+  article,
+  ask,
+}: {
+  article: Article;
+  ask: (id: string) => void;
+}) {
   return (
     <article className="guide-card">
       <span className="tag">{article.city} · 历史快照</span>
@@ -64,12 +73,14 @@ function GuideCard({ article }: { article: Article }) {
         <Link className="link-button" href={readHref(article.article_id)}>
           阅读全文
         </Link>
-        <Link
+        <button
+          type="button"
           className="link-button is-quiet"
-          href={askHref(article.article_id)}
+          aria-haspopup="dialog"
+          onClick={() => ask(article.article_id)}
         >
           基于这篇提问
-        </Link>
+        </button>
       </div>
     </article>
   );
@@ -101,6 +112,28 @@ function SourceNote({ names }: { names: string }) {
 
 export function Articles({ articleId }: { articleId?: string }) {
   const guide = useArticles(articleId);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [reference, setReference] = useState<string>();
+  const [opening, setOpening] = useState(0);
+  const ask = (id: string) => {
+    setReference(id);
+    setOpening((n) => n + 1);
+    dialog.current?.showModal();
+  };
+  const chat = (
+    <dialog ref={dialog} className="guide-chat" aria-label="基于攻略提问">
+      <form method="dialog">
+        <button className="link-button">返回攻略</button>
+      </form>
+      {reference && (
+        <ArticleWorkbench
+          articleId={reference}
+          referenceKey={opening}
+          embedded
+        />
+      )}
+    </dialog>
+  );
   const names = sourceNames(guide.articles);
   const [city, setCity] = useState<string>();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -172,12 +205,14 @@ export function Articles({ articleId }: { articleId?: string }) {
               </p>
               {article.print_page && <p>原刊第 {article.print_page} 页</p>}
               <div className="guide-actions">
-                <Link
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
                   className="link-button"
-                  href={askHref(article.article_id)}
+                  onClick={() => ask(article.article_id)}
                 >
                   基于这篇提问
-                </Link>
+                </button>
                 <Link className="link-button is-quiet" href="/articles">
                   浏览其他攻略
                 </Link>
@@ -189,6 +224,7 @@ export function Articles({ articleId }: { articleId?: string }) {
             </article>
           )}
         </div>
+        {chat}
       </main>
     );
   }
@@ -241,7 +277,7 @@ export function Articles({ articleId }: { articleId?: string }) {
             </div>
             <div className="guide-grid">
               {items.map((item) => (
-                <GuideCard article={item} key={item.article_id} />
+                <GuideCard article={item} key={item.article_id} ask={ask} />
               ))}
             </div>
             {rest > 0 && (
@@ -254,6 +290,7 @@ export function Articles({ articleId }: { articleId?: string }) {
           </section>
         );
       })}
+      {chat}
     </main>
   );
 }

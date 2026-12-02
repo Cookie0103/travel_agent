@@ -13,6 +13,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.adapters.decision_model import DecisionClient
 from backend.adapters.tracing import TraceMetadata, current_trace_id, write_trace
 from backend.agent.fixture_runtime import FixtureRuntime
 from backend.agent.runtime import Agent, Runtime
@@ -40,6 +41,7 @@ from backend.services.choices import ChoiceService, owned_card, selected_option,
 from backend.services.common import ServiceError, database_error_details, transaction
 from backend.services.hotel_selection import skip_hotels, write_picks
 from backend.services.hotels import validate_hotel_selection
+from backend.services.intent import SCOPE_REPLY, off_topic
 from backend.services.memory_extractor import Extraction, MemoryExtractor
 from backend.services.travel import TravelService, request_from_row, require_revision
 from backend.tools.contracts import ToolExecutor
@@ -150,10 +152,12 @@ class RunService:
         trace_directory: Path | None = None,
         trace_cloud: bool = False,
         memory_extractor: MemoryExtractor | None = None,
+        intent_client: DecisionClient | None = None,
         travel_today: Callable[[], date] = tokyo_today,
     ) -> None:
         self.database, self.live_enabled = database, live_enabled
         self.memory_extractor = memory_extractor
+        self.intent_client = intent_client
         self.travel_today = travel_today
         self.runtime_factory = runtime_factory
         self.trace_cloud = trace_cloud
@@ -475,9 +479,22 @@ class RunService:
                 )
 
         try:
+            travel = TravelService(self.database, today=self.travel_today)
+            if self.intent_client is not None and message.expected_revision is None:
+                outside = await off_topic(
+                    self.intent_client, message.text, await travel.business_context(context)
+                )
+                if self.cancelled[context.run_id].is_set():
+                    outcome = RuntimeOutcome(code="cancelled", reason="cancelled")
+                    return
+                if outside:
+                    emit(RuntimeEvent(context, "started"))
+                    emit(RuntimeEvent(context, "text", text=SCOPE_REPLY))
+                    outcome = RuntimeOutcome(text=SCOPE_REPLY)
+                    return
             if message.mode != "offline":
                 await self._wait_extractions()
-            executor = TravelToolExecutor(TravelService(self.database, today=self.travel_today))
+            executor = TravelToolExecutor(travel)
             runtime = self._runtime(message.mode, executor)
             identity = runtime.identity
             agent = Agent(runtime)
@@ -527,6 +544,7 @@ class RunService:
                     )
                 extract = (
                     self.memory_extractor is not None
+                    and runtime is not None
                     and outcome.code is None
                     and message.mode != "offline"
                 )

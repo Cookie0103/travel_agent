@@ -22,6 +22,7 @@ from backend.domain.travel_request import TravelRequest
 from backend.tools.contracts import ToolExecutor
 from backend.tools.execution import execute_observed
 from backend.tools.fencing import unfence
+from backend.tools.grounding import DISTRICT_DATE_QUESTION, clarified_districts
 from backend.tools.search import DEFINITIONS
 from backend.tools.travel import DEFINITIONS as TRAVEL_DEFINITIONS
 from backend.tools.travel import TravelToolExecutor
@@ -50,10 +51,10 @@ class FixtureRuntime:
             request: TravelRequest = view
             if (
                 not request.start_date
-                and re.search(r"第.+天(?:去|逛|游览)(?:静安|黄浦)", prompt)
+                and re.search(r"第.+天(?:我(?:想|要)?)?(?:去|逛|游览)(?:静安|黄浦)", prompt)
                 and not re.search(r"[日号]\s*(?:落地|抵达)\s*上海", prompt)
             ):
-                text = "哪一天抵达上海？确认落地日是第一天后，我会绑定每天的行政区。"
+                text = DISTRICT_DATE_QUESTION
                 emit(RuntimeEvent(context, "text", text=text))
                 return RuntimeOutcome(text, sdk_session_id or str(uuid4()))
             protect_hard = view.field_sources.get("hard_constraints") == "user_form"
@@ -106,7 +107,7 @@ class FixtureRuntime:
             dialogue = business.get("recent_dialogue")
             previous = dialogue[-1]["assistant"] if isinstance(dialogue, list) and dialogue else ""
             patch = fixture_patch(
-                prompt,
+                clarified_districts(prompt, dialogue),
                 request,
                 self.executor.travel.travel_today(),
                 protect_hard_constraints=protect_hard,

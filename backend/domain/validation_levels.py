@@ -19,6 +19,7 @@ VALIDATION_LEVELS: dict[str, ValidationLevel] = {
             "hotel_source",
             "hotel_stay_scope",
             "must_visit",
+            "required_visit_missing",
             "place_source",
             "opening_hours",
             "rain_plan_required",

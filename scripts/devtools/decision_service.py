@@ -1,4 +1,4 @@
-"""本机运行固定版本的 Intern-Decision 文本体检。"""
+"""以回环接口运行本地决策模型，权重从给定目录加载。"""
 
 import argparse
 import importlib.util
@@ -58,35 +58,99 @@ def handler(predict: Callable[[dict[str, Any]], dict[str, Any]]) -> type[BaseHTT
     return Handler
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--port", type=int, default=8124)
-    parser.add_argument("--device", choices=("mps", "cpu"), default="mps")
-    parser.add_argument("--show-memory", action="store_true")
-    args = parser.parse_args()
-    checkpoint = args.checkpoint.resolve()
+def qwen_predictor(checkpoint: Path, device: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    torch = importlib.import_module("torch")
+    transformers = importlib.import_module("transformers")
+    tokenizer = transformers.AutoTokenizer.from_pretrained(checkpoint, local_files_only=True)
+    model = (
+        transformers.AutoModelForCausalLM.from_pretrained(
+            checkpoint,
+            local_files_only=True,
+            torch_dtype=torch.float32 if device == "cpu" else torch.float16,
+        )
+        .to(device)
+        .eval()
+    )
+    choices = [tokenizer.encode(letter, add_special_tokens=False) for letter in ("A", "B")]
+    if any(len(tokens) != 1 for tokens in choices):
+        raise ValueError("分类选项须各对应一个 token")
+    tokens = [choice[0] for choice in choices]
+
+    def predict(request: dict[str, Any]) -> dict[str, Any]:
+        answers = {}
+        for name, question in request["questions"].items():
+            criteria = question["criteria"]
+            keys = list(criteria)
+            if len(keys) != 2 or set(keys) != {"yes", "no"}:
+                raise ValueError("仅支持二选一")
+            messages = [
+                {
+                    "role": "system",
+                    "content": "你负责给旅行助手的消息分类。仅输出正确的选项字母 A 或 B。",
+                },
+                {
+                    "role": "user",
+                    "content": f"{question['instructions']}\n消息：{request['state']}\n"
+                    f"A. {criteria[keys[0]]}\nB. {criteria[keys[1]]}\n请选择：",
+                },
+            ]
+            prompt = tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True
+            )
+            inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(device)
+            with torch.inference_mode():
+                scores = (
+                    model(**inputs, use_cache=False).logits[0, -1, tokens].float().softmax(dim=0)
+                )
+            answers[name] = {
+                "type": "choice",
+                "probabilities": dict(zip(keys, scores.tolist(), strict=True)),
+            }
+        return {"model": "Qwen2.5-1.5B-Instruct", "answers": answers}
+
+    return predict
+
+
+def intern_predictor(checkpoint: Path, device: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
     spec = importlib.util.spec_from_file_location(
         "intern_decision_inference", checkpoint / "inference.py"
     )
     if spec is None or spec.loader is None:
-        parser.error("checkpoint 缺少官方 inference.py")
+        raise ValueError("checkpoint 缺少官方 inference.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     engine = module.DecisionEngine(
-        checkpoint, device=args.device, attn_implementation="eager", max_length=2048
+        checkpoint, device=device, attn_implementation="eager", max_length=2048
     )
+
+    def predict(request: dict[str, Any]) -> dict[str, Any]:
+        result: dict[str, Any] = engine.predict(request)
+        return result
+
+    return predict
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("--port", type=int, default=8124)
+    parser.add_argument("--device", choices=("mps", "cpu", "cuda"), default="mps")
+    parser.add_argument("--qwen", action="store_true", help="使用本地 Qwen2.5-1.5B-Instruct")
+    parser.add_argument("--show-memory", action="store_true")
+    args = parser.parse_args()
+    load_predictor = qwen_predictor if args.qwen else intern_predictor
+    predict = load_predictor(args.checkpoint.resolve(), args.device)
     if args.show_memory:
         memory = {"max_rss_bytes": peak_rss_bytes()}
         if args.device == "mps":
-            mps = module.torch.mps
+            mps = importlib.import_module("torch").mps
             mps.synchronize()
             memory["mps_model_bytes"] = mps.current_allocated_memory()
             memory["mps_driver_bytes"] = mps.driver_allocated_memory()
         print(json.dumps(memory), flush=True)
         return 0
-    with HTTPServer(("127.0.0.1", args.port), handler(engine.predict)) as service:
+    with HTTPServer(("127.0.0.1", args.port), handler(predict)) as service:
         print(f"ready 127.0.0.1:{args.port} device={args.device}", flush=True)
         service.serve_forever()
     return 0

@@ -200,7 +200,9 @@ def test_full_offline_suite_keeps_failure_exit_after_long_but_bounded_run(
         assert dev.main(["test"]) == 7
 
 
-@pytest.mark.parametrize(("actions", "seconds"), [(None, 600), ("true", 900)])
+@pytest.mark.parametrize(
+    ("actions", "seconds"), [(None, 900 if sys.platform == "win32" else 600), ("true", 900)]
+)
 def test_offline_suite_uses_runner_time_budget(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, actions: str | None, seconds: int
 ) -> None:

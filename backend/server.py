@@ -69,6 +69,7 @@ if __name__ == "__main__":
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Travel Agent 本地API，默认离线")
     parser.add_argument("--live", action="store_true", help="允许显式live消息使用已授权人民币线路")
+    parser.add_argument("--intent-port", type=int, help="本机中文意图服务的回环端口")
     parser.add_argument("--relaxed", action="store_true", help="放宽次数与时限（费用上限不变）")
     parser.add_argument("--trace-cloud", action="store_true", help="显式上传脱敏运行记录到Langfuse")
     parser.add_argument("--host", choices=["127.0.0.1", "0.0.0.0"], default="127.0.0.1")
@@ -84,7 +85,11 @@ if __name__ == "__main__":
         except (OSError, ProbeError):
             trace("live_lock_unavailable")  # 活跃旧实例仍持锁时保持互斥，不让诊断阻止服务启动
     uvicorn.run(
-        create_app(live_enabled=arguments.live, trace_cloud=arguments.trace_cloud),
+        create_app(
+            live_enabled=arguments.live,
+            trace_cloud=arguments.trace_cloud,
+            intent_port=arguments.intent_port,
+        ),
         host=arguments.host,
         port=8000,
         loop="backend.server:loop_factory",

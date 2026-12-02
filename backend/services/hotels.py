@@ -524,10 +524,13 @@ def ordered_presentation(
         )
         scoped = segment_request(request, matching) if matching else request
         upper = nightly_upper(budget_scope(request, matching) if matching else request)
+        segment_priority = priority
+        if matching and matching.lodging_preference == "经济型" and "price" not in priority:
+            segment_priority = (*priority, "price")
         ordered = display_order(
             basket,
             float(upper) if upper is not None else None,
-            priority,
+            segment_priority,
             family=bool(scoped.child_ages),
         )
         if (

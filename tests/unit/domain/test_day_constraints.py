@@ -84,6 +84,13 @@ def test_explicit_disney_revisits_cover_only_requested_dates() -> None:
         if c.code == "repeated_place_warning"
     ]
     assert [c.subject for c in conflicts] == ["item:2"]
+    for subset, expected in [
+        (items[:1], ["day:2026-12-11"]),
+        (items[2:], ["day:2026-12-10", "day:2026-12-11"]),
+    ]:
+        partial = proposal.model_copy(update={"items": subset})
+        issues = sightseeing_checks(current, partial, [park])
+        assert [c.subject for c in issues if c.code == "required_visit_missing"] == expected
     ids = tuple(uuid4() for _ in items)
     feedback = ValidationReport(
         status="conflict", known_cost=Decimal(0), estimated_cost=Decimal(0), checks=tuple(conflicts)
