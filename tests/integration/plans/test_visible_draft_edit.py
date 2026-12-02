@@ -1,6 +1,7 @@
 """公开开发回归：真实展示事件、数据库行与地点证据独立验收首次保存前的局部修改。"""
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from itertools import pairwise
 from uuid import UUID, uuid4
@@ -40,6 +41,10 @@ def test_edit_preview_in_postgres(
     scenario: str,
 ) -> None:
     runner, travel, context = travel_setup
+    # 模拟 CI 收集测试后先运行其它模块；新创建的证据应从本次操作起计时。
+    monkeypatch.setattr(
+        "tests.unit.domain.test_itinerary.NOW", datetime.now(UTC) - timedelta(minutes=10)
+    )
 
     async def exercise() -> None:
         request = (
@@ -55,6 +60,7 @@ def test_edit_preview_in_postgres(
             ("dinner", "restaurant"),
             ("new", "park" if scenario == "outdoor" else "museum"),
         ]
+        now = datetime.now(UTC)
         facts = [
             record(
                 place().model_copy(
@@ -77,6 +83,7 @@ def test_edit_preview_in_postgres(
                     }
                 ),
                 request,
+                now=now,
             )
             for name, category in entities
         ]
@@ -501,7 +508,6 @@ def test_locking_visible_preview_invalidates_alternative_and_checks_ownership(
 def test_targeted_edit_requires_fresh_owned_source(
     travel_setup: tuple[asyncio.Runner, TravelService, RunContext], failure: str
 ) -> None:
-    from datetime import UTC, datetime, timedelta
 
     from tests.integration.plans.test_plans import initial_draft
 

@@ -44,9 +44,13 @@ def place(id: str = "osm:way/57111281") -> Place:
 
 
 def record(
-    value: Place | RouteEstimate | HotelOffer, current: TravelRequest | None = None
+    value: Place | RouteEstimate | HotelOffer,
+    current: TravelRequest | None = None,
+    *,
+    now: datetime | None = None,
 ) -> EvidenceRecord:
     current = current or request()
+    now = now or NOW
     kind: EvidenceKind = (
         "place"
         if isinstance(value, Place)
@@ -71,8 +75,8 @@ def record(
         provider="test-fixture",
         source_ref="fixture:test",
         content_version="1",
-        retrieved_at=NOW - timedelta(seconds=1),
-        valid_until=NOW + timedelta(minutes=5),
+        retrieved_at=now - timedelta(seconds=1),
+        valid_until=now + timedelta(minutes=5),
         data_mode="fixture",
     )
 

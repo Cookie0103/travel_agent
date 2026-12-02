@@ -1228,3 +1228,11 @@ P-278 续记。完整测试指出新排序说明遗漏了原有的超预算标�
 ### 交付版本与统一检查
 
 上表 ①②③④⑤⑧⑨ 与两项页面演示使用同一个[功能提交 97a1a3a](https://github.com/Cookie0103/travel_agent/commit/97a1a3a6e86ff8c458398972d0b2f42cbf6455fa)。该提交通过仓库提交钩子的 `scripts/dev.py check` 和 `scripts/dev.py test`。本机离线筛选收集 2,868 项，另有 4 项实时用例排除。静态检查通过三平台严格类型检查、11 条分层约束和 18 个文档入口。前端默认生产构建及 Webpack 构建均通过，前端测试 238 项通过。Chrome 实测了原文带入会话、上海初稿局部修改及首次确认。
+
+### P-295 草稿测试证据的起算时刻
+
+最终文档验证时，七个 PostgreSQL 草稿场景在较慢的 Linux runner 上于存入或读取地点证据时失败。[失败检查](https://github.com/Cookie0103/travel_agent/actions/runs/46846755702)
+
+- 纯领域测试使用收集模块时的固定时钟创建五分钟测试证据。事务服务按实际操作时间检查有效期。当收集与执行相隔超过五分钟，刚创建的场馆夹具已超时。
+- 将模块测试时钟提前十分钟，在本机稳定复现七项失败。集成场景改为传入创建当下的 UTC 时刻，复用同一个证据构造函数。数据库有效期检查和五分钟测试窗口都保持原语义。
+- 以同一十分钟偏移复跑 `tests/integration/plans/test_visible_draft_edit.py`、`tests/integration/api/test_workbench.py`、`tests/unit/domain/test_itinerary.py`，84 项通过。

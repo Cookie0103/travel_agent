@@ -3,7 +3,7 @@
 import asyncio
 import json
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -321,11 +321,7 @@ def test_demo_rejects_ambiguous_second_afternoon_hidden_by_card_truncation(
                     update={"place_id": f"fixture:truncated-place-{index}"}
                 ),
                 current,
-            ).model_copy(
-                update={
-                    "retrieved_at": now - timedelta(seconds=1),
-                    "valid_until": now + timedelta(minutes=5),
-                }
+                now=now,
             )
             for index in range(9)
         )
