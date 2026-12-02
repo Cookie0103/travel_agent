@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from backend.domain.session_preferences import SessionDefaults
 from backend.domain.travel_request import (
     Transport,
     TravelRequest,
@@ -94,18 +95,15 @@ def task_missing(
     return tuple(fields)
 
 
-TRANSPORT_LABELS = {"walk": "步行", "transit": "公共交通", "taxi": "出租车"}
-
-
 def conversation_view(
     state: ConversationState,
     request: TravelRequest,
     *,
     live_hotels: bool = False,
-    transport_default: tuple[Transport, str] | None = None,
+    session_defaults: SessionDefaults | None = None,
 ) -> dict[str, object]:
-    """transport_default=(值, 来源scope)：request没有交通时才生效，不写入request。"""
-    default = transport_default[0] if transport_default and request.transport is None else None
+    """会话默认值带来源，显式条件优先。"""
+    default = session_defaults.transport if session_defaults else None
     missing = list(
         dict.fromkeys(
             key
@@ -115,17 +113,7 @@ def conversation_view(
             )
         )
     )
-    defaults = (
-        {
-            "transport": {
-                "value": default,
-                "label": TRANSPORT_LABELS[default],
-                "source": transport_default[1],
-            }
-        }
-        if default and transport_default
-        else None
-    )
+    defaults = session_defaults.view() if session_defaults else {}
     return {
         **({"defaults": defaults} if defaults else {}),
         "pending_tasks": list(state.pending_tasks),

@@ -11,12 +11,15 @@ from backend.domain.choices import AssignInfo, ChoiceOption, ChoiceSelection
 from backend.domain.evidence import EvidenceRecord
 from backend.domain.execution import RunContext
 from backend.domain.hotel_flow import (
+    HotelFlow,
     HotelPick,
     PickSource,
     current_picks,
     flow_from_details,
     lodging_segments,
     mentions_city,
+    remaining_hotel_segments,
+    segment_brief,
     selection_state,
     store,
     with_pick,
@@ -64,9 +67,12 @@ def write_picks(
     stays: tuple[HotelStay, ...],
     source: PickSource,
     run_id: UUID,
+    *,
+    flow: HotelFlow | None = None,
 ) -> bool:
     """写入各段选择；各住宿段选齐时同时写入本轮selected_hotels并返回True。调用方已校验。"""
-    flow = flow_from_details(row.request_details)
+    if flow is None:
+        flow = HotelFlow()  # 按钮入口已校验并一次传入所有住宿段。
     for stay in stays:
         flow = with_pick(
             flow,
@@ -100,7 +106,8 @@ async def record_picks(
 ) -> bool:
     """聊天/确认卡路径：先过与按钮相同的validate_hotel_selection(partial)，再写入。"""
     await validate_hotel_selection(db, context, request, stays, partial=True)
-    return write_picks(row, request, stays, source, context.run_id)
+    flow, _ = await conversation.active_hotel_flow(db, row, context, request, datetime.now(UTC))
+    return write_picks(row, request, stays, source, context.run_id, flow=flow)
 
 
 def skip_hotels(row: TravelRequestRow, request: TravelRequest) -> None:
@@ -185,14 +192,6 @@ def best(items: list[Shown]) -> Shown:
     )
 
 
-def brief(segment: TripSegment) -> dict[str, object]:
-    return {
-        "city": segment.city,
-        "check_in": segment.arrive.isoformat(),
-        "check_out": segment.depart.isoformat(),
-    }
-
-
 class HotelSelectionService:
     def __init__(self, travel: TravelService) -> None:
         self.travel = travel
@@ -205,22 +204,18 @@ class HotelSelectionService:
             row = await requests.read_request(db, context)
             request = request_from_row(row)
             assert row is not None
-            flow = flow_from_details(row.request_details)
+            flow, evidence = await conversation.active_hotel_flow(
+                db, row, context, request, datetime.now(UTC)
+            )
             picks = current_picks(flow, request)
-            evidence = {
-                r.id: r
-                for r in await requests.find_evidence(
-                    db, context, [p.evidence_id for p in picks.values()]
-                )
-            }
         state = selection_state(flow, request)
         segments = []
         for segment in lodging_segments(request):
             pick = picks.get(segment.arrive)
             found = evidence.get(pick.evidence_id) if pick else None
             selected = None
-            if pick and found is not None and found.kind == "hotel_offer":
-                value = found.payload.get("value")
+            if pick and found is not None:
+                value = found.value
                 name = str(value.get("hotel_name", "")) if isinstance(value, dict) else ""
                 selected = HotelSelectionPick(
                     evidence_id=pick.evidence_id, hotel_name=name, source=pick.source
@@ -314,7 +309,7 @@ class HotelSelectionService:
                 p.evidence_id
                 for p in current_picks(flow_from_details(row.request_details), request).values()
             }
-        return {s.offer.hotel_id for s in shown if s.record.evidence_id in ids}
+        return {s.offer.hotel_id for s in shown if s.fresh and s.record.evidence_id in ids}
 
     async def _denial(self, context: RunContext) -> Target | None:
         """用户刚在本轮点了“否”并填了城市的归段卡。"""
@@ -394,7 +389,7 @@ class HotelSelectionService:
                 "如实告诉用户，请他另选或贴别的链接。",
             }
         segment, item = chosen
-        info = {"hotel_name": item.offer.hotel_name, "segment": brief(segment)}
+        info = {"hotel_name": item.offer.hotel_name, "segment": segment_brief(segment)}
         direct = (
             len(segments) == 1 or target.city_hint is not None or mentions_city(text, segment.city)
         )
@@ -436,11 +431,7 @@ class HotelSelectionService:
                 if card_row is not None:
                     card_row.content = {**card_row.content, "resolved": True}
             flow = flow_from_details(row.request_details)
-            remaining = [
-                brief(s)
-                for s in lodging_segments(current)
-                if s.arrive not in current_picks(flow, current)
-            ]
+            remaining = remaining_hotel_segments(current, current_picks(flow, current))
         address = item.record.display_details.address if item.record.display_details else None
         mismatch = bool(
             len(segments) == 1

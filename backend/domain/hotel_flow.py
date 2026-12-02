@@ -1,5 +1,6 @@
 """每个住宿段的酒店选择状态；单城市就是一个住宿段。选择在使用时仍按证据条件和新鲜度重新校验。"""
 
+from collections.abc import Collection
 from datetime import date
 from typing import Literal
 from uuid import UUID
@@ -46,6 +47,20 @@ def current_picks(flow: HotelFlow, request: TravelRequest) -> dict[date, HotelPi
         if found is not None and found.check_out == segment.depart:
             result[segment.arrive] = found
     return result
+
+
+def segment_brief(segment: TripSegment) -> dict[str, object]:
+    return {
+        "city": segment.city,
+        "check_in": segment.arrive.isoformat(),
+        "check_out": segment.depart.isoformat(),
+    }
+
+
+def remaining_hotel_segments(
+    request: TravelRequest, picked: Collection[date]
+) -> list[dict[str, object]]:
+    return [segment_brief(s) for s in lodging_segments(request) if s.arrive not in picked]
 
 
 def is_skipped(flow: HotelFlow, request: TravelRequest) -> bool:

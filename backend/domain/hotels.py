@@ -1,5 +1,6 @@
 """模拟酒店报价与同口径比较的纯规则；金额和比较结论不由模型填写。"""
 
+from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal, Self
@@ -41,6 +42,9 @@ class HotelRate(BaseModel):
     available_until: date
 
 
+PARTNER_LABEL = "合作酒店"
+
+
 class QuoteFields(BaseModel):
     model_config = ConfigDict(
         extra="forbid", frozen=True, json_schema_serialization_defaults_required=True
@@ -80,6 +84,17 @@ class HotelOffer(QuoteFields):
             raise ValueError("报价必须具有完整入住条件和有效时间")
         return self
 
+    def matches_evidence_conditions(self, conditions: Mapping[str, object]) -> bool:
+        # ADR015：旧报价快照省略搜索地点，完整地点由外层证据与当前请求核对。
+        expected = dict(conditions)
+        if self.request.hotel_search_location is None:
+            expected.pop("hotel_search_location", None)
+        return evidence_conditions(self.request, "hotel_offer") == expected
+
+    @property
+    def partner(self) -> bool:
+        return bool(self.display_details and self.display_details.partner)
+
     @property
     def total(self) -> Decimal | None:
         if self.data_mode in {"live", "synthetic"}:
@@ -111,6 +126,7 @@ class HotelOffer(QuoteFields):
         relation = lodging_budget_relation(scoped)
         return {
             **self.model_dump(mode="json", exclude={"request"}),
+            **({"partner": True, "partner_label": PARTNER_LABEL} if self.partner else {}),
             "stay": evidence_conditions(self.request, "hotel_offer"),
             "request_revision": self.request.revision,
             "total": str(total) if total is not None else None,

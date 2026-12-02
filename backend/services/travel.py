@@ -22,9 +22,11 @@ from backend.domain.evidence import EvidenceKind, EvidenceRecord
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalDataError
 from backend.domain.hotel_flow import (
+    current_picks,
     flow_from_details,
     is_skipped,
     lodging_segments,
+    remaining_hotel_segments,
     selection_state,
 )
 from backend.domain.plans import PlanDraft
@@ -153,6 +155,10 @@ class TravelService:
         )
         return cls(database, live)
 
+    def travel_today(self) -> date:
+        evaluation_today = self.live.evaluation_today if self.live else None
+        return evaluation_today or self.today()
+
     async def close_data(self) -> None:
         if self.live:
             await self.live.close()
@@ -238,13 +244,16 @@ class TravelService:
                 live_hotels=self.live is not None,
             )
             no_saved_plan = not (plan and plan.current_version)
+            flow, _ = await conversation.active_hotel_flow(
+                db, request_row, context, current, observed_at
+            )
             selected = (
-                conversation.chosen_hotel_stays(request_row, context, current)
+                conversation.chosen_hotel_stays(request_row, context, current, flow=flow)
                 if no_saved_plan
                 else conversation.selected_hotel_stays(request_row, context, current.revision)
             )
             lodging = lodging_segments(current)
-            flow_state = selection_state(flow_from_details(request_row.request_details), current)
+            flow_state = selection_state(flow, current)
             waiting_details = await db.scalar(
                 select(ChoiceCardRow.id)
                 .where(
@@ -265,6 +274,15 @@ class TravelService:
                 and pending_draft is None
                 and "itinerary" in pending_tasks
             )
+            remaining = (
+                remaining_hotel_segments(current, current_picks(flow, current))
+                if needs_selection and flow.picks
+                else []
+            )
+            details = request_row.request_details or {}
+            shown_this_turn = details.get(
+                "hotel_selection_revision"
+            ) == current.revision and details.get("hotel_selection_run_id") == str(context.run_id)
             return {
                 "observed_at": observed_at.isoformat(),
                 **({"awaiting_travel_details": True} if waiting_details is not None else {}),
@@ -277,10 +295,8 @@ class TravelService:
                     {
                         "requires_hotel_selection": needs_selection,
                         "awaiting_hotel_selection": needs_selection
-                        and (request_row.request_details or {}).get("hotel_selection_revision")
-                        == current.revision
-                        and (request_row.request_details or {}).get("hotel_selection_run_id")
-                        == str(context.run_id),
+                        and (shown_this_turn or bool(remaining)),
+                        **({"remaining_hotel_segments": remaining} if remaining else {}),
                     }
                     if lodging
                     else {}
@@ -372,8 +388,8 @@ class TravelService:
                 state,
                 current,
                 live_hotels=self.live is not None,
-                transport_default=await memory_store.transport_default(
-                    db, context.user_id, context.session_id
+                session_defaults=await memory_store.session_defaults(
+                    db, context.user_id, context.session_id, current
                 ),
             )
             missing = view["missing_fields"]
@@ -407,7 +423,7 @@ class TravelService:
                 outcome = "none" if card is None else "issued" if created else "pending"
                 view["trip_ask_card"] = outcome
                 view["message"] = TRIP_ASK_MESSAGES[outcome]
-            return view
+            return {**view, "segmented": bool(current.segments)}
 
     async def complete_conversation_task(
         self, context: RunContext, task: Task, revision: int
@@ -417,12 +433,16 @@ class TravelService:
             current = request_from_row(row)
             assert row is not None
             state = conversation.stored_state(row)
-            waiting = (
+            waiting = False
+            if (
                 task == "hotel_comparison"
-                and bool(lodging_segments(current))
+                and lodging_segments(current)
                 and "itinerary" in state.pending_tasks
-                and not conversation.chosen_hotel_stays(row, context, current)
-            )
+            ):
+                flow, _ = await conversation.active_hotel_flow(
+                    db, row, context, current, datetime.now(UTC)
+                )
+                waiting = not conversation.chosen_hotel_stays(row, context, current, flow=flow)
             if task not in state.pending_tasks and not waiting:
                 return
             await conversation.require_current_run(db, context)
@@ -558,7 +578,7 @@ class TravelService:
                 }
             )
         try:
-            updated, changed = apply_request_patch(current, accepted, self.today())
+            updated, changed = apply_request_patch(current, accepted, self.travel_today())
         except RequestConflict as error:
             raise ServiceError(409, "conflict", str(error), "request_conflict") from None
         except RequestLimitError as error:

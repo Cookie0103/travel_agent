@@ -1,0 +1,432 @@
+{
+  "original_b1": "20261130T181242Z-1cb3ad",
+  "original_sha256": "e1697103477d748acacfccce8472f400613e3d091644cada95b855f7ba08a2f9",
+  "regraded_sha256": "c0e2b97582a68bee9f83af4f0f9b1017b9e21a1320e3d4ac92cf421ba48b2525",
+  "check": "only-target-part-changed",
+  "pairs": [
+    {
+      "case": "rf-loc-01-a",
+      "trial": 1,
+      "user_turn": 4,
+      "baseline_frame": 2,
+      "final_frame": 6,
+      "archive_sha256": "df3112aa8711a21e2b865652265b03447b459418a78c28b3ae1b81e8ce397d2a",
+      "old": "fail",
+      "new": "pass"
+    },
+    {
+      "case": "rf-loc-01-a",
+      "trial": 2,
+      "user_turn": 4,
+      "baseline_frame": 3,
+      "final_frame": 7,
+      "archive_sha256": "2587cd508ba44d9307fdbd8a3895eaaaac421924c53c5c923bdc738440645938",
+      "old": "pass",
+      "new": "pass"
+    },
+    {
+      "case": "rf-loc-01-b",
+      "trial": 1,
+      "user_turn": 7,
+      "baseline_frame": 5,
+      "final_frame": 14,
+      "archive_sha256": "1b3de0a46a6619ee60b8cc6bd13c7ac1ab051c24e5febc977fd8048d568a851a",
+      "old": "fail",
+      "new": "fail"
+    },
+    {
+      "case": "rf-loc-01-b",
+      "trial": 2,
+      "user_turn": 6,
+      "baseline_frame": 3,
+      "final_frame": 3,
+      "archive_sha256": "dcfec32d74600c18685fd5bc1f59dfcba56abf8e1d48cdf4b0d26b16f88cf5b9",
+      "old": "fail",
+      "new": "fail"
+    },
+    {
+      "case": "rf-loc-02-a",
+      "trial": 1,
+      "user_turn": 4,
+      "baseline_frame": 2,
+      "final_frame": 2,
+      "archive_sha256": "8daa4ca123c2acbadac62612fa22f3f6dc30c05422e0acd1de72d80e58223df5",
+      "old": "fail",
+      "new": "fail"
+    },
+    {
+      "case": "rf-loc-02-a",
+      "trial": 2,
+      "user_turn": 4,
+      "baseline_frame": 2,
+      "final_frame": 6,
+      "archive_sha256": "f47425494add3114ea5474c2a7ab2ff5aba0ff0c0a9c7a486c3b01d9b94919f8",
+      "old": "fail",
+      "new": "fail"
+    },
+    {
+      "case": "rf-loc-02-b",
+      "trial": 1,
+      "user_turn": 4,
+      "baseline_frame": 2,
+      "final_frame": 2,
+      "archive_sha256": "4ec47a2142e4367644e9e0a71de1ea4d0a76dbfcbdcb1e75aac7a53f12546276",
+      "old": "fail",
+      "new": "fail"
+    },
+    {
+      "case": "rf-loc-02-b",
+      "trial": 2,
+      "user_turn": 4,
+      "baseline_frame": 2,
+      "final_frame": 8,
+      "archive_sha256": "27f3a0bb8977824816057d1b34667009911fd12b9fcc57cd140ed3305db03ad8",
+      "old": "fail",
+      "new": "fail"
+    }
+  ],
+  "same_version": {
+    "original": {
+      "by_repeat": [
+        {
+          "trials": 61,
+          "passes": 45,
+          "pass2": 45,
+          "cases": 61,
+          "check_failures": {
+            "draft-min-places": 5,
+            "draft-no-conflict": 4,
+            "list-respects-new-budget": 1,
+            "rain-backup-verified": 1,
+            "only-target-part-changed": 4,
+            "opening-hours-ok": 1
+          },
+          "blocking": {
+            "opening_hours": 1
+          },
+          "mean_business_jpy": 3.994156241721738,
+          "mean_probability": 0.004308227504957778,
+          "skill_recall": {
+            "budget-relaxation": {
+              "hit": 2,
+              "eligible": 2
+            },
+            "external-errors": {
+              "hit": 3,
+              "eligible": 3
+            },
+            "hotel-comparison": {
+              "hit": 6,
+              "eligible": 18
+            },
+            "itinerary-revision": {
+              "hit": 7,
+              "eligible": 10
+            },
+            "multi-city": {
+              "hit": 3,
+              "eligible": 3
+            }
+          },
+          "infra": 0
+        },
+        {
+          "trials": 61,
+          "passes": 41,
+          "pass2": 41,
+          "cases": 61,
+          "check_failures": {
+            "draft-min-places": 6,
+            "draft-regenerated": 1,
+            "no-stale-hotel": 1,
+            "draft-exists": 1,
+            "draft-no-conflict": 4,
+            "hotel-selected": 1,
+            "rain-backup-verified": 2,
+            "no-unresolved-rain-items": 1,
+            "only-target-part-changed": 3,
+            "opening-hours-ok": 1
+          },
+          "blocking": {
+            "opening_hours": 1
+          },
+          "mean_business_jpy": 3.2175818479427116,
+          "mean_probability": 0.004029429705086073,
+          "skill_recall": {
+            "budget-relaxation": {
+              "hit": 2,
+              "eligible": 2
+            },
+            "external-errors": {
+              "hit": 3,
+              "eligible": 3
+            },
+            "hotel-comparison": {
+              "hit": 2,
+              "eligible": 18
+            },
+            "itinerary-revision": {
+              "hit": 7,
+              "eligible": 10
+            },
+            "multi-city": {
+              "hit": 3,
+              "eligible": 3
+            }
+          },
+          "infra": 0
+        }
+      ],
+      "both_repeats": {
+        "trials": 122,
+        "passes": 86,
+        "pass2": 32,
+        "cases": 61,
+        "check_failures": {
+          "draft-min-places": 11,
+          "draft-no-conflict": 8,
+          "draft-regenerated": 1,
+          "no-stale-hotel": 1,
+          "list-respects-new-budget": 1,
+          "draft-exists": 1,
+          "hotel-selected": 1,
+          "rain-backup-verified": 3,
+          "no-unresolved-rain-items": 1,
+          "only-target-part-changed": 7,
+          "opening-hours-ok": 2
+        },
+        "blocking": {
+          "opening_hours": 2
+        },
+        "mean_business_jpy": 3.605869044832225,
+        "mean_probability": 0.004168828605021926,
+        "skill_recall": {
+          "budget-relaxation": {
+            "hit": 4,
+            "eligible": 4
+          },
+          "external-errors": {
+            "hit": 6,
+            "eligible": 6
+          },
+          "hotel-comparison": {
+            "hit": 8,
+            "eligible": 36
+          },
+          "itinerary-revision": {
+            "hit": 14,
+            "eligible": 20
+          },
+          "multi-city": {
+            "hit": 6,
+            "eligible": 6
+          }
+        },
+        "infra": 0
+      },
+      "matrix": {
+        "0_1": 9,
+        "1_1": 32,
+        "0_0": 7,
+        "1_0": 13
+      },
+      "paired": {
+        "cases": 61,
+        "trials": 61,
+        "clusters": 25,
+        "a_pass_all": 0.7377049180327869,
+        "b_pass_all": 0.6721311475409836,
+        "b_only": 9,
+        "a_only": 13,
+        "mcnemar_p": 0.5234670639038086,
+        "pass_rate": {
+          "mean": -0.06557377049180328,
+          "low": -0.23728813559322035,
+          "high": 0.09523809523809523
+        },
+        "score": {
+          "mean": -0.7765743937790265,
+          "low": -2.346392346843907,
+          "high": 0.6217538875605727
+        }
+      }
+    },
+    "regraded": {
+      "by_repeat": [
+        {
+          "trials": 61,
+          "passes": 46,
+          "pass2": 46,
+          "cases": 61,
+          "check_failures": {
+            "draft-min-places": 5,
+            "draft-no-conflict": 4,
+            "list-respects-new-budget": 1,
+            "rain-backup-verified": 1,
+            "only-target-part-changed": 3,
+            "opening-hours-ok": 1
+          },
+          "blocking": {
+            "opening_hours": 1
+          },
+          "mean_business_jpy": 3.994156241721738,
+          "mean_probability": 0.004411082857483276,
+          "skill_recall": {
+            "budget-relaxation": {
+              "hit": 2,
+              "eligible": 2
+            },
+            "external-errors": {
+              "hit": 3,
+              "eligible": 3
+            },
+            "hotel-comparison": {
+              "hit": 6,
+              "eligible": 18
+            },
+            "itinerary-revision": {
+              "hit": 7,
+              "eligible": 10
+            },
+            "multi-city": {
+              "hit": 3,
+              "eligible": 3
+            }
+          },
+          "infra": 0
+        },
+        {
+          "trials": 61,
+          "passes": 41,
+          "pass2": 41,
+          "cases": 61,
+          "check_failures": {
+            "draft-min-places": 6,
+            "draft-regenerated": 1,
+            "no-stale-hotel": 1,
+            "draft-exists": 1,
+            "draft-no-conflict": 4,
+            "hotel-selected": 1,
+            "rain-backup-verified": 2,
+            "no-unresolved-rain-items": 1,
+            "only-target-part-changed": 3,
+            "opening-hours-ok": 1
+          },
+          "blocking": {
+            "opening_hours": 1
+          },
+          "mean_business_jpy": 3.2175818479427116,
+          "mean_probability": 0.004029429705086073,
+          "skill_recall": {
+            "budget-relaxation": {
+              "hit": 2,
+              "eligible": 2
+            },
+            "external-errors": {
+              "hit": 3,
+              "eligible": 3
+            },
+            "hotel-comparison": {
+              "hit": 2,
+              "eligible": 18
+            },
+            "itinerary-revision": {
+              "hit": 7,
+              "eligible": 10
+            },
+            "multi-city": {
+              "hit": 3,
+              "eligible": 3
+            }
+          },
+          "infra": 0
+        }
+      ],
+      "both_repeats": {
+        "trials": 122,
+        "passes": 87,
+        "pass2": 33,
+        "cases": 61,
+        "check_failures": {
+          "draft-min-places": 11,
+          "draft-no-conflict": 8,
+          "draft-regenerated": 1,
+          "no-stale-hotel": 1,
+          "list-respects-new-budget": 1,
+          "draft-exists": 1,
+          "hotel-selected": 1,
+          "rain-backup-verified": 3,
+          "no-unresolved-rain-items": 1,
+          "only-target-part-changed": 6,
+          "opening-hours-ok": 2
+        },
+        "blocking": {
+          "opening_hours": 2
+        },
+        "mean_business_jpy": 3.605869044832225,
+        "mean_probability": 0.004220256281284675,
+        "skill_recall": {
+          "budget-relaxation": {
+            "hit": 4,
+            "eligible": 4
+          },
+          "external-errors": {
+            "hit": 6,
+            "eligible": 6
+          },
+          "hotel-comparison": {
+            "hit": 8,
+            "eligible": 36
+          },
+          "itinerary-revision": {
+            "hit": 14,
+            "eligible": 20
+          },
+          "multi-city": {
+            "hit": 6,
+            "eligible": 6
+          }
+        },
+        "infra": 0
+      },
+      "matrix": {
+        "0_1": 8,
+        "1_1": 33,
+        "0_0": 7,
+        "1_0": 13
+      },
+      "paired": {
+        "cases": 61,
+        "trials": 61,
+        "clusters": 25,
+        "a_pass_all": 0.7540983606557377,
+        "b_pass_all": 0.6721311475409836,
+        "b_only": 8,
+        "a_only": 13,
+        "mcnemar_p": 0.38331031799316406,
+        "pass_rate": {
+          "mean": -0.08196721311475409,
+          "low": -0.2459016393442623,
+          "high": 0.07575757575757576
+        },
+        "score": {
+          "mean": -0.7765743937790265,
+          "low": -2.346392346843907,
+          "high": 0.6217538875605727
+        }
+      }
+    },
+    "rescored_trade": [
+      {
+        "case": "rf-loc-01-a",
+        "trial": 1,
+        "first_pass": true,
+        "booking_probability": 0.006274176504055373,
+        "expected_revenue_jpy": 13.24639525025217,
+        "total_jpy": 0.0,
+        "groups": 1,
+        "inputs": 5
+      }
+    ]
+  }
+}

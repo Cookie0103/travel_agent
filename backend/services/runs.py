@@ -5,7 +5,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 from uuid import UUID
@@ -29,6 +29,7 @@ from backend.domain.execution import (
 )
 from backend.domain.external_data import external_explanation
 from backend.domain.itinerary import HotelStay
+from backend.domain.travel_request import tokyo_today
 from backend.persistence import runs, sessions
 from backend.persistence import travel as requests
 from backend.persistence.database import Database
@@ -148,9 +149,11 @@ class RunService:
         trace_directory: Path | None = None,
         trace_cloud: bool = False,
         memory_extractor: MemoryExtractor | None = None,
+        travel_today: Callable[[], date] = tokyo_today,
     ) -> None:
         self.database, self.live_enabled = database, live_enabled
         self.memory_extractor = memory_extractor
+        self.travel_today = travel_today
         self.runtime_factory = runtime_factory
         self.trace_cloud = trace_cloud
         self.trace_directory = (
@@ -274,7 +277,7 @@ class RunService:
             )
             for row_choice, pick in picks:
                 assert message.expected_revision is not None and message.selection is not None
-                await ChoiceService(TravelService(self.database)).accept(
+                await ChoiceService(TravelService(self.database, today=self.travel_today)).accept(
                     db,
                     RunContext(user_id, session_id, row.id),
                     row_choice,
@@ -457,7 +460,7 @@ class RunService:
         try:
             if message.mode != "offline":
                 await self._wait_extractions()
-            executor = TravelToolExecutor(TravelService(self.database))
+            executor = TravelToolExecutor(TravelService(self.database, today=self.travel_today))
             runtime = self._runtime(message.mode, executor)
             identity = runtime.identity
             agent = Agent(runtime)

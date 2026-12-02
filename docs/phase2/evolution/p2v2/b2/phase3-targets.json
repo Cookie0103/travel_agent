@@ -1,0 +1,14 @@
+{
+  "reflection_run": "20261130T181242Z-1cb3ad",
+  "reflection_trials_sha256": "c0e2b97582a68bee9f83af4f0f9b1017b9e21a1320e3d4ac92cf421ba48b2525",
+  "original_trials_sha256": "e1697103477d748acacfccce8472f400613e3d091644cada95b855f7ba08a2f9",
+  "proposals_sha256": "52884e2285d69d1c1e61bbee8f816f75f3eabbde3cac51af371ac33458e92842",
+  "targets": {
+    "sparse-restage": [
+      "draft-min-places"
+    ],
+    "replace-repeated-place": [
+      "draft-no-conflict"
+    ]
+  }
+}

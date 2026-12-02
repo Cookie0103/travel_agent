@@ -11,6 +11,7 @@ from uuid import UUID
 from sqlalchemy import make_url
 
 from backend.adapters.evaluation_faults import EvaluationFault, evaluation_data
+from backend.adapters.evaluation_world import EvaluationWorld
 from backend.adapters.live_data import LiveData
 from backend.adapters.supplier import SupplierClient
 from backend.domain.conversation import Task
@@ -63,6 +64,7 @@ class DatabaseTools:
         *,
         real_data: bool = False,
         evaluation_fault: EvaluationFault | None = None,
+        evaluation_world: EvaluationWorld | None = None,
     ) -> None:
         self.loop = loop
         self.supplier_url = supplier_url
@@ -72,6 +74,7 @@ class DatabaseTools:
                 evaluation_fault,
                 database,
                 database.engine.url.render_as_string(hide_password=False),
+                evaluation_world,
             )
             if evaluation_fault
             else LiveData.from_environment(os.environ, database)
@@ -122,13 +125,24 @@ class DatabaseTools:
                     detail=("conversation_incomplete",),
                 )
             if state.get("requires_hotel_selection"):
-                return ToolResult(
-                    {},
+                remaining = state.get("remaining_hotel_segments")
+                blocked = ToolResult(
+                    {"remaining_hotel_segments": remaining} if remaining else {},
                     code="validation",
-                    suggestion="用户还没为每个住宿段选定酒店（单城市就是一段）。未展示候选就先逐段search_hotel_offers再"
-                    "present_travel_result展示全部候选，然后停下：用户可点页面按钮选、在聊天里贴乐天链接/说酒店名"
-                    "（你调用select_hotel_from_chat），或点“先不选酒店，先排行程”。不要自动选酒店，不要估算路线或暂存。",
+                    suggestion=(
+                        "已记录部分住宿选择。告诉用户剩余住宿段，等待其选择或明确跳过。"
+                        if remaining
+                        else "用户还没为每个住宿段选定酒店（单城市就是一段）。"
+                        "未展示候选就先逐段search_hotel_offers再"
+                        "present_travel_result展示全部候选，然后停下：用户可点页面按钮选、在聊天里贴乐天链接/说酒店名"
+                        "（你调用select_hotel_from_chat），或点“先不选酒店，先排行程”。不要自动选酒店，不要估算路线或暂存。"
+                    ),
                     detail=("hotel_selection_required",),
+                )
+                return await asyncio.wrap_future(
+                    asyncio.run_coroutine_threadsafe(
+                        self.executor.feedback(context, name, blocked), self.loop
+                    )
                 )
         return await asyncio.wrap_future(
             asyncio.run_coroutine_threadsafe(
@@ -222,6 +236,7 @@ async def database_tools(
     *,
     real_data: bool = False,
     evaluation_fault: EvaluationFault | None = None,
+    evaluation_world: EvaluationWorld | None = None,
 ) -> AsyncIterator[DatabaseTools]:
     loop = asyncio.SelectorEventLoop()
     thread = Thread(target=loop.run_forever, name="travel-database", daemon=True)
@@ -229,7 +244,12 @@ async def database_tools(
     thread.start()
     try:
         tools = DatabaseTools(
-            loop, database, supplier_url, real_data=real_data, evaluation_fault=evaluation_fault
+            loop,
+            database,
+            supplier_url,
+            real_data=real_data,
+            evaluation_fault=evaluation_fault,
+            evaluation_world=evaluation_world,
         )
         try:
             yield tools

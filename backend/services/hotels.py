@@ -4,13 +4,20 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.domain.evidence import EvidenceRecord, evidence_conditions
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalDataError, external_code
-from backend.domain.hotel_details import StoredHotelDetails
+from backend.domain.hotel_details import HotelDisplayDetails, StoredHotelDetails
 from backend.domain.hotel_flow import lodging_segments
+from backend.domain.hotel_ranking import (
+    Priority,
+    display_order,
+    explicit_priority,
+    station_walk_minutes,
+)
 from backend.domain.hotel_recovery import (
     HotelSearchDiagnostics,
     evaluate,
@@ -29,6 +36,7 @@ from backend.domain.travel_request import (
     segment_request,
     trip_segments,
 )
+from backend.persistence.models import TaskRunRow
 from backend.persistence.travel import (
     entity_evidence,
     evidence_from_row,
@@ -346,9 +354,36 @@ class HotelService:
         )
         request = await self._request(context, revision)
         offers = tuple(HotelOffer.model_validate(record.value) for record in records)
+        # 只读同一用户、同一会话的原话；新提出的条件优先于旧条件。
+        async with transaction(self.travel.database) as db:
+            statements = await db.scalars(
+                select(TaskRunRow.user_text)
+                .where(
+                    TaskRunRow.user_id == context.user_id,
+                    TaskRunRow.session_id == context.session_id,
+                    TaskRunRow.user_text.is_not(None),
+                    TaskRunRow.created_at
+                    <= select(TaskRunRow.created_at)
+                    .where(
+                        TaskRunRow.id == context.run_id,
+                        TaskRunRow.user_id == context.user_id,
+                        TaskRunRow.session_id == context.session_id,
+                    )
+                    .scalar_subquery(),
+                )
+                .order_by(TaskRunRow.created_at.desc(), TaskRunRow.id.desc())
+            )
+            priority = explicit_priority(
+                [
+                    *(text for text in statements if text),
+                    *request.hard_constraints,
+                    *request.soft_constraints,
+                ]
+            )
+        presented = ordered_presentation(cards(records, request), request, priority)
         return {
             "component": "hotel_comparison",
-            "cards": cards(records, request),
+            "cards": presented,
             **search_summary(records),
             **(
                 {"segments": segment_presentations(records, request)}
@@ -363,7 +398,7 @@ class HotelService:
         }
 
 
-SEARCH_FIELDS = {"search_total_found", "more_url", "more_url_scope", "search_diagnostics"}
+HOTEL_CARD_FIELDS = set(HotelDisplayDetails.model_fields)
 
 
 def search_summary(records: tuple[EvidenceRecord, ...]) -> dict[str, object]:
@@ -392,9 +427,11 @@ def cards(
     *,
     selectable: bool = True,
 ) -> list[dict[str, object]]:
-    return [
+    output: list[dict[str, object]] = [
         {
-            **HotelOffer.model_validate(record.value).card(request),
+            **HotelOffer.model_validate(record.value)
+            .model_copy(update={"display_details": record.display_details})
+            .card(request),
             **(
                 {"request_revision": request.revision}
                 if selectable
@@ -403,7 +440,7 @@ def cards(
                 else {}
             ),
             **(record.display_details or StoredHotelDetails()).model_dump(
-                mode="json", exclude=SEARCH_FIELDS
+                mode="json", include=HOTEL_CARD_FIELDS
             ),
             **room_assessment(
                 HotelOffer.model_validate(record.value).room_type, request
@@ -420,6 +457,47 @@ def cards(
             )
         )
     ]
+    for card in output:
+        if (minutes := station_walk_minutes(card)) is not None:
+            card["station_walk_minutes"] = minutes
+    return output
+
+
+def ordered_presentation(
+    listed: list[dict[str, object]], request: TravelRequest, priority: tuple[Priority, ...]
+) -> list[dict[str, object]]:
+    # 每个住宿段独立比较。相同酒店的不同套餐仍可选择。
+    groups: dict[tuple[object, ...], list[dict[str, object]]] = {}
+    for card in listed:
+        stay = card["stay"]
+        assert isinstance(stay, dict)
+        key = (stay.get("city"), stay.get("start_date"), stay.get("end_date"))
+        groups.setdefault(key, []).append(card)
+    ranked = []
+    for basket in groups.values():
+        stay = basket[0]["stay"]
+        assert isinstance(stay, dict)
+        matching = next(
+            (
+                seg
+                for seg in trip_segments(request)
+                if str(seg.arrive) == stay["start_date"]
+                and str(seg.depart) == stay["end_date"]
+                and same_city(seg.city, stay["city"])
+            ),
+            None,
+        )
+        scoped = segment_request(request, matching) if matching else request
+        upper = nightly_upper(scoped)
+        ranked.extend(
+            display_order(
+                basket,
+                float(upper) if upper is not None else None,
+                priority,
+                family=bool(scoped.child_ages),
+            )
+        )
+    return ranked
 
 
 def budget_excess(offer: HotelOffer, request: TravelRequest | None) -> dict[str, object]:
@@ -508,7 +586,7 @@ async def validate_hotel_selection(
             raise ServiceError(422, "validation", "所选酒店报价不属于对应住宿段，请重新选择")
         offer = HotelOffer.model_validate(record.value)
         # 用户决定（2026-10-19）：超预算选择放行，超出额由校验器警告保留。
-        if evidence_conditions(offer.request, "hotel_offer") != record.conditions or (
+        if not offer.matches_evidence_conditions(record.conditions) or (
             offer.request.start_date,
             offer.request.end_date,
         ) != (stay.check_in, stay.check_out):

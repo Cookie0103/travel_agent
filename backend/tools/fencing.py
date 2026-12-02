@@ -137,6 +137,13 @@ def _walk(key: str, value: object, structured: bool) -> object:
 def fence_payload(payload: dict[str, object], tool: str | None = None) -> dict[str, object]:
     """返回副本：data 里所有字符串默认围栏（递归，含嵌套对象/列表），仅豁免结构化字段；
     warnings/error/evidence_ids 等服务端字段原样。"""
+    feedback = payload.get("draft_feedback")
+    if isinstance(feedback, dict):
+        # 候选指示来自冻结配置；待办中混有供应商地点名，始终走数据围栏。
+        payload = {
+            **payload,
+            "draft_feedback": {**feedback, "todos": _walk("todos", feedback.get("todos"), False)},
+        }
     data = payload.get("data")
     if not isinstance(data, dict) or tool in SERVER_OWNED_TOOLS:
         return payload

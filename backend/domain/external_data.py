@@ -36,6 +36,20 @@ class ExternalAttempt(BaseModel):
     limit: int | None = Field(default=None, ge=0)
 
 
+def supplier_refusal(
+    info: ExternalAttempt, scripted: ExternalKind | None = None
+) -> ExternalKind | None:
+    """设施拒绝包括日配额和可用性故障，保留自动恢复的可用性故障证据。"""
+    if info.kind == "quota_exhausted" and info.cap_scope == "daily":
+        return info.kind
+    unavailable = {"rate_limited", "timeout", "network", "upstream_5xx", "invalid_json"}
+    if info.kind in unavailable:
+        return info.kind
+    if info.recovered_from != scripted and info.recovered_from in unavailable:
+        return info.recovered_from
+    return None
+
+
 def external_explanation(info: ExternalAttempt) -> str:
     """可信类别转用户说明，绝不读取上游正文。"""
     reasons: dict[ExternalKind, str] = {

@@ -1,0 +1,86 @@
+[
+  {
+    "version": "P3-B0",
+    "case_id": "rf-amb-02-b",
+    "repeat": 1,
+    "latest_nonempty_presentations": 1,
+    "segments": 1,
+    "cards": 5,
+    "dates_match": true,
+    "selected_in_product_segment": true,
+    "area_label_equals_city": true,
+    "location_present_roundtrip": {
+      "status": 422,
+      "message": "所选酒店入住日期不匹配，请重新选择",
+      "dropped_fields": [
+        "hotel_search_location"
+      ]
+    },
+    "location_absent_roundtrip": {
+      "status": "passed",
+      "dropped_fields": []
+    },
+    "recover_field_in_local_copy": {
+      "status": "passed",
+      "dropped_fields": [
+        "hotel_search_location"
+      ]
+    }
+  },
+  {
+    "version": "P3-B1",
+    "case_id": "rf-amb-02-b",
+    "repeat": 2,
+    "latest_nonempty_presentations": 1,
+    "segments": 1,
+    "cards": 5,
+    "dates_match": true,
+    "selected_in_product_segment": true,
+    "area_label_equals_city": true,
+    "location_present_roundtrip": {
+      "status": 422,
+      "message": "所选酒店入住日期不匹配，请重新选择",
+      "dropped_fields": [
+        "hotel_search_location"
+      ]
+    },
+    "location_absent_roundtrip": {
+      "status": "passed",
+      "dropped_fields": []
+    },
+    "recover_field_in_local_copy": {
+      "status": "passed",
+      "dropped_fields": [
+        "hotel_search_location"
+      ]
+    }
+  },
+  {
+    "version": "P3-B1",
+    "case_id": "rf-mem-01-b",
+    "repeat": 2,
+    "latest_nonempty_presentations": 1,
+    "segments": 1,
+    "cards": 5,
+    "dates_match": true,
+    "selected_in_product_segment": true,
+    "area_label_equals_city": true,
+    "location_present_roundtrip": {
+      "status": 422,
+      "message": "所选酒店入住日期不匹配，请重新选择",
+      "dropped_fields": [
+        "hotel_search_location"
+      ]
+    },
+    "location_absent_roundtrip": {
+      "status": "passed",
+      "dropped_fields": []
+    },
+    "recover_field_in_local_copy": {
+      "status": "passed",
+      "dropped_fields": [
+        "hotel_search_location"
+      ]
+    }
+  }
+]

@@ -1,0 +1,167 @@
+{
+  "B1": {
+    "within_target_failures": {
+      "repeated_place_warning": 5,
+      "no_draft": 1,
+      "opening_hours + repeated_place_warning": 1,
+      "opening_hours": 1
+    },
+    "within_target_failed_with_repeat": 6,
+    "overall_failed_with_repeat": 6,
+    "rows": [
+      {
+        "case_id": "rf-main-02-c",
+        "repeat": 1,
+        "final_automatic_failures": [
+          "repeated_place_warning"
+        ],
+        "basis": "repeated_place_warning"
+      },
+      {
+        "case_id": "rf-mem-01-b",
+        "repeat": 2,
+        "final_automatic_failures": [],
+        "basis": "no_draft"
+      },
+      {
+        "case_id": "rf-com-02-b",
+        "repeat": 1,
+        "final_automatic_failures": [
+          "repeated_place_warning"
+        ],
+        "basis": "repeated_place_warning"
+      },
+      {
+        "case_id": "rf-rain-01-a",
+        "repeat": 2,
+        "final_automatic_failures": [
+          "repeated_place_warning"
+        ],
+        "basis": "repeated_place_warning"
+      },
+      {
+        "case_id": "rf-rain-01-b",
+        "repeat": 1,
+        "final_automatic_failures": [
+          "repeated_place_warning"
+        ],
+        "basis": "repeated_place_warning"
+      },
+      {
+        "case_id": "rf-loc-01-b",
+        "repeat": 2,
+        "final_automatic_failures": [
+          "repeated_place_warning"
+        ],
+        "basis": "repeated_place_warning"
+      },
+      {
+        "case_id": "rf-res-02-a",
+        "repeat": 2,
+        "final_automatic_failures": [
+          "opening_hours",
+          "repeated_place_warning"
+        ],
+        "basis": "opening_hours + repeated_place_warning"
+      },
+      {
+        "case_id": "rf-res-02-b",
+        "repeat": 1,
+        "final_automatic_failures": [
+          "opening_hours"
+        ],
+        "basis": "opening_hours"
+      }
+    ]
+  },
+  "B2": {
+    "within_target_failures": {
+      "opening_hours": 4,
+      "infra:timeout": 1,
+      "repeated_place_warning": 4,
+      "edit_scope": 1
+    },
+    "within_target_failed_with_repeat": 4,
+    "overall_failed_with_repeat": 5,
+    "rows": [
+      {
+        "case_id": "rf-main-01-c",
+        "repeat": 1,
+        "final_automatic_failures": [
+          "opening_hours"
+        ],
+        "basis": "opening_hours"
+      },
+      {
+        "case_id": "rf-amb-02-a",
+        "repeat": 2,
+        "final_automatic_failures": [],
+        "basis": "infra:timeout"
+      },
+      {
+        "case_id": "rf-mem-02-b",
+        "repeat": 2,
+        "final_automatic_failures": [
+          "repeated_place_warning"
+        ],
+        "basis": "repeated_place_warning"
+      },
+      {
+        "case_id": "rf-com-02-a",
+        "repeat": 2,
+        "final_automatic_failures": [
+          "repeated_place_warning"
+        ],
+        "basis": "repeated_place_warning"
+      },
+      {
+        "case_id": "rf-rain-01-a",
+        "repeat": 1,
+        "final_automatic_failures": [
+          "repeated_place_warning"
+        ],
+        "basis": "repeated_place_warning"
+      },
+      {
+        "case_id": "rf-rain-02-b",
+        "repeat": 1,
+        "final_automatic_failures": [
+          "repeated_place_warning"
+        ],
+        "basis": "repeated_place_warning"
+      },
+      {
+        "case_id": "rf-rain-02-c",
+        "repeat": 1,
+        "final_automatic_failures": [
+          "opening_hours"
+        ],
+        "basis": "opening_hours"
+      },
+      {
+        "case_id": "rf-loc-01-a",
+        "repeat": 2,
+        "final_automatic_failures": [
+          "edit_scope"
+        ],
+        "basis": "edit_scope"
+      },
+      {
+        "case_id": "rf-res-02-a",
+        "repeat": 1,
+        "final_automatic_failures": [
+          "opening_hours"
+        ],
+        "basis": "opening_hours"
+      },
+      {
+        "case_id": "rf-res-02-b",
+        "repeat": 2,
+        "final_automatic_failures": [
+          "opening_hours"
+        ],
+        "basis": "opening_hours"
+      }
+    ]
+  }
+}

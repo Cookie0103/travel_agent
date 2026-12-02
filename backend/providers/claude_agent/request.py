@@ -1,16 +1,19 @@
 """验证 SDK 出站 JSON 的可计费范围；守卫不猜测未知功能的费用。"""
 
 import json
+import re
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from backend.limits import ProbeError, price_for
+from backend.limits import LOCAL_MODEL, ProbeError, price_for
 from backend.profile import current
 
 MAX_BYTES = 128 * 1024
 DEEPSEEK_MAX_BYTES = 512 * 1024
 TOOL_NAME = "mcp__probe__echo"
+_CLI_DATE = re.compile(r"(?m)^Today's date is (?:now )?\d{4}-\d{2}-\d{2}\.$")
 # 预占输入token上界 = 请求体UTF-8字节数 * 5/4 + 固定开销。任何分词器每token至少1字节，
 # 转义后的多字节JSON文本字节数仍不小于token数；x1.25与固定1024覆盖上游把tools/system
 # 渲染进聊天模板时额外增加的文本。DeepSeek思考已被强制关闭且max_tokens含思考token。
@@ -46,6 +49,7 @@ def validate_request(
     allowed_tools: frozenset[str] = frozenset({TOOL_NAME}),
     *,
     temperature: Literal[0] | None = None,
+    evaluation_today: date | None = None,
 ) -> Request:
     limit = request_byte_limit(model)
     if len(body) > limit:
@@ -87,6 +91,8 @@ def validate_request(
     if not all(isinstance(name, str) for name in names) or set(names) != allowed_tools:
         raise ProbeError("blocked", "SDK 试图使用未授权工具")
     _check_blocks(raw)
+    if evaluation_today is not None:
+        _normalize_evaluation_date(raw, evaluation_today)
     if model == "claude-haiku-5-5":
         _normalize_haiku(raw)
     if temperature is not None:
@@ -100,6 +106,10 @@ def validate_request(
         ):
             raise ProbeError("blocked", "固定温度评审只支持无工具且关闭思考的DeepSeek")
         raw["temperature"] = 0
+    if model == LOCAL_MODEL:
+        raw["thinking"] = {"type": "disabled"}
+        raw.pop("output_config", None)
+        raw.pop("context_management", None)
     if model.startswith("deepseek-"):
         # CLI对未知模型省略disabled且仍传high；落实SDK已选择的非思考模式。
         if "thinking" in raw and raw["thinking"] != {"type": "disabled"}:
@@ -114,7 +124,12 @@ def validate_request(
                 raw["output_config"] = config
             else:
                 raw.pop("output_config", None)
-    if temperature is not None or model.startswith("deepseek-") or model == "claude-haiku-5-5":
+    if (
+        temperature is not None
+        or evaluation_today is not None
+        or model.startswith("deepseek-")
+        or model in {LOCAL_MODEL, "claude-haiku-5-5"}
+    ):
         body = json.dumps(raw, ensure_ascii=False).encode("utf-8")
         if len(body) > limit:
             raise RequestTooLarge(len(body), limit, "normalized")
@@ -128,6 +143,30 @@ def validate_request(
     )
     charge = price.usage_upper(int(inputs * price.cache_write_multiplier), output)
     return Request(body, charge, output, temperature)
+
+
+def _normalize_evaluation_date(raw: dict[str, object], today: date) -> None:
+    """只校正 CLI 系统消息中的当前日期，保留用户、工具及服务端事件时间。"""
+    replacement = f"Today's date is {today.isoformat()}."
+
+    def system_text(content: object) -> object:
+        if isinstance(content, str):
+            return _CLI_DATE.sub(replacement, content)
+        if isinstance(content, list):
+            for block in content:
+                if isinstance(block, dict) and block.get("type") == "text":
+                    text = block.get("text")
+                    if isinstance(text, str):
+                        block["text"] = _CLI_DATE.sub(replacement, text)
+        return content
+
+    if "system" in raw:
+        raw["system"] = system_text(raw["system"])
+    messages = raw.get("messages")
+    if isinstance(messages, list):
+        for message in messages:
+            if isinstance(message, dict) and message.get("role") == "system":
+                message["content"] = system_text(message.get("content"))
 
 
 def _normalize_haiku(raw: dict[str, object]) -> None:

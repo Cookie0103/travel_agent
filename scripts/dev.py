@@ -107,8 +107,8 @@ def run_tests(paths: Sequence[str] = (), keyword: str | None = None) -> int:
                 "-o",
                 f"cache_dir={run_root / 'cache'}",
             ],
-            # 整套PG/SDK回归已有约五分钟；外层预算不改变各操作自己的期限。
-            timeout=600,
+            # GitHub 共享 runner 曾在进度到 100% 时触及 600 秒，留出 pytest 收尾时间。
+            timeout=900 if os.environ.get("GITHUB_ACTIONS") == "true" else 600,
         )
     finally:
         if previous is None:
@@ -130,10 +130,10 @@ def db_up() -> int:
 
 def eval_dev(*, live: bool, suite: str = "legacy", case_ids: Sequence[str] = ()) -> int:
     """评测入口缺失时明确拒绝，不伪造结果；冻结集只跑dev划分且必须走数据库。"""
-    if not (ROOT / "eval" / "run.py").is_file():
-        print("unavailable: 缺少 eval/run.py，无法运行评测。", file=sys.stderr)
+    if not (ROOT / "eval" / "v1v2" / "run.py").is_file():
+        print("unavailable: 缺少 eval/v1v2/run.py，无法运行评测。", file=sys.stderr)
         return 1
-    command = [sys.executable, "-m", "eval.run", "--split", "dev"]
+    command = [sys.executable, "-m", "eval.v1v2.run", "--split", "dev"]
     if suite == "frozen":
         command.extend(["--suite", "frozen", "--database"])
     if live:
@@ -150,7 +150,7 @@ def web(command: str, *, webpack: bool = False) -> int:
         print("unavailable: 需要Node24+和pnpm11，见apps/web/README.md", file=sys.stderr)
         return 1
     if command == "web-generate":
-        result = run_command([sys.executable, "-m", "scripts.export_web_schema"])
+        result = run_command([sys.executable, "-m", "scripts.devtools.export_web_schema"])
         if result:
             return result
     actions = {
@@ -229,18 +229,60 @@ def main(argv: Sequence[str] | None = None) -> int:
     simulator.add_argument("--trace-cloud", action="store_true")
     simulator.add_argument("--repeat", type=int, choices=range(1, 4), default=3)
     simulator.add_argument("--case-id", action="append", default=[])
+    feasibility = commands.add_parser("eval-v3-feasibility", help="离线核对题目的世界供给")
+    feasibility.add_argument("--cases", type=Path, required=True)
+    rules = commands.add_parser("eval-rules")
+    rules.add_argument("--out", type=Path)
+    capture_hotels = commands.add_parser("capture-phase2-hotels")
+    capture_mode = capture_hotels.add_mutually_exclusive_group(required=True)
+    capture_mode.add_argument("--live", action="store_true")
+    capture_mode.add_argument("--assemble", action="store_true")
+    for demand in ("weekday", "weekend", "event"):
+        capture_hotels.add_argument(f"--{demand}")
     v3 = commands.add_parser("eval-v3")
-    v3.add_argument("--live", action="store_true")
+    v3_modes = v3.add_mutually_exclusive_group()
+    v3_modes.add_argument("--live", action="store_true")
+    v3_modes.add_argument("--local-model", action="store_true")
     v3.add_argument("--trace-cloud", action="store_true")
     v3.add_argument("--repeat", type=int, choices=range(1, 4), default=1)
     v3.add_argument("--case-id", action="append", default=[])
     v3.add_argument("--cases", type=Path)
-    v3.add_argument("--profile", choices=("human", "default", "relaxed"), default="human")
+    v3.add_argument("--split", choices=("reflection", "validation"))
+    v3.add_argument("--holdout", type=Path)
+    v3.add_argument("--private-world", type=Path)
+    v3.add_argument(
+        "--profile", choices=("human", "default", "relaxed", "a7-long"), default="human"
+    )
     v3.add_argument("--max-cny", type=float)
     v3.add_argument("--resume", type=Path)
     v3.add_argument("--resume-force", action="store_true")
+    v3.add_argument("--resume-after-provider-pause", action="store_true")
+    v3.add_argument("--paid-stage")
+    v3.add_argument("--paid-state", type=Path)
+    v3.add_argument("--baseline-draft-gate", action="store_true")
     v3.add_argument("--no-judge", action="store_true")
     v3.add_argument("--judge-check", action="store_true")
+    v3.add_argument("--variant", choices=("full", "no_skills"), default="full")
+    v3.add_argument(
+        "--skill-placement", choices=("layered", "all_inline", "model_load"), default="layered"
+    )
+    v3.add_argument("--disable-skill")
+    v3.add_argument("--candidate-skills", type=Path)
+    v3.add_argument("--record-reflection", action="store_true")
+    evolution = commands.add_parser("eval-evolve", help="生成、重跑并审核两版 Skill 候选")
+    evolution.add_argument("version", choices=("first", "guarded"))
+    evolution.add_argument("arguments", nargs=argparse.REMAINDER)
+    phase3 = commands.add_parser("eval-phase3", help="第三阶段反思回放、筛选与配对关卡")
+    phase3.add_argument("arguments", nargs=argparse.REMAINDER)
+    skills = commands.add_parser("eval-skill-health", help="离线统计已保存试验的 Skill 覆盖和触发")
+    skills.add_argument("--trials", type=Path, required=True)
+    skills.add_argument("--out", type=Path, required=True)
+    ranking = commands.add_parser("eval-hotel-display", help="用已登记的公开展示配对复算酒店排序")
+    ranking.add_argument("--results-root", type=Path, required=True)
+    ranking.add_argument("--out", type=Path, required=True)
+    commerce = commands.add_parser("eval-commerce-v2", help="离线复算第七批口味或政策证据")
+    commerce.add_argument("analysis", choices=("taste", "policy"))
+    commerce.add_argument("arguments", nargs=argparse.REMAINDER)
     calibration = commands.add_parser("eval-calibration")
     calibration.add_argument("results", type=Path, nargs="+")
     calibration.add_argument("--live", action="store_true")
@@ -250,7 +292,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     human_score = commands.add_parser("eval-human-score")
     human_score.add_argument("csv", type=Path)
     human_score.add_argument("references", type=Path)
-    args = parser.parse_args(argv)
+    args, extra = parser.parse_known_args(argv)
+    if extra:
+        if args.command == "eval-v3-feasibility":
+            parser.error("静态可行性检查只接受 --cases 参数。")
+        parser.error("unrecognized arguments: " + " ".join(extra))
     python = sys.executable
     match args.command:
         case "setup":
@@ -267,7 +313,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         for platform in ("win32", "linux", "darwin")
                     ],
                     ["lint-imports"],
-                    [python, "scripts/check_docs.py"],
+                    [python, "scripts/devtools/check_docs.py"],
                 ]
             )
         case "format":
@@ -295,7 +341,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.trace_cloud and not args.live:
                 return 2
             if not args.live:
-                from eval.suites import load_suite
+                from eval.core.suites import load_suite
 
                 cases, _ = load_suite(ROOT, "v2-memory", "dev")
                 print(f"prepared: {len(cases)}记忆案例；未发模型调用，确定性不变量由专项测试验证")
@@ -303,7 +349,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             command = [
                 python,
                 "-m",
-                "eval.run",
+                "eval.v1v2.run",
                 "--suite",
                 "v2-memory",
                 "--database",
@@ -321,7 +367,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         case "eval-simulator":
             if args.trace_cloud and not args.live:
                 return 2
-            command = [python, "-m", "eval.simulator", "--repeat", str(args.repeat)]
+            command = [python, "-m", "eval.simulator.run", "--repeat", str(args.repeat)]
             if args.live:
                 command.append("--live")
             if args.trace_cloud:
@@ -329,13 +375,42 @@ def main(argv: Sequence[str] | None = None) -> int:
             for case_id in args.case_id:
                 command.extend(["--case-id", case_id])
             return run_command(command, timeout=14400)
+        case "eval-v3-feasibility":
+            # 这个入口的输入路径和异常上下文不写入命令日志。
+            try:
+                path = args.cases.resolve()
+                result = subprocess.run(
+                    [python, "-m", "eval.v3.feasibility", str(path)],
+                    cwd=ROOT,
+                    stderr=subprocess.DEVNULL,
+                    timeout=60,
+                    check=False,
+                )
+                if result.returncode in (0, 1):
+                    return result.returncode
+            except (OSError, RuntimeError, subprocess.TimeoutExpired):
+                pass
+            print("静态可行性检查输入无效或未能完成。", file=sys.stderr)
+            return 2
+        case "eval-rules":
+            command = [python, "-m", "eval.rules.report"]
+            if args.out:
+                command.extend(["--out", str(args.out)])
+            return run_command(command, timeout=60)
+        case "capture-phase2-hotels":
+            command = [python, "-m", "scripts.live.capture_phase2_hotels"]
+            command.append("--assemble" if args.assemble else "--live")
+            for demand in ("weekday", "weekend", "event"):
+                if day := getattr(args, demand):
+                    command.extend([f"--{demand}", day])
+            return run_command(command)
         case "eval-v3":
             if (args.trace_cloud and not args.live) or (args.judge_check and not args.live):
                 return 2
             command = [
                 python,
                 "-m",
-                "eval.v3_run",
+                "eval.v3.run",
                 "--repeat",
                 str(args.repeat),
                 "--profile",
@@ -343,28 +418,91 @@ def main(argv: Sequence[str] | None = None) -> int:
             ]
             if args.live:
                 command.append("--live")
+            if args.local_model:
+                command.append("--local-model")
             if args.trace_cloud:
                 command.append("--trace-cloud")
             if args.cases:
                 command.extend(["--cases", str(args.cases)])
+            if args.split:
+                command.extend(["--split", args.split])
+            if args.holdout:
+                command.extend(["--holdout", str(args.holdout)])
+            if args.private_world:
+                command.extend(["--private-world", str(args.private_world)])
+            if args.variant != "full":
+                command.extend(["--variant", args.variant])
+            if args.skill_placement != "layered":
+                command.extend(["--skill-placement", args.skill_placement])
+            if args.disable_skill:
+                command.extend(["--disable-skill", args.disable_skill])
+            if args.record_reflection:
+                command.append("--record-reflection")
+            if args.candidate_skills:
+                command.extend(["--candidate-skills", str(args.candidate_skills)])
             if args.max_cny is not None:
                 command.extend(["--max-cny", str(args.max_cny)])
             if args.resume:
                 command.extend(["--resume", str(args.resume)])
             if args.resume_force:
                 command.append("--resume-force")
+            if args.resume_after_provider_pause:
+                command.append("--resume-after-provider-pause")
+            if args.paid_stage:
+                command.extend(["--paid-stage", args.paid_stage])
+            if args.paid_state:
+                command.extend(["--paid-state", str(args.paid_state)])
+            if args.baseline_draft_gate:
+                command.append("--baseline-draft-gate")
             if args.no_judge:
                 command.append("--no-judge")
             if args.judge_check:
                 command.append("--judge-check")
             for case_id in args.case_id:
                 command.extend(["--case-id", case_id])
-            return run_command(command, timeout=14400)
+            return run_command(command, timeout=None if args.paid_stage else 14400)
+        case "eval-evolve":
+            return run_command(
+                [python, "-m", "eval.evolve.cli", args.version, *args.arguments],
+                timeout=14400,
+            )
+        case "eval-phase3":
+            return run_command([python, "-m", "eval.v3.phase3_gates", *args.arguments])
+        case "eval-skill-health":
+            return run_command(
+                [
+                    python,
+                    "-m",
+                    "eval.v3.skill_health",
+                    "--trials",
+                    str(args.trials),
+                    "--out",
+                    str(args.out),
+                ]
+            )
+        case "eval-hotel-display":
+            return run_command(
+                [
+                    python,
+                    "-m",
+                    "eval.commerce.display_replay",
+                    "--results-root",
+                    str(args.results_root),
+                    "--out",
+                    str(args.out),
+                ]
+            )
+        case "eval-commerce-v2":
+            modules = {"taste": "eval.commerce.calibration_v2", "policy": "eval.commerce.policy_v2"}
+            return run_command(
+                [python, "-m", modules[args.analysis], *args.arguments],
+                timeout=3600,
+            )
         case "eval-calibration":
             command = [
                 python,
                 "-m",
-                "eval.calibration",
+                "eval.judging.calibration",
                 *[str(p) for p in args.results],
                 "--threshold",
                 str(args.threshold),
@@ -373,13 +511,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 command.append("--live")
             return run_command(command, timeout=7200)
         case "eval-human-sheet":
-            command = [python, "-m", "eval.human_sheet"]
+            command = [python, "-m", "eval.judging.human_sheet"]
             if args.out:
                 command.extend(["--out", str(args.out)])
             return run_command(command)
         case "eval-human-score":
             return run_command(
-                [python, "-m", "eval.calibration", "score", str(args.csv), str(args.references)]
+                [
+                    python,
+                    "-m",
+                    "eval.judging.calibration",
+                    "score",
+                    str(args.csv),
+                    str(args.references),
+                ]
             )
         case "eval-v2":
             if args.trace_cloud and not args.live:
@@ -387,7 +532,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             command = [
                 python,
                 "-m",
-                "eval.run",
+                "eval.v1v2.run",
                 "--suite",
                 "v2",
                 "--database",
@@ -407,13 +552,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             if not args.live:
                 print("需要显式 --live；未发请求。", file=sys.stderr)
                 return 2
-            return run_command([python, "-m", "scripts.probe_hotel_sort", "--live"])
+            return run_command([python, "-m", "scripts.live.probe_hotel_sort", "--live"])
         case "smoke-langfuse-linkage":
             if not (args.live and args.trace_cloud):
                 print("需要显式 --live --trace-cloud；未发请求。", file=sys.stderr)
                 return 2
             return run_command(
-                [python, "-m", "scripts.smoke_langfuse_linkage", "--live", "--trace-cloud"]
+                [python, "-m", "scripts.live.smoke_langfuse_linkage", "--live", "--trace-cloud"]
             )
         case "api":
             command = [python, "-m", "backend.server"]
@@ -423,13 +568,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 command.append("--trace-cloud")
             return run_command(command, timeout=None)
         case "doctor":
-            return run_command([python, "-m", "scripts.doctor"])
+            return run_command([python, "-m", "scripts.devtools.doctor"])
         case "supplier":
             return run_command([python, "-m", "mock_supplier.server"], timeout=None)
         case "web" | "web-setup" | "web-check" | "web-generate" | "web-format":
             return web(args.command, webpack=getattr(args, "webpack", False))
         case "stack-up" | "stack-status" | "stack-down":
-            return run_command([python, "-m", "scripts.stack", args.command], timeout=None)
+            return run_command([python, "-m", "scripts.demo.stack", args.command], timeout=None)
     return 2
 
 

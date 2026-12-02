@@ -1,16 +1,18 @@
 """旅行待办元数据事务；仅本人当前执行写入，完成由执行器的实际结果触发。"""
 
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.domain.conversation import ConversationState, conversation_view
+from backend.domain.evidence import EvidenceRecord
 from backend.domain.execution import RunContext
-from backend.domain.hotel_flow import current_picks, flow_from_details, selection_state
+from backend.domain.hotel_flow import HotelFlow, current_picks, flow_from_details, selection_state
 from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import TravelRequest
-from backend.persistence import memory, runs
+from backend.persistence import memory, runs, travel
 from backend.persistence.models import TaskRunRow, TravelRequestRow
 from backend.services.common import ServiceError
 
@@ -70,8 +72,8 @@ async def snapshot(
             state,
             request,
             live_hotels=live_hotels,
-            transport_default=await memory.transport_default(
-                db, context.user_id, context.session_id
+            session_defaults=await memory.session_defaults(
+                db, context.user_id, context.session_id, request
             ),
         ),
         "goal_prompt": origin.prompt[:1000] if origin else None,
@@ -79,7 +81,7 @@ async def snapshot(
         "guidance": "原任务文本仅作用户需求参考，当前request为事实。"
         "短答仅回答awaiting_field，不放宽其他条件。住宿地点短答写hotel_search_location，保留city；宽区域地点需要细化，不默认选择那霸。条件齐全后继续ready_tasks；"
         "住宿分项预算未知不必追问，不拆分全程预算。"
-        "defaults.transport是已确认的交通偏好(长期或本会话)：视为已知，不在missing_fields里，不要在文字里问交通方式；用户本次明说别的才写transport。",
+        "defaults 中的交通、节奏和作息均按已确认偏好执行。用户本次另有要求才写本次条件。",
     }
 
 
@@ -97,17 +99,44 @@ def selected_hotel_stays(
     return TypeAdapter(tuple[HotelStay, ...]).validate_python(selection["stays"])
 
 
+async def active_hotel_flow(
+    db: AsyncSession,
+    row: TravelRequestRow,
+    context: RunContext,
+    request: TravelRequest,
+    now: datetime,
+) -> tuple[HotelFlow, dict[UUID, EvidenceRecord]]:
+    """按原选择引用核对归属、条件和时效，较早的报价不受最近证据的条数上限影响。"""
+    flow = flow_from_details(row.request_details)
+    picks = current_picks(flow, request)
+    records: dict[UUID, EvidenceRecord] = {}
+    if picks:
+        rows = await travel.find_evidence(db, context, [p.evidence_id for p in picks.values()])
+        for offer in rows:
+            if offer.kind == "hotel_offer" and not offer.invalidated:
+                record = travel.evidence_from_row(offer)
+                if record.applicable(request, now):
+                    records[offer.id] = record
+    usable = {day.isoformat(): pick for day, pick in picks.items() if pick.evidence_id in records}
+    return flow.model_copy(update={"picks": usable}), records
+
+
 def chosen_hotel_stays(
-    row: TravelRequestRow, context: RunContext, request: TravelRequest
+    row: TravelRequestRow,
+    context: RunContext,
+    request: TravelRequest,
+    *,
+    flow: HotelFlow | None = None,
 ) -> tuple[HotelStay, ...]:
     """本轮服务端核对过的选择；没有时，用此前（聊天/确认卡）已选齐的各段选择。
 
     仅用于初始规划之前：已有正式行程后的酒店修改仍只认本轮选择。
     """
-    run_bound = selected_hotel_stays(row, context, request.revision)
-    if run_bound:
-        return run_bound
-    flow = flow_from_details(row.request_details)
+    if flow is None or "hotel_flow" not in (row.request_details or {}):
+        run_bound = selected_hotel_stays(row, context, request.revision)
+        if run_bound:
+            return run_bound
+        flow = flow_from_details(row.request_details)
     if selection_state(flow, request) != "complete":
         return ()
     return tuple(

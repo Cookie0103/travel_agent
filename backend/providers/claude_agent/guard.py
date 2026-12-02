@@ -9,7 +9,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Literal
@@ -18,13 +18,15 @@ from urllib.parse import urlsplit
 from backend.limits import ProbeError, Settings, StallError, price_for
 from backend.profile import current
 from backend.providers.claude_agent.budget import Budget
+from backend.providers.claude_agent.feedback_receipts import FeedbackReceipts
+from backend.providers.claude_agent.paid_eval import PaidStage
 from backend.providers.claude_agent.request import (
     TOOL_NAME,
     RequestTooLarge,
     request_byte_limit,
     validate_request,
 )
-from backend.providers.claude_agent.response import cache_hit_rate, summarize
+from backend.providers.claude_agent.response import cache_hit_rate, summarize, travel_call_ids
 from backend.trace_log import trace
 
 Forward = Callable[[bytes], tuple[int, bytes]]
@@ -51,6 +53,10 @@ class Guard:
     stop_reason: str = "local_guard"  # 只设置固定原因；运行事件仍按RUN_REASONS白名单持久化。
     http_retries: int = 0
     last_http_retries: int = 0
+    paid_stage: PaidStage | None = None
+    evaluation_today: date | None = None
+
+    feedback_receipts: FeedbackReceipts | None = None
 
     def accept(self, path: str, token: str, body: bytes) -> tuple[int, bytes]:
         if not secrets.compare_digest(token, "Bearer " + self.token):
@@ -74,7 +80,11 @@ class Guard:
             ):
                 raise ProbeError("blocked", "模型计费币种与账本不一致")
             request = validate_request(
-                body, self.settings.model, self.allowed_tools, temperature=self.temperature
+                body,
+                self.settings.model,
+                self.allowed_tools,
+                temperature=self.temperature,
+                evaluation_today=self.evaluation_today,
             )
             retries = 0
             http_retried = False
@@ -86,16 +96,17 @@ class Guard:
                 if self.max_attempts is not None and self.attempts >= self.max_attempts:
                     self.stop_reason = "request_limit"
                     raise ProbeError("blocked", "本轮模型请求次数已达上限")
+                if http_retried:
+                    time.sleep(retry_delay)
                 try:
-                    request_id = self.budget.reserve(request.charge, datetime.now(UTC), self.run)
+                    now = datetime.now(UTC)
+                    if self.paid_stage is not None:
+                        self.paid_stage.require_request(now)
+                    request_id = self.budget.reserve(request.charge, now, self.run)
                 except ProbeError:
                     self.stop_reason = "budget_limit"
                     raise
                 self.attempts += 1
-                if http_retried:
-                    time.sleep(retry_delay)
-                    self.http_retries += 1
-                    self.last_http_retries = 1
                 trace(
                     "model_req_start",
                     self.run,
@@ -114,7 +125,32 @@ class Guard:
                 }
                 self.http_requests.append(http_request)
                 try:
-                    status, content = self.forward(request.body)
+                    requested_at = datetime.now(UTC)
+                    if self.paid_stage is not None:
+                        try:
+                            self.paid_stage.require_request(requested_at)
+                        except ProbeError:
+                            # 写盘期间跨过高峰线时尚未发请求，零金额结算已预占条目。
+                            self.budget.settle(request_id, Decimal(0))
+                            self.attempts -= 1
+                            self.http_requests.pop()
+                            self.stop_reason = "budget_limit"
+                            raise
+                    if http_retried:
+                        self.http_retries += 1
+                        self.last_http_retries = 1
+                    upstream_status = None
+                    try:
+                        status, content = self.forward(request.body)
+                        upstream_status = status
+                    except (ProbeError, OSError, http.client.HTTPException) as error:
+                        http_request["error_kind"] = (
+                            error.code if isinstance(error, ProbeError) else "unavailable"
+                        )
+                        raise
+                    finally:
+                        if self.paid_stage is not None:
+                            self.paid_stage.note_http(upstream_status)
                     http_request["status"] = status
                     if (status == 429 or 500 <= status <= 599) and not retries and not http_retried:
                         delay = (1 if status == 429 else 0.5) + random.uniform(0, 0.3)
@@ -157,7 +193,13 @@ class Guard:
             if status != 200:
                 self.upstream_status = status
                 raise ProbeError("provider_error", f"上游 HTTP {status}")
-            observation = summarize(content, request, self.settings.model, self.settings.currency)
+            observation = summarize(
+                content,
+                request,
+                self.settings.model,
+                self.settings.currency,
+                requested_at=requested_at,
+            )
             http_request.update(
                 {
                     key: observation[key]
@@ -186,12 +228,22 @@ class Guard:
                 stop_reason=observation.get("stop_reason"),
                 tools=observation.get("tool_names"),
             )
-            self.budget.settle(request_id, Decimal(str(observation["usage_cost_upper"])))
+            self.budget.settle(
+                request_id,
+                Decimal(str(observation["usage_cost_upper"])),
+                requested_at=requested_at,
+            )
+            if self.feedback_receipts is not None:
+                observation["feedback_received"] = self.feedback_receipts.accepted(
+                    request.body, datetime.now(UTC)
+                )
             self.observations.append(observation)
             # 已发生的费用照实结算；违规工具响应不能交给 CLI 继续发请求。
             names = observation["tool_names"]
             if not isinstance(names, list) or any(name not in self.allowed_tools for name in names):
                 raise ProbeError("blocked", "上游返回未授权工具，停止后续请求")
+            if self.feedback_receipts is not None:
+                self.feedback_receipts.calls.update(travel_call_ids(content))
             return 200, content
         except RequestTooLarge as error:
             return self.reject_size(error)
