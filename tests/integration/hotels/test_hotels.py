@@ -21,7 +21,6 @@ from backend.services.common import ServiceError, transaction
 from backend.services.hotels import HotelService
 from backend.services.travel import TravelService
 from backend.tools.travel import TravelToolExecutor
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.unit.adapters.test_external_data import sample
 
 pytestmark = pytest.mark.integration

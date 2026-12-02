@@ -17,7 +17,6 @@ from backend.services.memory import MemoryService
 from backend.services.preferences import PreferenceService
 from backend.services.travel import TravelService
 from backend.services.user_profile import UserProfileService
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 

@@ -10,7 +10,6 @@ from backend.adapters.external_api import REQUEST_DEADLINE, ApiUsage, request_js
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalDataError
 from backend.services.travel import TravelService
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 

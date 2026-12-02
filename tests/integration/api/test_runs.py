@@ -19,8 +19,7 @@ from backend.services.runs import MessageInput, RunService
 from backend.services.sessions import SessionService
 from backend.services.travel import TravelService
 from tests.integration.api.test_sessions import login
-from tests.integration.travel.test_travel import evidence
-from tests.integration.travel.test_travel import travel_setup as travel_setup
+from tests.integration.travel_helper import evidence
 from tests.support.fakes import FakeRuntime
 from tests.support.runner import SELECTOR_OPTIONS
 

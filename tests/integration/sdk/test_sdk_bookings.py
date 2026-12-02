@@ -15,7 +15,6 @@ from mock_supplier.app import create_app
 from mock_supplier.service import SupplierService
 from tests.integration.http_helper import serve_http
 from tests.integration.sdk_helper import run_database_worker
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.cli import requires_claude_cli
 from tests.unit.providers.test_sdk_cli_offline import scripted_response
 

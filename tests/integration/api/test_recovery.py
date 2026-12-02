@@ -39,7 +39,6 @@ from backend.services.sessions import SessionService
 from backend.services.travel import TravelService
 from mock_supplier.service import SupplierService
 from tests.integration.plans.test_planning import destinations, proposal
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.fakes import FakeRuntime
 from tests.support.runner import SELECTOR_OPTIONS, selector_runner
 

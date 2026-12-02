@@ -18,7 +18,6 @@ from backend.services.sessions import DemoLogin, SessionService
 from backend.services.travel import TravelService
 from backend.tools.travel import TravelToolExecutor
 from data.import_catalog import load_snapshot
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.errors import assert_error
 
 pytestmark = pytest.mark.integration

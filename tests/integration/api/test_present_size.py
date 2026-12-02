@@ -19,7 +19,6 @@ from backend.domain.travel_request import RequestPatch
 from backend.services.travel import TravelService
 from backend.tools.contracts import PRESENTATION_RESULT_LIMIT, RESULT_LIMIT
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.unit.adapters.test_external_data import _CountingUsage, fixture
 
 HOTEL_0 = "rakuten_naha_hotel_pattern0_2026-10-11.json"

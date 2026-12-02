@@ -29,7 +29,6 @@ from data.import_catalog import load_snapshot
 from eval.core.database import DatabaseEvaluation
 from tests.integration.eval.test_eval_v3_smoke import in_eval_db
 from tests.integration.plans.test_plans import initial_draft
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.unit.adapters.test_external_data import sample
 from tests.unit.domain.test_hotels import request as hotel_request
 

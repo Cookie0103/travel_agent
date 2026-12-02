@@ -31,7 +31,7 @@ tests/
 - 测某个模块的纯逻辑：`tests/unit/<该模块所在的层>/test_<主题>.py`。
 - 商业评分和自进化的单元测试分别放入 [eval/commerce](unit/eval/commerce/) 和 [eval/evolve](unit/eval/evolve/)。要运行其中一组，可用 `uv run python scripts/dev.py test --path tests/unit/eval/commerce`。
 - 要连数据库或跨服务走完整链路：`tests/integration/<领域>/test_<主题>.py`，加 `@pytest.mark.integration`。
-- 每个目录都有 `__init__.py`，跨文件引用写完整包路径，例如 `from tests.integration.travel.test_travel import travel_setup`。
+- 集成测试需要已有旅行和数据库会话时，在测试参数中声明 `travel_setup`。pytest 从[集成夹具入口](integration/conftest.py)找到它。需要构造证据记录时，从[旅行测试辅助模块](integration/travel_helper.py)导入 `evidence`。
 - 用 `Path(__file__).resolve().parents[N]` 获取仓库根目录时，`unit/<层>/` 和 `integration/<领域>/` 下的文件取 N=3，`unit/eval/commerce/` 和 `unit/eval/evolve/` 下的文件取 N=4。
 
 ## 不变量

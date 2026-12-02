@@ -12,7 +12,6 @@ from backend.services.common import transaction
 from backend.services.travel import TravelService
 from backend.tools.travel import DEFINITIONS, SCHEMAS, TravelToolExecutor
 from data.import_catalog import load_snapshot
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
 
 pytestmark = pytest.mark.integration

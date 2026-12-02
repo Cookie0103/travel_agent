@@ -16,7 +16,6 @@ from backend.tools.contracts import ToolResult
 from backend.tools.travel import TravelToolExecutor
 from tests.integration.plans.test_planning import destinations
 from tests.integration.travel.test_ask_and_select import KNOWN, choice_card, goals, run_of
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 

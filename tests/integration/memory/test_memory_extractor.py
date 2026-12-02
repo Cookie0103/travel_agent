@@ -18,7 +18,6 @@ from backend.services.preferences import PreferenceService
 from backend.services.runs import MessageInput, RunService, RunView
 from backend.services.travel import TravelService
 from tests.integration.memory.test_memory import click
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.fakes import FakeRuntime
 
 pytestmark = pytest.mark.integration

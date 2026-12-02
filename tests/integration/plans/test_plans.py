@@ -33,7 +33,6 @@ from backend.services.sessions import DemoLogin, SessionService
 from backend.services.travel import TravelService
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from tests.integration.plans.test_planning import destinations, proposal
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
 from tests.support.errors import assert_error
 from tests.unit.domain.test_multi_city_itinerary import multi_city_example

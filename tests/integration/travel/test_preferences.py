@@ -22,7 +22,6 @@ from backend.tools.travel import TravelToolExecutor
 from data.import_catalog import load_snapshot
 from tests.integration.api.test_sessions import client as client
 from tests.integration.api.test_sessions import login
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.fakes import FakeRuntime
 
 pytestmark = pytest.mark.integration

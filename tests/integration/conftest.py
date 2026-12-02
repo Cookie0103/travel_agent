@@ -10,6 +10,7 @@ from backend.domain.repair import Repair
 from backend.persistence.database import configuration, database_url
 from backend.persistence.temporary import isolated_url as isolated_url
 from backend.persistence.temporary import temporary_database
+from tests.integration.travel_helper import travel_setup as travel_setup
 
 
 @pytest.fixture(scope="session")

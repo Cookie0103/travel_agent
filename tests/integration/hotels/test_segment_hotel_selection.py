@@ -36,7 +36,6 @@ from backend.tools.travel import TravelToolExecutor
 from tests.integration.api.test_runs import WaitingRuntime
 from tests.integration.travel.test_ask_and_select import KNOWN
 from tests.integration.travel.test_conversation_state import create_run, finish
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.errors import assert_error
 from tests.unit.domain.test_multi_city_itinerary import multi_city_example
 

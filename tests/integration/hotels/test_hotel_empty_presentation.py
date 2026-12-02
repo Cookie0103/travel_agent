@@ -16,7 +16,6 @@ from backend.services.views import HotelPresentation
 from backend.tools.execution import execute_observed
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from tests.integration.api.test_workbench import run_demo
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.errors import assert_error
 
 pytestmark = pytest.mark.integration
