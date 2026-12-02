@@ -110,7 +110,7 @@
 
 | 批次文件 | 一句话目标 | 状态 | 面试案例 / 证据 |
 | --- | --- | --- | --- |
-| [2026-11-27-judge-evolution](../phase2/plans/2026-11-27-judge-evolution.md) | **第二阶段**：规则关卡、商业期望分、Skill 分层、自进化、201 道多轮评测集；并整理仓库目录、归档第一阶段 | 进行中；分支 `batch/2026-11-27-judge-evolution` | [设计](../phase2/design.md) |
+| [2026-11-27-judge-evolution](../phase2/plans/2026-11-27-judge-evolution.md) | 第二阶段的规则关卡、商业期望分、Skill 分层、自进化及 201 道多轮评测 | 实验已于 2026-12-01 收尾，后续维护见计划 §7 | [最终结论](../phase2/final-results.md) · [设计](../phase2/design.md) |
 | [2026-10-19-review](../../archive/phase1/docs/plans/2026-10-19-review.md) | **日后查看先读这份**：10-18/19 的完整性加固、清理、“问清楚再选酒店”新流程的结论、验证结果、遗留与恢复现场 | 本批收尾（2026-10-19） | [session-log](../../archive/phase1/docs/plans/2026-10-19-session-log.md) |
 | [2026-10-19-session-log](../../archive/phase1/docs/plans/2026-10-19-session-log.md) | 加固收尾：复核修复、清理第二批、迁移 0023、Railway 切分支与真模型（DeepSeek）验证、问得更少的流程 | 实施中；分支 `batch/2026-10-19-architecture-hardening` | [追问流程](../../archive/phase1/docs/plans/2026-10-19-ask-less-flow.md) |
 | [2026-10-18-completeness-hardening](../../archive/phase1/docs/plans/2026-10-18-completeness-hardening.md) | 对抗性审查后修复真实缺陷（live 额度、数据库约束、Windows 事件循环等），并整理文档与测试总览 | doing | [审计报告](../../archive/phase1/docs/review/audits/2026-10-18-completeness-audit.md)、[测试总览](testing/README.md) |

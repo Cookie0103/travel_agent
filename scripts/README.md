@@ -7,10 +7,11 @@
 ```text
 scripts/
   dev.py        唯一开发入口：setup / check / test / db-up / api / web / eval-* / stack-* / doctor
-  devtools/     dev.py 调用的本地工具，不联网
+  devtools/     环境诊断、文档与契约检查、本机评分及上游源码准备
     doctor.py            只读检查 Python、uv、Node、pnpm、CLI 白名单、PG、pytest 临时目录
     check_docs.py        文档入口检查：入口文件存在、AGENTS/ARCHITECTURE 不超过 100 行、仓库内链接有效
     export_web_schema.py 从 FastAPI 生成前端用的接口契约
+    decision_service.py  用已准备的本机模型提供评分和健康检查
     fetch_upstream.py    下载固定版本的参考代码到 vendor/
   demo/         离线容器演示
     stack.py             独立 Compose 演示栈的启停
@@ -20,6 +21,7 @@ scripts/
     smoke_live.py              一个城市的一轮真实规划
     smoke_langfuse_linkage.py  DeepSeek → PG → Langfuse 联验
     probe_hotel_sort.py        乐天排序探针
+    capture_phase2_hotels.py   乐天酒店采样及本机快照核对
     export_history.py          只读导出线上用户旅行与对话记录
 ```
 
@@ -33,6 +35,8 @@ uv run python -m scripts.live.smoke_live --execute --city 大阪
 ```
 
 子目录里的脚本一律用 `python -m scripts.<组>.<名>` 运行。环境阻塞（例如 Docker 没启动）由 dev.py 自动写入 docs/blocked/environment.md。
+
+复查第一阶段的排序或追踪结果可直接读[乐天排序记录](../archive/phase1/docs/evidence/t4-rakuten-sort-2026-10-13.json)和[Langfuse 联验记录](../archive/phase1/docs/evidence/t6-langfuse-linkage-2026-10-13.json)。上述两个历史探针执行后会写回各自的归档文件。
 
 ## 不变量
 

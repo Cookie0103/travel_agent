@@ -1,8 +1,12 @@
 # 评测与可恢复报告
 
+当前评测套件的离线入口与报告工具见[第二阶段命令](#第二阶段命令)。实验已收尾，历次 DeepSeek 预算决定以[开发计划 §2 D1](../../phase2/plans/2026-11-27-judge-evolution.md#2-待用户决定) 为准。
+
+## 旧版套件与运行记录
+
 默认历史30例：`uv run python -m eval.v1v2.run --database`；不调用模型。
 冻结集：`uv run python -m eval.v1v2.run --suite frozen --database --split test --repeat 3`。
-授权真实调用需额外 `--live` 与明确供应商/原币种/每日额度；最新DeepSeek许可每日15CNY、无累计金额/次数上限，旧账/未结占用继续计入，USD仍0。完整40×3最低120次HTTP且通常更多，每日额度不足停止，不承诺整批一定完成。
+旧版套件通过显式 `--live` 使用获授权的供应商，费用守卫按原币种计入历史费用和未结预占。冻结集完整跑三遍为 120 次试验，单次试验可能发起多次 HTTP 请求。
 历史21+9文件和期望不改。冻结版本、hash、20dev/40test、历史来源及正常对照由suites校验；未冻结/内容漂移拒绝运行。test不用于模型调优。
 
 调用链：load_suite → temporary_database → database_evaluation → prepare/observe/assess → grade → report。
@@ -98,7 +102,7 @@ uv run python scripts/dev.py eval-simulator [--live] [--repeat 1..3]   # 模拟�
 
 第二阶段 p2v2.1 冻结为反思 61、验证 60、留出 80。开发入口只运行反思与验证，两份各自校验题文件与清单。留出仅登记元数据，由后续独立验收使用。选题和对照使用相同的划分、重复数与配置。商业评分使用服务端终态、实际已展示报价和分数明细，软性服务缺席时权重为零。
 
-实时 DeepSeek 的费用按阶段账本统计，25 元进入人工确认，30 元为阶段硬上限。模型权重、正式酒店快照和当前实验进度以[开发计划](../../phase2/plans/2026-11-27-judge-evolution.md)为准。
+已结束实验的试验次数和累计费用见[最终复盘](../../phase2/final-results.md)。模型选型、快照来源与各批次的执行记录保存在[开发计划](../../phase2/plans/2026-11-27-judge-evolution.md)。
 
 ### 怎样读 Skill 的命中率
 

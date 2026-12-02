@@ -1,5 +1,13 @@
 # 数据文件与导入程序
 
+| 想找什么 | 入口 |
+| --- | --- |
+| 离线演示用的景点、酒店与路线 | [fixtures/](fixtures/README.md) |
+| PostgreSQL 导入的目的地快照、来源与许可 | [snapshots/](snapshots/README.md) · [导入程序](import_catalog.py) |
+| 独立开发用的抹茶主题数据 | [supplements/kyoto-matcha-v1/](supplements/kyoto-matcha-v1/README.md) |
+| 前后端共用的 API 契约及生成方式 | [contracts/](contracts/README.md) |
+| 评测使用的合成世界、酒店与模拟佣金清单 | [冻结清单](eval_world/synthetic-v1.manifest.json) · [加载与校验](eval_world/world.py) |
+
 保存景点快照、攻略段落、测试样本和可重复执行的导入程序。
 当前 `fixtures/kyoto.json` 含 20 景点和 12 段自编攻略供 M0 测试。
 室内/类别标签是测试设置，营业时间未知；不是实时旅行资料。

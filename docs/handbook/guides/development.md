@@ -104,7 +104,7 @@ uv run python scripts/dev.py stack-down
 | DAILY_BUDGET_USD | Anthropic每日预算；当前无美元调用授权 | 美元 |
 
 两条线路独立记账，不自动换汇或借用余额；兼容 API 的 SDK 名称不改变计费来源。
-0 表示禁用该线路；空白、非法或缺少预算时拒绝真实调用。预算不能替代用户授权，最新DeepSeek每日15 CNY硬限及未授权USD0见执行计划；未结预占与旧费继续计入，日界沿用UTC。
+0 表示禁用该线路。空白、非法或缺少所需预算时拒绝真实调用，未结预占与旧费按 UTC 日界计入账本。这里的配置控制运行时费用，已收尾实验的 DeepSeek 授权记录见[开发计划 §2 D1](../../phase2/plans/2026-11-27-judge-evolution.md#2-待用户决定)。
 `uv --env-file .env`加载配置；`LLM_PROVIDER`默认deepseek，也可显式anthropic。DeepSeek使用DEEPSEEK_MODEL；Claude使用ANTHROPIC_MODEL，当前仅核定固定claude-haiku-4-5-20251001。共用Claude Agent SDK、旅行工具与费用守卫；原币种报告和账本隔离，USD累计授权0金额/0次数会在SDK启动前拦截。真实SDK/CLI本地脚本已验证，Anthropic真实服务与最新Sonnet协议未验，不因填key/每日预算自动调用。
 旧Messages探针的最小实测与有限授权记录保留；不要删除.cache账本重复获得额度。当前SDK接入与业务验证见[SDK实测](../../../archive/phase1/docs/protocols/protocol-agent-sdk.md)，旧探针[实测矩阵](../../../archive/phase1/docs/protocols/protocol-deepseek.md)不能代替当前runtime验收。
 旧探针两请求授权已用完；本轮长程开发的 DeepSeek 整体额度见执行计划，同时遵守 .env 每日预算。SDK 美元估算不能代替人民币预算。新接入验收与费用边界见 [ADR-003](../adr/003-claude-agent-sdk-runtime.md)。
