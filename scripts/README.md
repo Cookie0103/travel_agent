@@ -36,7 +36,9 @@ uv run python -m scripts.live.smoke_live --execute --city 大阪
 
 子目录里的脚本一律用 `python -m scripts.<组>.<名>` 运行。环境阻塞（例如 Docker 没启动）由 dev.py 自动写入 docs/blocked/environment.md。
 
-复查第一阶段的排序或追踪结果可直接读[乐天排序记录](../archive/phase1/docs/evidence/t4-rakuten-sort-2026-10-13.json)和[Langfuse 联验记录](../archive/phase1/docs/evidence/t6-langfuse-linkage-2026-10-13.json)。上述两个历史探针执行后会写回各自的归档文件。
+乐天排序和 Langfuse 联验探针生成报告时，各自新建一个本机运行目录。报告分别保存在 `.cache/live-probes/hotel-sort-<运行标识>/report.json` 和 `.cache/live-probes/langfuse-linkage-<运行标识>/report.json`。标准输出提供单行 JSON，标准错误输出报告的完整路径。
+
+复查 2026-10-13 的观测可直接读[乐天排序记录](../archive/phase1/docs/evidence/t4-rakuten-sort-2026-10-13.json)和[Langfuse 联验记录](../archive/phase1/docs/evidence/t6-langfuse-linkage-2026-10-13.json)。排序探针使用当次方案指定的固定住期。
 
 ## 不变量
 
