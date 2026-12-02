@@ -13,7 +13,9 @@ tests/
     agent/          backend/agent：系统提示词、离线夹具运行时
     providers/      backend/providers、limits、profile：SDK 运行时、预算、模型 HTTP
     adapters/       backend/adapters：乐天、地图、天气、追踪
-    eval/           eval/：题库加载、评分、评审、报告
+    eval/           eval/ 的单元测试，含题库加载、规则、评审与报告
+      commerce/       eval/commerce 的商业期望分、参数校准和政策检查
+      evolve/         eval/evolve 的候选生成、审核与命令入口
     repo/           仓库级检查与开发脚本：分层契约、文档入口、dev.py、离线默认
   integration/    需要真实 PostgreSQL，按业务领域分目录
     api/ travel/ hotels/ plans/ memory/ sdk/ eval/ schema/
@@ -21,15 +23,16 @@ tests/
   live/           真实外部接口探针，需显式授权，默认不跑
   support/        公用替身与断言：fakes、runner、cli、errors、model_bodies
   fixtures/       接口结构样本（人工合成 JSON）与旧版模型定义
-  conftest.py     把 pytest 临时目录放进 .cache
+  conftest.py     隔离 pytest 临时目录，固定离线测试的旅行日历
 ```
 
 ## 新测试放哪
 
 - 测某个模块的纯逻辑：`tests/unit/<该模块所在的层>/test_<主题>.py`。
+- 商业评分和自进化的单元测试分别放入 [eval/commerce](unit/eval/commerce/) 和 [eval/evolve](unit/eval/evolve/)。要运行其中一组，可用 `uv run python scripts/dev.py test --path tests/unit/eval/commerce`。
 - 要连数据库或跨服务走完整链路：`tests/integration/<领域>/test_<主题>.py`，加 `@pytest.mark.integration`。
 - 每个目录都有 `__init__.py`，跨文件引用写完整包路径，例如 `from tests.integration.travel.test_travel import travel_setup`。
-- 在测试里取仓库根目录用 `Path(__file__).resolve().parents[N]`：`unit/<层>/` 和 `integration/<领域>/` 下 N=3。
+- 用 `Path(__file__).resolve().parents[N]` 获取仓库根目录时，`unit/<层>/` 和 `integration/<领域>/` 下的文件取 N=3，`unit/eval/commerce/` 和 `unit/eval/evolve/` 下的文件取 N=4。
 
 ## 不变量
 
