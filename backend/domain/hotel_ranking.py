@@ -41,6 +41,15 @@ _PRIORITY_PATTERNS: tuple[tuple[Priority, re.Pattern[str]], ...] = (
 )
 
 
+def wants_upgrade(preferences: Iterable[str]) -> bool:
+    return any(re.search(r"住好(?:一)?点|高档|高端|升级|套房|豪华", value) for value in preferences)
+
+
+def upgrade_room(name: str) -> bool:
+    """仅识别供应商房型名称明示的房型，不能由高价推断档次。"""
+    return bool(re.search(r"套房|スイート|豪华|デラックス|\bsuite\b|\bdeluxe\b", name, re.I))
+
+
 def explicit_priority(texts: Iterable[str]) -> tuple[Priority, ...]:
     """输入从新到旧。最新含明确排序要求的用户发言优先，多个条件沿句内顺序。"""
     for text in texts:
@@ -109,7 +118,12 @@ def display_order(
         price = nightly_jpy(card)
         if price is None:
             return (2.0,)
-        if upper is not None and price > upper:
+        if upper is not None and "lodging_exceeds_lodging_budget" in card:
+            if card["lodging_exceeds_lodging_budget"] is None:
+                return (2.0,)
+            if card["lodging_exceeds_lodging_budget"] is True:
+                return (1.0, _number(card.get("budget_excess")) or price)
+        elif upper is not None and price > upper:
             return (1.0, price - upper)
         rating = _number(card.get("review_average"))
         reviews = _number(card.get("review_count"))

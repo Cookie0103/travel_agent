@@ -37,6 +37,7 @@ from backend.domain.travel_request import (
     HOTEL_FIELD_LABELS,
     ConversationRequestPatch,
     lodging_budget_relation,
+    stay_keys,
 )
 from backend.services.bookings import BookingService
 from backend.services.catalog import CatalogResult, CatalogService
@@ -60,7 +61,7 @@ from backend.tools.contracts import (
     with_repair_rounds,
 )
 from backend.tools.fencing import fence
-from backend.tools.grounding import grounded_fields
+from backend.tools.grounding import grounded_fields, scoped_lodging_patch
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
 from backend.tools.search import ContentSearchInput, PlaceSearchInput
 from backend.tools.skill_config import SkillConfig
@@ -162,7 +163,7 @@ DEFINITIONS = (
     ),
     ToolDefinition(
         "get_article",
-        "按search_content返回的article_id读取原文和来源；不能传evidence_id。",
+        "用引用的article_id读原文和来源；杂志首项是引用段落，其后是同篇上下文。",
         EntityInput.model_json_schema(),
     ),
     ToolDefinition(
@@ -173,6 +174,8 @@ DEFINITIONS = (
     ToolDefinition(
         "update_travel_request",
         "只记录用户明确表达的条件；set/clear，必须检查expected_revision。"
+        "住宿段可有lodging_budget、lodging_budget_unlimited或lodging_preference（用户原话）。"
+        "按入住日更新set.segments；未提预算继承全程，住好一点只记偏好，明确不限才设true；其余段及日期保持。"
         "全程budget与lodging_budget原值同时保留，不换汇、拆分或猜房晚。"
         "完整行程有住宿且missing_fields含lodging_budget才问每间房每晚日元上限；0晚或单独比价不主动追问。"
         "填金额用basis=per_room_night、currency=JPY并清除lodging_budget_unlimited；明确不限写true并清除金额，null不代表不限。"
@@ -244,7 +247,8 @@ DEFINITIONS = (
         "暂存初始行程或稳定item_id的局部patch，返回差异与校验；不保存正式版本，不接受锁定项改动。"
         "初稿按每日可用时段排：首日从已确认抵达起，末日结束在车站或机场，"
         "从返程时间为交通和办理手续留缓冲，飞机至少2小时。抵达/离开时间不确定按全天安排，注明假设且不写入hard_constraints，"
-        "保留已明确的出行方式。只改一处的请求用稳定item_id并保留其他时段。",
+        "保留已明确的出行方式。未确认草稿只换一个地点用 replace_draft_item，"
+        "从页面草稿读 draft_id 和 item_id，查询新地点证据。",
         StageInput.model_json_schema(),
         kind="draft",
     ),
@@ -1003,13 +1007,32 @@ class TravelToolExecutor:
             return hotel_result
         if isinstance(parsed, ConversationRequestPatch):
             # explicit_fields由模型自填：新值须在本轮用户原话里有出处，否则按未声明处理。
+            current = await self.travel.read_request(context)
+            user_text = await self.travel.trusted_user_text(context)
+            if current.segments or parsed.set_fields.segments:
+                previous = await self.travel.previous_answer(context)
+                try:
+                    parsed = scoped_lodging_patch(
+                        parsed, current, user_text, previous, self.travel.travel_today()
+                    )
+                except ValueError as error:
+                    raise ServiceError(
+                        422, "validation", str(error), "segment_lodging_ungrounded"
+                    ) from None
             grounded = grounded_fields(
                 parsed,
                 parsed.explicit_fields,
-                await self.travel.trusted_user_text(context),
-                await self.travel.read_request(context),
+                user_text,
+                current,
                 today=self.travel.travel_today(),
             )
+            if (
+                parsed.set_fields.segments
+                and current.segments
+                and stay_keys(parsed.set_fields.segments) == stay_keys(current.segments)
+                and "segments" in parsed.explicit_fields
+            ):
+                grounded = tuple(dict.fromkeys((*grounded, "segments")))
             update = await self.travel.patch_request(
                 context, parsed, source="conversation", explicit_fields=grounded
             )
@@ -1173,7 +1196,10 @@ def catalog_result(result: CatalogResult, *, summary: bool = False) -> ToolResul
         for row, record in zip(result.rows, result.evidence, strict=True)
     ]
     return ToolResult(
-        {result.collection: rows},
+        {
+            result.collection: rows,
+            **({"lookup_path": result.lookup_path} if result.lookup_path else {}),
+        },
         empty=not rows,
         data_mode="synthetic"
         if any(e.data_mode == "synthetic" for e in result.evidence)
@@ -1196,8 +1222,11 @@ def catalog_summary(row: dict[str, object]) -> dict[str, object]:
     """搜索返回ID/来源与短摘要；完整字段和逐字段来源仍在PG，由详情工具读取。"""
     fields = {
         "city",
+        "district",
         "place_id",
         "article_id",
+        "passage_address",
+        "print_page",
         "name",
         "title",
         "category",
@@ -1216,7 +1245,8 @@ def catalog_summary(row: dict[str, object]) -> dict[str, object]:
 
 
 TRIMMED_WARNING = "报价过多，按上游顺序保留部分报价；所列数量未必达到要求，可用hotel_id缩小范围"
-OFFER_DROP = ("stay", "request_revision", "image_url")  # 同一次查询共用的入住条件/展示字段
+# 展示时按证据ID补齐逐晚明细；搜索摘要保留合规判定与选择引用。
+OFFER_DROP = ("stay", "request_revision", "image_url", "nightly_room_prices")
 
 
 def bounded_offers(
@@ -1281,6 +1311,15 @@ def bounded_plan(result: ToolResult) -> ToolResult:
             data[key + "_count"] = len(values)
             data[key + "_truncated"] = len(values) > limit
     bounded = replace(result, data=data)
+    validation = data.get("validation")
+    if (
+        isinstance(validation, dict)
+        and isinstance((legs := validation.get("hotel_transfers")), list)
+        and len(json.dumps(bounded.payload(), ensure_ascii=False)) > RESULT_LIMIT
+    ):
+        # 工具有长度上限；页面会读取完整接驳清单，仍保留完整校验计数与普通问题明细。
+        data["validation"] = {k: v for k, v in validation.items() if k != "hotel_transfers"}
+        data["hotel_transfer_count"] = len(legs)
     stays = data.get("hotel_stays")
     if (
         isinstance(stays, list)

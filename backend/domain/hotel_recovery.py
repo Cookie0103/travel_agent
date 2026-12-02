@@ -55,6 +55,42 @@ def nightly_price(offer: HotelOffer) -> Decimal | None:
     return offer.total / units if units > 0 else None
 
 
+def budget_price(offer: HotelOffer, request: TravelRequest) -> Decimal | None:
+    """按总额换算的参考价用均价；硬性每晚限价要求每一晚都有凭据。"""
+    average = nightly_price(offer)
+    lodging = request.lodging_budget
+    if average is None or not lodging or lodging.basis != "per_room_night":
+        return average
+    assert offer.request.start_date and offer.request.end_date
+    nights = (offer.request.end_date - offer.request.start_date).days
+    prices = offer.display_details.nightly_room_prices if offer.display_details else None
+    if prices is None:
+        if nights == 1 and not (offer.request.child_ages and (offer.request.rooms or 0) > 1):
+            return average
+        # 旧总价可以证明至少一晚超限，但不能确定具体哪晚或实际最高价。
+        return None
+    known = [p for p in prices if p is not None]
+    return max(known) if len(prices) == len(known) == nights else None
+
+
+def exceeds_cap(offer: HotelOffer, request: TravelRequest) -> bool | None:
+    upper = nightly_upper(request)
+    if upper is None or offer.currency != request.currency:
+        return None
+    price = budget_price(offer, request)
+    if price is not None:
+        return price > upper
+    # 旧报价只有总价；均价已超时可判超出，均价较低时不能声称满足。
+    average = nightly_price(offer)
+    if (
+        not (offer.display_details and offer.display_details.nightly_room_prices is not None)
+        and average is not None
+        and average > upper
+    ):
+        return True
+    return None
+
+
 def evaluate(
     offers: tuple[HotelOffer, ...],
     request: TravelRequest,
@@ -64,7 +100,7 @@ def evaluate(
 ) -> tuple[HotelOffer, ...]:
     upper = nightly_upper(request)
     diagnosis.original_upper = upper
-    priced = [(offer, nightly_price(offer)) for offer in offers]
+    priced = [(offer, budget_price(offer, request)) for offer in offers]
     qualified = [
         (offer, price)
         for offer, price in priced
@@ -94,7 +130,7 @@ def evaluate(
                 if candidates:
                     diagnosis.tier, diagnosis.applied_upper = tier, upper * tier
                     selected = tuple(
-                        sorted(candidates, key=lambda o: nightly_price(o) or Decimal(0))
+                        sorted(candidates, key=lambda o: budget_price(o, request) or Decimal(0))
                     )[:3]
                     break
             else:
@@ -120,7 +156,7 @@ def evaluate(
         f"异常低价{diagnosis.dropped_min_price}；预算内{diagnosis.in_budget}、超预算{diagnosis.over_budget}。"
     )
     explanation = (
-        f"原每间每晚上限¥{upper}下没有合格候选；已查看¥{diagnosis.applied_upper}档的完整报价，请确认是否接受（全程所有住宿段共用）。"
+        f"原每间每晚上限¥{upper}下没有合格候选；已查看¥{diagnosis.applied_upper}档的完整报价，请确认是否接受。"
         if diagnosis.tier is not None
         else "价格升序重查找到了预算内报价，原排序第一页覆盖不足，预算保持原样。"
         if diagnosis.cause == "coverage"

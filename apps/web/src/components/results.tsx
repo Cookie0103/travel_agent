@@ -42,6 +42,7 @@ import {
   daySections,
   cleanNote,
   itineraryTime as date,
+  inboundRouteText,
 } from "@/lib/itinerary";
 
 export function useClock() {
@@ -192,6 +193,17 @@ function Hotel({
             </>
           )}
         </p>
+        {card.nightly_room_prices?.length ? (
+          <p className="hotel-fine">
+            每房逐晚（按入住顺序） ·{" "}
+            {card.nightly_room_prices
+              .map((price) =>
+                price == null ? "待核实" : moneyLabel(price, card.currency),
+              )
+              .join(" / ")}
+          </p>
+        ) : null}
+        {card.upgrade_note && <p className="hotel-fine">{card.upgrade_note}</p>}
         {card.total_reason && (
           <p className="hotel-alert">{card.total_reason}</p>
         )}
@@ -208,11 +220,16 @@ function Hotel({
             <span className="sr-only">{overNotes.join("；")}</span>
           </p>
         )}
-        {card.lodging_exceeds_lodging_budget === null && (
-          <p className="hotel-fine">
-            住宿预算上限、数量或币种未齐，无法判断此分项。
-          </p>
+        {card.lodging_budget_unlimited && (
+          <p className="hotel-fine">本段住宿预算不限</p>
         )}
+        {card.lodging_exceeds_lodging_budget === false && (
+          <p className="hotel-fine">报价在住宿预算上限内</p>
+        )}
+        {card.lodging_exceeds_lodging_budget === null &&
+          !card.lodging_budget_unlimited && (
+            <p className="hotel-fine">本报价与住宿上限的关系待核实。</p>
+          )}
         {card.lodging_exceeds_trip_budget && (
           <p className="hotel-budget">
             <span className="hotel-chip is-error">住宿已超过全程预算</span>
@@ -567,6 +584,24 @@ function SegmentHotelResults({
             <h3>
               {row.city} · {row.check_in} → {row.check_out}
             </h3>
+            {row.lodging_budget_unlimited && (
+              <p className="small">本段住宿预算不限</p>
+            )}
+            {row.lodging_budget?.amount.upper && (
+              <p className="small">
+                {row.lodging_budget.basis === "per_room_night"
+                  ? "每房每晚"
+                  : "住宿总额"}
+                上限{" "}
+                {moneyLabel(
+                  row.lodging_budget.amount.upper,
+                  row.lodging_budget.currency,
+                )}
+              </p>
+            )}
+            {row.lodging_preference && (
+              <p className="small">住宿偏好 · {row.lodging_preference}</p>
+            )}
             <p className="small">
               {pickedName ? `已选择：${pickedName}` : "请选择本段入住酒店"}
             </p>
@@ -737,12 +772,14 @@ export function PlanResults({
   disabled,
   confirm,
   lock,
+  openCurrentDraft,
   token,
 }: {
   plan: Plan;
   disabled: boolean;
   confirm?: () => Promise<void>;
   lock?: (id: string) => Promise<void>;
+  openCurrentDraft?: () => Promise<void>;
   token?: string;
 }) {
   const now = useClock();
@@ -822,10 +859,25 @@ export function PlanResults({
           />
         )}
       </div>
+      {!!plan.validation.hotel_transfers?.length && (
+        <section aria-label="住宿接驳">
+          <h3>住宿接驳</h3>
+          <ul>
+            {plan.validation.hotel_transfers.map((leg) => (
+              <li key={leg}>{leg}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="muted small">行程简介由 AI 整理，游玩时间为建议安排。</p>
       {refreshNotice && (
         <p role="alert" className={plan.draft_id ? "error" : "warning"}>
           {refreshNotice}
+          {plan.current_draft_id && openCurrentDraft && (
+            <button disabled={disabled} onClick={() => void openCurrentDraft()}>
+              打开最新草稿
+            </button>
+          )}
         </p>
       )}
       {(conflictCount > 0 || !!conflictGroups.length) && (
@@ -863,8 +915,21 @@ export function PlanResults({
               {plan.cards.find((card) => card.item_id === change.item_id)
                 ?.name ?? "已移除项目"}{" "}
               <span className="tabular">
-                {change.before ? date(change.before.start) : "无"} →{" "}
-                {change.after ? date(change.after.start) : "无"}
+                {change.before
+                  ? date(
+                      change.before.start,
+                      plan.cards.find((c) => c.item_id === change.item_id)
+                        ?.city,
+                    )
+                  : "无"}{" "}
+                →{" "}
+                {change.after
+                  ? date(
+                      change.after.start,
+                      plan.cards.find((c) => c.item_id === change.item_id)
+                        ?.city,
+                    )
+                  : "无"}
               </span>
             </p>
           ))}
@@ -926,8 +991,31 @@ export function PlanResults({
                             )}
                           </h3>
                           <p className="tabular">
-                            {date(item.start)} — {date(item.end)}
+                            {date(item.start, item.city)} —{" "}
+                            {date(item.end, item.city)}
                           </p>
+                          {item.inbound_route && (
+                            <p className="small">
+                              {inboundRouteText(item.inbound_route)}
+                              {item.inbound_route.data_mode === "synthetic" &&
+                                " 模拟路线。"}
+                              {item.inbound_route.data_mode === "fixture" &&
+                                " 本地路段表估算。"}
+                              {item.inbound_route.source_ref?.startsWith(
+                                "https://",
+                              ) && (
+                                <a
+                                  href={sourceHref(
+                                    item.inbound_route.source_ref,
+                                  )}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  路线来源
+                                </a>
+                              )}
+                            </p>
+                          )}
                           {item.data_mode === "synthetic" && (
                             <p className="warning small">
                               {sourceLabel(item.data_mode)}
@@ -954,10 +1042,12 @@ export function PlanResults({
                             </p>
                           )}
                         </div>
-                        {!plan.draft_id && lock && (
+                        {lock && (
                           <Button
                             variant="outline"
-                            disabled={disabled}
+                            disabled={
+                              disabled || (Boolean(plan.draft_id) && stale)
+                            }
                             onClick={() => void lock(item.item_id)}
                             aria-label={`${item.locked ? "解锁" : "锁定"}第${index + 1}项`}
                           >

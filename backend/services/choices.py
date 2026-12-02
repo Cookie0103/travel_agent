@@ -1,7 +1,7 @@
 """服务端选择卡生成/恢复；确认在现有消息事务中调用，不另开写入事务。"""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import ROUND_CEILING, Decimal
 from typing import cast
 from uuid import UUID
@@ -453,18 +453,27 @@ class ChoiceService:
         diagnosis: HotelSearchDiagnostics,
         *,
         expires_at: datetime | None = None,
+        segment_arrive: date | None = None,
     ) -> ChoiceCard | None:
-        if (
-            diagnosis.applied_upper is None
-            or diagnosis.original_upper is None
-            or request.lodging_budget is None
-        ):
+        segment = next((s for s in request.segments or () if s.arrive == segment_arrive), None)
+        lodging = segment.lodging_budget if segment else request.lodging_budget
+        scope = (
+            f"{segment.city} {segment.arrive} 至 {segment.depart}"
+            if segment
+            else (
+                "未单设预算的住宿段"
+                if any(
+                    s.lodging_budget or s.lodging_budget_unlimited for s in request.segments or ()
+                )
+                else "全程共用"
+            )
+        )
+        if diagnosis.applied_upper is None or diagnosis.original_upper is None or lodging is None:
             raise ServiceError(422, "validation", "没有经过核实的预算放宽方案")
         async with transaction(self.travel.database) as db:
             current = request_from_row(await requests.owned_request(db, context))
             require_revision(current, request.revision)
             await conversation.require_current_run(db, context)
-            lodging = request.lodging_budget
             assert lodging.amount.upper
             proposed = (lodging.amount.upper * (diagnosis.tier or 1)).quantize(
                 Decimal("0.01"), rounding=ROUND_CEILING
@@ -475,6 +484,8 @@ class ChoiceService:
                     ChoiceCardRow.kind == "budget_relaxation",
                     ChoiceCardRow.expected_revision == request.revision,
                     ChoiceCardRow.content["proposed_upper"].astext == str(proposed),
+                    ChoiceCardRow.content["segment_arrive"].astext
+                    == (str(segment_arrive) if segment_arrive else None),
                     ChoiceCardRow.answered_option_id == "keep",
                 )
             )
@@ -492,6 +503,8 @@ class ChoiceService:
                     ChoiceCardRow.kind == "budget_relaxation",
                     ChoiceCardRow.expected_revision == request.revision,
                     ChoiceCardRow.content["proposed_upper"].astext == str(proposed),
+                    ChoiceCardRow.content["segment_arrive"].astext
+                    == (str(segment_arrive) if segment_arrive else None),
                 )
             )
             if existing:
@@ -502,11 +515,11 @@ class ChoiceService:
                 source_run_id=context.run_id,
                 expected_revision=request.revision,
                 expires_at=expires_at,
-                question="原住宿预算过紧；是否接受放宽？全程所有住宿段共用此上限。",
+                question=f"原住宿预算过紧；是否接受放宽？适用范围：{scope}。",
                 options=(
                     ChoiceOption(
                         option_id="accept",
-                        label=f"接受每间每晚¥{diagnosis.applied_upper}（全程共用）",
+                        label=f"接受每间每晚¥{diagnosis.applied_upper}（{scope}）",
                         value="accept",
                     ),
                     ChoiceOption(
@@ -528,6 +541,7 @@ class ChoiceService:
                         "question": card.question,
                         "options": [o.model_dump(mode="json") for o in card.options],
                         "proposed_upper": str(proposed),
+                        **({"segment_arrive": str(segment_arrive)} if segment_arrive else {}),
                         "expires_at": card.expires_at.isoformat() if card.expires_at else None,
                     },
                 )
@@ -560,16 +574,31 @@ class ChoiceService:
             await answer_assignment(db, context, card, option, selection, request)
         elif card.kind == "budget_relaxation":
             if option.option_id == "accept":
-                if request.lodging_budget is None:
+                arrival = card.content.get("segment_arrive")
+                segment = next(
+                    (s for s in request.segments or () if str(s.arrive) == arrival), None
+                )
+                prior = segment.lodging_budget if segment else request.lodging_budget
+                if prior is None or (arrival and not segment):
                     raise ServiceError(409, "conflict", "住宿预算已变化")
-                lodging = request.lodging_budget.model_dump(mode="json")
+                lodging = prior.model_dump(mode="json")
                 lodging["amount"]["upper"] = card.content["proposed_upper"]
+                fields = (
+                    {
+                        "segments": [
+                            {**s.model_dump(mode="json"), "lodging_budget": lodging}
+                            if s == segment
+                            else s.model_dump(mode="json")
+                            for s in request.segments or ()
+                        ]
+                    }
+                    if segment
+                    else {"lodging_budget": lodging}
+                )
                 await self.travel.patch_request_in_transaction(
                     db,
                     context,
-                    RequestPatch.model_validate(
-                        {"expected_revision": revision, "set": {"lodging_budget": lodging}}
-                    ),
+                    RequestPatch.model_validate({"expected_revision": revision, "set": fields}),
                     source="user_form",
                 )
         elif card.kind == "form":

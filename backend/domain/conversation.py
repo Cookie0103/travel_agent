@@ -86,7 +86,12 @@ def task_missing(
         task == "itinerary"
         and request.lodging_budget is None
         and not request.lodging_budget_unlimited
-        and any(segment.depart > segment.arrive for segment in trip_segments(request))
+        and any(
+            segment.depart > segment.arrive
+            and segment.lodging_budget is None
+            and not segment.lodging_budget_unlimited
+            for segment in trip_segments(request)
+        )
     ):
         fields.append("lodging_budget")
     if lodging_budget_relation(request).status == "conflict":

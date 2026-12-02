@@ -83,14 +83,49 @@ class TripSegment(BaseModel):
         default=None, exclude_if=lambda value: value is None
     )
 
+    lodging_budget: LodgingBudget | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    lodging_budget_unlimited: bool = Field(
+        default=False, strict=True, exclude_if=lambda value: not value
+    )
+    lodging_preference: Text | None = Field(default=None, exclude_if=lambda value: value is None)
+
     @model_validator(mode="after")
     def valid_dates(self) -> Self:
+        if self.lodging_budget and self.lodging_budget_unlimited:
+            raise ValueError("本段住宿预算金额与明确不限不能同时设置")
         if self.depart < self.arrive:
             raise ValueError("城市段离开日期不能早于到达日期")
         return self
 
 
 Segments = Annotated[tuple[TripSegment, ...] | None, Field(min_length=2, max_length=6)]
+
+
+class DayDistrict(BaseModel):
+    """指定日的景点行政区；附用户把日期与地区联系起来的原话。"""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+    date: date
+    district: Place
+    source_quote: Text
+
+
+class RepeatVisit(BaseModel):
+    """指定景点在各日期各游览一次；酒店及未点名的地点沿用原规则。"""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
+    place_name: Place
+    dates: tuple[date, ...] = Field(min_length=2, max_length=30)
+    source_quote: Text
+
+    @field_validator("dates")
+    @classmethod
+    def distinct_dates(cls, dates: tuple[date, ...]) -> tuple[date, ...]:
+        if len(set(dates)) != len(dates):
+            raise ValueError("重游日期须各不相同")
+        return dates
 
 
 class TravelConditions(BaseModel):
@@ -121,6 +156,12 @@ class TravelConditions(BaseModel):
             "未说明每日出发时不要填；用户明确纠正旧误填时清除此字段。"
         ),
     )
+    day_districts: tuple[DayDistrict, ...] = Field(
+        default=(), max_length=31, exclude_if=lambda v: not v
+    )
+    repeat_visits: tuple[RepeatVisit, ...] = Field(
+        default=(), max_length=20, exclude_if=lambda v: not v
+    )
     interests: tuple[Text, ...] = Field(default=(), max_length=20)
     hard_constraints: tuple[Text, ...] = Field(default=(), max_length=20)
     soft_constraints: tuple[Text, ...] = Field(default=(), max_length=20)
@@ -134,6 +175,10 @@ class TravelConditions(BaseModel):
     def valid_dates(self) -> Self:
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValueError("旅行结束日期不能早于开始日期")
+        if len({rule.date for rule in self.day_districts}) != len(self.day_districts):
+            raise ValueError("同一天需确定一个景点行政区")
+        if len({rule.place_name for rule in self.repeat_visits}) != len(self.repeat_visits):
+            raise ValueError("同一景点的重游日期应合并")
         if self.departure_time and self.departure_time.tzinfo is not None:
             raise ValueError("出发时刻使用旅行时区的本地时间，不接受另一时区")
         if self.lodging_budget is not None and self.lodging_budget_unlimited:
@@ -197,6 +242,8 @@ class TravelRequest(TravelConditions):
 class LegacyRequestSnapshot(TravelRequest):
     """明确的旧快照输出类型，保留schema类型但不序列化新增预算。"""
 
+    day_districts: tuple[DayDistrict, ...] = Field(default=(), exclude=True)
+    repeat_visits: tuple[RepeatVisit, ...] = Field(default=(), exclude=True)
     lodging_budget: LodgingBudget | None = Field(default=None, exclude=True)
     hotel_search_location: str | None = Field(default=None, exclude=True)
     segments: tuple[TripSegment, ...] | None = Field(default=None, exclude=True)
@@ -342,14 +389,29 @@ def apply_request_patch(
         and "hotel_search_location" not in patch.set_fields.model_fields_set
     ):
         data["hotel_search_location"] = None
+    if data["city"] != current.city:
+        for name in ("day_districts", "repeat_visits"):
+            if name not in patch.set_fields.model_fields_set:
+                data[name] = ()
     updated = TravelRequest.model_validate(data)
     changed = frozenset(
         name
         for name in TravelConditions.model_fields
         if getattr(current, name) != getattr(updated, name)
     )
-    check_limits(updated, changed, today or tokyo_today())
+    physical_changes = (
+        changed
+        if stay_keys(current.segments) != stay_keys(updated.segments)
+        else changed - {"segments"}
+    )
+    check_limits(updated, physical_changes, today or tokyo_today())
     return updated.model_copy(update={"revision": current.revision + bool(changed)}), changed
+
+
+def stay_keys(
+    segments: tuple[TripSegment, ...] | None,
+) -> tuple[tuple[str, date, date, str | None], ...]:
+    return tuple((s.city, s.arrive, s.depart, s.hotel_search_location) for s in segments or ())
 
 
 def invalidated_kinds(changed: frozenset[str]) -> frozenset[str]:
@@ -396,8 +458,28 @@ def segment_request(request: TravelRequest, segment: TripSegment) -> TravelReque
             "end_date": segment.depart,
             "hotel_search_location": segment.hotel_search_location,
             "segments": None,
+            "lodging_budget": None
+            if segment.lodging_budget_unlimited
+            else segment.lodging_budget or request.lodging_budget,
+            "lodging_budget_unlimited": segment.lodging_budget_unlimited
+            or (segment.lodging_budget is None and request.lodging_budget_unlimited),
+            "soft_constraints": (*request.soft_constraints, segment.lodging_preference)
+            if segment.lodging_preference
+            else request.soft_constraints,
         }
     )
+
+
+def budget_scope(request: TravelRequest, segment: TripSegment) -> TravelRequest:
+    """全程住宿总额的房晚换算沿用全程数量；本段预算只用本段房晚。"""
+    if (
+        not segment.lodging_budget_unlimited
+        and segment.lodging_budget is None
+        and request.lodging_budget
+        and request.lodging_budget.basis == "total"
+    ):
+        return request
+    return segment_request(request, segment)
 
 
 def cities_on(request: TravelRequest, day: date) -> set[str]:
@@ -474,6 +556,37 @@ def same_city(a: str, b: str) -> bool:
 
 def lodging_budget_relation(request: TravelRequest) -> BudgetRelation:
     """唯一预算关系计算：保留原值，只换算已知房晚、不换汇。"""
+    if any(s.lodging_budget or s.lodging_budget_unlimited for s in request.segments or ()):
+        # 已知各段下限可相加；任一段没有上限时，不能声称全程住宿有完整上限。
+        lower_bounds: list[Decimal] = []
+        upper_bounds: list[Decimal] = []
+        stays = [s for s in request.segments or () if s.depart > s.arrive]
+        for segment in stays:
+            scoped = segment_request(request, segment)
+            bounds = lodging_budget_relation(scoped)
+            if bounds.currency != request.currency:
+                continue
+            share = Decimal(1)
+            if (
+                segment.lodging_budget is None
+                and scoped.lodging_budget
+                and scoped.lodging_budget.basis == "total"
+            ):
+                assert request.start_date and request.end_date
+                share = (
+                    Decimal((segment.depart - segment.arrive).days)
+                    / (request.end_date - request.start_date).days
+                )
+            if bounds.total_lower is not None:
+                lower_bounds.append(bounds.total_lower * share)
+            if bounds.total_upper is not None:
+                upper_bounds.append(bounds.total_upper * share)
+        return compare_budget_totals(
+            request,
+            request.currency,
+            sum(lower_bounds, Decimal(0)) if lower_bounds else None,
+            sum(upper_bounds, Decimal(0)) if len(upper_bounds) == len(stays) else None,
+        )
     lodging = request.lodging_budget
     if lodging is None:
         return BudgetRelation(status="unknown", message="住宿预算未知；不会按全程预算自动分配。")
@@ -489,11 +602,17 @@ def lodging_budget_relation(request: TravelRequest) -> BudgetRelation:
         units = 1
     lower = lodging.amount.lower * units if lodging.amount.lower is not None else None
     upper = lodging.amount.upper * units if lodging.amount.upper is not None else None
-    if request.budget is None or lodging.currency != request.currency:
+    return compare_budget_totals(request, lodging.currency, lower, upper)
+
+
+def compare_budget_totals(
+    request: TravelRequest, currency: str, lower: Decimal | None, upper: Decimal | None
+) -> BudgetRelation:
+    if request.budget is None or currency != request.currency:
         return BudgetRelation(
             total_lower=lower,
             total_upper=upper,
-            currency=lodging.currency,
+            currency=currency,
             status="unknown",
             message="全程预算未知或两个预算币种不同，无法判断；不估算、不换汇。",
         )
@@ -501,10 +620,10 @@ def lodging_budget_relation(request: TravelRequest) -> BudgetRelation:
         return BudgetRelation(
             total_lower=lower,
             total_upper=upper,
-            currency=lodging.currency,
+            currency=currency,
             status="conflict",
             message=(
-                f"住宿预算总额下限{lower} {lodging.currency}超过全程预算"
+                f"住宿预算总额下限{lower} {currency}超过全程预算"
                 f"{request.budget} {request.currency}。请确认以哪个预算为准；"
                 "解决前不能比较酒店或确认草稿。"
             ),
@@ -513,10 +632,10 @@ def lodging_budget_relation(request: TravelRequest) -> BudgetRelation:
         return BudgetRelation(
             total_lower=lower,
             total_upper=upper,
-            currency=lodging.currency,
+            currency=currency,
             status="warning",
             message=(
-                f"预算警告：住宿总额上限{upper} {lodging.currency}可能超过全程预算"
+                f"预算警告：住宿总额上限{upper} {currency}可能超过全程预算"
                 f"{request.budget} {request.currency}；原值均保留，请确认可接受范围。"
             ),
         )
@@ -524,14 +643,14 @@ def lodging_budget_relation(request: TravelRequest) -> BudgetRelation:
         return BudgetRelation(
             total_lower=lower,
             total_upper=upper,
-            currency=lodging.currency,
+            currency=currency,
             status="unknown",
             message="住宿预算总额上限未知，无法完整判断；不会补成零。",
         )
     return BudgetRelation(
         total_lower=lower,
         total_upper=upper,
-        currency=lodging.currency,
+        currency=currency,
         status="within",
         message="住宿预算上限未超过全程预算；其他旅行费用仍需核实。",
     )
@@ -547,6 +666,8 @@ def legacy_request(request: TravelRequest) -> dict[str, object]:
             "segments",
             "lodging_budget_unlimited",
             "lodging_skipped",
+            "day_districts",
+            "repeat_visits",
         },
     )
 

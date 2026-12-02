@@ -71,6 +71,7 @@ export function messageInput(
   text: string,
   mode: Mode,
   selection?: MessageSelection,
+  visibleDraftId?: string | null,
 ): components["schemas"]["MessageInput"] {
   if (
     previous &&
@@ -98,6 +99,7 @@ export function messageInput(
       client_message_id: crypto.randomUUID(),
       text,
       mode,
+      ...(visibleDraftId ? { visible_draft_id: visibleDraftId } : {}),
       ...selection,
     }
   );

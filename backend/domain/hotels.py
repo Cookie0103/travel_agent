@@ -10,13 +10,13 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_serializ
 
 from backend.domain.evidence import evidence_conditions
 from backend.domain.hotel_details import StoredHotelDetails
+from backend.domain.hotel_recovery import exceeds_cap
 from backend.domain.travel_request import (
     LegacyRequestSnapshot,
     TravelRequest,
+    budget_scope,
     legacy_request,
-    lodging_budget_relation,
     same_city,
-    segment_request,
     trip_segments,
 )
 
@@ -36,6 +36,7 @@ class HotelRate(BaseModel):
     tax_per_room_night: Money | None
     fee_per_room_night: Money | None
     weekend_surcharge: Money = Decimal(0)
+    dated_base_per_room_night: dict[date, Money] = Field(default_factory=dict)
     breakfast: bool
     refundable: bool
     available_from: date
@@ -103,9 +104,7 @@ class HotelOffer(QuoteFields):
             return None
         return self.base_amount + self.tax_amount + self.fee_amount
 
-    def card(self, current: TravelRequest | None = None) -> dict[str, object]:
-        total = self.total
-        request = current or self.request
+    def budget_scope(self, request: TravelRequest) -> TravelRequest:
         scoped = request
         if request.segments:
             segment = next(
@@ -119,11 +118,16 @@ class HotelOffer(QuoteFields):
                 None,
             )
             scoped = (
-                segment_request(request, segment)
+                budget_scope(request, segment)
                 if segment
                 else request.model_copy(update={"lodging_budget": None})
             )
-        relation = lodging_budget_relation(scoped)
+        return scoped
+
+    def card(self, current: TravelRequest | None = None) -> dict[str, object]:
+        total = self.total
+        request = current or self.request
+        scoped = self.budget_scope(request)
         return {
             **self.model_dump(mode="json", exclude={"request"}),
             **({"partner": True, "partner_label": PARTNER_LABEL} if self.partner else {}),
@@ -133,11 +137,17 @@ class HotelOffer(QuoteFields):
             "lodging_exceeds_trip_budget": (
                 total > request.budget if total is not None and request.budget is not None else None
             ),
-            "lodging_exceeds_lodging_budget": total > relation.total_upper
-            if total is not None
-            and relation.total_upper is not None
-            and relation.currency == self.currency
-            else None,
+            "lodging_exceeds_lodging_budget": exceeds_cap(self, scoped),
+            **({"lodging_budget_unlimited": True} if scoped.lodging_budget_unlimited else {}),
+            **(
+                {
+                    "nightly_room_prices": self.display_details.model_dump(mode="json")[
+                        "nightly_room_prices"
+                    ]
+                }
+                if self.display_details and self.display_details.nightly_room_prices is not None
+                else {}
+            ),
             "data_mode": self.data_mode,
         }
 
@@ -156,9 +166,12 @@ def quote(rate: HotelRate, request: TravelRequest, now: datetime) -> HotelOffer 
     ):
         return None
     # 按房晚计费，全部入住者都计入容量；不猜测婴儿免费或儿童优惠。
-    full_weeks, extra = divmod(nights, 7)
-    weekends = 2 * full_weeks + sum(
-        (request.start_date.weekday() + day) % 7 >= 5 for day in range(extra)
+    dates = (request.start_date + timedelta(days=offset) for offset in range(nights))
+    base_prices = tuple(
+        rate.dated_base_per_room_night.get(
+            day, rate.base_per_room_night + (rate.weekend_surcharge if day.weekday() >= 5 else 0)
+        )
+        for day in dates
     )
     units = nights * request.rooms
     return HotelOffer(
@@ -174,8 +187,15 @@ def quote(rate: HotelRate, request: TravelRequest, now: datetime) -> HotelOffer 
             }
         ),
         request=request,
-        base_amount=rate.base_per_room_night * units
-        + rate.weekend_surcharge * weekends * request.rooms,
+        display_details=StoredHotelDetails(
+            nightly_room_prices=tuple(
+                base + rate.tax_per_room_night + rate.fee_per_room_night
+                if rate.tax_per_room_night is not None and rate.fee_per_room_night is not None
+                else None
+                for base in base_prices
+            )
+        ),
+        base_amount=sum(base_prices, Decimal(0)) * request.rooms,
         tax_amount=rate.tax_per_room_night * units if rate.tax_per_room_night is not None else None,
         fee_amount=rate.fee_per_room_night * units if rate.fee_per_room_night is not None else None,
         quoted_at=now,

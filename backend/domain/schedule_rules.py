@@ -1,7 +1,7 @@
 """第二阶段的行程边界与日程提醒，基于服务端条件和已核实证据。"""
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from uuid import UUID
@@ -12,7 +12,7 @@ from backend.domain.evidence import EvidenceRecord
 from backend.domain.geo import haversine_m
 from backend.domain.hotels import HotelOffer
 from backend.domain.itinerary import ItineraryProposal, RouteEstimate, ValidationCheck
-from backend.domain.opening_hours import TOKYO
+from backend.domain.opening_hours import TOKYO, venue_timezone
 from backend.domain.place_names import place_name_key
 from backend.domain.plans import stays_of
 from backend.domain.room_choices import recognized_room_choices
@@ -86,10 +86,14 @@ def clock_constraint(request: TravelRequest, role: str) -> time | None:
     return next(iter(values)) if len(values) == 1 else None
 
 
-def day_items(proposal: ItineraryProposal) -> dict[date, list[int]]:
+def day_items(
+    proposal: ItineraryProposal, places: Sequence[Place | None] = (), *, city: str | None = None
+) -> dict[date, list[int]]:
     result: dict[date, list[int]] = {}
     for index, item in enumerate(proposal.items):
-        result.setdefault(item.start.astimezone(TOKYO).date(), []).append(index)
+        venue = places[index] if places else None
+        zone = venue_timezone(venue.city if venue else city)
+        result.setdefault(item.start.astimezone(zone).date(), []).append(index)
     return result
 
 
@@ -321,6 +325,9 @@ def daily_route_checks(
     return checks
 
 
+HOTEL_RETURN_REMINDER = "当天有已选住宿，请在日程最后说明返回该酒店。"
+
+
 def hotel_return_checks(
     request: TravelRequest,
     proposal: ItineraryProposal,
@@ -353,7 +360,7 @@ def hotel_return_checks(
                 subject=f"day:{day.isoformat()}",
                 status="unknown",
                 code="hotel_return",
-                message="当天有已选住宿，请在日程最后说明返回该酒店。",
+                message=HOTEL_RETURN_REMINDER,
             )
         )
     return checks

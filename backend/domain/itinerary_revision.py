@@ -1,12 +1,12 @@
 """用前一版行程的已核实地点与时段检查用户明确限定的改动范围。"""
 
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from uuid import UUID
 
 from backend.domain.catalog import Place
 from backend.domain.itinerary import ItineraryProposal, ProposedItem, ValidationCheck
-from backend.domain.opening_hours import TOKYO
+from backend.domain.opening_hours import venue_timezone
 from backend.domain.place_names import place_name_key
 from backend.domain.plans import stays_of
 from backend.domain.travel_request import TravelRequest
@@ -39,7 +39,21 @@ _MEAL = re.compile(r"早[饭餐]|午[饭餐]|晚[饭餐]|那顿饭")
 _MEAL_WINDOWS = {"早餐": (0, 11), "午餐": (11, 15), "晚餐": (17, 24), "那顿饭": (0, 24)}
 
 
+_REPLACE_PLACE = re.compile(
+    r"(?:把|将)(?P<day>"
+    + _DATE.pattern
+    + r")(?:的)?(?P<place>[^，。！,!?？]{1,36}?)(?:换成|替换为|改成)"
+)
+
+
+def requested_park_day(text: str) -> str | None:
+    match = _REPLACE_PLACE.search(text)
+    return match["day"] if match and match["place"] == "公园" else None
+
+
 def limited_edit_target(text: str) -> str | None:
+    if single := _REPLACE_PLACE.search(text):
+        return single["day"]
     prefix = _ONLY_CHANGE.search(text)
     end = _KEEP_REST.search(text)
     clause = (prefix[1] if prefix else text[: end.start()] if end else "").strip()
@@ -62,7 +76,7 @@ def limited_edit_target(text: str) -> str | None:
     return clause if prefix else None
 
 
-def _scope_window(target: str, request: TravelRequest) -> tuple[datetime, datetime] | None:
+def scope_window(target: str, request: TravelRequest) -> tuple[datetime, datetime] | None:
     if request.start_date is None or request.end_date is None:
         return None
     day = None
@@ -85,16 +99,16 @@ def _scope_window(target: str, request: TravelRequest) -> tuple[datetime, dateti
                 break
     if day is None:
         return None
-    midnight = datetime.combine(day, time.min, TOKYO)
+    midnight = datetime.combine(day, time.min, venue_timezone(request.city))
     start, end = _DAY_PARTS.get(part or "", (timedelta(), timedelta(days=1)))
     return midnight + start, midnight + end
 
 
-def _slot(item: ProposedItem, identities: dict[UUID, str]) -> Slot:
+def _slot(item: ProposedItem, identities: dict[UUID, str], zone: timezone) -> Slot:
     return (
         identities.get(item.place_evidence_id, str(item.place_evidence_id)),
-        item.start.astimezone(TOKYO),
-        item.end.astimezone(TOKYO),
+        item.start.astimezone(zone),
+        item.end.astimezone(zone),
     )
 
 
@@ -160,8 +174,9 @@ def edit_scope_check(
         **(historical_places or {}),
         **{ref: place.place_id for ref, place in places.items()},
     }
-    old = [_slot(item, place_ids) for item in before.items]
-    new = [_slot(item, place_ids) for item in after.items]
+    zone = venue_timezone(request.city)
+    old = [_slot(item, place_ids, zone) for item in before.items]
+    new = [_slot(item, place_ids, zone) for item in after.items]
     identities = hotels or {}
     old_stays = {
         (stay.check_in, stay.check_out): identities.get(
@@ -183,7 +198,7 @@ def edit_scope_check(
     elif meal := _MEAL.search(target):
         # 无日期的“那顿饭”只能从原草稿唯一定位；有多种指代时须追问。
         day = target[: meal.start()]
-        window = _scope_window(day, request) if day else None
+        window = scope_window(day, request) if day else None
         meal_start, meal_end = _MEAL_WINDOWS[meal[0]]
         restaurant_ids = {
             p.place_id
@@ -214,7 +229,7 @@ def edit_scope_check(
                 [slot for slot in new if not is_meal(slot)],
             )
         )
-    elif window := _scope_window(target, request):
+    elif window := scope_window(target, request):
         preserved = old_stays == new_stays and _same_slots(
             [slot for slot in old if not _within(slot, window)],
             [slot for slot in new if not _within(slot, window)],

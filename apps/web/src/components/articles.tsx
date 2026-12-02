@@ -41,7 +41,7 @@ function Provenance({ article }: { article: Article }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          许可条款
+          {article.source.provider === "rurubu" ? "向日市发布页" : "许可条款"}
         </a>
       </p>
     </div>
@@ -164,7 +164,13 @@ export function Articles({ articleId }: { articleId?: string }) {
               <span className="tag">{article.city} · 历史快照</span>
               <h1>{article.title}</h1>
               <SourceNote names={names} />
-              <p className="guide-text">{article.text}</p>
+              <p
+                className="guide-text"
+                id={article.passage_address?.split("#")[1]}
+              >
+                {article.text}
+              </p>
+              {article.print_page && <p>原刊第 {article.print_page} 页</p>}
               <div className="guide-actions">
                 <Link
                   className="link-button"
@@ -254,10 +260,10 @@ export function Articles({ articleId }: { articleId?: string }) {
 
 export function ArticleReference({
   articleId,
-  select,
+  remove,
 }: {
   articleId: string;
-  select: (id: string) => void;
+  remove: () => void;
 }) {
   const guide = useArticles(articleId);
   const article = guide.articles[0];
@@ -274,13 +280,10 @@ export function ArticleReference({
       )}
       {article && (
         <>
-          <p>参考攻略：{article.title} · 历史快照</p>
-          <Button variant="outline" onClick={() => select(article.article_id)}>
-            把攻略引用填入消息
+          <p>下一条消息将引用《{article.title}》。</p>
+          <Button variant="outline" onClick={remove}>
+            移除引用
           </Button>
-          <p className="muted small">
-            只填入引用，不自动发送或保存；请补充你的条件后再发送。
-          </p>
         </>
       )}
     </section>

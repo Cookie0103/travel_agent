@@ -126,3 +126,53 @@ def test_complete_budget_filter_precedes_limit_when_nightly_prices_differ() -> N
         assert len(provider.calls) == 3
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_rakuten_room_cap_checks_each_date_and_preserves_an_unquoted_night(missing: bool) -> None:
+    async def exercise() -> None:
+        initial = budget_request("20000")
+        trip = initial.model_copy(update={"rooms": 1})
+        assert trip.start_date
+
+        class NightlyReplay(SyntheticRakuten):
+            async def query(
+                self,
+                request: TravelRequest,
+                day: date,
+                point: GeoPoint,
+                hotel_ids: tuple[int, ...] = (),
+                *,
+                by_plan: bool = False,
+                sort: str = "standard",
+            ) -> tuple[tuple[Candidate, ...], int | None]:
+                found, n = await super().query(
+                    request, day, point, hotel_ids, by_plan=by_plan, sort=sort
+                )
+                assert request.start_date
+                index = (day - request.start_date).days
+                if missing and index == 1:
+                    return (), 0
+                item = found[0]
+                # 供应商首日按人：2成人 x 7,500。其余按房计价。
+                assert item.charge
+                charge = item.charge.model_copy(
+                    update={
+                        "chargeFlag": (0 if index == 0 else 1),
+                        "rakutenCharge": Decimal((7500, 22000, 18000)[index]),
+                    }
+                )
+                return (item.model_copy(update={"charge": charge}),), n
+
+        provider = NightlyReplay((15000, 15000))
+        diagnosis = HotelSearchDiagnostics()
+        offers = await provider.search_diagnosed(
+            trip, GeoPoint(name="京都", latitude=35, longitude=135), diagnosis=diagnosis, limit=1
+        )
+        assert offers
+        card = offers[0].card(trip)
+        assert card["nightly_room_prices"] == ["15000", None if missing else "22000", "18000"]
+        assert card["lodging_exceeds_lodging_budget"] is (None if missing else True)
+        assert diagnosis.in_budget == 0 and diagnosis.over_budget == (0 if missing else 1)
+
+    asyncio.run(exercise())

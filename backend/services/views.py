@@ -15,6 +15,8 @@ from backend.domain.plans import ItemDiff, PlanItem
 from backend.domain.travel_request import (
     BudgetRelation,
     ConditionSource,
+    LodgingBudget,
+    Transport,
     TravelRequest,
     lodging_budget_relation,
 )
@@ -53,6 +55,11 @@ class HotelCard(QuoteFields, HotelDisplayDetails):
     total: str | None
     lodging_exceeds_trip_budget: bool | None
     lodging_exceeds_lodging_budget: bool | None = None
+    lodging_budget_unlimited: bool = Field(default_factory=bool, exclude_if=lambda v: not v)
+    upgrade_note: str | None = Field(default_factory=lambda: None, exclude_if=lambda v: v is None)
+    nightly_room_prices: tuple[str | None, ...] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
     data_mode: Literal["fixture", "live", "synthetic"]
     evidence_id: UUID
     source_ref: str | None
@@ -72,16 +79,29 @@ class HotelCard(QuoteFields, HotelDisplayDetails):
 
 
 class ValidationFeedback(ValidationReport):
+    hotel_transfers: list[str] = Field(default_factory=list, exclude_if=lambda v: not v)
     check_counts: dict[str, int]
     truncated: bool
+
+
+class InboundRoute(BaseModel):
+    from_name: str
+    transport: Transport | None = None
+    minutes: int | None = None
+    margin_minutes: int | None = None
+    source_ref: str | None = None
+    data_mode: DataMode | None = None
 
 
 class PlanCard(PlanItem):
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
     name: str
+    inbound_route: InboundRoute | None = Field(
+        default_factory=lambda: None, exclude_if=lambda value: value is None
+    )
     source_ref: str | None
     data_mode: DataMode
-    city: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    city: str | None = Field(default_factory=lambda: None, exclude_if=lambda value: value is None)
 
 
 class HotelStayView(HotelStay):
@@ -111,6 +131,9 @@ class PlanView(BaseModel):
     expired: bool = False
     conditions_changed: bool = False
     version_changed: bool = False
+    current_draft_id: UUID | None = Field(
+        default_factory=lambda: None, exclude_if=lambda value: value is None
+    )
 
 
 class Comparison(BaseModel):
@@ -127,6 +150,13 @@ class Comparison(BaseModel):
 
 
 class HotelSegmentPresentation(BaseModel):
+    lodging_budget: LodgingBudget | None = Field(
+        default_factory=lambda: None, exclude_if=lambda v: v is None
+    )
+    lodging_budget_unlimited: bool = Field(default_factory=bool, exclude_if=lambda v: not v)
+    lodging_preference: str | None = Field(
+        default_factory=lambda: None, exclude_if=lambda v: v is None
+    )
     city: str
     check_in: date
     check_out: date

@@ -7,13 +7,14 @@ from decimal import Decimal
 from backend.domain.conversation import Task, task_missing
 from backend.domain.room_preferences import room_preferences_question
 from backend.domain.travel_request import PACE_ALIASES, TravelRequest, pace_of
+from backend.tools.grounding import money_amounts, segment_clauses
 
 NUMBER = (
     r"(?<![\d.\-一二两三四五六七八九十零〇百千万亿])"
     r"(?:\d+|十二|十一|十|[一二两三四五六七八九])"
     r"(?![\d.一二两三四五六七八九十零〇百千万亿])"
 )
-CITIES = r"札幌|京都|东京|東京|大阪|名古屋|福冈|横滨"
+CITIES = r"上海|札幌|京都|东京|東京|大阪|名古屋|福冈|横滨"
 SMALL_NUMBERS = {
     "一": 1,
     "二": 2,
@@ -86,6 +87,37 @@ def unsupported_trip_currency(prompt: str) -> bool:
     return any(currency[1] not in ("JPY", "日元", "円") for currency in currencies)
 
 
+def fixture_stay_terms(
+    text: str, request: TravelRequest, previous_question: str
+) -> list[dict[str, object]] | None:
+    if not request.segments:
+        return None
+    clauses = segment_clauses(request.segments, text, previous_question)
+    updated = []
+    recognized = False
+    for segment in request.segments:
+        values = segment.model_dump(mode="json")
+        clause = clauses.get(segment.arrive, "")
+        amounts = money_amounts(clause)
+        if len(amounts) == 1 and re.search(r"每晚|最多|上限|日元", clause):
+            values.pop("lodging_budget_unlimited", None)
+            values["lodging_budget"] = {
+                "amount": {"upper": str(next(iter(amounts)))},
+                "currency": "JPY",
+                "basis": "per_room_night",
+            }
+            recognized = True
+        elif re.search(r"不限|无上限|不设上限|没有上限", clause):
+            values.pop("lodging_budget", None)
+            values["lodging_budget_unlimited"] = True
+            recognized = True
+        if pref := re.search(r"住好一点|住好点|高档一点|住套房|带早餐", clause):
+            values["lodging_preference"] = pref[0]
+            recognized = True
+        updated.append(values)
+    return updated if recognized else None
+
+
 def fixture_patch(
     prompt: str,
     request: TravelRequest,
@@ -93,6 +125,7 @@ def fixture_patch(
     *,
     protect_hard_constraints: bool = False,
     awaiting_field: str | None = None,
+    previous_question: str = "",
 ) -> dict[str, object]:
     """有限词汇/金额/日期样例输入转工具参数；不扫描历史或第三方资料。"""
     text = prompt.replace("（", "(").replace("）", ")")
@@ -103,6 +136,13 @@ def fixture_patch(
             "set": {},
             "clear": [],
             "explicit_fields": [],
+        }
+    if segments := fixture_stay_terms(text, request, previous_question):
+        return {
+            "expected_revision": request.revision,
+            "set": {"segments": segments},
+            "clear": [],
+            "explicit_fields": ["segments"],
         }
     fields: dict[str, object] = {}
     explicit: set[str] = set()
@@ -125,7 +165,7 @@ def fixture_patch(
     )
     if city:
         put("city", city[1].replace("東京", "东京"), city)
-    adults = re.search(rf"({NUMBER})(?:个)?(?:大人|成人)", text) or re.search(
+    adults = re.search(rf"({NUMBER})(?:个|位|名)?(?:大人|成人)", text) or re.search(
         rf"(?:大人|成人)(?:数)?(?:改成|改为|是|为|[:：])\s*({NUMBER})(?:个)?人?(?=$|[\s，,。；;])",
         text,
     )
@@ -196,6 +236,11 @@ def fixture_patch(
             clear.append("lodging_budget")
             if is_explicit(unlimited) or awaiting_field == "lodging_budget":
                 explicit.add("lodging_budget")
+    walking = re.search(
+        r"(?:^|[，,。；;])(?:全程步行|交通(?:改为|选|用)步行|步行)(?=$|[，,。；;])", text
+    )
+    if walking:
+        put("transport", "walk", walking)
     if weekend := re.search(r"下周末", text):
         saturday = today + timedelta(days=7 - today.weekday() + 5)
         put("start_date", saturday.isoformat(), weekend)
@@ -203,6 +248,95 @@ def fixture_patch(
     elif dates := re.search(r"(\d{4}-\d{2}-\d{2})(?:到|至|—|~)(\d{4}-\d{2}-\d{2})", text):
         put("start_date", dates[1], dates)
         put("end_date", dates[2], dates)
+    elif request.start_date and (
+        leaving := re.search(
+            r"(?:^|[，,。；;])(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号](?:离开|返程)(?=$|[，,。；;])",
+            text,
+        )
+    ):
+        departure_month, departure_day = int(leaving[2]), int(leaving[3])
+        year = int(leaving[1] or request.start_date.year)
+        if not leaving[1] and (departure_month, departure_day) < (
+            request.start_date.month,
+            request.start_date.day,
+        ):
+            year += 1
+        try:
+            end = date(year, departure_month, departure_day)
+        except ValueError:
+            pass
+        else:
+            put("end_date", end.isoformat(), leaving)
+    split = re.search(
+        r"(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日入住[、，, ]*(\d{1,2})日换店[、，, ]*(\d{1,2})日退房",
+        text,
+    )
+    if split and (city or request.city):
+        year = int(split[1] or today.year)
+        month, checkin, move, checkout = map(int, split.groups()[1:])
+        if split[1] is None and (month, checkin) < (today.month, today.day):
+            year += 1
+        try:
+            check_in_date, change, end = (
+                date(year, month, day) for day in (checkin, move, checkout)
+            )
+        except ValueError:
+            return {
+                "expected_revision": request.revision,
+                "set": {},
+                "clear": [],
+                "explicit_fields": [],
+            }
+        if check_in_date < change < end:
+            fields["segments"] = [
+                {
+                    "city": city[1] if city else request.city,
+                    "arrive": begin.isoformat(),
+                    "depart": leave.isoformat(),
+                }
+                for begin, leave in ((check_in_date, change), (change, end))
+            ]
+    # 上海两区小样仅识别带起点的明确日期，含糊表达留给追问。
+    landing = re.search(
+        r"(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号](?:落地|抵达)上海", re.sub(r"\s+", "", text)
+    )
+    first_day = request.start_date
+    if landing:
+        try:
+            first_day = date(int(landing[1] or today.year), int(landing[2]), int(landing[3]))
+            if not landing[1] and first_day < today:
+                first_day = first_day.replace(year=today.year + 1)
+        except ValueError:
+            first_day = None
+        if first_day:
+            fields.update(city="上海", start_date=first_day.isoformat())
+            explicit.update(("city", "start_date"))
+    if first_day:
+        districts = []
+        for clause in re.split(r"[，,；;。]", text):
+            match = re.fullmatch(
+                r"第([一二三四五六七八九十]|\d{1,2})天(?:去|游览|逛)(静安|黄浦)区?", clause.strip()
+            )
+            if match and (landing or request.city == "上海"):
+                day = first_day + timedelta(days=number(match[1]) - 1)
+                districts.append(
+                    {"date": day.isoformat(), "district": match[2], "source_quote": clause.strip()}
+                )
+        if districts:
+            fields["day_districts"] = districts
+            explicit.add("day_districts")
+        again = re.fullmatch(
+            r"(?:第一天和第二天|第一、二天)各(?:去|游览)一次(.{2,40})", text.strip("。！ ")
+        )
+        if again:
+            fields["repeat_visits"] = [
+                {
+                    "place_name": again[1],
+                    "dates": [first_day.isoformat(), (first_day + timedelta(days=1)).isoformat()],
+                    "source_quote": again[0],
+                }
+            ]
+            explicit.add("repeat_visits")
     pace_choices = "|".join(sorted(PACE_ALIASES, key=len, reverse=True))
     constraints = list(request.hard_constraints)
     removed_paces: list[str] = []
@@ -270,7 +404,26 @@ def fixture_patch(
 
 
 def missing_question(request: TravelRequest, *, task: Task | None = None) -> str:
-    if task == "itinerary" and "lodging_budget" in task_missing(request, task):
+    discussing_stays = task is None and any(
+        s.lodging_budget or s.lodging_preference or s.lodging_budget_unlimited
+        for s in request.segments or ()
+    )
+    if (task == "itinerary" or discussing_stays) and "lodging_budget" in task_missing(
+        request, "itinerary"
+    ):
+        if request.segments:
+            index = next(
+                (
+                    i
+                    for i, s in enumerate(request.segments)
+                    if s.depart > s.arrive
+                    and not s.lodging_budget
+                    and not s.lodging_budget_unlimited
+                ),
+                None,
+            )
+            if index is not None:
+                return f"第{index + 1}段每间房每晚的住宿预算上限是多少日元？也可以明确回答不限。"
         return "每间房每晚的住宿预算上限是多少日元？也可以明确回答不限。"
     labels = {
         "city": "目的地",

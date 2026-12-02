@@ -19,13 +19,17 @@ from backend.domain.itinerary import (
     RouteLeg,
     ValidationReport,
 )
+from backend.domain.itinerary_revision import requested_park_day
 from backend.domain.plans import (
     DRAFT_TTL,
     EVALUATION_DRAFT_SCOPE,
+    AttachSelectedStays,
     InitialStage,
     PatchItemLocked,
+    PatchStage,
     PlanContent,
     PlanDraft,
+    ReplaceDraftItem,
     StageInput,
     apply_plan_patch,
     differences,
@@ -43,6 +47,7 @@ from backend.persistence import travel as requests
 from backend.persistence.models import PlanRow
 from backend.services.calendar import calendar
 from backend.services.common import ServiceError, transaction
+from backend.services.draft_edits import attach_selected_stays, current_draft, replace_draft_item
 from backend.services.hotels import cards as hotel_cards
 from backend.services.planning import (
     PlanningService,
@@ -57,7 +62,7 @@ from backend.services.travel import (
     require_revision,
     resolve_records,
 )
-from backend.services.views import PlanView
+from backend.services.views import InboundRoute, PlanView
 
 VERSION_CHANGED = "plan_version_changed"  # 版本变化(含仅锁定变化)统一的稳定标签
 
@@ -73,6 +78,23 @@ class LockInput(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     expected_version: int = Field(strict=True, ge=1)
     locked_item_ids: tuple[UUID, ...] = Field(max_length=PLAN_ITEM_LIMIT)
+
+
+def locked_content(content: PlanContent, item_ids: tuple[UUID, ...]) -> PlanContent:
+    ids = set(item_ids)
+    if len(ids) != len(item_ids) or ids - {item.item_id for item in content.items}:
+        raise ServiceError(422, "validation", "锁定列表包含重复或不存在的item_id", "lock_invalid")
+    return content.model_copy(
+        update={
+            "items": tuple(
+                item.model_copy(update={"locked": item.item_id in ids}) for item in content.items
+            )
+        }
+    )
+
+
+class DraftLockInput(LockInput):
+    expected_version: int = Field(strict=True, ge=0)
 
 
 class PlanService:
@@ -92,6 +114,12 @@ class PlanService:
         before_validate: Callable[[ItineraryProposal], None] | None = None,
     ) -> PlanDraft:
         """硬冲突不拒绝暂存：先本地修复，修复后（或修不动时）仍暂存并标明未解决冲突。"""
+        if isinstance(arguments.change, AttachSelectedStays):
+            return await attach_selected_stays(
+                self.travel, context, arguments.change, before_validate
+            )
+        if isinstance(arguments.change, ReplaceDraftItem):
+            return await replace_draft_item(self.travel, context, arguments.change, before_validate)
         draft, final = await self._stage(context, arguments, before_validate)
         if final:
             return draft
@@ -139,7 +167,12 @@ class PlanService:
         async def validate(candidate: PlanContent) -> ValidationReport:
             async with transaction(self.travel.database) as db:
                 return await validate_proposal(
-                    db, context, request, candidate.proposal(request.revision), live
+                    db,
+                    context,
+                    request,
+                    candidate.proposal(request.revision),
+                    live,
+                    with_hotel_transfers=candidate.with_hotel_transfers,
                 )
 
         async def reroute(
@@ -180,6 +213,7 @@ class PlanService:
         async with transaction(self.travel.database) as db:
             request = request_from_row(await requests.owned_request(db, context))
             change = arguments.change
+            assert not isinstance(change, (ReplaceDraftItem, AttachSelectedStays))
             if isinstance(change, InitialStage):
                 chosen = await apply_selected_hotels(db, context, request, change.proposal)
                 if chosen != change.proposal:
@@ -192,11 +226,29 @@ class PlanService:
                 and change.patch.hotel_evidence_id is None
             )
             scope = await limited_edit_source(db, context)
+            if isinstance(change, InitialStage) and scope:
+                visible = await operations.result(
+                    db, context.session_id, "visible_draft", str(context.run_id)
+                )
+                if visible:
+                    view_id = UUID(str(visible["draft_id"]))
+                    source = await current_draft(db, context, request, view_id)
+                    if requested_park_day(scope.user_text or "") or any(
+                        item.locked for item in source.content.items
+                    ):
+                        raise ServiceError(
+                            422,
+                            "validation",
+                            "请用页面草稿的 replace_draft_item 按项修改",
+                            "patch_invalid",
+                        )
             operation_key = operations.key(arguments, scope_run_id=scope.id if scope else None)
             cached = await operations.result(db, context.session_id, "stage_plan", operation_key)
             replay = PlanDraft.model_validate(cached) if cached is not None else None
             if replay is not None and datetime.now(UTC) < replay.expires_at:
                 saved = replay
+                if await plans.successor(db, context, saved):
+                    raise ServiceError(409, "conflict", "草稿已有后续修改，请打开最新预览")
                 require_revision(request, saved.request_revision)
                 current_plan = await plans.for_session(db, context)
                 if current_plan is None or current_plan.current_version != saved.base_version:
@@ -213,7 +265,14 @@ class PlanService:
                         "conflict",
                         "缓存草稿未包含本轮选择，请明确带上selected_hotel_stays重新暂存",
                     )
-                report = await validate_proposal(db, context, request, proposal, self.travel.live)
+                report = await validate_proposal(
+                    db,
+                    context,
+                    request,
+                    proposal,
+                    self.travel.live,
+                    with_hotel_transfers=saved.content.with_hotel_transfers,
+                )
                 return saved.model_copy(update={"validation": report}), True
             # 缓存草稿已过期：按同样参数重新生成新草稿(旧草稿保持过期)；若证据也过期，
             # 下面的校验会以evidence_stale与重新查询指引拒绝。
@@ -260,7 +319,14 @@ class PlanService:
             proposal = chosen
             if before_validate is not None:
                 before_validate(proposal)
-            report = await validate_proposal(db, context, request, proposal, self.travel.live)
+            report = await validate_proposal(
+                db,
+                context,
+                request,
+                proposal,
+                self.travel.live,
+                with_hotel_transfers=content.with_hotel_transfers,
+            )
             draft = PlanDraft(
                 plan_id=row.id if row else uuid4(),
                 base_version=row.current_version if row else 0,
@@ -280,7 +346,8 @@ class PlanService:
                 expires_at=datetime.now(UTC) + DRAFT_TTL,
                 repairs=fixed.disclosed if fixed else (),
             )
-            if fixed is None and report.status == "conflict":
+            hotel_only = isinstance(change, PatchStage) and not change.patch.operations
+            if fixed is None and report.status == "conflict" and not hotel_only:
                 return draft, False
             if row is None:  # 首个草稿才建行程行：未落库的首轮冲突不留空行
                 row = PlanRow(
@@ -327,6 +394,8 @@ class PlanService:
                     raise ServiceError(503, "unavailable", "已确认行程记录缺失")
                 return saved
             draft = PlanDraft.model_validate(draft_row.payload)
+            if await plans.successor(db, context, draft):
+                raise ServiceError(409, "conflict", "草稿已有后续修改，请在最新预览上确认")
             if datetime.now(UTC) >= draft.expires_at:
                 raise ServiceError(409, "conflict", "草稿已过期，请重新生成", "draft_expired")
             require_revision(request, draft.request_revision)
@@ -338,7 +407,12 @@ class PlanService:
                     VERSION_CHANGED,
                 )
             report = await validate_proposal(
-                db, context, request, draft.content.proposal(request.revision), self.travel.live
+                db,
+                context,
+                request,
+                draft.content.proposal(request.revision),
+                self.travel.live,
+                with_hotel_transfers=draft.content.with_hotel_transfers,
             )
             scope_checks = tuple(
                 check for check in draft.validation.checks if check.code == "edit_scope"
@@ -387,9 +461,13 @@ class PlanService:
                 context,
                 request,
                 saved.content,
+                saved.validation,
                 {
                     **saved.model_dump(mode="json", exclude={"content", "validation"}),
-                    "validation": saved.validation.feedback(),
+                    "validation": saved.validation.feedback(
+                        tuple(item.item_id for item in saved.content.items),
+                        include_hotel_transfers=True,
+                    ),
                     "historical": True,
                 },
                 self.travel.live,
@@ -410,7 +488,12 @@ class PlanService:
             await db.refresh(row)
             report = draft.validation
             parent = await plans.for_session(db, context)
-            version_changed = parent is None or parent.current_version != draft.base_version
+            successor = await plans.successor(db, context, draft)
+            version_changed = (
+                parent is None
+                or parent.current_version != draft.base_version
+                or successor is not None
+            )
             if session_id is not None:
                 if row.confirmed_version is not None or datetime.now(UTC) >= draft.expires_at:
                     raise ServiceError(
@@ -427,16 +510,66 @@ class PlanService:
                     request,
                     draft.content.proposal(request.revision),
                     self.travel.live,
+                    with_hotel_transfers=draft.content.with_hotel_transfers,
                 )
             data = {
                 **draft.model_dump(mode="json", exclude={"content", "validation"}),
-                "validation": report.feedback(),
+                "validation": report.feedback(
+                    tuple(item.item_id for item in draft.content.items),
+                    include_hotel_transfers=True,
+                ),
                 "status": "confirmed" if row.confirmed_version else "staged",
                 "expired": datetime.now(UTC) >= draft.expires_at,
                 "conditions_changed": request.revision != draft.request_revision,
                 "version_changed": version_changed,
+                **({"current_draft_id": str(successor)} if successor else {}),
             }
-            return await content_view(db, context, request, draft.content, data, self.travel.live)
+            return await content_view(
+                db, context, request, draft.content, report, data, self.travel.live
+            )
+
+    async def draft_locks(
+        self, user_id: UUID, draft_id: UUID, arguments: DraftLockInput
+    ) -> PlanDraft:
+        async with transaction(self.travel.database) as db:
+            row = await plans.draft(db, user_id, draft_id)
+            if row is None:
+                raise ServiceError(404, "blocked", "草稿不存在")
+            context = RunContext(user_id, row.session_id)
+            request = request_from_row(await requests.owned_request(db, context))
+            cached = await operations.result(db, context.session_id, "draft_locks", str(draft_id))
+            ids = sorted(str(i) for i in arguments.locked_item_ids)
+            replay = cached and cached["ids"] == ids
+            source = await current_draft(
+                db,
+                context,
+                request,
+                UUID(str(cached["draft_id"])) if cached and replay else draft_id,
+                arguments.expected_version,
+            )
+            content = locked_content(source.content, arguments.locked_item_ids)
+            if source.content == content:
+                return source
+            updated = source.model_copy(
+                update={
+                    "draft_id": uuid4(),
+                    "source_draft_id": draft_id,
+                    "content": content,
+                    "changes": differences(source.content, content),
+                    "hotel_changed": False,
+                    "repairs": (),
+                    "expires_at": datetime.now(UTC) + DRAFT_TTL,
+                }
+            )
+            await plans.add_draft(db, context, updated)
+            operations.save(
+                db,
+                context.session_id,
+                "draft_locks",
+                str(draft_id),
+                {"ids": ids, "draft_id": str(updated.draft_id)},
+            )
+            return updated
 
     async def locks(self, user_id: UUID, plan_id: UUID, arguments: LockInput) -> SavedPlan:
         async with transaction(self.travel.database) as db:
@@ -450,21 +583,7 @@ class PlanService:
                 raise ServiceError(
                     409, "conflict", "正式行程版本已变化，请重新读取后再锁定", VERSION_CHANGED
                 )
-            ids = set(arguments.locked_item_ids)
-            if len(ids) != len(arguments.locked_item_ids) or ids - {
-                item.item_id for item in current.content.items
-            }:
-                raise ServiceError(
-                    422, "validation", "锁定列表包含重复或不存在的item_id", "lock_invalid"
-                )
-            content = PlanContent(
-                items=tuple(
-                    item.model_copy(update={"locked": item.item_id in ids})
-                    for item in current.content.items
-                ),
-                hotel_evidence_id=current.content.hotel_evidence_id,
-                hotel_stays=current.content.hotel_stays,
-            )
+            content = locked_content(current.content, arguments.locked_item_ids)
             if content == current.content:
                 return current
             saved = current.model_copy(
@@ -483,6 +602,7 @@ async def content_view(
     context: RunContext,
     request: TravelRequest,
     content: PlanContent,
+    report: ValidationReport,
     data: dict[str, object],
     live: LiveData | None = None,
 ) -> dict[str, object]:
@@ -511,17 +631,53 @@ async def content_view(
         content.hotel_stays
         and any(not same_city(city, request.city or "") for city in historic_cities)
     )
-    cards = []
-    for item in content.items:
+    route_codes = {
+        check.subject: check.code for check in report.checks if check.subject.startswith("route:")
+    }
+    cards: list[dict[str, object]] = []
+    for index, item in enumerate(content.items):
         record = evidence.get(item.place_evidence_id)
         place = Place.model_validate(record.value) if record and record.value is not None else None
+        inbound = None
+        route_code = route_codes.get(f"route:{index - 1}->{index}")
+        if index and route_code and route_code != "route_unexpected":
+            route_record = evidence.get(item.route_evidence_id) if item.route_evidence_id else None
+            inbound = InboundRoute(
+                from_name=str(cards[-1]["name"]),
+                source_ref=route_record.source_ref if route_record else None,
+                data_mode=route_record.data_mode if route_record else None,
+            )
+            # 只有校验器已核对端点、交通方式和出发时刻的路段才能用于计算余量。
+            if (
+                route_code in {"route_gap", "route_estimate", "route_live"}
+                and route_record
+                and route_record.kind == "route"
+                and route_record.status == "verified"
+                and route_record.value
+                and str(route_record.evidence_id) not in stale
+            ):
+                route = RouteEstimate.model_validate(route_record.value)
+                if route.minutes is not None:
+                    margin = (item.start - route.departure).total_seconds() // 60 - route.minutes
+                    inbound = inbound.model_copy(
+                        update={
+                            "transport": route.transport,
+                            "minutes": route.minutes,
+                            "margin_minutes": int(margin),
+                        }
+                    )
         cards.append(
             {
                 **item.model_dump(mode="json"),
                 "name": place.name if place else "历史地点证据缺失",
+                **({"inbound_route": inbound.model_dump(mode="json")} if inbound else {}),
                 "source_ref": record.source_ref if record else None,
                 "data_mode": record.data_mode if record else "snapshot",
-                **({"city": place.city if place else None} if show_cities else {}),
+                **(
+                    {"city": place.city if place else None}
+                    if show_cities or (place and same_city(place.city, "上海"))
+                    else {}
+                ),
             }
         )
     return {

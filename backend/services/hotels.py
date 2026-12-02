@@ -17,11 +17,13 @@ from backend.domain.hotel_ranking import (
     display_order,
     explicit_priority,
     station_walk_minutes,
+    upgrade_room,
+    wants_upgrade,
 )
 from backend.domain.hotel_recovery import (
     HotelSearchDiagnostics,
+    budget_price,
     evaluate,
-    nightly_price,
     nightly_upper,
 )
 from backend.domain.hotel_selection import hotel_rate_indices
@@ -30,6 +32,7 @@ from backend.domain.itinerary import HotelStay
 from backend.domain.room_preferences import room_assessment, room_order, room_preferences_question
 from backend.domain.travel_request import (
     TravelRequest,
+    budget_scope,
     hotel_search_location_required,
     lodging_budget_relation,
     same_city,
@@ -137,6 +140,14 @@ class HotelService:
                 context,
                 request,
                 diagnosis,
+                segment_arrive=next(
+                    (
+                        s.arrive
+                        for s in request.segments or ()
+                        if s.arrive == segment_arrive and s.lodging_budget
+                    ),
+                    None,
+                ),
                 expires_at=min((r.valid_until for r in records if r.valid_until), default=None),
             )
             if diagnosis.tier is not None
@@ -161,6 +172,8 @@ class HotelService:
             budget_nights = (request.end_date - request.start_date).days
         original = request
         request = self._segment_request(request, segment_arrive)
+        segment = next((s for s in original.segments or () if s.arrive == segment_arrive), None)
+        scope = budget_scope(original, segment) if segment else request
         if question := room_preferences_question(request):
             raise ServiceError(422, "validation", question, "hotel_room_preferences_missing")
         if live := self.travel.live:
@@ -181,7 +194,7 @@ class HotelService:
             assert request.city
             try:
                 point = await live.google.geocode(request.hotel_search_location or request.city)
-                if diagnosis is not None and nightly_upper(original) is not None:
+                if diagnosis is not None and nightly_upper(scope) is not None:
                     offers = await live.rakuten.search_diagnosed(
                         request,
                         point,
@@ -190,7 +203,7 @@ class HotelService:
                         limit=limit,
                         budget_nights=budget_nights,
                         diagnosis=diagnosis,
-                        budget_request=original,
+                        budget_request=scope,
                         rescue_segments=len(
                             [s for s in trip_segments(original) if s.depart > s.arrive]
                         ),
@@ -205,7 +218,7 @@ class HotelService:
                         budget_nights=budget_nights,
                     )
                     if diagnosis is not None:
-                        evaluate(offers, original, diagnosis, limit=limit)
+                        evaluate(offers, scope, diagnosis, limit=limit)
             except ExternalDataError as error:
                 raise ServiceError(
                     422 if external_code(error.info) == "validation" else 503,
@@ -260,6 +273,7 @@ class HotelService:
                     kind="hotel_offer",
                     request_revision=request.revision,
                     conditions=evidence_conditions(request, "hotel_offer"),
+                    display_details=offer.display_details,
                     provider="fictional-hotels",
                     source_ref="fixture:kyoto-hotels-v1/" + rate.rate_id,
                     content_version=version,
@@ -271,11 +285,20 @@ class HotelService:
         ordered = room_order(
             [HotelOffer.model_validate(record.value).room_type for record in records], request
         )
+        if wants_upgrade(request.soft_constraints):
+            ordered = tuple(
+                sorted(
+                    ordered,
+                    key=lambda i: (
+                        not upgrade_room(HotelOffer.model_validate(records[i].value).room_type)
+                    ),
+                )
+            )
         records = [records[index] for index in ordered]
         rate_keys = [rate_keys[index] for index in ordered]
         if diagnosis is not None:
             diagnosis.upstream_count = len(records)
-            offers = tuple(HotelOffer.model_validate(r.value) for r in records)
+            offers = tuple(offer_from_record(r) for r in records)
             diagnosis.dropped_room = sum(
                 room_assessment(o.room_type, request).room_preference_mismatch for o in offers
             )
@@ -285,13 +308,13 @@ class HotelService:
                 for o in offers
                 if not room_assessment(o.room_type, request).room_preference_mismatch
             )
-            if nightly_upper(original) is not None:
+            if nightly_upper(scope) is not None:
                 diagnosis.steps.append("price_sorted_fixture")
                 best: dict[str, HotelOffer] = {}
                 for offer in offers:
                     old = best.get(offer.hotel_id)
-                    if old is None or (nightly_price(offer) or Decimal("Infinity")) < (
-                        nightly_price(old) or Decimal("Infinity")
+                    if old is None or (budget_price(offer, scope) or Decimal("Infinity")) < (
+                        budget_price(old, scope) or Decimal("Infinity")
                     ):
                         best[offer.hotel_id] = offer
                 offers = tuple(best.values())
@@ -302,11 +325,15 @@ class HotelService:
                     for i in hotel_rate_indices([(o.hotel_id, o.rate_id) for o in offers], limit)
                 )
                 shown = len(offers)
-            chosen = evaluate(offers, original, diagnosis, limit=shown)
+            chosen = evaluate(offers, scope, diagnosis, limit=shown)
             by_offer = {UUID(r.entity_id): r for r in records}
             records = [
                 by_offer[o.offer_id].model_copy(
-                    update={"display_details": StoredHotelDetails(search_diagnostics=diagnosis)}
+                    update={
+                        "display_details": (o.display_details or StoredHotelDetails()).model_copy(
+                            update={"search_diagnostics": diagnosis}
+                        )
+                    }
                 )
                 for o in chosen
             ]
@@ -384,7 +411,7 @@ class HotelService:
         return {
             "component": "hotel_comparison",
             "cards": presented,
-            **search_summary(records),
+            **search_summary(records, None if request.segments else request),
             **(
                 {"segments": segment_presentations(records, request)}
                 if lodging_segments(request)
@@ -401,7 +428,9 @@ class HotelService:
 HOTEL_CARD_FIELDS = set(HotelDisplayDetails.model_fields)
 
 
-def search_summary(records: tuple[EvidenceRecord, ...]) -> dict[str, object]:
+def search_summary(
+    records: tuple[EvidenceRecord, ...], budget: TravelRequest | None
+) -> dict[str, object]:
     """同一次搜索的总数与“查看更多”入口提到展示顶层；旧证据没有这些字段时省略。"""
     details = next(
         (r.display_details for r in records if r.display_details and r.display_details.more_url),
@@ -415,10 +444,18 @@ def search_summary(records: tuple[EvidenceRecord, ...]) -> dict[str, object]:
         "more_url_scope": details.more_url_scope,
         **(
             {"relaxation": details.search_diagnostics.model_dump(mode="json")}
-            if details.search_diagnostics
+            if budget is not None
+            and details.search_diagnostics
+            and details.search_diagnostics.original_upper == nightly_upper(budget)
             else {}
         ),
     }
+
+
+def offer_from_record(record: EvidenceRecord) -> HotelOffer:
+    return HotelOffer.model_validate(record.value).model_copy(
+        update={"display_details": record.display_details}
+    )
 
 
 def cards(
@@ -429,9 +466,7 @@ def cards(
 ) -> list[dict[str, object]]:
     output: list[dict[str, object]] = [
         {
-            **HotelOffer.model_validate(record.value)
-            .model_copy(update={"display_details": record.display_details})
-            .card(request),
+            **offer_from_record(record).card(request),
             **(
                 {"request_revision": request.revision}
                 if selectable
@@ -448,7 +483,7 @@ def cards(
             "evidence_id": str(record.evidence_id),
             "source_ref": record.source_ref,
             "content_version": record.content_version,
-            **budget_excess(HotelOffer.model_validate(record.value), request),
+            **budget_excess(offer_from_record(record), request),
         }
         for record in (
             records[index]
@@ -488,20 +523,51 @@ def ordered_presentation(
             None,
         )
         scoped = segment_request(request, matching) if matching else request
-        upper = nightly_upper(scoped)
-        ranked.extend(
-            display_order(
-                basket,
-                float(upper) if upper is not None else None,
-                priority,
-                family=bool(scoped.child_ages),
-            )
+        upper = nightly_upper(budget_scope(request, matching) if matching else request)
+        ordered = display_order(
+            basket,
+            float(upper) if upper is not None else None,
+            priority,
+            family=bool(scoped.child_ages),
         )
+        if (
+            matching
+            and matching.lodging_preference
+            and wants_upgrade((matching.lodging_preference,))
+        ):
+            totals = [
+                Decimal(str(c["total"]))
+                for c in basket
+                if c.get("total") is not None and c.get("currency") == scoped.currency
+            ]
+            for card in ordered:
+                if (
+                    upgrade_room(str(card["room_type"]))
+                    and card.get("total") is not None
+                    and card.get("currency") == scoped.currency
+                ):
+                    features = str(card["room_type"]) + (
+                        "，含早餐" if card.get("breakfast") is True else ""
+                    )
+                    difference = Decimal(str(card["total"])) - min(totals)
+                    card["upgrade_note"] = features + (
+                        f"；比本段所列最低完整报价贵 {difference:,.0f} {scoped.currency}（整段）"
+                        if difference
+                        else ""
+                    )
+            ordered.sort(
+                key=lambda c: (
+                    upper is not None and c.get("lodging_exceeds_lodging_budget") is not False,
+                    not bool(c.get("upgrade_note")),
+                )
+            )
+        ranked.extend(ordered)
     return ranked
 
 
 def budget_excess(offer: HotelOffer, request: TravelRequest | None) -> dict[str, object]:
-    upper, price = nightly_upper(request or offer.request), nightly_price(offer)
+    scope = offer.budget_scope(request or offer.request)
+    upper, price = nightly_upper(scope), budget_price(offer, scope)
     if upper is None or price is None or price <= upper:
         return {}
     return {
@@ -530,7 +596,18 @@ def segment_presentations(
                 "check_in": segment.arrive.isoformat(),
                 "check_out": segment.depart.isoformat(),
                 "evidence_ids": [str(record.evidence_id) for record in found],
-                **search_summary(found),
+                **(
+                    {"lodging_preference": segment.lodging_preference}
+                    if segment.lodging_preference
+                    else {}
+                ),
+                **({"lodging_budget_unlimited": True} if scoped.lodging_budget_unlimited else {}),
+                **(
+                    {"lodging_budget": scoped.lodging_budget.model_dump(mode="json")}
+                    if scoped.lodging_budget
+                    else {}
+                ),
+                **search_summary(found, budget_scope(request, segment)),
                 "comparison": {
                     **(
                         compare(
@@ -545,7 +622,7 @@ def segment_presentations(
                             "scope": "本段暂无可比较报价",
                         }
                     ),
-                    "budget_relation": lodging_budget_relation(request).model_dump(mode="json"),
+                    "budget_relation": lodging_budget_relation(scoped).model_dump(mode="json"),
                     "room_preferences_question": room_preferences_question(scoped),
                 },
             }

@@ -10,9 +10,11 @@ from typing import Literal
 
 from pydantic import AliasPath, AwareDatetime, BaseModel, Field, TypeAdapter
 
+from backend.adapters.rurubu import load_passages
 from backend.domain.catalog import Article, Place, Source
 from backend.persistence.catalog import import_catalog
 from backend.persistence.database import Database, configuration, database_url
+from data.shanghai_demo import places as shanghai_places
 
 SNAPSHOT = Path(__file__).resolve().parent / "snapshots"
 
@@ -182,6 +184,9 @@ def load_snapshot(folder: Path = SNAPSHOT) -> list[Place | Article]:
 
 async def main(folder: Path = SNAPSHOT, prune: bool = False) -> None:
     entries = load_snapshot(folder)
+    if folder.resolve() == SNAPSHOT:
+        entries.extend(load_passages())
+        entries.extend(shanghai_places())
     database = Database(database_url(configuration()))
     try:
         async with database.sessions.begin() as db:

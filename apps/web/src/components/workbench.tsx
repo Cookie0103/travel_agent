@@ -2,6 +2,7 @@
 "use client";
 import { useId, useRef, useState } from "react";
 import { useWorkspace } from "@/lib/use-workspace";
+import { articleMessage } from "@/lib/articles";
 import { ArticleReference } from "./articles";
 import { useModels } from "@/lib/models";
 import { Banner } from "./banner";
@@ -17,6 +18,9 @@ export type Workspace = ReturnType<typeof useWorkspace>;
 export function Workbench({ articleId }: { articleId?: string }) {
   const workspace = useWorkspace();
   const [text, setText] = useState("");
+  const [consumedArticle, setConsumedArticle] = useState<string>();
+  const attachment = articleId !== consumedArticle ? articleId : undefined;
+  const removeArticle = () => setConsumedArticle(articleId);
   const { mode, setMode, options, error: modelsError } = useModels();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileTab, setMobileTab] = useState<WorkspaceTab>("chat");
@@ -33,10 +37,19 @@ export function Workbench({ articleId }: { articleId?: string }) {
     void workspace.newTrip().then((changed) => {
       if (changed) setText("");
     });
-  const submit = (message: string, via: Mode, selection?: MessageSelection) => {
+  const submit = (
+    message: string,
+    via: Mode,
+    selection?: MessageSelection,
+    reference?: string,
+  ) => {
     if (!message.trim() || workspace.busy || workspace.restoring) return;
-    void workspace.send(message, via, selection).then((accepted) => {
-      if (accepted) setText((current) => (current === message ? "" : current));
+    const outgoing = reference ? articleMessage(reference, message) : message;
+    void workspace.send(outgoing, via, selection).then((accepted) => {
+      if (accepted) {
+        setText((current) => (current === message ? "" : current));
+        if (reference) setConsumedArticle(reference);
+      }
     });
   };
   const attention =
@@ -48,11 +61,8 @@ export function Workbench({ articleId }: { articleId?: string }) {
       {!identity ? (
         <>
           {workspace.error && <Banner kind="error">{workspace.error}</Banner>}
-          {articleId && (
-            <ArticleReference
-              articleId={articleId}
-              select={(id) => setText(`请参考攻略 ${id}，帮我规划京都旅行。`)}
-            />
+          {attachment && (
+            <ArticleReference articleId={attachment} remove={removeArticle} />
           )}
           <Welcome workspace={workspace} />
         </>
@@ -206,9 +216,12 @@ export function Workbench({ articleId }: { articleId?: string }) {
               active={active}
               stopping={workspace.run?.status === "cancelling"}
               modelsError={modelsError}
-              send={submit}
+              send={(message, via) =>
+                submit(message, via, undefined, attachment)
+              }
               cancel={() => void workspace.cancel()}
-              articleId={articleId}
+              articleId={attachment}
+              removeArticle={removeArticle}
             />
           </section>
           <TripPanel

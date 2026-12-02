@@ -1675,6 +1675,72 @@
         }
       }
     },
+    "/plan-drafts/{draft_id}/locks": {
+      "patch": {
+        "summary": "Lock Draft Items",
+        "operationId": "lock_draft_items_plan_drafts__draft_id__locks_patch",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftLockInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/plans/{plan_id}/locks": {
       "patch": {
         "summary": "Lock Items",
@@ -1777,6 +1843,30 @@
             "type": "array",
             "title": "Mentioned Places",
             "default": []
+          },
+          "passage_address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[^#\\r\\n]+\\.md#[a-z0-9-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage Address"
+          },
+          "print_page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Page"
           },
           "source": {
             "$ref": "#/components/schemas/Source"
@@ -2519,6 +2609,36 @@
           }
         ]
       },
+      "DayDistrict": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "district": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "District"
+          },
+          "source_quote": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "district",
+          "source_quote"
+        ],
+        "title": "DayDistrict",
+        "description": "指定日的景点行政区；附用户把日期与地区联系起来的原话。"
+      },
       "DemoIdentity": {
         "properties": {
           "user_id": {
@@ -2557,6 +2677,31 @@
         "additionalProperties": false,
         "type": "object",
         "title": "DemoLogin"
+      },
+      "DraftLockInput": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Version"
+          },
+          "locked_item_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Locked Item Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "locked_item_ids"
+        ],
+        "title": "DraftLockInput"
       },
       "ErrorCode": {
         "type": "string",
@@ -3208,6 +3353,42 @@
             ],
             "title": "Lodging Exceeds Lodging Budget"
           },
+          "lodging_budget_unlimited": {
+            "type": "boolean",
+            "title": "Lodging Budget Unlimited"
+          },
+          "upgrade_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upgrade Note"
+          },
+          "nightly_room_prices": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nightly Room Prices"
+          },
           "evidence_id": {
             "type": "string",
             "format": "uuid",
@@ -3766,6 +3947,78 @@
         ],
         "title": "HotelStayView"
       },
+      "InboundRoute": {
+        "properties": {
+          "from_name": {
+            "type": "string",
+            "title": "From Name"
+          },
+          "transport": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "walk",
+                  "transit",
+                  "taxi"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transport"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "margin_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Minutes"
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
+          },
+          "data_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_name"
+        ],
+        "title": "InboundRoute"
+      },
       "ItemDiff": {
         "properties": {
           "item_id": {
@@ -4302,6 +4555,18 @@
             ],
             "title": "Hotel Stays"
           },
+          "visible_draft_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visible Draft Id"
+          },
           "selection": {
             "anyOf": [
               {
@@ -4444,6 +4709,16 @@
             "type": "string",
             "title": "Name"
           },
+          "inbound_route": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InboundRoute"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "source_ref": {
             "anyOf": [
               {
@@ -4496,6 +4771,11 @@
             "maxItems": 200,
             "minItems": 1,
             "title": "Items"
+          },
+          "with_hotel_transfers": {
+            "type": "boolean",
+            "title": "With Hotel Transfers",
+            "default": false
           },
           "hotel_evidence_id": {
             "anyOf": [
@@ -4773,6 +5053,18 @@
             "type": "boolean",
             "title": "Version Changed",
             "default": false
+          },
+          "current_draft_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Draft Id"
           }
         },
         "type": "object",
@@ -4872,6 +5164,41 @@
           "live",
           "synthetic"
         ]
+      },
+      "RepeatVisit": {
+        "properties": {
+          "place_name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Place Name"
+          },
+          "dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 2,
+            "title": "Dates"
+          },
+          "source_quote": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "place_name",
+          "dates",
+          "source_quote"
+        ],
+        "title": "RepeatVisit",
+        "description": "指定景点在各日期各游览一次；酒店及未点名的地点沿用原规则。"
       },
       "RequestPatch": {
         "properties": {
@@ -5062,7 +5389,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/TripSegment"
+                  "$ref": "#/components/schemas/TripSegment-Output"
                 },
                 "type": "array",
                 "maxItems": 6,
@@ -5107,6 +5434,24 @@
             ],
             "title": "Departure Time",
             "description": "每天开始游玩的当地时间，仅在用户明确每日出发时设置。不是首日抵达时间、末日返程或航班/车次时间；这些带日期和角色写入hard_constraints。未说明每日出发时不要填；用户明确纠正旧误填时清除此字段。"
+          },
+          "day_districts": {
+            "items": {
+              "$ref": "#/components/schemas/DayDistrict"
+            },
+            "type": "array",
+            "maxItems": 31,
+            "title": "Day Districts",
+            "default": []
+          },
+          "repeat_visits": {
+            "items": {
+              "$ref": "#/components/schemas/RepeatVisit"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Repeat Visits",
+            "default": []
           },
           "interests": {
             "items": {
@@ -5498,7 +5843,8 @@
               "osm",
               "wikivoyage",
               "google_places",
-              "synthetic"
+              "synthetic",
+              "rurubu"
             ],
             "title": "Provider"
           },
@@ -5659,6 +6005,28 @@
               }
             ],
             "title": "Price Basis"
+          },
+          "nightly_room_prices": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nightly Room Prices"
           },
           "checkin_time": {
             "anyOf": [
@@ -5896,7 +6264,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/TripSegment"
+                  "$ref": "#/components/schemas/TripSegment-Input"
                 },
                 "type": "array",
                 "maxItems": 6,
@@ -5941,6 +6309,24 @@
             ],
             "title": "Departure Time",
             "description": "每天开始游玩的当地时间，仅在用户明确每日出发时设置。不是首日抵达时间、末日返程或航班/车次时间；这些带日期和角色写入hard_constraints。未说明每日出发时不要填；用户明确纠正旧误填时清除此字段。"
+          },
+          "day_districts": {
+            "items": {
+              "$ref": "#/components/schemas/DayDistrict"
+            },
+            "type": "array",
+            "maxItems": 31,
+            "title": "Day Districts",
+            "default": []
+          },
+          "repeat_visits": {
+            "items": {
+              "$ref": "#/components/schemas/RepeatVisit"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Repeat Visits",
+            "default": []
           },
           "interests": {
             "items": {
@@ -6114,7 +6500,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/TripSegment"
+                  "$ref": "#/components/schemas/TripSegment-Output"
                 },
                 "type": "array",
                 "maxItems": 6,
@@ -6159,6 +6545,24 @@
             ],
             "title": "Departure Time",
             "description": "每天开始游玩的当地时间，仅在用户明确每日出发时设置。不是首日抵达时间、末日返程或航班/车次时间；这些带日期和角色写入hard_constraints。未说明每日出发时不要填；用户明确纠正旧误填时清除此字段。"
+          },
+          "day_districts": {
+            "items": {
+              "$ref": "#/components/schemas/DayDistrict"
+            },
+            "type": "array",
+            "maxItems": 31,
+            "title": "Day Districts",
+            "default": []
+          },
+          "repeat_visits": {
+            "items": {
+              "$ref": "#/components/schemas/RepeatVisit"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Repeat Visits",
+            "default": []
           },
           "interests": {
             "items": {
@@ -6209,7 +6613,7 @@
         "type": "object",
         "title": "TravelRequest"
       },
-      "TripSegment": {
+      "TripSegment-Input": {
         "properties": {
           "city": {
             "type": "string",
@@ -6239,6 +6643,104 @@
               }
             ],
             "title": "Hotel Search Location"
+          },
+          "lodging_budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LodgingBudget-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lodging_budget_unlimited": {
+            "type": "boolean",
+            "title": "Lodging Budget Unlimited",
+            "default": false
+          },
+          "lodging_preference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lodging Preference"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "city",
+          "arrive",
+          "depart"
+        ],
+        "title": "TripSegment",
+        "description": "一个城市的连续停留；住宿晚数由离开日期减到达日期得出。"
+      },
+      "TripSegment-Output": {
+        "properties": {
+          "city": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "City"
+          },
+          "arrive": {
+            "type": "string",
+            "format": "date",
+            "title": "Arrive"
+          },
+          "depart": {
+            "type": "string",
+            "format": "date",
+            "title": "Depart"
+          },
+          "hotel_search_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hotel Search Location"
+          },
+          "lodging_budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LodgingBudget-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lodging_budget_unlimited": {
+            "type": "boolean",
+            "title": "Lodging Budget Unlimited",
+            "default": false
+          },
+          "lodging_preference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lodging Preference"
           }
         },
         "additionalProperties": false,
@@ -6273,6 +6775,18 @@
           "message": {
             "type": "string",
             "title": "Message"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
           }
         },
         "additionalProperties": false,
@@ -6358,6 +6872,13 @@
             "title": "Scope",
             "default": "按当前来源与报价校验；路线时长为估算，临时闭馆与未核实费用仍需出行前确认"
           },
+          "hotel_transfers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hotel Transfers"
+          },
           "check_counts": {
             "additionalProperties": {
               "type": "integer"
@@ -6425,6 +6946,39 @@
           "estimated_cost"
         ],
         "title": "ValidationReport"
+      },
+      "UiBudgetRange": {
+        "additionalProperties": false,
+        "properties": {
+          "lower": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lower"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,13}0*$)\\d{0,10}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Upper"
+          }
+        },
+        "title": "BudgetRange",
+        "type": "object"
       },
       "UiBudgetRelation": {
         "additionalProperties": false,
@@ -6925,6 +7479,43 @@
             "default": null,
             "title": "Lodging Exceeds Lodging Budget"
           },
+          "lodging_budget_unlimited": {
+            "title": "Lodging Budget Unlimited",
+            "type": "boolean"
+          },
+          "upgrade_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upgrade Note"
+          },
+          "nightly_room_prices": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Nightly Room Prices"
+          },
           "evidence_id": {
             "format": "uuid",
             "title": "Evidence Id",
@@ -7225,6 +7816,31 @@
       },
       "UiHotelSegmentPresentation": {
         "properties": {
+          "lodging_budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UiLodgingBudget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lodging_budget_unlimited": {
+            "title": "Lodging Budget Unlimited",
+            "type": "boolean"
+          },
+          "lodging_preference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lodging Preference"
+          },
           "city": {
             "title": "City",
             "type": "string"
@@ -7349,6 +7965,83 @@
         "title": "HotelStayView",
         "type": "object"
       },
+      "UiInboundRoute": {
+        "properties": {
+          "from_name": {
+            "title": "From Name",
+            "type": "string"
+          },
+          "transport": {
+            "anyOf": [
+              {
+                "enum": [
+                  "walk",
+                  "transit",
+                  "taxi"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Transport"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Minutes"
+          },
+          "margin_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Margin Minutes"
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Ref"
+          },
+          "data_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UiDataMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "from_name"
+        ],
+        "title": "InboundRoute",
+        "type": "object"
+      },
       "UiItemDiff": {
         "additionalProperties": false,
         "properties": {
@@ -7394,6 +8087,34 @@
           "op"
         ],
         "title": "ItemDiff",
+        "type": "object"
+      },
+      "UiLodgingBudget": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/UiBudgetRange"
+          },
+          "basis": {
+            "enum": [
+              "per_room_night",
+              "total"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "basis",
+          "currency"
+        ],
+        "title": "LodgingBudget",
         "type": "object"
       },
       "UiPlanCard": {
@@ -7473,6 +8194,16 @@
             "title": "Name",
             "type": "string"
           },
+          "inbound_route": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UiInboundRoute"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "source_ref": {
             "anyOf": [
               {
@@ -7496,7 +8227,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "City"
           }
         },
@@ -7771,6 +8501,18 @@
             "default": false,
             "title": "Version Changed",
             "type": "boolean"
+          },
+          "current_draft_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Draft Id"
           }
         },
         "required": [
@@ -7828,6 +8570,18 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
           }
         },
         "required": [
@@ -7872,6 +8626,13 @@
             "default": "按当前来源与报价校验；路线时长为估算，临时闭馆与未核实费用仍需出行前确认",
             "title": "Scope",
             "type": "string"
+          },
+          "hotel_transfers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hotel Transfers",
+            "type": "array"
           },
           "check_counts": {
             "additionalProperties": {

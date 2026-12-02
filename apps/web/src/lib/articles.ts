@@ -6,7 +6,11 @@ const providers: Record<Article["source"]["provider"], string> = {
   osm: "OpenStreetMap",
   google_places: "Google Places",
   synthetic: "合成数据",
+  rurubu: "るるぶ（向日市）",
 };
+
+export const articleMessage = (id: string, question: string) =>
+  `请参考攻略 ${id}\n${question}`;
 
 export const providerLabel = (provider: Article["source"]["provider"]) =>
   providers[provider];

@@ -21,7 +21,7 @@ DEFINITIONS = (
     ),
     ToolDefinition(
         "search_content",
-        "查询攻略段落及引用；测试数据不能当实时事实。",
+        "查询攻略段落与引用。向日市竹篱样页可用原问句或关键词，按地点/主题导航或全文检索。",
         ContentSearchInput.model_json_schema(),
     ),
 )

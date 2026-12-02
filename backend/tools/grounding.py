@@ -20,6 +20,7 @@ from backend.domain.travel_request import (
     LodgingBudget,
     TravelRequest,
     TripSegment,
+    stay_keys,
 )
 
 _DIGITS = {c: i for i, c in enumerate("零一二三四五六七八九")} | {"〇": 0, "两": 2}
@@ -77,7 +78,7 @@ def _money_context(text: str, start: int, end: int, has_unit: bool) -> bool:
     return has_unit or bool(_BUDGET_CUE.search(text[max(start - 8, 0) : start]))
 
 
-def _amounts(text: str) -> set[Decimal]:
+def money_amounts(text: str) -> set[Decimal]:
     """提取千分位、大小单位和口语金额，例如 1万2、2千5、三万五。"""
     normalized = unicodedata.normalize("NFKC", text).casefold()
     # 去空白前保留主单位与下一组数字之间的边界，避免把另一笔费用或日期并入口语尾数。
@@ -278,7 +279,7 @@ def _child_ages(value: tuple[int, ...], text: str) -> bool:
 
 
 def _amount_ok(value: Decimal | None, text: str) -> bool:
-    return value is None or value in _amounts(text)
+    return value is None or value in money_amounts(text)
 
 
 def _lodging_budget(value: LodgingBudget, text: str) -> bool:
@@ -358,6 +359,8 @@ _CLEAR_CUE = re.compile(
 )
 _CLEAR_ALL = re.compile(r"所有|全部|条件|一切")
 _FIELD_WORDS: dict[str, tuple[str, ...]] = {
+    "day_districts": ("行政区", "分区", "区域"),
+    "repeat_visits": ("重游", "重复游览"),
     "city": ("城市", "目的地", "地点", "city", "去哪", "地方"),
     "hotel_search_location": ("住宿地", "酒店", "位置", "区域", "地点", "附近", "地区", "城市"),
     "start_date": ("日期", "出发", "时间", "几号", "date", "行程", "哪天"),
@@ -387,6 +390,104 @@ def _clear_cued(name: str, text: str) -> bool:
     return False
 
 
+_DAY_NUMBER = re.compile(r"第([一二两三四五六七八九十0-9]+)天")
+_DATE_TOKEN = re.compile(r"(?:(\d{4})[-年/])?(\d{1,2})[-月/](\d{1,2})(?:日|号)?")
+_NEGATED_VISIT = re.compile(
+    r"不想|别去|不要|取消|不去|不在|避开|改掉|不安排|不确定|可能|如果|假如|也许|考虑|不|别|或|还是|[?？]"
+)
+
+
+def _quoted_days(quote: str, user_text: str, start: date | None, today: date) -> set[date]:
+    """只接受本轮的一条完整肯定分句；避免从相邻分句借日期或截掉否定词。"""
+    clauses = re.split(r"[，,。；;！!\n]", _compact(user_text))
+    if _compact(quote) not in clauses or _NEGATED_VISIT.search(quote):
+        return set()
+    days: set[date] = set()
+    if start:
+        day_text = re.sub(
+            r"第([一二三四五六七八九十0-9]+)、([一二三四五六七八九十0-9]+)天",
+            r"第\1天和第\2天",
+            quote,
+        )
+        for number in _DAY_NUMBER.findall(day_text):
+            ordinal = _integer(number)
+            if ordinal and 1 <= ordinal <= 31:
+                days.add(start + timedelta(days=ordinal - 1))
+    for year, month, day in _DATE_TOKEN.findall(quote):
+        try:
+            days.add(date(int(year) if year else (start or today).year, int(month), int(day)))
+        except ValueError:
+            return set()
+    return days
+
+
+def _visit_start(value: date, user_text: str, today: date) -> bool:
+    """同轮用第 N 天推日期时，起点须出自一条肯定的抵达／开始分句。"""
+    candidates: set[date] = set()
+    for clause in re.split(r"[，,。；;！!\n]", _compact(user_text)):
+        if _NEGATED_VISIT.search(clause) or not re.search(
+            r"落地|抵达|到达|出发|开始|第一天", clause
+        ):
+            continue
+        tokens = _DATE_TOKEN.findall(clause)
+        if len(tokens) != 1:
+            continue
+        year, month, day = tokens[0]
+        try:
+            anchor = date(int(year or today.year), int(month), int(day))
+            if not year and anchor < today:
+                anchor = anchor.replace(year=today.year + 1)
+        except ValueError:
+            continue
+        candidates.add(anchor)
+    return candidates == {value}
+
+
+def _grounded_visit_rules(
+    name: str,
+    patch: ConversationRequestPatch,
+    user_text: str,
+    current: TravelRequest | None,
+    today: date,
+) -> bool:
+    fields = patch.set_fields
+    start = current.start_date if current else None
+    if fields.start_date and fields.start_date != start:
+        if not _visit_start(fields.start_date, user_text, today):
+            return False
+        start = fields.start_date
+    if name == "day_districts":
+        return bool(fields.day_districts) and all(
+            (current is not None and rule in current.day_districts)
+            or (
+                bool(rule.district.removesuffix("区"))
+                and re.search(
+                    rf"(?:去|逛|游览|在|限于)\s*{re.escape(rule.district.removesuffix('区'))}"
+                    r"区?(?:游览|游玩|活动|参观)?$",
+                    rule.source_quote.strip(),
+                )
+                is not None
+                and _quoted_days(rule.source_quote, user_text, start, today) == {rule.date}
+            )
+            for rule in fields.day_districts
+        )
+    return bool(fields.repeat_visits) and all(
+        (current is not None and rule in current.repeat_visits)
+        or (
+            re.search(
+                rf"(?:各|都|每天|均|分别)(?:去|游览|参观)(?:一次)?{re.escape(rule.place_name)}$",
+                _compact(rule.source_quote),
+            )
+            is not None
+            and not re.search(
+                r"中的|其中|选一|任选|二选一|[和与及、].+(?:一家|一处)", rule.place_name
+            )
+            and _quoted_days(rule.source_quote, user_text, start, today) == set(rule.dates)
+        )
+        for rule in fields.repeat_visits
+    )
+
+
 def grounded_fields(
     patch: ConversationRequestPatch,
     declared: tuple[str, ...],
@@ -405,6 +506,16 @@ def grounded_fields(
         if name in patch.clear:
             if _clear_cued(name, text):
                 keep.append(name)
+        elif name in {"day_districts", "repeat_visits"}:
+            if _grounded_visit_rules(name, patch, user_text, current, today):
+                keep.append(name)
+        elif (
+            name == "start_date"
+            and patch.set_fields.start_date
+            and (patch.set_fields.day_districts or patch.set_fields.repeat_visits)
+        ):
+            if _visit_start(patch.set_fields.start_date, user_text, today):
+                keep.append(name)
         elif name in _FREE_TEXT:
             existing = getattr(current, name) if current else ()
             if _free_text(getattr(patch.set_fields, name), text, existing):
@@ -414,3 +525,165 @@ def grounded_fields(
             if _CHECKS[name](getattr(patch.set_fields, name), source, today):
                 keep.append(name)
     return tuple(keep)
+
+
+# 住宿段由稳定的入住日定位。同城两段不能仅靠城市相等来认领用户原话。
+def segment_clauses(
+    segments: tuple[TripSegment, ...], text: str, previous_question: str = ""
+) -> dict[date, str]:
+    overnight = [s for s in segments if s.depart > s.arrive]
+
+    def targets(clause: str) -> set[date]:
+        hits: set[date] = set()
+        for index, seg in enumerate(segments):
+            if seg.depart == seg.arrive:
+                continue
+            ordinal = f"{index + 1}|{'一二三四五六'[index]}"
+            aliases = [seg.arrive.isoformat(), f"{seg.arrive.month}月{seg.arrive.day}日"]
+            if any(alias in clause for alias in aliases) or re.search(
+                rf"第(?:{ordinal})(?:个)?(?:住宿)?段", clause
+            ):
+                hits.add(seg.arrive)
+            for side, count in re.findall(rf"(前|后|末|最后)({_NUM})晚", clause):
+                is_end = seg == (overnight[0] if side == "前" else overnight[-1])
+                if is_end and _integer(count) == (seg.depart - seg.arrive).days:
+                    hits.add(seg.arrive)
+            if seg.city in clause and sum(s.city == seg.city for s in overnight) == 1:
+                hits.add(seg.arrive)
+        return hits
+
+    grouped: dict[date, str] = {}
+    active: date | None = None
+    for clause in re.split(r"[，。；;！？?\n]|,(?!\d{3}(?!\d))", text):
+        hits = targets(clause)
+        if len(hits) > 1:
+            active = None
+        elif hits:
+            active = next(iter(hits))
+        if active is not None:
+            grouped[active] = grouped.get(active, "") + " " + clause
+    if not grouped and not targets(text) and previous_question:
+        # 上一轮只取明确问句作为指代依据；预算金额/不限等事实始终来自本轮。
+        questions = re.findall(r"[^。！？?\n]+[？?]", previous_question)
+        if (
+            questions
+            and re.search(r"预算|上限|房价|每晚多少", questions[-1])
+            and len(hits := targets(questions[-1])) == 1
+        ):
+            grouped[next(iter(hits))] = (
+                "每晚上限" + text if re.fullmatch(r"\s*[\d,.]+\s*", text) else text
+            )
+    return grouped
+
+
+_UNLIMITED = re.compile(r"不限|无上限|不设上限|没有上限|不封顶|unlimited", re.I)
+_SEGMENT_AMBIGUOUS = re.compile(r"不要|别改|不必|不想|不改|不是|如果|假如|也许|可能|是否|或者|还是")
+_TOTAL_CUE = re.compile(r"总额|总共|一共|合计|总预算|总价")
+_MONEY_CURRENCIES = {
+    "JPY": r"日元|日圆|円|jpy|yen",
+    "USD": r"美元|美金|usd|dollars?|\$",
+    "CNY": r"人民币|人民币元|cny|rmb",
+    "EUR": r"欧元|eur|€",
+    "GBP": r"英镑|gbp|£",
+}
+
+
+def segment_budget_matches(budget: LodgingBudget, clause: str) -> bool:
+    currencies = {
+        currency
+        for currency, pattern in _MONEY_CURRENCIES.items()
+        if re.search(pattern, clause, re.I)
+    }
+    if not currencies:
+        codes = set(re.findall(r"(?<![A-Za-z])[A-Z]{3}(?![A-Za-z])", clause))
+        currencies = codes or {"JPY"}
+    if currencies != {budget.currency} or not _lodging_budget(budget, clause):
+        return False
+    if bool(_TOTAL_CUE.search(clause)) != (budget.basis == "total"):
+        return False
+    if re.search(r"不超过|不高于|最多|最高|上限", clause) and not re.search(
+        r"至少|最低|下限|[～~至到–—]", clause
+    ):
+        return budget.amount.lower is None
+    return True
+
+
+def scoped_lodging_patch(
+    patch: ConversationRequestPatch,
+    current: TravelRequest,
+    text: str,
+    previous_question: str,
+    today: date,
+) -> ConversationRequestPatch:
+    segments = patch.set_fields.segments
+    basis = segments or current.segments
+    if not basis:
+        return patch
+    clauses = segment_clauses(basis, text, previous_question)
+    global_fields = patch.set_fields.model_fields_set | set(patch.clear)
+    new_itinerary_budget = (
+        not current.segments
+        and segments
+        and _segments(segments, _compact(text), today)
+        and re.search(r"[，,。；;]\s*(?:住宿|酒店)预算[^，,。；;]*[。！]?$", text)
+        and not re.search(rf"(?:前|后|最后){_NUM}晚|第{_NUM}(?:个)?(?:住宿)?段", text)
+    )
+    if "segments" in patch.clear and clauses and re.search(r"预算|每晚|不限|上限|住好", text):
+        raise ValueError("修改分段住宿要求时请保留原有住宿段")
+
+    if (
+        (clauses or re.search(rf"(?:前|后|最后){_NUM}晚|第{_NUM}(?:个)?(?:住宿)?段", text))
+        and global_fields & {"lodging_budget", "lodging_budget_unlimited"}
+        and not new_itinerary_budget
+        and not re.search(r"全程|所有住宿段|每一段", text)
+    ):
+        raise ValueError("本轮指定了住宿段，请只更新该段的住宿条件")
+    if not segments:
+        return patch
+    old = {(s.city, s.arrive, s.depart): s for s in current.segments or ()}
+    normalized = []
+    terms = {"lodging_budget", "lodging_budget_unlimited", "lodging_preference"}
+    for seg in segments:
+        prior = old.get((seg.city, seg.arrive, seg.depart))
+        data = prior.model_dump() if prior else {}
+        supplied = seg.model_dump(exclude_unset=True)
+        # 空段字段不代为清除旧事实。显式改成金额/不限时仅清除同段互斥值。
+        if seg.lodging_budget is not None:
+            data.pop("lodging_budget_unlimited", None)
+        if seg.lodging_budget_unlimited:
+            data.pop("lodging_budget", None)
+        merged = TripSegment.model_validate({**data, **supplied})
+        previous = prior or TripSegment(city=seg.city, arrive=seg.arrive, depart=seg.depart)
+        changes = {key for key in terms if getattr(merged, key) != getattr(previous, key)}
+        if changes:
+            clause = clauses.get(seg.arrive, "")
+            budget = merged.lodging_budget
+            if _SEGMENT_AMBIGUOUS.search(clause):
+                raise ValueError("住宿段的预算或偏好尚未明确，请确认")
+            unlimited = bool(_UNLIMITED.search(clause)) and not re.search(
+                r"(?:床型|房型|房间数|人数|早餐|时间)\s*(?:都)?不限", clause
+            )
+            valid_budget = budget is not None and segment_budget_matches(budget, clause)
+            if (
+                "lodging_budget" in changes
+                and not (valid_budget or merged.lodging_budget_unlimited and unlimited)
+                or "lodging_budget_unlimited" in changes
+                and not (unlimited if merged.lodging_budget_unlimited else valid_budget)
+                or "lodging_preference" in changes
+                and (
+                    not merged.lodging_preference
+                    or _compact(merged.lodging_preference) not in _compact(clause)
+                )
+            ):
+                raise ValueError("本段预算或偏好缺少对应住宿段的用户原话，请说明哪一段及其条件")
+        normalized.append(merged)
+    if (
+        clauses
+        and old
+        and stay_keys(segments) != stay_keys(current.segments)
+        and not _segments(segments, _compact(text), today)
+    ):
+        raise ValueError("只调整住宿条件时请保留其他住宿段及日期、地点")
+    return patch.model_copy(
+        update={"set_fields": patch.set_fields.model_copy(update={"segments": tuple(normalized)})}
+    )

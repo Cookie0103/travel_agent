@@ -162,7 +162,12 @@
     "breakfast": true,
     "refundable": true,
     "available_from": "2026-01-01",
-    "available_until": "2030-12-31"
+    "available_until": "2030-12-31",
+    "dated_base_per_room_night": {
+      "2028-12-01": "14000",
+      "2028-12-02": "21000",
+      "2028-12-03": "21000"
+    }
   },
   {
     "rate_id": "kyoto-6-rate-2",
@@ -174,6 +179,21 @@
     "tax_per_room_night": "800",
     "fee_per_room_night": "200",
     "weekend_surcharge": "1500",
+    "breakfast": true,
+    "refundable": true,
+    "available_from": "2026-01-01",
+    "available_until": "2030-12-31"
+  },
+  {
+    "rate_id": "kyoto-1-garden-suite",
+    "hotel_id": "kyoto-1",
+    "hotel_name": "鸭川小筑（模拟）",
+    "room_type": "庭院套房",
+    "max_guests_per_room": 2,
+    "base_per_room_night": "23000",
+    "tax_per_room_night": "800",
+    "fee_per_room_night": "200",
+    "weekend_surcharge": "0",
     "breakfast": true,
     "refundable": true,
     "available_from": "2026-01-01",

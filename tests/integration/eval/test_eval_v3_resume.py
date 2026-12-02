@@ -5,6 +5,7 @@ run_trial被打桩，不跑模型也不碰真实接口；main()走真实的临�
 
 import json
 import os
+import shlex
 from collections.abc import Iterator
 from pathlib import Path, PurePath, PureWindowsPath
 from typing import Any
@@ -159,7 +160,7 @@ def test_interrupt_writes_reports_prints_resume_command_and_matches_uninterrupte
     directory = next((tmp_path / "runs2").iterdir())
     out = capsys.readouterr().out
     assert "接着跑：uv run python scripts/dev.py eval-v3 --resume " + directory.as_posix() in out
-    assert f"--repeat 2 --profile human --cases {env.as_posix()}" in out
+    assert f"--repeat 2 --profile human --cases {shlex.quote(env.as_posix())}" in out
     assert len(lines(directory)) == 2  # 在途trial不记录
     assert json.loads((directory / "manifest.json").read_text())["stopped"] == "interrupted"
     assert json.loads((directory / "summary.json").read_text())["trials"] == 2  # 已完成部分的报告

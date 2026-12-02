@@ -4,12 +4,19 @@ import copy
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from backend.adapters import rurubu
 from backend.domain.catalog import Article as Article
-from backend.domain.catalog import ContentSearchInput, Place, PlaceSearchInput, search
+from backend.domain.catalog import (
+    ContentSearchInput,
+    Place,
+    PlaceSearchInput,
+    district_status,
+    search,
+)
 from backend.domain.evidence import EvidenceKind, EvidenceRecord, evidence_conditions
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalDataError
-from backend.domain.travel_request import TravelRequest
+from backend.domain.travel_request import TravelRequest, same_city
 from backend.persistence.catalog import catalog_stamp, load_catalog
 from backend.services.common import ServiceError, transaction
 from backend.services.travel import TravelService
@@ -25,6 +32,7 @@ class CatalogResult:
     rows: list[dict[str, object]]
     evidence: tuple[EvidenceRecord, ...]
     warnings: tuple[str, ...] = ()
+    lookup_path: str | None = None
 
 
 class CatalogService:
@@ -46,6 +54,37 @@ class CatalogService:
     async def query(self, context: RunContext, arguments: ContentSearchInput) -> CatalogResult:
         current, data = await self._load(context)
         collection = "places" if isinstance(arguments, PlaceSearchInput) else "articles"
+        if collection == "articles" and same_city(arguments.city, rurubu.CITY) and arguments.query:
+            path, addresses = rurubu.lookup(arguments.query)
+            by_address = {
+                row["passage_address"]: row
+                for row in data[collection]
+                if same_city(str(row.get("city", "")), arguments.city)
+                and row.get("passage_address")
+                and (not arguments.category or row.get("category") == arguments.category)
+            }
+            hits = [by_address[a] for a in addresses if a in by_address]
+            ordinary = search(
+                [row for row in data[collection] if not row.get("passage_address")], arguments
+            )
+            result = await self._publish(
+                context, current, collection, (hits + ordinary)[: arguments.limit]
+            )
+            return CatalogResult(collection, result.rows, result.evidence, lookup_path=path)
+        district = None
+        if isinstance(arguments, PlaceSearchInput) and current.day_districts:
+            if not arguments.visit_date:
+                raise ServiceError(
+                    422, "validation", "已有逐日行政区要求，请指定到访日期 visit_date。"
+                )
+            district = next(
+                (r.district for r in current.day_districts if r.date == arguments.visit_date), None
+            )
+            if district and not same_city(arguments.city, current.city or ""):
+                raise ServiceError(422, "validation", "查询城市须与当日行政区所在城市一致。")
+        district_note = (
+            ("仅展示符合当日行政区且有归属证据的地点，缺数据的候选待核实。",) if district else ()
+        )
         if collection == "places" and self.travel.live:
             google = self.travel.live.google
             if not google:
@@ -55,10 +94,16 @@ class CatalogService:
                 places = await google.search_places(
                     arguments.city,
                     arguments.query,
-                    8 if arguments.indoor is not None else arguments.limit,
+                    8 if arguments.indoor is not None or district else arguments.limit,
                 )
                 if arguments.indoor is not None:
                     places = tuple(place for place in places if place.indoor == arguments.indoor)
+                if district:
+                    places = tuple(
+                        p
+                        for p in places
+                        if district_status(p, arguments.city, district) == "verified"
+                    )
                 places = places[: arguments.limit]
                 rows = [place.model_dump(mode="json") for place in places]
                 result = await self._publish(context, current, collection, rows)
@@ -69,23 +114,29 @@ class CatalogService:
                     result.evidence,
                     ("目的地范围较大，请让用户指定具体城市或区域",)
                     if point and point.broad
-                    else (),
+                    else district_note,
                 )
             except ExternalDataError as error:
                 if error.validation:
                     raise ServiceError(422, "validation", str(error)) from None
                 result = await self._publish(
-                    context, current, collection, search(data[collection], arguments)
+                    context,
+                    current,
+                    collection,
+                    search(data[collection], arguments, district=district),
                 )
                 return CatalogResult(
                     result.collection,
                     result.rows,
                     result.evidence,
-                    (str(error), "实时查询失败，以下仅为历史快照结果"),
+                    (str(error), "实时查询失败，以下仅为历史快照结果") + district_note,
                 )
-        return await self._publish(
-            context, current, collection, search(data[collection], arguments)
+        result = await self._publish(
+            context, current, collection, search(data[collection], arguments, district=district)
         )
+        if district_note:
+            return CatalogResult(collection, result.rows, result.evidence, district_note)
+        return result
 
     async def get(self, context: RunContext, collection: str, entity_id: str) -> CatalogResult:
         current, data = await self._load(context)
@@ -103,6 +154,15 @@ class CatalogService:
         rows = [row for row in data[collection] if row.get(key) == entity_id]
         if not rows:
             raise ServiceError(404, "blocked", "地点或攻略ID不存在")
+        if address := rows[0].get("passage_address"):
+            # 这一期仅一张跨页；只读同一篇原文、相邻锚点，目标段始终在首位。
+            document = str(address).partition("#")[0]
+            rows.extend(
+                row
+                for row in data[collection]
+                if row.get(key) != entity_id
+                and str(row.get("passage_address", "")).partition("#")[0] == document
+            )
         return await self._publish(context, current, collection, rows)
 
     async def _load(

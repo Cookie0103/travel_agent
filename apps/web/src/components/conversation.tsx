@@ -86,7 +86,7 @@ export function Welcome({ workspace }: { workspace: Workspace }) {
         {workspace.restoring ? "正在恢复上次会话…" : "开始"}
       </Button>
       <p className="muted small">
-        实时规划支持日本国内；离线演示使用京都样本。
+        实时规划支持日本国内。离线可试京都酒店、上海行程和向日市攻略。
       </p>
     </section>
   );
@@ -169,7 +169,7 @@ export function Conversation({
                   ))}
             </div>
             <p className="small muted">
-              实时规划支持日本国内；离线演示使用京都样本。
+              实时规划支持日本国内。离线可试京都酒店、上海行程和向日市攻略。
             </p>
           </div>
         )}

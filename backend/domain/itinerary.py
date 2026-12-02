@@ -137,6 +137,9 @@ class ValidationCheck(BaseModel):
     status: CheckStatus
     code: str
     message: str
+    item_id: UUID | None = Field(
+        default_factory=lambda: None, exclude_if=lambda value: value is None
+    )
     _trace: str | None = PrivateAttr(default=None)  # 仅TRACE用的安全位置/时间标签，不进API
 
     def tagged(self, label: str) -> "ValidationCheck":
@@ -156,9 +159,11 @@ class ValidationReport(BaseModel):
     estimated_cost: Decimal
     scope: str = "按当前来源与报价校验；路线时长为估算，临时闭馆与未核实费用仍需出行前确认"
 
-    def feedback(self) -> dict[str, object]:
+    def feedback(
+        self, item_ids: tuple[UUID, ...] = (), *, include_hotel_transfers: bool = False
+    ) -> dict[str, object]:
         ordered = sorted(
-            self.checks,
+            (c for c in self.checks if not include_hotel_transfers or c.code != "hotel_transfer"),
             key=lambda check: (
                 (
                     1
@@ -169,9 +174,21 @@ class ValidationReport(BaseModel):
                 check.code not in ("pace_warning", "repeated_place_warning"),
             ),
         )
+        shown = []
+        for check in ordered[:12]:
+            row = check.model_dump(mode="json")
+            prefix, _, index = check.subject.partition(":")
+            if prefix == "item" and index.isdecimal() and int(index) < len(item_ids):
+                row["item_id"] = str(item_ids[int(index)])
+            shown.append(row)
         return {
             **self.model_dump(mode="json", exclude={"checks"}),
-            "checks": [check.model_dump(mode="json") for check in ordered[:12]],
+            "checks": shown,
+            **(
+                {"hotel_transfers": [c.message for c in self.checks if c.code == "hotel_transfer"]}
+                if include_hotel_transfers and any(c.code == "hotel_transfer" for c in self.checks)
+                else {}
+            ),
             "check_counts": {
                 state: sum(check.status == state for check in self.checks)
                 for state in ("verified", "unknown", "conflict")

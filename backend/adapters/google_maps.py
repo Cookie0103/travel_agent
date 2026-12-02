@@ -106,6 +106,14 @@ def place_from_response(
 ) -> Place:
     now = datetime.now(UTC)
     category = place_category(value.types)
+    source_ref = (
+        f"synthetic:places/{value.id}"
+        if data_mode == "synthetic"
+        else value.googleMapsUri
+        or f"https://www.google.com/maps/search/?api=1&query_place_id={value.id}&query=place"
+    )
+    synthetic_indoor = data_mode == "synthetic" and value.evaluationIndoor is not None
+    indoor = value.evaluationIndoor if synthetic_indoor else inferred_indoor(category)
     return Place(
         place_id="gplace:" + value.id,
         city=city,
@@ -115,20 +123,17 @@ def place_from_response(
         longitude=value.location.longitude,
         coordinate_kind="node",
         category=category,
-        indoor=(
-            value.evaluationIndoor
-            if data_mode == "synthetic" and value.evaluationIndoor is not None
-            else inferred_indoor(category)
-        ),
+        indoor=indoor,
         reservation_required=data_mode == "synthetic" and value.evaluationReservationRequired,
         opening_hours=opening_hours(value.regularOpeningHours),
-        field_sources={},
+        field_sources={
+            "indoor": source_ref + ("#evaluationIndoor" if synthetic_indoor else "#types")
+        }
+        if indoor is not None
+        else {},
         source=Source(
             provider="synthetic" if data_mode == "synthetic" else "google_places",
-            source_ref=f"synthetic:places/{value.id}"
-            if data_mode == "synthetic"
-            else value.googleMapsUri
-            or f"https://www.google.com/maps/search/?api=1&query_place_id={value.id}&query=place",
+            source_ref=source_ref,
             content_version=now.isoformat(),
             retrieved_at=now,
             license="Self-authored evaluation data"

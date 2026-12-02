@@ -17,3 +17,11 @@ test("snapshot attribution only links valid HTTPS URLs", () => {
   ])
     assert.equal(sourceHref(value), undefined);
 });
+
+test("entering chat retains the selected article and the traveler's own question", async () => {
+  const { articleMessage } = await import("../src/lib/articles.ts");
+  assert.equal(
+    articleMessage("rurubu:2019-07:take-no-hiroba", "这篇介绍了什么？"),
+    "请参考攻略 rurubu:2019-07:take-no-hiroba\n这篇介绍了什么？",
+  );
+});

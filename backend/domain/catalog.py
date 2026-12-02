@@ -1,5 +1,6 @@
 """地点与攻略的公开快照契约；导入验证后供查询和行程校验共用。"""
 
+from datetime import date
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
@@ -10,7 +11,7 @@ from backend.domain.travel_request import same_city
 class Source(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    provider: Literal["osm", "wikivoyage", "google_places", "synthetic"]
+    provider: Literal["osm", "wikivoyage", "google_places", "synthetic", "rurubu"]
     source_ref: str = Field(min_length=1)
     content_version: str = Field(min_length=1)
     retrieved_at: AwareDatetime
@@ -25,6 +26,7 @@ class Place(BaseModel):
 
     place_id: str
     osm_id: str | None = None
+    district: str | None = Field(default=None, exclude_if=lambda val: val is None)
     city: str = "京都"
     name: str = Field(min_length=1)
     aliases: tuple[str, ...] = Field(
@@ -50,6 +52,10 @@ class Article(BaseModel):
     text: str = Field(min_length=1, max_length=3000)
     category: str = "guide"
     mentioned_places: tuple[str, ...] = ()
+    passage_address: str | None = Field(
+        default=None, pattern=r"^[^#\r\n]+\.md#[a-z0-9-]+$", exclude_if=lambda value: value is None
+    )
+    print_page: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
     source: Source
 
 
@@ -201,10 +207,29 @@ class ContentSearchInput(BaseModel):
 
 
 class PlaceSearchInput(ContentSearchInput):
+    visit_date: date | None = Field(
+        default=None, strict=False, description="按天选景点时填计划到访日期，以核对该日行政区"
+    )
     indoor: bool | None = Field(default=None, description="室内景点为 true")
 
 
-def search(rows: list[dict[str, object]], arguments: ContentSearchInput) -> list[dict[str, object]]:
+def district_status(
+    place: Place, city: str, district: str
+) -> Literal["verified", "unknown", "conflict"]:
+    if not same_city(place.city, city):
+        return "conflict"
+    if not place.district or not place.field_sources.get("district"):
+        return "unknown"
+    return (
+        "verified"
+        if place.district.removesuffix("区") == district.removesuffix("区")
+        else "conflict"
+    )
+
+
+def search(
+    rows: list[dict[str, object]], arguments: ContentSearchInput, *, district: str | None = None
+) -> list[dict[str, object]]:
     query = arguments.query.casefold()
     found: list[dict[str, object]] = []
     for row in rows:
@@ -213,6 +238,12 @@ def search(rows: list[dict[str, object]], arguments: ContentSearchInput) -> list
         if arguments.category and row.get("category") != arguments.category:
             continue
         if isinstance(arguments, PlaceSearchInput):
+            if (
+                district
+                and district_status(Place.model_validate(row), arguments.city, district)
+                != "verified"
+            ):
+                continue
             if arguments.indoor is not None and row.get("indoor") != arguments.indoor:
                 continue
         searchable = " ".join(

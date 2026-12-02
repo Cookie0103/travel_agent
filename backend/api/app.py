@@ -20,7 +20,7 @@ from backend.services.hotel_selection import HotelSelectionService
 from backend.services.memory import MemoryFactView, MemoryService
 from backend.services.memory_extractor import MemoryExtractor
 from backend.services.models import ModelOption, model_options
-from backend.services.plans import LockInput, PlanService, SavedPlan
+from backend.services.plans import DraftLockInput, LockInput, PlanService, SavedPlan
 from backend.services.preferences import (
     Preferences,
     PreferenceService,
@@ -309,6 +309,13 @@ def create_app(
         draft_id: UUID, user_id: Annotated[UUID, Depends(identity)]
     ) -> SavedPlan:
         return await plans.confirm(user_id, draft_id)
+
+    @app.patch("/plan-drafts/{draft_id}/locks")
+    async def lock_draft_items(
+        draft_id: UUID, body: DraftLockInput, user_id: Annotated[UUID, Depends(identity)]
+    ) -> PlanView:
+        updated = await plans.draft_locks(user_id, draft_id, body)
+        return PlanView.model_validate(await plans.get_draft(user_id, updated.draft_id))
 
     @app.patch("/plans/{plan_id}/locks")
     async def lock_items(

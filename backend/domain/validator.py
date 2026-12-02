@@ -11,10 +11,11 @@ from backend.domain.catalog import (
     TRANSIT_STOPS,
     VISIT_DURATION_RANGES,
     Place,
+    district_status,
 )
 from backend.domain.choices import recognized_constraint_group
 from backend.domain.evidence import EvidenceRecord, evidence_conditions
-from backend.domain.hotel_recovery import nightly_price, nightly_upper
+from backend.domain.hotel_recovery import budget_price, exceeds_cap, nightly_price, nightly_upper
 from backend.domain.hotels import HotelOffer
 from backend.domain.itinerary import (
     CheckStatus,
@@ -23,7 +24,7 @@ from backend.domain.itinerary import (
     ValidationCheck,
     ValidationReport,
 )
-from backend.domain.opening_hours import TOKYO
+from backend.domain.opening_hours import TOKYO, venue_timezone
 from backend.domain.plans import stays_of
 from backend.domain.regional_rules import (
     context_checks,
@@ -45,6 +46,7 @@ from backend.domain.schedule_rules import (
 from backend.domain.travel_request import (
     Transport,
     TravelRequest,
+    budget_scope,
     cities_on,
     lodging_budget_relation,
     pace_of,
@@ -197,20 +199,32 @@ def sightseeing_checks(
 ) -> list[ValidationCheck]:
     """重复游览是硬冲突；密度仅提醒，不把酒店/餐食/交通或未知类别当景点。"""
     by_day: dict[date, list[str]] = {}
-    by_place: dict[str, list[tuple[date, str]]] = {}
-    for item, place in zip(proposal.items, places, strict=True):
+    by_place: dict[str, list[tuple[date, str, int]]] = {}
+    checks: list[ValidationCheck] = []
+    districts = {rule.date: rule.district for rule in request.day_districts}
+    for index, (item, place) in enumerate(zip(proposal.items, places, strict=True)):
         if place is None:
             continue
         category = place.category.strip().casefold()
         if category not in SIGHTSEEING_CATEGORIES:
             continue
-        day = item.start.astimezone(TOKYO).date()
+        day = item.start.astimezone(venue_timezone(place.city)).date()
         by_day.setdefault(day, []).append(place.place_id)
-        by_place.setdefault(place.place_id, []).append((day, place.name))
+        by_place.setdefault(place.place_id, []).append((day, place.name, index))
+        if district := districts.get(day):
+            status = district_status(place, request.city or "", district)
+            observed = place.district if status != "unknown" else "待核实"
+            checks.append(
+                check(
+                    f"item:{index}",
+                    status,
+                    "day_district",
+                    f"{day}要求在{district}游览，{place.name}的行政区为{observed}。",
+                )
+            )
     limits = {"慢节奏": 3, "标准": 5, "特种兵": 8}
     pace = pace_of(request) or ""
     limit = limits.get(pace, 5)
-    checks: list[ValidationCheck] = []
     if request.start_date is not None and request.end_date is not None:
         incomplete = {request.start_date, request.end_date} | {
             segment.arrive for segment in trip_segments(request)[1:]
@@ -285,8 +299,30 @@ def sightseeing_checks(
                 )
             )
     for place_id, repeated in by_place.items():
+        first_place = places[repeated[0][2]]
+        assert first_place is not None
+        allowed = {
+            day
+            for rule in request.repeat_visits
+            if rule.place_name in (first_place.name, *first_place.aliases)
+            for day in rule.dates
+        }
+        if allowed and len(repeated) > 1:
+            for day, place_name, index in repeated:
+                if day in allowed:
+                    allowed.remove(day)
+                else:
+                    checks.append(
+                        check(
+                            f"item:{index}",
+                            "conflict",
+                            "repeated_place_warning",
+                            f"{day}游览{place_name}超出旅客点名的日期或次数，请替换这一项。",
+                        )
+                    )
+            continue
         if len(repeated) > 1:
-            dates = "、".join(dict.fromkeys(day.isoformat() for day, _ in repeated))
+            dates = "、".join(dict.fromkeys(day.isoformat() for day, _, _ in repeated))
             checks.append(
                 check(
                     f"place:{place_id}",
@@ -355,7 +391,8 @@ def visit_checks(
 ) -> list[ValidationCheck]:
     item = proposal.items[index]
     subject = f"item:{index}"
-    start, end = item.start.astimezone(TOKYO), item.end.astimezone(TOKYO)
+    zone = venue_timezone(place.city if place else request.city or "")
+    start, end = item.start.astimezone(zone), item.end.astimezone(zone)
     checks: list[ValidationCheck] = []
     if end <= start:
         return [check(subject, "conflict", "visit_duration", "停留结束必须晚于开始")]
@@ -387,7 +424,7 @@ def visit_checks(
         checks.append(check(subject, "unknown", "trip_dates", "旅行日期未完整确认"))
     elif start.date() < request.start_date or end.date() > request.end_date:
         checks.append(
-            check(subject, "conflict", "trip_dates", "停留超出当前旅行日期，按日本时区检查")
+            check(subject, "conflict", "trip_dates", "停留超出当前旅行日期，按地点当地时间检查")
         )
     else:
         checks.append(check(subject, "verified", "trip_dates", "停留日期符合旅行范围"))
@@ -438,7 +475,7 @@ def visit_checks(
             "…（已截短）" if len(place.opening_hours) > 200 else ""
         )
         message = (
-            f"日本时间停留{start:%Y-%m-%d %H:%M}—{end:%Y-%m-%d %H:%M}"
+            f"当地时间停留{start:%Y-%m-%d %H:%M}—{end:%Y-%m-%d %H:%M}"
             f"不在来源快照营业时间内（{hours}）；请修改日期/时段或地点，"
             "调整后重新估算受影响的相邻路段"
         )
@@ -450,7 +487,7 @@ def visit_checks(
     )
     if (
         request.departure_time
-        and (index == 0 or proposal.items[index - 1].end.astimezone(TOKYO).date() < start.date())
+        and (index == 0 or proposal.items[index - 1].end.astimezone(zone).date() < start.date())
         and start.timetz().replace(tzinfo=None) < request.departure_time
     ):
         checks.append(
@@ -709,7 +746,7 @@ def stay_costs(
             continue
         known += cost
         hotel_checks.extend(nightly_budget_checks(scoped, record))
-        hotel_checks.extend(accepted_hotel_budget_checks(request, record))
+        hotel_checks.extend(accepted_hotel_budget_checks(budget_scope(request, segment), record))
         checks.extend(entry.model_copy(update={"subject": subject}) for entry in hotel_checks)
     return known, checks
 
@@ -724,13 +761,10 @@ def nightly_budget_checks(request: TravelRequest, record: EvidenceRecord) -> lis
         or record.status != "verified"
     ):
         return []
-    offer = HotelOffer.model_validate(record.value)
-    upper = lodging_budget_relation(request).total_upper
-    if (
-        upper is not None
-        and offer.currency == lodging.currency
-        and (offer.total is not None and offer.total > upper)
-    ):
+    offer = HotelOffer.model_validate(record.value).model_copy(
+        update={"display_details": record.display_details}
+    )
+    if exceeds_cap(offer, request) is True:
         return [
             check(
                 "hotel",
@@ -747,14 +781,26 @@ def accepted_hotel_budget_checks(
 ) -> list[ValidationCheck]:
     if record.status != "verified":
         return []
-    offer = HotelOffer.model_validate(record.value)
-    upper, price = nightly_upper(request), nightly_price(offer)
-    if (
-        upper is not None
-        and price is not None
-        and offer.currency == request.currency
-        and price > upper
-    ):
+    offer = HotelOffer.model_validate(record.value).model_copy(
+        update={"display_details": record.display_details}
+    )
+    scope = offer.budget_scope(request)
+    upper, price = nightly_upper(scope), budget_price(offer, scope)
+    status = exceeds_cap(offer, scope)
+    if upper is not None and status is None:
+        return [
+            check(
+                "hotel",
+                "unknown",
+                "hotel_budget_unverified",
+                "缺少完整的同币种房价凭据，无法核实本段住宿预算。",
+            )
+        ]
+    if upper is not None and status is True:
+        # 旧快照均价已超只能给出至少超出的金额。
+        legacy = price is None
+        price = price if price is not None else nightly_price(offer)
+        assert price is not None
         # 用户决定（2026-10-19）：超预算只提示，不阻止确认；预算放宽卡流程仍保留但不是前置条件。
         excess = price - upper
         percent = ((excess / upper) * 100).quantize(Decimal("0.1"))
@@ -763,7 +809,8 @@ def accepted_hotel_budget_checks(
                 "hotel",
                 "unknown",
                 "hotel_over_budget_unaccepted",
-                f"超出原每间每晚预算 +{excess:,.0f} {offer.currency}（+{percent}%）；"
+                ("至少" if legacy else "")
+                + f"超出原每间每晚预算 +{excess:,.0f} {offer.currency}（+{percent}%）；"
                 "可直接确认，也可换成预算内报价。",
             )
         ]

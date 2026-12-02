@@ -108,3 +108,20 @@ test("an inconsistent table falls back as one literal span without reparsing its
   const text = "H1|H2\n---|---\na|b|c\n---|---|---\nx|y|z";
   assert.deepEqual(parseBlocks(text), [{ type: "p", items: text.split("\n") }]);
 });
+
+test("magazine paragraph links open their local article and reject other relative paths", () => {
+  const href = "/articles/rurubu%3A2019-07%3Atake-no-michi#take-no-michi";
+  assert.deepEqual(parseInline(`[竹の径](${href})`), [
+    { type: "link", text: "竹の径", href },
+  ]);
+  for (const path of [
+    "/logout",
+    "//elsewhere",
+    "/articles/../logout",
+    "/articles/%2f%2fbad",
+  ]) {
+    assert.ok(
+      parseInline(`[x](${path})`).every((part) => part.type !== "link"),
+    );
+  }
+});

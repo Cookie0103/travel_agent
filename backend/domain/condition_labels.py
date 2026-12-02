@@ -16,6 +16,8 @@ LABELS = {
     "lodging_budget": "住宿预算",
     "lodging_budget_unlimited": "每晚住宿预算",
     "segments": "城市段",
+    "day_districts": "逐日游览地区",
+    "repeat_visits": "指定重游",
     "transport": "交通",
     "departure_time": "每日出发",
     "soft_constraints": "节奏/偏好",
@@ -40,13 +42,48 @@ def value_label(request: TravelRequest, name: str, quote: Callable[[str], str] =
             else value_label(request, "lodging_budget", quote)
         )
     if name == "segments" and request.segments:
-        return "；".join(f"{quote(s.city)} {s.arrive}—{s.depart}" for s in request.segments)
+        return "；".join(
+            " · ".join(
+                filter(
+                    None,
+                    (
+                        f"{quote(s.city)} {s.arrive}—{s.depart}",
+                        "住宿预算不限"
+                        if s.lodging_budget_unlimited
+                        else (
+                            value_label(
+                                request.model_copy(update={"lodging_budget": s.lodging_budget}),
+                                "lodging_budget",
+                                quote,
+                            )
+                            if s.lodging_budget
+                            else ""
+                        ),
+                        quote(s.lodging_preference) if s.lodging_preference else "",
+                    ),
+                )
+            )
+            for s in request.segments
+        )
     if name == "lodging_budget" and request.lodging_budget:
         lodging = request.lodging_budget
         basis = "每房每晚" if lodging.basis == "per_room_night" else "住宿总额"
         return (
             f"{lodging.amount.lower or '下限未知'}–{lodging.amount.upper or '上限未知'} "
             f"{lodging.currency}（{basis}）"
+        )
+    if name == "day_districts":
+        return (
+            "、".join(f"{rule.date} {quote(rule.district)}" for rule in request.day_districts)
+            or "未填"
+        )
+    if name == "repeat_visits":
+        return (
+            "、".join(
+                f"{quote(rule.place_name)}（{'、'.join(d.isoformat() for d in rule.dates)}）"
+                for rule in request.repeat_visits
+            )
+            or "未填"
         )
     if isinstance(value, tuple):
         if name == "child_ages":

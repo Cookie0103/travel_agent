@@ -5,6 +5,17 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 TOKYO = timezone(timedelta(hours=9), "Asia/Tokyo")
+SHANGHAI = timezone(timedelta(hours=8), "Asia/Shanghai")
+
+
+def venue_timezone(city: str | None) -> timezone:
+    return (
+        SHANGHAI
+        if (city or "").strip().casefold().removesuffix("市") in {"上海", "shanghai"}
+        else TOKYO
+    )
+
+
 DAYS = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
 Window = tuple[int, int]
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -75,12 +86,12 @@ def _annual_closures(raw: str) -> tuple[str, list[tuple[tuple[int, int], tuple[i
 
 
 def opening_state(
-    raw: str | None, start: datetime, end: datetime
+    raw: str | None, start: datetime, end: datetime, *, local_zone: timezone = TOKYO
 ) -> Literal["open", "closed", "unknown"]:
     """支持固定每周时段及来源明确的固定日期闭馆；其他动态规则保留未知。"""
     if start.utcoffset() is None or end.utcoffset() is None or end <= start:
         raise ValueError("停留时间必须有时区且结束晚于开始")
-    start, end = start.astimezone(TOKYO), end.astimezone(TOKYO)
+    start, end = start.astimezone(local_zone), end.astimezone(local_zone)
     if not raw or end - start > timedelta(days=1):
         return "unknown"
     try:

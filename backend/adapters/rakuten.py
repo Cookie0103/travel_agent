@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, JsonValue
 from backend.adapters.external_api import REQUEST_DEADLINE, ApiUsage, parse_response, request_json
 from backend.domain.external_data import ExternalDataError, GeoPoint, ProviderDataMode
 from backend.domain.hotel_details import StoredHotelDetails
+from backend.domain.hotel_ranking import upgrade_room, wants_upgrade
 from backend.domain.hotel_recovery import HotelSearchDiagnostics, evaluate, nightly_upper
 from backend.domain.hotel_selection import hotel_rate_indices
 from backend.domain.hotels import HotelOffer, Money
@@ -346,6 +347,23 @@ class Rakuten:
             else None
             for item in selected
         }
+
+        # dailyCharge只返回首晚；chargeFlag给出每人/每房口径。maxCharge的文档
+        # 未保证是旅客的每房每晚上限，因此按同计划同房型逐日复核（空室検索2017-04-26）。
+        def room_price(item: Candidate, value: Decimal | None) -> Decimal | None:
+            if value is None:
+                return None
+            # 有儿童附加价且分住多房，无每间房的儿童分配事实，均摊会低估最高房价。
+            if (
+                rooms > 1
+                and request.child_ages
+                and item.charge
+                and item.charge.evaluationChildCharge
+            ):
+                return None
+            return value / rooms
+
+        nightly_rooms = {item.key: [room_price(item, totals[item.key])] for item in selected}
         if selected and not reason:
             hotel_ids = tuple(dict.fromkeys(item.hotel.hotelNo for item in selected))
             for offset in range(1, nights):
@@ -378,6 +396,9 @@ class Rakuten:
                         if item.key in nightly
                         and not self.price_unreliable(nightly[item.key], request)
                         else None
+                    )
+                    nightly_rooms[item.key].append(
+                        room_price(nightly[item.key], value) if item.key in nightly else None
                     )
                     previous = totals[item.key]
                     totals[item.key] = (
@@ -415,6 +436,9 @@ class Rakuten:
                 or item.hotel.planListUrl
                 or item.hotel.hotelInformationUrl,
                 display_details=StoredHotelDetails(
+                    nightly_room_prices=tuple(
+                        nightly_rooms[item.key] + [None] * (nights - len(nightly_rooms[item.key]))
+                    ),
                     checkin_time=item.detail.checkinTime if item.detail else None,
                     latest_checkin_time=item.detail.lastCheckinTime if item.detail else None,
                     checkout_time=item.detail.checkoutTime if item.detail else None,
@@ -511,7 +535,8 @@ class Rakuten:
         cls, items: tuple[Candidate, ...], request: TravelRequest
     ) -> tuple[Candidate, ...]:
         """每家酒店取资格合格且价格可信的最低价套餐，酒店按上游顺序；无合格套餐的酒店不展示。"""
-        best: dict[int, tuple[tuple[bool, Decimal], Candidate]] = {}
+        prefer_upgrade = wants_upgrade(request.soft_constraints) and nightly_upper(request) is None
+        best: dict[int, tuple[tuple[bool, bool, Decimal], Candidate]] = {}
         for item in items:
             price = cls.price(item, request, item.charge.stayDate) if item.charge else None
             assessment = room_assessment(item.room.roomName, request)
@@ -521,7 +546,11 @@ class Rakuten:
                 or cls.price_unreliable(item, request)
             ):
                 continue
-            rank = (assessment.qualification_unknown, price)
+            rank = (
+                assessment.qualification_unknown,
+                prefer_upgrade and not upgrade_room(item.room.roomName),
+                price,
+            )
             current = best.get(item.hotel.hotelNo)
             if current is None or rank < current[0]:
                 best[item.hotel.hotelNo] = (rank, item)
@@ -529,6 +558,8 @@ class Rakuten:
         chosen = tuple(
             best[no][1] for no in dict.fromkeys(i.hotel.hotelNo for i in items) if no in best
         )
+        if prefer_upgrade:
+            chosen = tuple(sorted(chosen, key=lambda c: not upgrade_room(c.room.roomName)))
         return tuple(chosen[i] for i in room_order([c.room.roomName for c in chosen], request))
 
     @staticmethod

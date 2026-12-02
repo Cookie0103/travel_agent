@@ -1,6 +1,8 @@
 """规划用例：解析本人当前证据、发布估算路段、调用纯校验器；不实现模型修复循环。"""
 
 from datetime import UTC, datetime, timedelta
+from functools import partial
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,8 +18,13 @@ from backend.domain.itinerary import (
     ValidationCheck,
     ValidationReport,
 )
-from backend.domain.itinerary_revision import edit_scope_check, limited_edit_target
-from backend.domain.plans import DRAFT_TTL, PlanDraft
+from backend.domain.itinerary_revision import (
+    edit_scope_check,
+    limited_edit_target,
+    requested_park_day,
+    scope_window,
+)
+from backend.domain.plans import DRAFT_TTL, PlanContent, PlanDraft, PlanItem
 from backend.domain.schedule_rules import required_places
 from backend.domain.travel_request import TravelRequest, same_city, trip_segments
 from backend.domain.validator import (
@@ -25,7 +32,7 @@ from backend.domain.validator import (
     HOTEL_EXPIRED_REASON,
     validate_itinerary,
 )
-from backend.persistence import memory, plans, runs
+from backend.persistence import memory, operations, plans, runs
 from backend.persistence import travel as requests
 from backend.persistence.catalog import load_catalog
 from backend.persistence.models import TaskRunRow
@@ -33,6 +40,7 @@ from backend.profile import current
 from backend.providers.routes_fixture import RouteRate, estimate, load_routes
 from backend.services.common import ServiceError, transaction
 from backend.services.conversation import chosen_hotel_stays, selected_hotel_stays
+from backend.services.hotel_transfers import hotel_transfers
 from backend.services.travel import (
     TravelService,
     hydrate_records,
@@ -54,6 +62,44 @@ class PlanningService:
         request = await self.travel.read_request(context)
         require_revision(request, revision)
         return request
+
+    async def unique_park(
+        self,
+        context: RunContext,
+        request: TravelRequest,
+        items: tuple[PlanItem, ...],
+        text: str,
+    ) -> UUID | None:
+        day = requested_park_day(text)
+        if not day:
+            return None
+        window = scope_window(day, request)
+        if not window:
+            raise ServiceError(422, "validation", "请确认公园所在的日期与时段")
+        in_window = [
+            item
+            for item in items
+            if window[0] <= item.start + (item.end - item.start) / 2 < window[1]
+        ]
+        park_ids: set[UUID] = set()
+        for offset in range(0, len(in_window), 50):
+            refs = tuple(
+                dict.fromkeys(item.place_evidence_id for item in in_window[offset : offset + 50])
+            )
+            records = await self.travel.resolve_evidence(context, refs)
+            park_ids.update(
+                r.evidence_id
+                for r in records
+                if r.kind == "place"
+                and r.status == "verified"
+                and Place.model_validate(r.value).category in {"park", "national_park", "garden"}
+            )
+        targets = [item.item_id for item in in_window if item.place_evidence_id in park_ids]
+        if len(targets) != 1:
+            raise ServiceError(
+                422, "validation", "请确认这个时段要替换的是哪一个公园，再按项目修改"
+            )
+        return targets[0]
 
     async def routes(
         self, context: RunContext, arguments: RouteInput
@@ -96,6 +142,7 @@ class PlanningService:
         elif not live.google:
             raise ServiceError(503, "unavailable", "未配置 GOOGLE_MAPS_API_KEY")
         now = datetime.now(UTC)
+        synthetic = bool(records) and all(r.data_mode == "synthetic" for r in records)
         results = []
         for leg in arguments.legs:
             route = (
@@ -136,19 +183,19 @@ class PlanningService:
                     request_revision=request.revision,
                     conditions=evidence_conditions(request, "route"),
                     provider="synthetic"
-                    if live and live.data_mode == "synthetic"
+                    if synthetic or live and live.data_mode == "synthetic"
                     else "google_routes"
                     if live
                     else "self-authored-route-table",
                     source_ref="synthetic:routes"
-                    if live and live.data_mode == "synthetic"
+                    if synthetic or live and live.data_mode == "synthetic"
                     else "https://maps.google.com/"
                     if live
                     else "fixture:kyoto-routes-v1",
                     content_version=now.isoformat() if live else version,
                     retrieved_at=now,
                     valid_until=now + timedelta(minutes=current().evidence_ttl_minutes),
-                    data_mode=live.data_mode if live else "fixture",
+                    data_mode=live.data_mode if live else "synthetic" if synthetic else "fixture",
                 )
             )
         await self.travel.record_evidence(context, results)
@@ -178,28 +225,36 @@ async def _revision_check(
     request: TravelRequest,
     proposal: ItineraryProposal,
     records: tuple[EvidenceRecord, ...],
+    before: PlanContent | None = None,
 ) -> ValidationCheck | None:
     source = await limited_edit_source(db, context)
     if source is None:
         return None
-    plan = await plans.for_session(db, context)
-    draft = await plans.latest_draft(
-        db,
-        context,
-        expires_before=source.created_at + DRAFT_TTL,
-        base_version=plan.current_version if plan else 0,
-    )
-    if draft:
-        before = PlanDraft.model_validate(draft.payload).content
-    elif plan and (saved := await plans.version(db, plan)):
-        before = saved.content
-    else:
-        return ValidationCheck(
-            subject="revision",
-            status="unknown",
-            code="edit_scope",
-            message="没有前一版同会话的草稿或行程，暂无法核对修改范围。",
+    if before is None:
+        plan = await plans.for_session(db, context)
+        visible = await operations.result(
+            db, context.session_id, "visible_draft", str(context.run_id)
         )
+        if visible:
+            draft = await plans.draft(db, context.user_id, UUID(str(visible["draft_id"])))
+        else:
+            draft = await plans.latest_draft(
+                db,
+                context,
+                expires_before=source.created_at + DRAFT_TTL,
+                base_version=plan.current_version if plan else 0,
+            )
+        if draft:
+            before = PlanDraft.model_validate(draft.payload).content
+        elif plan and (saved := await plans.version(db, plan)):
+            before = saved.content
+        else:
+            return ValidationCheck(
+                subject="revision",
+                status="unknown",
+                code="edit_scope",
+                message="没有前一版同会话的草稿或行程，暂无法核对修改范围。",
+            )
     previous = before.proposal(request.revision)
     historical = await requests.find_evidence(db, context, previous.evidence_ids())
     compared = (*map(requests.evidence_from_row, historical), *records)
@@ -255,6 +310,9 @@ async def validate_proposal(
     request: TravelRequest,
     proposal: ItineraryProposal,
     live: LiveData | None = None,
+    *,
+    edit_source: PlanContent | None = None,
+    with_hotel_transfers: bool = False,
 ) -> ValidationReport:
     require_revision(request, proposal.expected_revision)
     ids = proposal.evidence_ids()
@@ -284,7 +342,21 @@ async def validate_proposal(
             if live is not None
             else None,
         )
-        check = await _revision_check(db, context, request, proposal, records)
+        if with_hotel_transfers:
+            routing = (
+                request
+                if request.transport or not defaults.transport
+                else request.model_copy(update={"transport": defaults.transport})
+            )
+            route_estimate = None
+            if routing.transport and any(r.provider == "fictional-hotels" for r in records):
+                try:
+                    rates, _ = load_routes()
+                except (OSError, ValueError):
+                    rates = ()  # 仍展示待核实的真实端点。
+                route_estimate = partial(estimate, rates, routing)
+            report = hotel_transfers(report, routing, proposal, records, route_estimate)
+        check = await _revision_check(db, context, request, proposal, records, edit_source)
         if check is None:
             return report
         status = report.status

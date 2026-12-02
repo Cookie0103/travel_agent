@@ -483,6 +483,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/plan-drafts/{draft_id}/locks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Lock Draft Items */
+        patch: operations["lock_draft_items_plan_drafts__draft_id__locks_patch"];
+        trace?: never;
+    };
     "/plans/{plan_id}/locks": {
         parameters: {
             query?: never;
@@ -527,6 +544,10 @@ export interface components {
              * @default []
              */
             mentioned_places: string[];
+            /** Passage Address */
+            passage_address?: string | null;
+            /** Print Page */
+            print_page?: number | null;
             source: components["schemas"]["Source"];
         };
         /**
@@ -751,6 +772,21 @@ export interface components {
             also: components["schemas"]["ChoicePick"][];
         };
         DataMode: ("fixture" | "snapshot") | components["schemas"]["ProviderDataMode"];
+        /**
+         * DayDistrict
+         * @description 指定日的景点行政区；附用户把日期与地区联系起来的原话。
+         */
+        DayDistrict: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** District */
+            district: string;
+            /** Source Quote */
+            source_quote: string;
+        };
         /** DemoIdentity */
         DemoIdentity: {
             /**
@@ -773,6 +809,13 @@ export interface components {
              * @default 旅行者
              */
             display_name: string;
+        };
+        /** DraftLockInput */
+        DraftLockInput: {
+            /** Expected Version */
+            expected_version: number;
+            /** Locked Item Ids */
+            locked_item_ids: string[];
         };
         /** @enum {string} */
         ErrorCode: "validation" | "blocked" | "unavailable" | "timeout" | "rate_limited" | "provider_error" | "conflict" | "cancelled";
@@ -1000,6 +1043,12 @@ export interface components {
             lodging_exceeds_trip_budget: boolean | null;
             /** Lodging Exceeds Lodging Budget */
             lodging_exceeds_lodging_budget?: boolean | null;
+            /** Lodging Budget Unlimited */
+            lodging_budget_unlimited?: boolean;
+            /** Upgrade Note */
+            upgrade_note?: string | null;
+            /** Nightly Room Prices */
+            nightly_room_prices?: (string | null)[] | null;
             /**
              * Evidence Id
              * Format: uuid
@@ -1216,6 +1265,20 @@ export interface components {
             hotel_evidence_id: string;
             hotel?: components["schemas"]["HotelCard"] | null;
         };
+        /** InboundRoute */
+        InboundRoute: {
+            /** From Name */
+            from_name: string;
+            /** Transport */
+            transport?: ("walk" | "transit" | "taxi") | null;
+            /** Minutes */
+            minutes?: number | null;
+            /** Margin Minutes */
+            margin_minutes?: number | null;
+            /** Source Ref */
+            source_ref?: string | null;
+            data_mode?: components["schemas"]["DataMode"] | null;
+        };
         /** ItemDiff */
         ItemDiff: {
             /**
@@ -1384,6 +1447,8 @@ export interface components {
             expected_revision?: number | null;
             /** Hotel Stays */
             hotel_stays?: components["schemas"]["HotelStay"][] | null;
+            /** Visible Draft Id */
+            visible_draft_id?: string | null;
             selection?: components["schemas"]["ChoiceSelection"] | null;
             /** Skip Hotels */
             skip_hotels?: boolean | null;
@@ -1449,6 +1514,7 @@ export interface components {
             locked: boolean;
             /** Name */
             name: string;
+            inbound_route?: components["schemas"]["InboundRoute"] | null;
             /** Source Ref */
             source_ref: string | null;
             data_mode: components["schemas"]["DataMode"];
@@ -1459,6 +1525,11 @@ export interface components {
         PlanContent: {
             /** Items */
             items: components["schemas"]["PlanItem"][];
+            /**
+             * With Hotel Transfers
+             * @default false
+             */
+            with_hotel_transfers: boolean;
             /** Hotel Evidence Id */
             hotel_evidence_id?: string | null;
             /**
@@ -1579,6 +1650,8 @@ export interface components {
              * @default false
              */
             version_changed: boolean;
+            /** Current Draft Id */
+            current_draft_id?: string | null;
         };
         /** PreferenceVersion */
         PreferenceVersion: {
@@ -1607,6 +1680,18 @@ export interface components {
         };
         /** @enum {string} */
         ProviderDataMode: "live" | "synthetic";
+        /**
+         * RepeatVisit
+         * @description 指定景点在各日期各游览一次；酒店及未点名的地点沿用原规则。
+         */
+        RepeatVisit: {
+            /** Place Name */
+            place_name: string;
+            /** Dates */
+            dates: string[];
+            /** Source Quote */
+            source_quote: string;
+        };
         /** RequestPatch */
         RequestPatch: {
             /** Expected Revision */
@@ -1664,7 +1749,7 @@ export interface components {
             currency: "JPY";
             lodging_budget?: components["schemas"]["LodgingBudget-Output"] | null;
             /** Segments */
-            segments?: components["schemas"]["TripSegment"][] | null;
+            segments?: components["schemas"]["TripSegment-Output"][] | null;
             /**
              * Lodging Budget Unlimited
              * @default false
@@ -1677,6 +1762,16 @@ export interface components {
              * @description 每天开始游玩的当地时间，仅在用户明确每日出发时设置。不是首日抵达时间、末日返程或航班/车次时间；这些带日期和角色写入hard_constraints。未说明每日出发时不要填；用户明确纠正旧误填时清除此字段。
              */
             departure_time?: string | null;
+            /**
+             * Day Districts
+             * @default []
+             */
+            day_districts: components["schemas"]["DayDistrict"][];
+            /**
+             * Repeat Visits
+             * @default []
+             */
+            repeat_visits: components["schemas"]["RepeatVisit"][];
             /**
              * Interests
              * @default []
@@ -1830,7 +1925,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "osm" | "wikivoyage" | "google_places" | "synthetic";
+            provider: "osm" | "wikivoyage" | "google_places" | "synthetic" | "rurubu";
             /** Source Ref */
             source_ref: string;
             /** Content Version */
@@ -1876,6 +1971,8 @@ export interface components {
             reservation_url?: string | null;
             /** Price Basis */
             price_basis?: string | null;
+            /** Nightly Room Prices */
+            nightly_room_prices?: (string | null)[] | null;
             /** Checkin Time */
             checkin_time?: string | null;
             /** Latest Checkin Time */
@@ -1927,7 +2024,7 @@ export interface components {
             currency: "JPY";
             lodging_budget?: components["schemas"]["LodgingBudget-Input"] | null;
             /** Segments */
-            segments?: components["schemas"]["TripSegment"][] | null;
+            segments?: components["schemas"]["TripSegment-Input"][] | null;
             /**
              * Lodging Budget Unlimited
              * @default false
@@ -1940,6 +2037,16 @@ export interface components {
              * @description 每天开始游玩的当地时间，仅在用户明确每日出发时设置。不是首日抵达时间、末日返程或航班/车次时间；这些带日期和角色写入hard_constraints。未说明每日出发时不要填；用户明确纠正旧误填时清除此字段。
              */
             departure_time?: string | null;
+            /**
+             * Day Districts
+             * @default []
+             */
+            day_districts: components["schemas"]["DayDistrict"][];
+            /**
+             * Repeat Visits
+             * @default []
+             */
+            repeat_visits: components["schemas"]["RepeatVisit"][];
             /**
              * Interests
              * @default []
@@ -1991,7 +2098,7 @@ export interface components {
             currency: "JPY";
             lodging_budget?: components["schemas"]["LodgingBudget-Output"] | null;
             /** Segments */
-            segments?: components["schemas"]["TripSegment"][] | null;
+            segments?: components["schemas"]["TripSegment-Output"][] | null;
             /**
              * Lodging Budget Unlimited
              * @default false
@@ -2004,6 +2111,16 @@ export interface components {
              * @description 每天开始游玩的当地时间，仅在用户明确每日出发时设置。不是首日抵达时间、末日返程或航班/车次时间；这些带日期和角色写入hard_constraints。未说明每日出发时不要填；用户明确纠正旧误填时清除此字段。
              */
             departure_time?: string | null;
+            /**
+             * Day Districts
+             * @default []
+             */
+            day_districts: components["schemas"]["DayDistrict"][];
+            /**
+             * Repeat Visits
+             * @default []
+             */
+            repeat_visits: components["schemas"]["RepeatVisit"][];
             /**
              * Interests
              * @default []
@@ -2034,7 +2151,7 @@ export interface components {
          * TripSegment
          * @description 一个城市的连续停留；住宿晚数由离开日期减到达日期得出。
          */
-        TripSegment: {
+        "TripSegment-Input": {
             /** City */
             city: string;
             /**
@@ -2049,6 +2166,42 @@ export interface components {
             depart: string;
             /** Hotel Search Location */
             hotel_search_location?: string | null;
+            lodging_budget?: components["schemas"]["LodgingBudget-Input"] | null;
+            /**
+             * Lodging Budget Unlimited
+             * @default false
+             */
+            lodging_budget_unlimited: boolean;
+            /** Lodging Preference */
+            lodging_preference?: string | null;
+        };
+        /**
+         * TripSegment
+         * @description 一个城市的连续停留；住宿晚数由离开日期减到达日期得出。
+         */
+        "TripSegment-Output": {
+            /** City */
+            city: string;
+            /**
+             * Arrive
+             * Format: date
+             */
+            arrive: string;
+            /**
+             * Depart
+             * Format: date
+             */
+            depart: string;
+            /** Hotel Search Location */
+            hotel_search_location?: string | null;
+            lodging_budget?: components["schemas"]["LodgingBudget-Output"] | null;
+            /**
+             * Lodging Budget Unlimited
+             * @default false
+             */
+            lodging_budget_unlimited: boolean;
+            /** Lodging Preference */
+            lodging_preference?: string | null;
         };
         /** ValidationCheck */
         ValidationCheck: {
@@ -2063,6 +2216,8 @@ export interface components {
             code: string;
             /** Message */
             message: string;
+            /** Item Id */
+            item_id?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -2095,6 +2250,8 @@ export interface components {
              * @default 按当前来源与报价校验；路线时长为估算，临时闭馆与未核实费用仍需出行前确认
              */
             scope: string;
+            /** Hotel Transfers */
+            hotel_transfers?: string[];
             /** Check Counts */
             check_counts: {
                 [key: string]: number;
@@ -2120,6 +2277,19 @@ export interface components {
              * @default 按当前来源与报价校验；路线时长为估算，临时闭馆与未核实费用仍需出行前确认
              */
             scope: string;
+        };
+        /** BudgetRange */
+        UiBudgetRange: {
+            /**
+             * Lower
+             * @default null
+             */
+            lower: string | null;
+            /**
+             * Upper
+             * @default null
+             */
+            upper: string | null;
         };
         /** BudgetRelation */
         UiBudgetRelation: {
@@ -2319,6 +2489,15 @@ export interface components {
              * @default null
              */
             lodging_exceeds_lodging_budget: boolean | null;
+            /** Lodging Budget Unlimited */
+            lodging_budget_unlimited?: boolean;
+            /** Upgrade Note */
+            upgrade_note?: string | null;
+            /**
+             * Nightly Room Prices
+             * @default null
+             */
+            nightly_room_prices: (string | null)[] | null;
             /**
              * Evidence Id
              * Format: uuid
@@ -2440,6 +2619,11 @@ export interface components {
         };
         /** HotelSegmentPresentation */
         UiHotelSegmentPresentation: {
+            lodging_budget?: components["schemas"]["UiLodgingBudget"] | null;
+            /** Lodging Budget Unlimited */
+            lodging_budget_unlimited?: boolean;
+            /** Lodging Preference */
+            lodging_preference?: string | null;
             /** City */
             city: string;
             /**
@@ -2492,6 +2676,33 @@ export interface components {
             /** @default null */
             hotel: components["schemas"]["UiHotelCard"] | null;
         };
+        /** InboundRoute */
+        UiInboundRoute: {
+            /** From Name */
+            from_name: string;
+            /**
+             * Transport
+             * @default null
+             */
+            transport: ("walk" | "transit" | "taxi") | null;
+            /**
+             * Minutes
+             * @default null
+             */
+            minutes: number | null;
+            /**
+             * Margin Minutes
+             * @default null
+             */
+            margin_minutes: number | null;
+            /**
+             * Source Ref
+             * @default null
+             */
+            source_ref: string | null;
+            /** @default null */
+            data_mode: components["schemas"]["UiDataMode"] | null;
+        };
         /** ItemDiff */
         UiItemDiff: {
             /**
@@ -2508,6 +2719,17 @@ export interface components {
             before: components["schemas"]["UiPlanItem"] | null;
             /** @default null */
             after: components["schemas"]["UiPlanItem"] | null;
+        };
+        /** LodgingBudget */
+        UiLodgingBudget: {
+            amount: components["schemas"]["UiBudgetRange"];
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "per_room_night" | "total";
+            /** Currency */
+            currency: string;
         };
         /** PlanCard */
         UiPlanCard: {
@@ -2559,14 +2781,12 @@ export interface components {
             locked: boolean;
             /** Name */
             name: string;
+            inbound_route?: components["schemas"]["UiInboundRoute"] | null;
             /** Source Ref */
             source_ref: string | null;
             data_mode: components["schemas"]["UiDataMode"];
-            /**
-             * City
-             * @default null
-             */
-            city: string | null;
+            /** City */
+            city?: string | null;
         };
         /** PlanItem */
         UiPlanItem: {
@@ -2701,6 +2921,8 @@ export interface components {
              * @default false
              */
             version_changed: boolean;
+            /** Current Draft Id */
+            current_draft_id?: string | null;
         };
         /** @enum {string} */
         UiProviderDataMode: "live" | "synthetic";
@@ -2717,6 +2939,8 @@ export interface components {
             code: string;
             /** Message */
             message: string;
+            /** Item Id */
+            item_id?: string | null;
         };
         /** ValidationFeedback */
         UiValidationFeedback: {
@@ -2736,6 +2960,8 @@ export interface components {
              * @default 按当前来源与报价校验；路线时长为估算，临时闭馆与未核实费用仍需出行前确认
              */
             scope: string;
+            /** Hotel Transfers */
+            hotel_transfers?: string[];
             /** Check Counts */
             check_counts: {
                 [key: string]: number;
@@ -3999,6 +4225,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lock_draft_items_plan_drafts__draft_id__locks_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftLockInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanView"];
                 };
             };
             /** @description Validation Error */

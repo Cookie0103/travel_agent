@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 
+from backend.domain.hotel_details import StoredHotelDetails
 from backend.domain.hotels import HotelOffer, compare, quote
 from backend.domain.travel_request import TravelRequest
 from backend.providers.hotel_fixture import load_rates
@@ -112,6 +113,9 @@ def test_lodging_limit_uses_current_sub_budget_not_trip_total_or_lower_bound() -
     cheap = quoted.model_copy(
         update={
             "base_amount": Decimal("1000"),
+            "display_details": StoredHotelDetails(
+                nightly_room_prices=(Decimal(150), Decimal(150), Decimal(200))
+            ),
             "tax_amount": Decimal("0"),
             "fee_amount": Decimal("0"),
         }

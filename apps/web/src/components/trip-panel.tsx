@@ -146,6 +146,11 @@ export function TripPanel({
               {request.segments.map((segment) => (
                 <li key={segment.arrive}>
                   {segment.city} · {segment.arrive}—{segment.depart}
+                  {segment.lodging_budget &&
+                    ` · ${segment.lodging_budget.basis === "per_room_night" ? "每房每晚" : "住宿总额"} ${moneyRangeLabel(segment.lodging_budget.amount.lower, segment.lodging_budget.amount.upper, segment.lodging_budget.currency, { lower: "下限未填", upper: "上限未填" })}`}
+                  {segment.lodging_budget_unlimited && " · 本段不限"}
+                  {segment.lodging_preference &&
+                    ` · ${segment.lodging_preference}`}
                   {segment.hotel_search_location &&
                     ` · 住宿地点：${segment.hotel_search_location}`}
                 </li>
@@ -205,6 +210,7 @@ export function TripPanel({
           disabled={workspace.busy}
           confirm={workspace.confirm}
           lock={workspace.lock}
+          openCurrentDraft={workspace.openCurrentDraft}
           token={identity.token}
         />
       ) : (

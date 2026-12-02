@@ -30,7 +30,7 @@ from backend.domain.execution import (
 from backend.domain.external_data import external_explanation
 from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import tokyo_today
-from backend.persistence import runs, sessions
+from backend.persistence import operations, plans, runs, sessions
 from backend.persistence import travel as requests
 from backend.persistence.database import Database
 from backend.persistence.models import ChoiceCardRow, TaskRunRow
@@ -59,6 +59,7 @@ class MessageInput(BaseModel):
     mode: Literal["offline", "deepseek", "claude"] = "offline"
     expected_revision: int | None = Field(default=None, strict=True, ge=0)
     hotel_stays: tuple[HotelStay, ...] | None = Field(default=None, min_length=1, max_length=6)
+    visible_draft_id: UUID | None = None
     selection: ChoiceSelection | None = None
     # 用户选择“先不选酒店，先排行程”：服务端记录当前住宿段集合已跳过，解除选酒店闸门。
     skip_hotels: bool | None = Field(default=None, strict=True)
@@ -246,6 +247,11 @@ class RunService:
                     or row.answered_option_id != pick.option_id
                     for row, pick in picks
                 )
+                visible = await operations.result(db, session_id, "visible_draft", str(previous.id))
+                if (visible["draft_id"] if visible else None) != (
+                    str(message.visible_draft_id) if message.visible_draft_id else None
+                ):
+                    raise ServiceError(409, "conflict", "同一消息ID不能绑定不同草稿")
                 if (previous.prompt, previous.mode) != (prompt, message.mode) or choice_mismatch:
                     raise ServiceError(409, "conflict", "同一消息ID不能对应不同内容或模式")
                 return await recorded_view(db, previous)
@@ -275,6 +281,17 @@ class RunService:
                 user_text=message.text,
                 trace_id=current_trace_id(),
             )
+            if message.visible_draft_id:
+                visible_row = await plans.draft(db, user_id, message.visible_draft_id)
+                if visible_row is None or visible_row.session_id != session_id:
+                    raise ServiceError(404, "blocked", "草稿不存在或不属于当前会话")
+                operations.save(
+                    db,
+                    session_id,
+                    "visible_draft",
+                    str(row.id),
+                    {"draft_id": str(message.visible_draft_id)},
+                )
             for row_choice, pick in picks:
                 assert message.expected_revision is not None and message.selection is not None
                 await ChoiceService(TravelService(self.database, today=self.travel_today)).accept(

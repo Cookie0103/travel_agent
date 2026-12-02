@@ -1,5 +1,6 @@
 """供应商已有响应的展示细节；不参与价格、入住或预订协议。"""
 
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -25,6 +26,8 @@ class HotelDisplayDetails(HotelMetadata):
 class StoredHotelDetails(HotelDisplayDetails):
     """随证据保存的展示细节；比卡片多出本次搜索的整体信息，由present提到展示顶层，不进卡片。"""
 
+    # 入住日起依次每房每晚含税费金额；缺失的一晚保留None。旧证据没有该字段。
+    nightly_room_prices: tuple[Decimal | None, ...] | None = None
     checkin_time: str | None = None
     latest_checkin_time: str | None = None
     checkout_time: str | None = None

@@ -122,7 +122,9 @@ def test_fixture_booking_and_supplier_snapshots_stay_legacy_readable(
     async def exercise() -> None:
         record = (await HotelService(travel).search(context, 1, limit=1))[0]
         quote = HotelOffer.model_validate(record.value)
-        assert quote.display_details is None and record.display_details is None
+        assert quote.display_details is None
+        assert record.display_details and record.display_details.nightly_room_prices
+        assert all(getattr(record.display_details, key) is None for key in URLS)
         service = BookingService(travel, SupplierService(travel.database))
         body = HoldHotelInput(offer_id=quote.offer_id, expected_revision=1)
         held = await service.hold(context, body)

@@ -24,7 +24,7 @@ class SupplierService:
             existing = await db.get(SupplierHoldRow, body.client_ref)
             if existing:
                 result = SupplierHold.model_validate(existing.payload)
-                if result.offer != body.offer:
+                if result.offer.model_dump() != body.offer.model_dump():
                     raise ServiceError(409, "conflict", "client_ref已用于另一个报价")
                 return result
             self.validate_offer(body, now)
@@ -44,7 +44,7 @@ class SupplierService:
             stored = await db.get(SupplierHoldRow, body.client_ref)
             assert stored is not None
             result = SupplierHold.model_validate(stored.payload)
-            if result.offer != body.offer:
+            if result.offer.model_dump() != body.offer.model_dump():
                 raise ServiceError(409, "conflict", "client_ref已用于另一个报价")
             return result
 

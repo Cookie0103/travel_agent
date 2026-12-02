@@ -9,7 +9,7 @@ from backend.domain.catalog import Place
 from backend.domain.evidence import EvidenceRecord
 from backend.domain.hotels import HotelOffer
 from backend.domain.itinerary import ItineraryProposal, ValidationCheck
-from backend.domain.opening_hours import TOKYO, opening_state
+from backend.domain.opening_hours import TOKYO, opening_state, venue_timezone
 from backend.domain.plans import stays_of
 from backend.domain.travel_request import TravelRequest, city_key
 
@@ -74,7 +74,7 @@ def place_opening_state(
 ) -> Literal["open", "closed", "unknown"]:
     if (latest := last_admission(place)) and start.astimezone(TOKYO).time() > latest:
         return "closed"
-    return opening_state(place.opening_hours, start, end)
+    return opening_state(place.opening_hours, start, end, local_zone=venue_timezone(place.city))
 
 
 def context_checks(

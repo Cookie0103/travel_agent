@@ -81,4 +81,5 @@ def test_internal_display_fields_never_enter_nested_legacy_quote_snapshots() -> 
         restored = LegacyOffer.model_validate(snapshot)
         assert restored.offer_id == source.offer_id and restored.base_amount == source.base_amount
     assert "display_details" not in detailed.model_json_schema(mode="serialization")["properties"]
-    assert source.display_details is None
+    assert source.display_details and source.display_details.nightly_room_prices
+    assert all(getattr(source.display_details, key) is None for key in URLS)

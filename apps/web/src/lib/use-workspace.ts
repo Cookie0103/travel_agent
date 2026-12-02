@@ -767,6 +767,7 @@ export function useWorkspace({
         text,
         mode,
         selection,
+        !selection || "hotel_stays" in selection ? plan?.draft_id : undefined,
       );
       remember({ ...identity, pending_message: body });
       const submitted = await read(
@@ -992,13 +993,28 @@ export function useWorkspace({
     });
   }
   async function lock(itemId: string) {
-    if (!identity || !plan?.version) return;
+    if (!identity || !plan || (!plan.draft_id && !plan.version)) return;
     const ids = new Set(
       plan.cards.filter((item) => item.locked).map((item) => item.item_id),
     );
     if (ids.has(itemId)) ids.delete(itemId);
     else ids.add(itemId);
     await action(async (read, active) => {
+      if (plan.draft_id) {
+        const updated = await read(
+          api<Plan>(
+            `/plan-drafts/${plan.draft_id}/locks`,
+            identity.token,
+            "PATCH",
+            {
+              expected_version: plan.base_version,
+              locked_item_ids: [...ids],
+            },
+          ),
+        );
+        if (active()) setPlan(updated);
+        return;
+      }
       await read(
         api(`/plans/${plan.plan_id}/locks`, identity.token, "PATCH", {
           expected_version: plan.version,
@@ -1010,6 +1026,17 @@ export function useWorkspace({
         api<Plan>(`/plans/${plan.plan_id}`, identity.token),
       );
       if (active()) setPlan(displayed);
+    });
+  }
+  async function openCurrentDraft() {
+    if (!identity || !plan?.current_draft_id) return;
+    const draftId = plan.current_draft_id;
+    await action(async (read, active) => {
+      const updated = await read(readDraft(draftId, identity.token));
+      if (active()) {
+        setPlan(updated);
+        setPlanOrigin(undefined);
+      }
     });
   }
   async function reconnect() {
@@ -1098,6 +1125,7 @@ export function useWorkspace({
     holdOffer,
     bookingAction,
     lock,
+    openCurrentDraft,
     reconnect,
     errorKind: errorState.kind,
     runActive: !!run && isRunActive(run.status),

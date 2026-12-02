@@ -1,25 +1,36 @@
-/** Display-only Tokyo calendar/period grouping; never sorts or changes plan evidence. */
+/** Display-only destination calendar/period grouping; never sorts or changes plan evidence. */
 import type { Plan } from "./api";
 
-const dayFormat = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Tokyo",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-const hourFormat = new Intl.DateTimeFormat("en-US", {
-  timeZone: "Asia/Tokyo",
-  hour: "2-digit",
-  hourCycle: "h23",
-});
-const timeFormat = new Intl.DateTimeFormat("zh-CN", {
-  timeZone: "Asia/Tokyo",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
+function formats(timeZone: string) {
+  return {
+    day: new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }),
+    hour: new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "2-digit",
+      hourCycle: "h23",
+    }),
+    time: new Intl.DateTimeFormat("zh-CN", {
+      timeZone,
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }),
+  };
+}
+const tokyo = formats("Asia/Tokyo");
+const shanghai = formats("Asia/Shanghai");
+const localFormats = (city?: string | null) =>
+  ["上海", "上海市", "shanghai"].includes(city?.trim().toLowerCase() ?? "")
+    ? shanghai
+    : tokyo;
+
 const parsed = (value: string) => {
   const match =
     /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(
@@ -35,13 +46,13 @@ const parsed = (value: string) => {
   const time = new Date(value);
   return Number.isNaN(time.getTime()) ? undefined : time;
 };
-export const itineraryDay = (value: string) => {
+export const itineraryDay = (value: string, city?: string | null) => {
   const time = parsed(value);
-  return time ? dayFormat.format(time) : undefined;
+  return time ? localFormats(city).day.format(time) : undefined;
 };
-export const itineraryTime = (value: string) => {
+export const itineraryTime = (value: string, city?: string | null) => {
   const time = parsed(value);
-  return time ? timeFormat.format(time) : "时间待定";
+  return time ? localFormats(city).time.format(time) : "时间待定";
 };
 const cityKey = (city: string) => {
   const key = city.replace(/\s/g, "").toLowerCase().replace(/市$/, "");
@@ -86,7 +97,7 @@ export function planDays<
     transfer: boolean;
   }[] = [];
   plan.cards.forEach((item, index) => {
-    const day = itineraryDay(item.start) ?? "时间待定";
+    const day = itineraryDay(item.start, item.city) ?? "时间待定";
     const last = days.at(-1);
     if (last?.day === day) last.items.push({ item, index });
     else
@@ -143,7 +154,7 @@ export function planDays<
   });
   return days;
 }
-export function daySections<T extends { start: string }>(
+export function daySections<T extends { start: string; city?: string | null }>(
   items: { item: T; index: number }[],
 ) {
   const sections: { label: string; items: typeof items }[] = [];
@@ -151,7 +162,7 @@ export function daySections<T extends { start: string }>(
     const time = parsed(entry.item.start);
     const label = !time
       ? "时间待定"
-      : Number(hourFormat.format(time)) < 17
+      : Number(localFormats(entry.item.city).hour.format(time)) < 17
         ? "白天"
         : "晚上";
     const last = sections.at(-1);
@@ -159,4 +170,20 @@ export function daySections<T extends { start: string }>(
     else sections.push({ label, items: [entry] });
   }
   return sections;
+}
+
+export function inboundRouteText(
+  leg: NonNullable<Plan["cards"][number]["inbound_route"]>,
+): string {
+  const origin = `从${leg.from_name}出发`;
+  if (leg.minutes == null || leg.margin_minutes == null || !leg.transport)
+    return `${origin}，耗时和余量待核实。`;
+  const mode = { walk: "步行", transit: "公共交通", taxi: "出租车" }[
+    leg.transport
+  ];
+  const margin =
+    leg.margin_minutes < 0
+      ? `预计迟到 ${-leg.margin_minutes} 分钟`
+      : `到下一项开始前余 ${leg.margin_minutes} 分钟`;
+  return `${origin}，${mode}约 ${leg.minutes} 分钟，${margin}。`;
 }

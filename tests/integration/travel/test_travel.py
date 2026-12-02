@@ -19,6 +19,7 @@ from backend.domain.travel_request import (
 )
 from backend.persistence import travel as repository
 from backend.persistence.models import EvidenceRow, TravelRequestRow
+from backend.persistence.temporary import temporary_database
 from backend.services.common import ServiceError, transaction
 from backend.services.sessions import DemoLogin, SessionService
 from backend.services.travel import TravelService
@@ -140,6 +141,21 @@ def test_segment_derivation_cannot_bypass_manual_city_source(
 
 @pytest.fixture
 def travel_setup(postgres_url: URL) -> Iterator[tuple[asyncio.Runner, TravelService, RunContext]]:
+    yield from _travel_session(postgres_url)
+
+
+@pytest.fixture
+def isolated_travel_setup(
+    postgres_url: URL,
+) -> Iterator[tuple[asyncio.Runner, TravelService, RunContext]]:
+    """自编地点的导入在独立临时库完成，保留共享测试库的原始目录。"""
+    with temporary_database(postgres_url, "test") as target:
+        yield from _travel_session(target)
+
+
+def _travel_session(
+    postgres_url: URL,
+) -> Iterator[tuple[asyncio.Runner, TravelService, RunContext]]:
     with selector_runner() as runner:
         sessions = SessionService(postgres_url, demo_enabled=True)
         identity = runner.run(sessions.create_demo_user(DemoLogin()))

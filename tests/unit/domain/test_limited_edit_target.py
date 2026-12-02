@@ -17,6 +17,7 @@ from tests.unit.domain.test_itinerary import item, place, record, request
         ("第二天下午换个能坐下来歇歇的地方（比如咖啡馆或庭园），别的都保持。", "第二天下午"),
         ("第一天下午想去个室内能玩的地方，比如水族馆，其他不要动。", "第一天下午"),
         ("第一天上午想改博物馆，其余照旧", "第一天上午"),
+        ("把第二天下午的公园换成室内活动", "第二天下午"),
         ("仅改第二天下午", "第二天下午"),
         ("只把12月6号那个景点换成一个庭园", "12月6号"),
         ("第二天的那顿饭换一家，别的不变", "第二天那顿饭"),
@@ -44,3 +45,19 @@ def test_noon_crossing_item_uses_its_midpoint() -> None:
     )
     check = edit_scope_check("只改第二天下午", current, before, after, {})
     assert check and check.status == "verified"
+
+
+def test_shanghai_venue_closes_on_shanghai_clock() -> None:
+    from datetime import datetime
+
+    from backend.domain.regional_rules import place_opening_state
+
+    venue = place().model_copy(update={"city": "上海", "opening_hours": "Mo-Su 09:00-18:00"})
+    assert (
+        place_opening_state(
+            venue,
+            datetime.fromisoformat("2026-12-11T17:00+08:00"),
+            datetime.fromisoformat("2026-12-11T18:00+08:00"),
+        )
+        == "open"
+    )

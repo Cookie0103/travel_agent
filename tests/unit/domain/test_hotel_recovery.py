@@ -7,7 +7,9 @@ from uuid import uuid4
 
 import pytest
 
+from backend.domain.hotel_details import StoredHotelDetails
 from backend.domain.hotel_recovery import HotelSearchDiagnostics, evaluate, nightly_upper
+from backend.domain.hotels import HotelOffer
 from backend.domain.itinerary import ItineraryProposal
 from backend.domain.travel_request import TravelRequest
 from backend.domain.validator import validate_itinerary
@@ -31,9 +33,23 @@ def budget_request(upper: str | None = "10000", basis: str = "per_room_night") -
     )
 
 
+def priced_offer(amount: str) -> HotelOffer:
+    total = Decimal(amount)
+    # Three actual nightly prices across the two requested rooms.
+    base = total // 6
+    prices = (base, base, total / 2 - 2 * base)
+    return offer().model_copy(
+        update={
+            "data_mode": "live",
+            "included_total": total,
+            "display_details": StoredHotelDetails(nightly_room_prices=prices),
+        }
+    )
+
+
 @pytest.mark.parametrize("amount,tier", [("72000", "1.5"), ("110000", "2"), ("170000", "3")])
 def test_first_nonempty_tier_uses_full_room_night_total(amount: str, tier: str) -> None:
-    candidate = offer().model_copy(update={"data_mode": "live", "included_total": Decimal(amount)})
+    candidate = priced_offer(amount)
     diagnosis = HotelSearchDiagnostics(steps=["price_sorted_requery"])
     selected = evaluate((candidate,), budget_request(), diagnosis, limit=5)
     assert selected == (candidate,) and diagnosis.tier == Decimal(tier)
@@ -44,8 +60,8 @@ def test_first_nonempty_tier_uses_full_room_night_total(amount: str, tier: str) 
 
 
 def test_budget_filter_precedes_truncation_and_coverage_does_not_relax() -> None:
-    costly = offer().model_copy(update={"data_mode": "live", "included_total": Decimal("90000")})
-    cheap = offer().model_copy(update={"data_mode": "live", "included_total": Decimal("50000")})
+    costly = priced_offer("90000")
+    cheap = priced_offer("50000")
     diagnosis = HotelSearchDiagnostics(steps=["price_sorted_requery"])
     assert evaluate((costly, cheap), budget_request(), diagnosis, limit=1) == (cheap,)
     assert diagnosis.in_budget == 1 and diagnosis.over_budget == 1

@@ -34,6 +34,7 @@ from backend.domain.room_choices import preserve_unmentioned_room_choices
 from backend.domain.travel_request import (
     ConditionSource,
     ConversationRequestPatch,
+    LodgingBudget,
     RequestConflict,
     RequestLimitError,
     RequestPatch,
@@ -42,6 +43,7 @@ from backend.domain.travel_request import (
     apply_request_patch,
     invalidated_kinds,
     legacy_request,
+    stay_keys,
     tokyo_today,
 )
 from backend.persistence import bookings, operations, plans, runs, sessions, travel
@@ -71,6 +73,8 @@ def request_from_row(row: TravelRequestRow | None) -> TravelRequest:
             else None,
             "lodging_budget": (row.request_details or {}).get("lodging_budget"),
             "segments": (row.request_details or {}).get("segments"),
+            "day_districts": (row.request_details or {}).get("day_districts", ()),
+            "repeat_visits": (row.request_details or {}).get("repeat_visits", ()),
             "lodging_budget_unlimited": (row.request_details or {}).get(
                 "lodging_budget_unlimited", False
             ),
@@ -112,7 +116,7 @@ def condition_sources(row: TravelRequestRow) -> dict[str, ConditionSource]:
     return {
         name: value if value in ("conversation", "user_form") else "none"
         for name in TravelConditions.model_fields
-        if name not in {"segments", "lodging_budget_unlimited"}
+        if name not in {"segments", "lodging_budget_unlimited", "day_districts", "repeat_visits"}
         or name in trusted
         or bool(details.get(name))
         for value in (trusted.get(name),)
@@ -133,6 +137,17 @@ TRIP_ASK_MESSAGES = {
         "不得声称卡片存在或让用户去卡片里填写；缺必要信息只按missing_fields在对话里追问。"
     ),
 }
+
+
+def relaxes_cap(before: LodgingBudget | None, after: LodgingBudget | None) -> bool:
+    if before is None or before.amount.upper is None:
+        return False
+    return (
+        after is None
+        or after.amount.upper is None
+        or (before.currency, before.basis) != (after.currency, after.basis)
+        or after.amount.upper > before.amount.upper
+    )
 
 
 class TravelService:
@@ -174,6 +189,13 @@ class TravelService:
             run = await runs.owned(db, context.user_id, context.run_id)
         return (run.user_text or "") if run else ""
 
+    async def previous_answer(self, context: RunContext) -> str:
+        async with transaction(self.database) as db:
+            user = await sessions.get_user(db, context.user_id)
+            assert user is not None
+            history = await runs.recent_completed(db, context, after=MemoryService.cutoff(user))
+        return history[-1].answer if history else ""
+
     async def get_request_view(self, context: RunContext) -> RequestView:
         async with transaction(self.database) as db:
             row = await travel.read_request(db, context)
@@ -196,7 +218,14 @@ class TravelService:
             evidence = [travel.evidence_from_row(row) for row in rows]
             valid = [record for record in evidence if record.applicable(current, observed_at)]
             plan = await plans.for_session(db, context)
-            draft_row = await plans.latest_draft(db, context)
+            visible = await operations.result(
+                db, context.session_id, "visible_draft", str(context.run_id)
+            )
+            draft_row = (
+                await plans.draft(db, context.user_id, UUID(str(visible["draft_id"])))
+                if visible
+                else await plans.latest_draft(db, context)
+            )
             draft = PlanDraft.model_validate(draft_row.payload) if draft_row else None
             pending_draft: dict[str, object] | None = None
             if (
@@ -205,6 +234,7 @@ class TravelService:
                 and plan.current_version == draft.base_version
                 and draft.request_revision == current.revision
                 and draft.expires_at > observed_at
+                and not await plans.successor(db, context, draft)
             ):
                 try:
                     await resolve_records(
@@ -312,6 +342,7 @@ class TravelService:
                 if plan and plan.current_version
                 else None,
                 "pending_draft": pending_draft,
+                **({"visible_draft_id": visible["draft_id"]} if visible else {}),
                 "bookings": [booking.card() for booking in active_bookings[:8]],
                 "bookings_truncated": len(active_bookings) > 8,
                 "conversation": dialogue,
@@ -494,27 +525,54 @@ class TravelService:
         row = await travel.owned_request(db, context)
         current = request_from_row(row)
         assert row is not None
-        budget_fields = {"lodging_budget", "lodging_budget_unlimited"}
-        if source == "conversation" and budget_fields & (
-            patch.set_fields.model_fields_set | set(patch.clear)
-        ):
-            pending_budget = await db.scalar(
-                select(ChoiceCardRow.id).where(
-                    ChoiceCardRow.session_id == context.session_id,
-                    ChoiceCardRow.kind == "budget_relaxation",
+        if source == "conversation":
+            scopes: set[str | None] = set()
+            next_budget = current.lodging_budget
+            if "lodging_budget" in patch.set_fields.model_fields_set:
+                next_budget = patch.set_fields.lodging_budget
+            elif "lodging_budget" in patch.clear or patch.set_fields.lodging_budget_unlimited:
+                next_budget = None
+            if relaxes_cap(current.lodging_budget, next_budget):
+                scopes.add(None)
+            previous_segments = {s.arrive: s for s in current.segments or ()}
+            for seg in patch.set_fields.segments or ():
+                old = previous_segments.get(seg.arrive)
+                if old is None:
+                    continue
+                before = (
+                    None
+                    if old.lodging_budget_unlimited
+                    else old.lodging_budget or current.lodging_budget
                 )
-            )
-            changing = any(
-                getattr(current, name) != getattr(patch.set_fields, name)
-                for name in budget_fields & patch.set_fields.model_fields_set
-            )
-            if pending_budget is not None and (changing or budget_fields & set(patch.clear)):
-                raise ServiceError(
-                    422,
-                    "blocked",
-                    "预算放宽必须由用户点击选择确认；不能代为接受。",
-                    "hotel_budget_requires_selection",
+                after = None if seg.lodging_budget_unlimited else seg.lodging_budget or next_budget
+                if relaxes_cap(before, after):
+                    scopes.add(str(seg.arrive))
+                    if old.lodging_budget is None:
+                        scopes.add(None)
+            if scopes:
+                # 已明确拒绝的放宽不会因改了交通便被绕过；用户主动收紧或另段调整不受影响。
+                proposals = await db.scalars(
+                    select(ChoiceCardRow.content).where(
+                        ChoiceCardRow.session_id == context.session_id,
+                        ChoiceCardRow.kind == "budget_relaxation",
+                        ChoiceCardRow.answered_option_id.is_distinct_from("accept"),
+                    )
                 )
+                now = datetime.now(UTC)
+                if any(
+                    c.get("segment_arrive") in scopes
+                    and (
+                        not isinstance(expiry := c.get("expires_at"), str)
+                        or datetime.fromisoformat(expiry) > now
+                    )
+                    for c in proposals
+                ):
+                    raise ServiceError(
+                        422,
+                        "blocked",
+                        "预算放宽必须由用户点击选择确认；不能代为接受。",
+                        "hotel_budget_requires_selection",
+                    )
         sources = condition_sources(row)
         operation_key = operations.key(patch, source=source, explicit_fields=explicit_fields)
         cached = await operations.result(
@@ -548,6 +606,11 @@ class TravelService:
         ):
             # 城市段的派生值不能绕过已有手填字段的来源保护。
             skipped = tuple(sorted(set(skipped) | {"segments"}))
+        protected_rules = {"day_districts", "repeat_visits"} & (
+            patch.set_fields.model_fields_set | set(patch.clear)
+        )
+        if source == "conversation" and protected_rules - set(explicit_fields):
+            raise ServiceError(422, "validation", "请向旅客核对地点及对应日期，再登记逐日要求。")
         accepted = RequestPatch.model_validate(
             {
                 "expected_revision": patch.expected_revision,
@@ -577,6 +640,21 @@ class TravelService:
                     )
                 }
             )
+        if source == "conversation":
+            # 针对某天或某个景点的追问只替换对应规则；整组删除走显式 clear。
+            changes: dict[str, object] = {}
+            if accepted.set_fields.day_districts:
+                districts = {r.date: r for r in current.day_districts}
+                districts.update({r.date: r for r in accepted.set_fields.day_districts})
+                changes["day_districts"] = tuple(districts.values())
+            if accepted.set_fields.repeat_visits:
+                visits = {r.place_name: r for r in current.repeat_visits}
+                visits.update({r.place_name: r for r in accepted.set_fields.repeat_visits})
+                changes["repeat_visits"] = tuple(visits.values())
+            if changes:
+                accepted = accepted.model_copy(
+                    update={"set_fields": accepted.set_fields.model_copy(update=changes)}
+                )
         try:
             updated, changed = apply_request_patch(current, accepted, self.travel_today())
         except RequestConflict as error:
@@ -588,8 +666,13 @@ class TravelService:
                 422, "validation", "合并后的旅行条件无效", "request_merge_invalid"
             ) from None
         if changed:
+            physical_changes = (
+                changed
+                if stay_keys(current.segments) != stay_keys(updated.segments)
+                else changed - {"segments"}
+            )
             await travel.update_request(
-                db, row, updated, invalidated_kinds(changed), context.run_id
+                db, row, updated, invalidated_kinds(physical_changes), context.run_id
             )
         new_sources = dict(sources)
         if "hotel_search_location" in changed and updated.hotel_search_location is None:

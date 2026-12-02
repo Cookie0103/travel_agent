@@ -167,3 +167,36 @@ test("stay order cannot suppress a known later transfer when place cities are mi
     [false, true],
   );
 });
+
+test("Shanghai booking time and day use the destination clock", () => {
+  assert.match(itineraryTime("2026-12-11T18:00:00+08:00", "上海"), /18:00/);
+  assert.equal(
+    planDays({
+      cards: [{ city: "上海", start: "2026-12-11T23:30:00+08:00" }],
+    })[0].day,
+    "2026-12-11",
+  );
+});
+
+test("show inbound route duration, appointment margin, and unknown evidence", () => {
+  const leg = {
+    from_name: "样例博物馆",
+    transport: "walk" as const,
+    minutes: 18,
+    margin_minutes: 42,
+    data_mode: "synthetic" as const,
+    source_ref: "synthetic:routes",
+  };
+  assert.match(
+    itinerary.inboundRouteText(leg),
+    /样例博物馆.*步行.*18 分钟.*42 分钟/,
+  );
+  assert.match(
+    itinerary.inboundRouteText({ ...leg, margin_minutes: -10 }),
+    /迟到 10 分钟/,
+  );
+  assert.match(
+    itinerary.inboundRouteText({ ...leg, minutes: null, margin_minutes: null }),
+    /耗时和余量待核实/,
+  );
+});

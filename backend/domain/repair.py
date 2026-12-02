@@ -212,7 +212,10 @@ def drops(
         if place and first.setdefault(place.place_id, j) != j:
             later.add(j)
     involved = {item_index(check.subject) for check in bad} - {None}
-    if any(check.code == "repeated_place_warning" for check in bad):
+    if any(
+        check.code == "repeated_place_warning" and check.subject.startswith("place:")
+        for check in bad
+    ):
         involved |= later
     for i in sorted(
         (j for j in involved if isinstance(j, int)), key=lambda j: (j not in later, -j)

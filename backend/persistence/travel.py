@@ -63,6 +63,8 @@ async def update_request(
             else None,
         ),
         ("lodging_budget_unlimited", request.lodging_budget_unlimited),
+        ("day_districts", [rule.model_dump(mode="json") for rule in request.day_districts]),
+        ("repeat_visits", [rule.model_dump(mode="json") for rule in request.repeat_visits]),
     ):
         # 不变量：旧单城市写入不增加空的新侧列字段；已写过的字段支持显式清除。
         if value or name in details:

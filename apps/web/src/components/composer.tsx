@@ -2,6 +2,7 @@
 "use client";
 import type { ModelOption, Mode } from "@/lib/models";
 import { shouldSubmitOnEnter } from "@/lib/composer-keys";
+import { articleMessage } from "@/lib/articles";
 import { ArticleReference } from "./articles";
 import { DataNotes } from "./data-notes";
 import { HoverPopover } from "./ui/hover-popover";
@@ -49,6 +50,8 @@ const EXAMPLES = [
   "大阪三天两夜，2成人无儿童1间房，预算6万日元，想看景点并比较酒店",
   "下雨天札幌有哪些室内景点？",
   "帮我修改第二天下午，其他安排保留",
+  "12月10日落地上海，第一天去静安，第二天去黄浦",
+  "在向日市去哪看竹篱",
 ];
 
 function Examples({ pick }: { pick: (text: string) => void }) {
@@ -84,6 +87,7 @@ export function Composer({
   send,
   cancel,
   articleId,
+  removeArticle,
 }: {
   mode: Mode;
   setMode: (mode: Mode) => void;
@@ -97,14 +101,12 @@ export function Composer({
   send: (text: string, mode: Mode) => void;
   cancel: () => void;
   articleId?: string;
+  removeArticle: () => void;
 }) {
   return (
     <div className="composer-wrap">
       {articleId && (
-        <ArticleReference
-          articleId={articleId}
-          select={(id) => setText(`请参考攻略 ${id}，帮我规划京都旅行。`)}
-        />
+        <ArticleReference articleId={articleId} remove={removeArticle} />
       )}
       <Examples pick={setText} />
       <form
@@ -119,7 +121,9 @@ export function Composer({
         </label>
         <textarea
           id="message"
-          maxLength={4000}
+          maxLength={
+            4000 - (articleId ? articleMessage(articleId, "").length : 0)
+          }
           placeholder={
             mode === "offline"
               ? "例如：京都室内景点（离线只做固定查询）"

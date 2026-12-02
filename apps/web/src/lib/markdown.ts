@@ -100,6 +100,8 @@ export function parseBlocks(text: string): Block[] {
   return blocks.filter((block) => block.type === "table" || block.items.length);
 }
 
+const localArticle = /^\/articles\/(?:[a-zA-Z0-9_-]|:|%3A){1,150}#[a-z0-9-]+$/i;
+
 export function parseInline(text: string): Inline[] {
   const out: Inline[] = [];
   const token = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
@@ -107,7 +109,7 @@ export function parseInline(text: string): Inline[] {
   for (const m of text.matchAll(token)) {
     if (m.index > last)
       out.push({ type: "text", text: text.slice(last, m.index) });
-    const href = m[3] ? sourceHref(m[3]) : undefined;
+    const href = m[3] && (localArticle.test(m[3]) ? m[3] : sourceHref(m[3]));
     if (m[1]) out.push({ type: "bold", text: m[1] });
     else if (href) out.push({ type: "link", text: m[2], href });
     else out.push({ type: "text", text: m[0] });

@@ -116,6 +116,9 @@ def _exempt(key: str, value: str, structured: bool) -> bool:
 
 def _walk(key: str, value: object, structured: bool) -> object:
     if isinstance(value, str):
+        if key == "nightly_room_prices":
+            # 逐晚价格是供应商展示数据，不是需要模型原样回传的标识或交易金额。
+            return fence(value)
         if key in SERVER_TEXT_KEYS:
             return _server_text(value)
         return value if _exempt(key, value, structured) else fence(value)
@@ -126,7 +129,10 @@ def _walk(key: str, value: object, structured: bool) -> object:
         out: dict[str, object] = {}
         for index, (k, v) in enumerate(value.items()):
             name = str(k)
-            if _SAFE_KEY.fullmatch(name):
+            if key == "checks" and name == "message" and isinstance(v, str):
+                # 校验明细会引用供应商地点和用户条件；状态与检查码仍是结构化字段。
+                out[name] = fence(v)
+            elif _SAFE_KEY.fullmatch(name):
                 out[name] = _walk(name, v, inner)
             else:  # 键里可能是第三方文本：键改写为安全名，原键文本围栏后随值一起保留
                 out[f"untrusted_key_{index}"] = {"key": fence(name), "value": _walk(name, v, inner)}

@@ -32,6 +32,7 @@ class PlanItem(ProposedItem):
 class PlanContent(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     items: tuple[PlanItem, ...] = Field(min_length=1, max_length=PLAN_ITEM_LIMIT)
+    with_hotel_transfers: bool = Field(default=False, exclude_if=lambda value: not value)
     hotel_evidence_id: UUID | None = None
     hotel_stays: tuple[HotelStay, ...] = Field(
         default=(), max_length=6, exclude_if=lambda value: not value
@@ -127,9 +128,34 @@ class PatchStage(BaseModel):
     patch: PlanPatch
 
 
+class ReplaceDraftItem(BaseModel):
+    """从旅客预览的草稿替换一处地点。服务端保留时刻并重建相邻路段。"""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    kind: Literal["replace_draft_item"]
+    draft_id: UUID
+    base_version: int = Field(strict=True, ge=0)
+    expected_revision: int = Field(strict=True, ge=0)
+    item_id: UUID
+    place_evidence_id: UUID
+
+
+class AttachSelectedStays(BaseModel):
+    """保留预览草稿全部活动，把服务端已选的报价与早晚接驳加到新草稿。"""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    kind: Literal["attach_selected_stays"]
+    draft_id: UUID
+    base_version: int = Field(strict=True, ge=0)
+    expected_revision: int = Field(strict=True, ge=0)
+
+
 class StageInput(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    change: Annotated[InitialStage | PatchStage, Field(discriminator="kind")]
+    change: Annotated[
+        InitialStage | PatchStage | ReplaceDraftItem | AttachSelectedStays,
+        Field(discriminator="kind"),
+    ]
 
 
 class ItemDiff(BaseModel):
@@ -169,6 +195,7 @@ class PlanDraft(BaseModel):
     plan_id: UUID
     base_version: int
     request_revision: int
+    source_draft_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
     content: PlanContent
     changes: tuple[ItemDiff, ...]
     hotel_changed: bool
@@ -186,7 +213,9 @@ class PlanDraft(BaseModel):
             guidance += "。repairs是服务端自动做的改动（含去掉的景点），回复里必须逐条写明"
         return {
             **self.model_dump(mode="json", exclude={"content", "changes", "validation"}),
-            "validation": self.validation.feedback(),
+            "validation": self.validation.feedback(
+                tuple(item.item_id for item in self.content.items)
+            ),
             "changes": [change.model_dump(mode="json") for change in self.changes[:6]],
             "change_count": len(self.changes),
             "changes_truncated": len(self.changes) > 6,
@@ -215,8 +244,26 @@ def initial_content(proposal: ItineraryProposal) -> PlanContent:
 def apply_plan_patch(current: SavedPlan, patch: PlanPatch) -> PlanContent:
     if patch.base_version != current.version:
         raise ValueError("正式行程版本已变化")
-    items = list(current.content.items)
-    for operation in patch.operations:
+    items = apply_item_operations(current.content.items, patch.operations)
+    hotel, stays = current.content.hotel_evidence_id, current.content.hotel_stays
+    if "hotel_stays" in patch.model_fields_set:
+        hotel, stays = None, patch.hotel_stays or ()
+    elif "hotel_evidence_id" in patch.model_fields_set:
+        hotel, stays = patch.hotel_evidence_id, ()
+    return PlanContent(
+        items=tuple(items),
+        hotel_evidence_id=hotel,
+        hotel_stays=stays,
+        with_hotel_transfers=bool(hotel or stays)
+        and (current.content.with_hotel_transfers or not patch.operations),
+    )
+
+
+def apply_item_operations(
+    current: tuple[PlanItem, ...], operations: tuple[Operation, ...]
+) -> tuple[PlanItem, ...]:
+    items = list(current)
+    for operation in operations:
         if isinstance(operation, AddItem):
             if operation.after_item_id is None:
                 index = 0
@@ -242,12 +289,7 @@ def apply_plan_patch(current: SavedPlan, patch: PlanPatch) -> PlanContent:
             items.pop(index)
         else:
             items[index] = PlanItem(item_id=operation.item_id, **operation.item.model_dump())
-    hotel, stays = current.content.hotel_evidence_id, current.content.hotel_stays
-    if "hotel_stays" in patch.model_fields_set:
-        hotel, stays = None, patch.hotel_stays or ()
-    elif "hotel_evidence_id" in patch.model_fields_set:
-        hotel, stays = patch.hotel_evidence_id, ()
-    return PlanContent(items=tuple(items), hotel_evidence_id=hotel, hotel_stays=stays)
+    return tuple(items)
 
 
 def stays_of(

@@ -98,6 +98,18 @@ def test_default_plan_result_compacts_many_quotes_without_losing_stay_references
     assert json.dumps(data, ensure_ascii=False) == original
 
 
+def test_large_transfer_list_keeps_page_complete_and_tool_within_limit() -> None:
+    legs = [f"第 {i} 段：" + "酒店 → 景点，路线需核实" * 15 for i in range(60)]
+    result = ToolResult(
+        {"cards": [{"item_id": str(uuid4())}], "validation": {"hotel_transfers": legs}}
+    )
+    compact = bounded_plan(result)
+    assert len(json.dumps(compact.payload(), ensure_ascii=False)) <= 8000
+    assert compact.data["hotel_transfer_count"] == len(legs)
+    assert compact.data["validation"] == {}
+    assert result.data["validation"] == {"hotel_transfers": legs}
+
+
 def test_stays_of_preserves_legacy_hotel_and_initial_content_keeps_segmented_stays() -> None:
     """R07：旧引用按旅行日期投影；新段引用经过proposal→content不丢失。"""
     current = saved()
