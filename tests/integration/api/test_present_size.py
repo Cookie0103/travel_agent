@@ -20,6 +20,7 @@ from backend.services.travel import TravelService
 from backend.tools.contracts import PRESENTATION_RESULT_LIMIT, RESULT_LIMIT
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from tests.integration.travel.test_travel import travel_setup as travel_setup
+from tests.integration.user_turn import start_turn
 from tests.unit.adapters.test_external_data import _CountingUsage, fixture
 
 HOTEL_0 = "rakuten_naha_hotel_pattern0_2026-10-11.json"
@@ -114,9 +115,10 @@ def test_real_shaped_hotel_cards_pass_the_first_present_call(
     runner, travel, context = travel_setup
 
     async def exercise() -> None:
-        records = await rakuten_quotes(travel, context, count)
+        turn = await start_turn(travel, context, "请把所有酒店报价都展示出来供我比较")
+        records = await rakuten_quotes(travel, turn, count)
         result = await TravelToolExecutor(travel).execute(
-            context, "present_travel_result", present_args(records)
+            turn, "present_travel_result", present_args(records)
         )
         assert result.code is None, result.detail
         cards = result.data["cards"]
@@ -139,9 +141,13 @@ def test_presentation_above_the_new_limit_is_still_blocked(
         original = executor.hotels.present
 
         async def oversized(
-            context: RunContext, revision: int, ids: tuple[UUID, ...]
+            context: RunContext,
+            revision: int,
+            ids: tuple[UUID, ...],
+            *,
+            receipt: dict[str, object] | None = None,
         ) -> dict[str, object]:
-            result = await original(context, revision, ids)
+            result = await original(context, revision, ids, receipt=receipt)
             result["synthetic_large_text"] = "x" * PRESENTATION_RESULT_LIMIT
             return result
 

@@ -70,6 +70,50 @@ def metrics(rows: list[dict[str, Any]], eligible: dict[str, set[str]]) -> dict[s
     }
 
 
+def paired_target_changes(
+    baseline: list[dict[str, Any]], candidate: list[dict[str, Any]], targets: set[str]
+) -> dict[str, dict[str, Any]]:
+    """按题号与遍次配对，解释目标修好后是否整题通过，以及同次新增了哪些失败。"""
+
+    def keyed(rows: list[dict[str, Any]]) -> dict[tuple[str, int], dict[str, Any]]:
+        entries = {(r["case_id"], r["trial"]): r for r in rows}
+        if len(entries) != len(rows):
+            raise ValueError("同一试验重复出现")
+        return entries
+
+    left, right = keyed(baseline), keyed(candidate)
+    if left.keys() != right.keys():
+        raise ValueError("候选与基线的题号或遍次不一致")
+    report = {}
+    for target in sorted(targets):
+        changes: Counter[str] = Counter()
+        new_failures: Counter[str] = Counter()
+        repaired_and_passed = 0
+        for key, old in left.items():
+            new = right[key]
+            if old.get("infra_error") or new.get("infra_error"):
+                changes["infrastructure"] += 1
+                continue
+            before, after = check_outcomes(old), check_outcomes(new)
+            if target not in before or target not in after:
+                changes["unobserved"] += 1
+                continue
+            changes[f"{before[target]}_to_{after[target]}"] += 1
+            if before[target] == "fail" and after[target] == "pass":
+                repaired_and_passed += new["success"] is True
+                new_failures.update(
+                    name
+                    for name, outcome in after.items()
+                    if outcome == "fail" and before.get(name) == "pass"
+                )
+        report[target] = {
+            "pairs": dict(changes),
+            "repaired_and_trial_passed": repaired_and_passed,
+            "new_check_failures_on_repaired_pairs": dict(new_failures),
+        }
+    return report
+
+
 def decide(
     left: dict[str, Any],
     right: dict[str, Any],
@@ -201,7 +245,15 @@ def main() -> int:
             reflection=args.split == "reflection",
             lower=paired.pass_rate.low,
         )
-        report = {"baseline": a, "candidate": b, "paired": asdict(paired), **result}
+        report = {
+            "baseline": a,
+            "candidate": b,
+            "paired": asdict(paired),
+            "target_changes": paired_target_changes(
+                left, right, set().union(*map(set, provenance["targets"].values()))
+            ),
+            **result,
+        }
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return int(report.get("passed") is False)
 

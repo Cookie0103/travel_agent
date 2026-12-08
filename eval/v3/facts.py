@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.domain.draft_feedback import distinct_visits
 from backend.domain.execution import RunContext, RuntimeEvent
 from backend.domain.hotel_flow import HotelPick, current_picks, flow_from_details, lodging_segments
 from backend.domain.plans import EVALUATION_DRAFT_SCOPE, PlanDraft, draft_request_scope
@@ -38,21 +39,22 @@ class Snapshot:
     draft_scope: Mapping[str, object] | None = None
     transport_default: Transport | None = None
     pace_default: str | None = None
+    place_identities: Mapping[UUID, str] = field(default_factory=dict)
 
 
 def draft_coverage(
-    request: TravelRequest, draft: PlanDraft | None
+    request: TravelRequest, draft: PlanDraft | None, identities: Mapping[UUID, str]
 ) -> tuple[dict[str, int] | None, tuple[str, ...]]:
-    places: dict[str, set[UUID]] = {}
-    for item in draft.content.items if draft else ():
-        places.setdefault(item.start.date().isoformat(), set()).add(item.place_evidence_id)
+    places = distinct_visits(draft.content.items, identities) if draft else {}
     trip_dates: tuple[str, ...] = ()
     if request.start_date and request.end_date:
         span = (request.end_date - request.start_date).days
         trip_dates = tuple(
             (request.start_date + timedelta(days=n)).isoformat() for n in range(span + 1)
         )
-    return ({day: len(ids) for day, ids in places.items()} if draft else None), trip_dates
+    return (
+        {day.isoformat(): len(ids) for day, ids in places.items()} if draft else None
+    ), trip_dates
 
 
 def draft_has_min_places(
@@ -127,7 +129,24 @@ async def read_snapshot(business: DatabaseEvaluation, context: RunContext) -> Sn
             else None
         )
         picked = await selected_cards(db, context, request)
-    return Snapshot(request, draft, picked.available, bool(plan and plan.current_version), scope)
+        evidence = (
+            await travel.find_evidence(
+                db, context, [i.place_evidence_id for i in draft.content.items]
+            )
+            if draft
+            else ()
+        )
+        identities = {
+            r.id: travel.evidence_from_row(r).entity_id for r in evidence if r.kind == "place"
+        }
+    return Snapshot(
+        request,
+        draft,
+        picked.available,
+        bool(plan and plan.current_version),
+        scope,
+        place_identities=identities,
+    )
 
 
 def request_value(
@@ -310,7 +329,7 @@ def predicate_matches(
         case "draft_sparse":
             if draft is None:
                 return False
-            counts, dates = draft_coverage(request, draft)
+            counts, dates = draft_coverage(request, draft, facts.place_identities)
             return not draft_has_min_places(counts, dates, min_per_day)
         case "plan_unsaved":
             return not facts.plan_saved

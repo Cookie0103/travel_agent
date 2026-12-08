@@ -77,7 +77,7 @@ async def demo_command(
 
 
 async def compare_demo(call: DemoCall, request: TravelRequest) -> str:
-    offers = await call("search_hotel_offers", {"expected_revision": request.revision, "limit": 3})
+    offers = await call("search_hotel_offers", {"expected_revision": request.revision, "limit": 5})
     rows = cast(list[dict[str, object]], offers.data["offers"])
     if not rows:
         return (

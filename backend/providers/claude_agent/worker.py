@@ -16,6 +16,7 @@ from backend.adapters.evaluation_faults import EvaluationFault, is_eval_database
 from backend.adapters.evaluation_world import EvaluationWorld
 from backend.agent.persona import JudgeKind, evaluation_judge_prompt, travel_prompt
 from backend.agent.runtime import Agent
+from backend.domain.commerce_market import ScoringMarket
 from backend.domain.execution import (
     RunContext,
     RunResult,
@@ -152,6 +153,11 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
         world: EvaluationWorld | None = TypeAdapter(EvaluationWorld | None).validate_python(
             payload.get("evaluation_world")
         )
+        selection_market: ScoringMarket | None = TypeAdapter(ScoringMarket | None).validate_python(
+            payload.get("selection_market")
+        )
+        if selection_market is not None and world is None:
+            raise ValueError
         validate_fault(
             evaluation_fault,
             profile="eval",
@@ -194,6 +200,7 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             real_data=real_data,
             evaluation_fault=evaluation_fault,
             evaluation_world=world,
+            selection_market=selection_market,
         ) as executor:
             executor.executor.configure_skills(skills, evaluation=v3_skills)
             if variant == "no_repairs":

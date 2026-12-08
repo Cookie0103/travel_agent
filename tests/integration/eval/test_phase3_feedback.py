@@ -13,6 +13,7 @@ from backend.tools.contracts import ToolResult
 from backend.tools.skill_config import SkillConfig
 from backend.tools.travel import TravelToolExecutor
 from eval.core.database import DatabaseEvaluation
+from eval.v3.cases import ROOT
 from eval.v3.phase2_split import frozen_cases
 from eval.v3.run import TrialConfig, run_all
 from tests.integration.eval.test_eval_v3_smoke import in_eval_db
@@ -34,22 +35,18 @@ class ObserveTools(WeakAgent):
         return await super().turn(executor, context, prompt, observe)
 
 
-@pytest.mark.parametrize("variant", ("B1", "B2"))
+@pytest.mark.parametrize("variant", ("B1", "facts-only", "scope-first", "b2"))
 def test_stage_feedback_through_real_tool(
     variant: str, postgres_url: URL, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     case = next(c for c in frozen_cases("reflection") if c.case_id == "rf-main-03-a")
     agent = ObserveTools(case, True, behavior="thin_plan")
     monkeypatch.setattr(FixtureRuntime, "execute", agent.handler())
-    if variant == "B2":
-        candidate = tmp_path / "candidate"
-        candidate.mkdir()
-        (candidate / "feedback.json").write_text(
-            '{"day_below_minimum":"按缺项补充地点。"}', encoding="utf-8"
-        )
-        skills = SkillConfig(directory=candidate)
-    else:
-        skills = SkillConfig(record_reflection=True)
+    skills = (
+        SkillConfig(record_reflection=True)
+        if variant == "B1"
+        else SkillConfig(directory=ROOT / "docs/phase2/evolution/p2v2" / variant)
+    )
     config = TrialConfig(
         False,
         False,
@@ -84,7 +81,15 @@ def test_stage_feedback_through_real_tool(
         else:
             assert "day_too_sparse" in data["draft_feedback"]["todos"]
             assert "day_below_minimum" in data["draft_feedback"]["todos"]
-            assert data["draft_feedback"]["hints"] == {"day_below_minimum": "按缺项补充地点。"}
+            if variant == "facts-only":
+                assert "hints" not in data["draft_feedback"]
+            else:
+                hints = skills.feedback_hints()
+                assert (
+                    hints
+                    and data["draft_feedback"]["hints"]["day_below_minimum"]
+                    == hints["day_below_minimum"]
+                )
             assert not (tmp_path / "feedback-frames").exists()
 
     in_eval_db(postgres_url, exercise)

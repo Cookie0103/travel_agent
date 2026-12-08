@@ -39,3 +39,14 @@ def test_unknown_station_is_neutral_and_explicit_distance_prefers_known() -> Non
         known,
         absent,
     ]
+
+
+def test_explicit_direction_and_plain_price_sort_remain_authoritative() -> None:
+    assert explicit_priority(["按价格排"]) == ("price",)
+    assert explicit_priority(["请按价格排序从高到低"]) == ("price_desc",)
+    assert explicit_priority(["评分从低到高"]) == ("rating_low",)
+    cheap, expensive = card(12_000, 4), card(19_000, 8)
+    assert display_order([cheap, expensive], 20_000, explicit_priority(["价格降序"])) == [
+        expensive,
+        cheap,
+    ]

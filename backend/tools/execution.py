@@ -282,6 +282,7 @@ async def execute_observed(
                 tool_name=name,
                 tool_call_id=call_id,
                 presentation=payload,
+                commerce_receipt=result.commerce_receipt,
             )
         )
     shown = await auto_present(executor, context, safe_name, result)

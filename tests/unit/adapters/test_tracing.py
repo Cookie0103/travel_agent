@@ -11,6 +11,7 @@ from uuid import uuid4
 
 import pytest
 
+from backend.adapters.hotel_trace import HotelObservation
 from backend.adapters.tracing import cloud_exporter, trace_report, write_trace
 from backend.domain.execution import RunContext, RuntimeEvent, RuntimeIdentity
 
@@ -344,12 +345,52 @@ def test_official_otlp_exporter_sends_private_summary_to_local_collector(tmp_pat
                 "LANGFUSE_SECRET_KEY": "local-secret",
             }
         )
-        write_trace(tmp_path / "trace.jsonl", events(), IDENTITY, exporter=exporter)
+        recorded = events()
+        observation = HotelObservation(
+            4,
+            recorded[-1].occurred_at,
+            {
+                "status": "scored",
+                "request_revision": 3,
+                "total_jpy": 14.5,
+                "parameter_version": "frozen-v1",
+                "selection": {
+                    "policy_version": "test-v1",
+                    "terms_version": "simulated-ota-v1",
+                    "groups": [
+                        {
+                            "segment": 0,
+                            "candidate_count": 4,
+                            "shown_count": 3,
+                            "reason": "optimized",
+                            "baseline_jpy": 10.0,
+                            "selected_jpy": 14.5,
+                            "membership_changed": True,
+                            "order_changed": False,
+                            "baseline_order": [0, 1, 2],
+                            "selected_order": [0, 1, 3],
+                            "unapproved_field": "secret-hotel-contract",
+                        }
+                    ],
+                },
+            },
+        )
+        path = tmp_path / "trace.jsonl"
+        write_trace(path, recorded, IDENTITY, exporter=exporter, hotel_observations=[observation])
     finally:
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
     assert len(received) == 1
+    report = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    decision = next(span for span in report if span["name"] == "hotel.recommendation")
+    key = "langfuse.observation.metadata."
+    assert decision["attributes"][key + "selected_order"] == [0, 1, 3]
+    assert decision["attributes"][key + "selected_jpy"] == 14.5
+    assert decision["context"]["trace_id"] == report[-1]["context"]["trace_id"]
+    assert "secret-hotel-contract" not in str(decision)
+    assert b"hotel.recommendation" in received[0][3]
+    assert b"secret-hotel-contract" not in received[0][3]
     assert all(path == "/api/public/otel/v1/traces" for path, _, _, _ in received)
     assert all(
         auth and auth.startswith("Basic ") and version == "4" for _, auth, version, _ in received

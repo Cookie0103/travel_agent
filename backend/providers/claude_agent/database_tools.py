@@ -14,6 +14,7 @@ from backend.adapters.evaluation_faults import EvaluationFault, evaluation_data
 from backend.adapters.evaluation_world import EvaluationWorld
 from backend.adapters.live_data import LiveData
 from backend.adapters.supplier import SupplierClient
+from backend.domain.commerce_market import ScoringMarket
 from backend.domain.conversation import Task
 from backend.domain.execution import RunContext
 from backend.persistence.database import Database
@@ -65,6 +66,7 @@ class DatabaseTools:
         real_data: bool = False,
         evaluation_fault: EvaluationFault | None = None,
         evaluation_world: EvaluationWorld | None = None,
+        selection_market: ScoringMarket | None = None,
     ) -> None:
         self.loop = loop
         self.supplier_url = supplier_url
@@ -80,6 +82,7 @@ class DatabaseTools:
             else LiveData.from_environment(os.environ, database)
             if real_data
             else None,
+            display_scoring=selection_market,
         )
         self.executor = TravelToolExecutor(
             self.travel,
@@ -237,6 +240,7 @@ async def database_tools(
     real_data: bool = False,
     evaluation_fault: EvaluationFault | None = None,
     evaluation_world: EvaluationWorld | None = None,
+    selection_market: ScoringMarket | None = None,
 ) -> AsyncIterator[DatabaseTools]:
     loop = asyncio.SelectorEventLoop()
     thread = Thread(target=loop.run_forever, name="travel-database", daemon=True)
@@ -250,6 +254,7 @@ async def database_tools(
             real_data=real_data,
             evaluation_fault=evaluation_fault,
             evaluation_world=evaluation_world,
+            selection_market=selection_market,
         )
         try:
             yield tools

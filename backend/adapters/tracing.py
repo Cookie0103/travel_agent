@@ -32,6 +32,7 @@ from opentelemetry.sdk.trace.sampling import ALWAYS_ON
 from opentelemetry.trace import Span, StatusCode, Tracer, get_current_span, set_span_in_context
 from pydantic import TypeAdapter
 
+from backend.adapters.hotel_trace import HotelObservation, export_hotel_observation
 from backend.domain.execution import RuntimeEvent, RuntimeIdentity
 from backend.limits import Currency
 from backend.profile import profile_name
@@ -258,6 +259,7 @@ def write_trace(
     http_requests: Sequence[Mapping[str, object]] = (),
     revision: int | None = None,
     evaluation: Mapping[str, object] | None = None,
+    hotel_observations: Sequence[HotelObservation] = (),
 ) -> str:
     """用 SDK exporter 输出 JSONL，时长取自事件，不使用导出时长冒充执行时长。"""
     if not events or len({e.context.run_id for e in events}) != 1:
@@ -298,6 +300,7 @@ def write_trace(
             http_requests,
             revision,
             evaluation,
+            hotel_observations,
         )
         spans = memory.get_finished_spans()
         with path.open("w", encoding="utf-8", newline="\n") as handle:
@@ -338,6 +341,7 @@ def _spans(
     http_requests: Sequence[Mapping[str, object]],
     revision: int | None,
     evaluation: Mapping[str, object] | None,
+    hotel_observations: Sequence[HotelObservation],
 ) -> str:
     attributes: dict[str, TraceAttribute] = {
         "travel.run_id": str(events[0].context.run_id),
@@ -365,6 +369,8 @@ def _spans(
     _usage(runtime, requests, http_attempts, accounted, currency)
     _model_spans(tracer, runtime, http_requests, attributes)
     incomplete = _tool_spans(tracer, runtime, events, attributes)
+    for observation in hotel_observations:
+        export_hotel_observation(tracer, runtime, observation, attributes)
     end = events[-1]
     for span in (runtime, root):
         span.set_attribute(

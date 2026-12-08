@@ -15,6 +15,17 @@ from backend.providers.claude_agent.budget import GRANT, Budget, Entry
 NOW = datetime(2026, 10, 5, 1, tzinfo=UTC)
 
 
+def test_phase2_pilot_stops_before_an_excess_reservation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TRAVEL_PHASE2_LEDGER_CAP_CNY", "5")
+    budget = Budget(tmp_path / "phase2", tmp_path / "legacy", Decimal("12"), phase2=True)
+    budget.reserve(Decimal("4.99"), NOW)
+    with pytest.raises(ProbeError, match="累计"):
+        budget.reserve(Decimal("0.02"), NOW)
+    assert budget.totals() == (1, Decimal("4.99"))
+
+
 def overspent(tmp_path: Path, daily: Decimal = Decimal(15)) -> Budget:
     budget = Budget(tmp_path / "ledger", tmp_path / "legacy", daily)
     budget.append(Entry(GRANT, "old", "attempt", "2026-10-05", "15.5", "CNY"))

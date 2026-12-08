@@ -11,7 +11,7 @@ from typing import Literal
 from backend.domain.geo import haversine_m
 from backend.domain.travel_request import city_key
 
-type Priority = Literal["price", "breakfast", "station", "rating"]
+type Priority = Literal["price", "price_desc", "breakfast", "station", "rating", "rating_low"]
 
 # 六个站点及来源也供离线世界生成器使用。
 STATIONS = (
@@ -27,9 +27,12 @@ _PRIORITY_PATTERNS: tuple[tuple[Priority, re.Pattern[str]], ...] = (
     (
         "price",
         re.compile(
-            r"最便宜|便宜.{0,5}(?:优先|排前|先)|(?:价格|价钱)(?:升序|从低到高|优先)|价格最低"
+            r"最便宜|便宜.{0,5}(?:优先|排前|先)|(?:价格|价钱)(?:升序|从低到高|由低到高|优先)"
+            r"|从便宜到贵|价格最低|按(?:价格|价钱)(?:排序|排)(?!序?从高到低)"
         ),
     ),
+    ("price_desc", re.compile(r"(?:价格|价钱)(?:排序)?(?:降序|[从由]高到低)|从贵到便宜|最贵优先")),
+    ("rating_low", re.compile(r"评分(?:排序)?(?:[从由]低到高|升序)")),
     ("breakfast", re.compile(r"(?:含|带|有|要|提供)早[餐饭]|早[餐饭](?:优先|必须)")),
     (
         "station",
@@ -37,7 +40,13 @@ _PRIORITY_PATTERNS: tuple[tuple[Priority, re.Pattern[str]], ...] = (
             r"(?:离|距|到|靠近|邻近)?(?:车站|地铁站|火车站).{0,12}(?:近|以内|内|步行|走路)|(?:近站|靠近车站|靠近地铁站)"
         ),
     ),
-    ("rating", re.compile(r"高评[分价]|评分.{0,5}(?:高|以上|优先|至少)|评分[从由]高到低")),
+    (
+        "rating",
+        re.compile(
+            r"高评[分价]|评分(?!(?:排序)?[从由]低到高)"
+            r".{0,5}(?:高|以上|优先|至少)|评分[从由]高到低"
+        ),
+    ),
 )
 
 
@@ -127,6 +136,8 @@ def display_order(
         )
         order = {
             "price": price,
+            "price_desc": -price,
+            "rating_low": rating if rating is not None else math.inf,
             "rating": -rating if rating is not None else math.inf,
             "station": minutes if minutes is not None else math.inf,
             "breakfast": 0 if breakfast is True else (1 if breakfast is False else 2),

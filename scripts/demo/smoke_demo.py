@@ -106,10 +106,13 @@ def exercise(client: httpx.Client) -> State:
 
     comparison = run_demo(client, session.session_id, "演示：比较酒店")
     hotels = presentation(comparison, HotelPresentation)
-    # 3家酒店 x 每家2张卡（与 tests/integration/api/test_workbench.py 一致）
-    assert len(hotels.cards) == 6 and len({c.hotel_id for c in hotels.cards}) == 3, (
-        f"酒店卡数量异常：{len(hotels.cards)}张，预期3家x2张"
-    )
+    # 固定京都样例展示选榜后的三家，保留入选酒店各自的可用房型。
+    assert [(card.hotel_id, card.room_type) for card in hotels.cards] == [
+        ("kyoto-3", "双床房"),
+        ("kyoto-1", "双床房"),
+        ("kyoto-1", "家庭房"),
+        ("kyoto-2", "双床房"),
+    ], "京都演示的酒店顺序或房型与固定样例不符"
     assert hotels.comparison.comparable
     initial = run_demo(client, session.session_id, "演示：生成行程")
     draft = presentation(initial, PlanView)

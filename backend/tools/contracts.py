@@ -75,6 +75,7 @@ class ToolResult:
     segmented: bool = False
     external_skill_needed: bool = False
     draft_feedback: dict[str, object] | None = None
+    commerce_receipt: dict[str, object] | None = None  # 只给服务端，不进入工具正文
 
     def payload(self, *, include_skills: bool = True) -> dict[str, object]:
         """正文状态是工具契约的一部分，兼容忽略 MCP is_error 的模型。"""
