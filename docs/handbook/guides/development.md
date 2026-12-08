@@ -27,6 +27,8 @@ uv run --env-file .env python -m backend.cli --live "京都有哪些室内景点
 配置 Langfuse 的 BASE_URL、PUBLIC_KEY、SECRET_KEY 后，可显式追加 `--trace-cloud` 导出摘要；不上传完整对话或工具结果。当前Japan项目已实际通过认证/上传/读回核对，已登录Chrome页面显示也通过核验；见[真实接入证据](../../../archive/phase1/docs/evidence/m05-langfuse-cloud-2026-10-04.json)。
 网页/API也支持：`uv run --env-file .env python -m backend.server --trace-cloud`。该开关只上传观测摘要，不启用真实模型；默认仍离线。OpenTelemetry无需独立API key，Langfuse的三项配置来自你自己的项目。云导出失败保留本地Trace和已提交业务结果，详细说明见[观测配置](../../blocked/langfuse.md)。
 
+分析酒店展示时，在对应 trace 查找 `hotel.recommendation`。每个住宿段各有一条，空展示或失败展示也有状态。观察元数据中的 `candidate_count`、`shown_count`、`baseline_jpy`、`selected_jpy`、`reason` 可以解释列表变化。`total_jpy` 是该次展示所有段的合计，同一次展示按 `sequence` 识别，多段时只计一次。金额单位为模拟 JPY。原始佣金、合同和用户原话均不进入该观察。
+
 ## 目录放什么
 
 下表是各目录的职责。

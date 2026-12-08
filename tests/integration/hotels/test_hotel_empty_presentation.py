@@ -1,6 +1,8 @@
 """真实PG：酒店三态持久展示、离线空结果与守卫，不新增写入/订单。"""
 
 import asyncio
+import json
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -8,13 +10,15 @@ from sqlalchemy import func, select
 
 from backend.domain.execution import RunContext, RuntimeEvent
 from backend.domain.travel_request import RequestPatch
-from backend.persistence.models import EvidenceRow, PlanRow, PlanVersionRow
+from backend.persistence.models import EvidenceRow, PlanRow, PlanVersionRow, RunEventRow
 from backend.services.common import ServiceError, transaction
 from backend.services.runs import RunService
 from backend.services.travel import TravelService
 from backend.services.views import HotelPresentation
 from backend.tools.execution import execute_observed
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
+from eval.commerce.parameters import load_parameters
+from eval.commerce.trials import evaluate
 from tests.integration.api.test_workbench import run_demo
 from tests.support.errors import assert_error
 
@@ -25,6 +29,7 @@ pytestmark = pytest.mark.integration
 def test_three_hotel_states_survive_runservice_restart_and_owner_checks(
     travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
     state: str,
 ) -> None:
     runner, travel, context = travel_setup
@@ -38,7 +43,7 @@ def test_three_hotel_states_survive_runservice_restart_and_owner_checks(
         monkeypatch.setattr("backend.services.hotels.load_rates", fail)
 
     async def exercise() -> None:
-        service = RunService(travel.database)
+        service = RunService(travel.database, trace_directory=tmp_path)
         run = await run_demo(service, context, "演示：比较酒店")
         assert run.status == ("failed" if state == "failure" else "completed")
         assert run.error_code == ("unavailable" if state == "failure" else None)
@@ -57,6 +62,49 @@ def test_three_hotel_states_survive_runservice_restart_and_owner_checks(
         restarted = RunService(travel.database)
         restored = await restarted.get(context.user_id, run.run_id)
         assert restored.presentations == run.presentations
+        async with transaction(travel.database) as db:
+            private = await db.scalar(
+                select(RunEventRow.commerce_score).where(
+                    RunEventRow.run_id == run.run_id,
+                    RunEventRow.payload["kind"].as_string() == "presentation",
+                )
+            )
+        assert private is not None
+        trace = tmp_path / str(context.user_id) / str(context.session_id) / f"{run.run_id}.jsonl"
+        spans = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines()]
+        observation = next(s for s in spans if s["name"] == "hotel.recommendation")
+        attrs = observation["attributes"]
+        assert attrs["langfuse.observation.metadata.status"] == private["status"]
+        assert attrs.get("langfuse.observation.metadata.total_jpy") == private["total_jpy"]
+        assert "commission" not in str(attrs) and "hotel_id" not in str(attrs)
+        assert (
+            private["status"]
+            == {"success": "scored", "empty": "empty", "failure": "unavailable"}[state]
+        )
+        if state == "success":
+            assert isinstance(private["total_jpy"], float) and private["total_jpy"] > 0
+            current = await travel.read_request(context)
+            replay = evaluate(
+                [payload["data"]],
+                current.model_dump(mode="json"),
+                load_parameters(),
+                current_terms=True,
+            )
+            assert replay["passed"] and replay["total_jpy"] == private["total_jpy"]
+            assert private["source"] == "fixture-reference-v1"
+            audit = private["selection"]
+            assert isinstance(audit, dict)
+            selected = audit["groups"][0]
+            assert selected["selected_jpy"] == private["total_jpy"]
+            assert selected["shown_count"] == len({c.hotel_id for c in panel.cards})
+            assert selected["candidate_count"] >= selected["shown_count"]
+            assert "commerce_receipt" not in str(restored.presentations)
+
+        elif state == "empty":
+            assert private["total_jpy"] == 0.0
+        else:
+            assert private["total_jpy"] is None
+        assert "commerce_score" not in str(restored.presentations)
         with pytest.raises(ServiceError) as failed:
             await restarted.get(uuid4(), run.run_id)
         assert_error(failed, 404, "blocked")
@@ -168,5 +216,78 @@ def test_failure_panel_keeps_budget_revision_and_unknown_id_guards_without_quote
                 )
                 == 0
             )
+
+    runner.run(exercise())
+
+
+def test_delayed_sdk_presentation_keeps_the_original_budget_revision_and_replays(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    tmp_path: Path,
+) -> None:
+    from backend.persistence import runs
+    from backend.providers.claude_agent.database_tools import database_tools
+    from backend.providers.claude_agent.events import EventReader, save_event
+    from backend.services.hotel_commerce import product_scoring
+    from backend.services.hotel_shortlist import replay_group
+    from backend.services.hotels import HotelService
+
+    runner, travel, owner = travel_setup
+
+    async def exercise() -> None:
+        async with transaction(travel.database) as db:
+            row = await runs.create(
+                db, owner.user_id, owner.session_id, uuid4(), "推荐京都酒店", "offline"
+            )
+            ctx = RunContext(owner.user_id, owner.session_id, row.id)
+        records = await HotelService(travel).search(ctx, 1, limit=5)
+        args = {
+            "component": "hotel_comparison",
+            "expected_revision": 1,
+            "offer_ids": [record.entity_id for record in records],
+        }
+        # 使用 SDK 的实际工具桥连本地 PG，不启动模型或供应商调用。
+        dsn = travel.database.engine.url.render_as_string(hide_password=False)
+        events: list[RuntimeEvent] = []
+        async with database_tools(dsn) as sdk_tools:
+            result = await execute_observed(
+                sdk_tools,
+                ctx,
+                "present_travel_result",
+                args,
+                events.append,
+                definition=next(d for d in DEFINITIONS if d.name == "present_travel_result"),
+            )
+        assert result.code is None and result.commerce_receipt is not None
+        assert not any(
+            key in str(result.payload())
+            for key in ("replay", "cashback", "commission", "selected_jpy")
+        )
+        shown = next(e for e in events if e.kind == "presentation")
+        path = tmp_path / "sdk-event"
+        save_event(path, shown)
+        restored: list[RuntimeEvent] = []
+        EventReader(path, ctx, restored.append).drain()
+        await travel.patch_request(
+            ctx, RequestPatch.model_validate({"expected_revision": 1, "set": {"budget": "1000"}})
+        )
+        assert (await travel.read_request(ctx)).revision == 2
+        queue: asyncio.Queue[RuntimeEvent | None] = asyncio.Queue()
+        queue.put_nowait(restored[0])
+        queue.put_nowait(None)
+        service = RunService(travel.database)
+        await service._persist_events(ctx, queue, transient=True)
+        async with transaction(travel.database) as db:
+            record = (
+                await db.scalars(select(RunEventRow).where(RunEventRow.run_id == ctx.run_id))
+            ).one()
+            assert "commerce_receipt" not in record.payload
+            receipt = record.commerce_score
+            assert receipt is not None and receipt["request_revision"] == 1
+            selection = receipt["selection"]
+            assert isinstance(selection, dict)
+            group = selection["groups"][0]
+            assert group["candidate_count"] == 5 and group["shown_count"] == 3
+            assert replay_group(group, product_scoring())["selected_jpy"] == receipt["total_jpy"]
+        await service.close()
 
     runner.run(exercise())

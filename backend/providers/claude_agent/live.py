@@ -15,6 +15,7 @@ from backend.adapters.evaluation_world import EvaluationWorld
 from backend.adapters.tracing import cloud_exporter, trace_report
 from backend.agent.persona import JudgeKind
 from backend.agent.runtime import EventSink
+from backend.domain.commerce_market import ScoringMarket
 from backend.domain.execution import (
     UPSTREAM_REASON,
     RunContext,
@@ -133,6 +134,7 @@ def run_live(
     prompt_snapshot: bool = False,
     skill_config: SkillConfig | None = None,
     evaluation_world: EvaluationWorld | None = None,
+    selection_market: ScoringMarket | None = None,
     private_workspace: Path | None = None,
 ) -> dict[str, object]:
     snapshot_enabled = prompt_snapshot_enabled(prompt_snapshot, database_dsn, os.environ)
@@ -246,7 +248,11 @@ def run_live(
             guard.paid_stage = paid_stage
         if evaluation_world is not None:
             guard.evaluation_today = evaluation_world.today
-        if v3_evaluation and skill_config is not None and (hints := skill_config.feedback_hints()):
+        if (
+            v3_evaluation
+            and skill_config is not None
+            and (hints := skill_config.feedback_hints()) is not None
+        ):
             guard.feedback_receipts = FeedbackReceipts(hints)
         guard.run = run[:8]
         upstream.child_trace = (trace_path, run[:8])  # 每个run开始时覆盖；独占锁保证一次一个
@@ -286,6 +292,9 @@ def run_live(
                     "skill_config": skill_config.model_dump(mode="json") if skill_config else {},
                     "real_data": real_data,
                     "evaluation_fault": evaluation_fault,
+                    "selection_market": selection_market.model_dump(mode="json")
+                    if selection_market
+                    else None,
                     "evaluation_world": evaluation_world.model_dump(mode="json")
                     if evaluation_world
                     else None,

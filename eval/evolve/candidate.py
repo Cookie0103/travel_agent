@@ -11,14 +11,15 @@ from backend.tools.skill_config import SkillConfig
 
 def skill_texts(skills: SkillConfig) -> dict[str, str]:
     return {
-        name: skills.path(name).read_text(encoding="utf-8")
+        name: skills.path(name).read_bytes().decode("utf-8")
         for name in (*get_args(SkillName), *skills.candidate_names())
     }
 
 
 def write_skills(directory: Path, texts: Mapping[str, str]) -> None:
     for name, text in texts.items():
-        (directory / f"{name}.md").write_text(text, encoding="utf-8")
+        # 原样保留未修改 Skill 的换行字节，使冻结的哈希在 Windows 上也可复核。
+        (directory / f"{name}.md").write_bytes(text.encode("utf-8"))
 
 
 def skill_diff(before: Mapping[str, str], after: Mapping[str, str]) -> str:

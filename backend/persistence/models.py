@@ -217,6 +217,9 @@ class RunEventRow(Base):
     run_id: Mapped[UUID] = mapped_column(ForeignKey("task_runs.id"), primary_key=True)
     sequence: Mapped[int] = mapped_column(primary_key=True)
     payload: Mapped[dict[str, object]] = mapped_column(JSONB)
+    commerce_score: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
 
 
 class ChoiceCardRow(Base):

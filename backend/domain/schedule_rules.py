@@ -203,15 +203,44 @@ def must_visit_checks(
     return checks
 
 
+ROOM_REQUIREMENTS = {"住宿：独立房间", "房型：禁烟", "床型：双床", "床型：大床"}
+
+
+def room_choice_verdict(room: str, request: TravelRequest, requirements: set[str]) -> bool | None:
+    """报价的房型名可证实、冲突或未知；行程校验和酒店选榜共用。"""
+    qualifiers = {
+        key
+        for key, pattern in _ROOM_QUALIFIERS.items()
+        if pattern.search(
+            _ROOM_QUALIFIERS["non_smoking"].sub("", room) if key == "smoking" else room
+        )
+    }
+    mismatch = room_assessment(room, request).room_preference_mismatch
+    expected = {
+        "住宿：独立房间": "private",
+        "房型：禁烟": "non_smoking",
+        "床型：双床": "twin",
+        "床型：大床": "double",
+    }
+    opposite = {"房型：禁烟": "smoking", "床型：双床": "double", "床型：大床": "twin"}
+    mismatch |= any(
+        opposite.get(preference) in qualifiers and expected[preference] not in qualifiers
+        for preference in requirements
+    )
+    if mismatch:
+        return False
+    if all(
+        expected[pref] in qualifiers and opposite.get(pref) not in qualifiers
+        for pref in requirements
+    ):
+        return True
+    return None
+
+
 def room_preference_checks(
     request: TravelRequest, proposal: ItineraryProposal, records: dict[UUID, EvidenceRecord]
 ) -> list[ValidationCheck]:
-    requirements = recognized_room_choices(request.hard_constraints) & {
-        "住宿：独立房间",
-        "房型：禁烟",
-        "床型：双床",
-        "床型：大床",
-    }
+    requirements = recognized_room_choices(request.hard_constraints) & ROOM_REQUIREMENTS
     if not requirements:
         return []
     hotel_ids = tuple(stay.hotel_evidence_id for stay in proposal.hotel_stays)
@@ -225,36 +254,14 @@ def room_preference_checks(
             if evidence.status == "verified"
             else ""
         )
-        qualifiers = {
-            key
-            for key, pattern in _ROOM_QUALIFIERS.items()
-            if pattern.search(
-                _ROOM_QUALIFIERS["non_smoking"].sub("", room) if key == "smoking" else room
-            )
-        }
-        mismatch = room_assessment(room, request).room_preference_mismatch
-        expected = {
-            "住宿：独立房间": "private",
-            "房型：禁烟": "non_smoking",
-            "床型：双床": "twin",
-            "床型：大床": "double",
-        }
-        opposite = {"房型：禁烟": "smoking", "床型：双床": "double", "床型：大床": "twin"}
-        mismatch |= any(
-            opposite.get(preference) in qualifiers and expected[preference] not in qualifiers
-            for preference in requirements
-        )
+        verdict = room_choice_verdict(room, request, requirements)
         checks.append(
             ValidationCheck(
                 subject=f"hotel_room:{index}",
                 status=rule_status("room_preference", False)
-                if mismatch
+                if verdict is False
                 else "verified"
-                if all(
-                    expected[preference] in qualifiers
-                    and opposite.get(preference) not in qualifiers
-                    for preference in requirements
-                )
+                if verdict
                 else "unknown",
                 code="room_preference",
                 message="按已选报价的房型名核对住宿、禁烟及床型要求。",

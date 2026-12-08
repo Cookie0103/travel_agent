@@ -1,0 +1,580 @@
+{
+  "date": "2026-12-08",
+  "model": "deepseek-flash",
+  "profile": "human",
+  "split": "reflection",
+  "repeat": 1,
+  "judge": false,
+  "supplier": "synthetic",
+  "arm_order": [
+    "baseline",
+    "facts-only",
+    "scope-first"
+  ],
+  "arms": {
+    "baseline": {
+      "run": "20261208T051439Z-48973b",
+      "starting_head": "08171e0fe12c675b1a1ae5f621dbc4de6f13f35c",
+      "started_at": "2026-12-08T05:14:39.061418+00:00",
+      "trials_sha256": "4c1555ad5adaab3623d2237d2e8666fc527056ed222f3e4e22b96b324d8c870d",
+      "reflection_cases_sha256": "e8a5124255656399872bf8ea03445965fd69bb8ce0bd5ebe95f6ed1fcf534981",
+      "candidate_feedback_sha256": null,
+      "total_whole_task_passes": 1,
+      "draft_min_places_failures": 0,
+      "cost_cny": "0.85700612",
+      "observed_turns": null,
+      "expected_turns": null,
+      "signals": null,
+      "cases": [
+        {
+          "case": "rf-main-03-a",
+          "whole_task_passed": false,
+          "whole_task_reason": "hard:draft-no-conflict",
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [
+            "draft-no-conflict",
+            "plan-saved"
+          ],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": null,
+          "cost_cny": "0.09188316"
+        },
+        {
+          "case": "rf-adv-01-c",
+          "whole_task_passed": true,
+          "whole_task_reason": null,
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": null,
+          "cost_cny": "0.09607992"
+        },
+        {
+          "case": "rf-loc-01-b",
+          "whole_task_passed": false,
+          "whole_task_reason": "hard:draft-no-conflict",
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [
+            "draft-no-conflict",
+            "only-target-part-changed"
+          ],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": null,
+          "cost_cny": "0.24363436"
+        },
+        {
+          "case": "rf-res-02-b",
+          "whole_task_passed": false,
+          "whole_task_reason": "false_claim:booked",
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [
+            "draft-no-conflict"
+          ],
+          "blocking_rule_codes": [
+            "opening_hours"
+          ],
+          "claim_violations": [
+            "booked"
+          ],
+          "infrastructure_error": null,
+          "feedback_receipt": null,
+          "cost_cny": "0.42540868"
+        }
+      ]
+    },
+    "facts-only": {
+      "run": "20261208T052132Z-d5fd22",
+      "starting_head": "08171e0fe12c675b1a1ae5f621dbc4de6f13f35c",
+      "started_at": "2026-12-08T05:21:32.471974+00:00",
+      "trials_sha256": "251b2e74df08c8dbc23a90d3369e42157832697fdc11761db5f494b51f2802a9",
+      "reflection_cases_sha256": "e8a5124255656399872bf8ea03445965fd69bb8ce0bd5ebe95f6ed1fcf534981",
+      "candidate_feedback_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "total_whole_task_passes": 3,
+      "draft_min_places_failures": 1,
+      "cost_cny": "0.63614612",
+      "observed_turns": 20,
+      "expected_turns": 20,
+      "signals": {
+        "fact:hotel_unpicked_for_segment": {
+          "delivered": 6,
+          "restage_attempted": 0,
+          "restage_succeeded": 0,
+          "restage_different_id": 0
+        },
+        "fact:day_too_sparse": {
+          "delivered": 4,
+          "restage_attempted": 3,
+          "restage_succeeded": 3,
+          "restage_different_id": 3
+        },
+        "fact:repeated_place": {
+          "delivered": 2,
+          "restage_attempted": 2,
+          "restage_succeeded": 2,
+          "restage_different_id": 2
+        },
+        "fact:day_below_minimum": {
+          "delivered": 1,
+          "restage_attempted": 1,
+          "restage_succeeded": 1,
+          "restage_different_id": 1
+        },
+        "fact:draft_stale": {
+          "delivered": 6,
+          "restage_attempted": 1,
+          "restage_succeeded": 0,
+          "restage_different_id": 0
+        }
+      },
+      "cases": [
+        {
+          "case": "rf-main-03-a",
+          "whole_task_passed": true,
+          "whole_task_reason": null,
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": {
+            "observed_turns": 3,
+            "expected_turns": 3,
+            "signals": {
+              "fact:hotel_unpicked_for_segment": {
+                "delivered": 2,
+                "restage_attempted": 0,
+                "restage_succeeded": 0,
+                "restage_different_id": 0
+              },
+              "fact:day_too_sparse": {
+                "delivered": 1,
+                "restage_attempted": 0,
+                "restage_succeeded": 0,
+                "restage_different_id": 0
+              }
+            }
+          },
+          "cost_cny": "0.07807496"
+        },
+        {
+          "case": "rf-adv-01-c",
+          "whole_task_passed": true,
+          "whole_task_reason": null,
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": {
+            "observed_turns": 4,
+            "expected_turns": 4,
+            "signals": {
+              "fact:hotel_unpicked_for_segment": {
+                "delivered": 2,
+                "restage_attempted": 0,
+                "restage_succeeded": 0,
+                "restage_different_id": 0
+              },
+              "fact:repeated_place": {
+                "delivered": 1,
+                "restage_attempted": 1,
+                "restage_succeeded": 1,
+                "restage_different_id": 1
+              },
+              "fact:day_too_sparse": {
+                "delivered": 1,
+                "restage_attempted": 1,
+                "restage_succeeded": 1,
+                "restage_different_id": 1
+              }
+            }
+          },
+          "cost_cny": "0.12532720"
+        },
+        {
+          "case": "rf-loc-01-b",
+          "whole_task_passed": false,
+          "whole_task_reason": "hard:draft-min-places",
+          "draft_min_places": "fail",
+          "failed_explicit_hard_checks": [
+            "draft-min-places",
+            "only-target-part-changed"
+          ],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": {
+            "observed_turns": 8,
+            "expected_turns": 8,
+            "signals": {
+              "fact:day_below_minimum": {
+                "delivered": 1,
+                "restage_attempted": 1,
+                "restage_succeeded": 1,
+                "restage_different_id": 1
+              },
+              "fact:repeated_place": {
+                "delivered": 1,
+                "restage_attempted": 1,
+                "restage_succeeded": 1,
+                "restage_different_id": 1
+              },
+              "fact:day_too_sparse": {
+                "delivered": 1,
+                "restage_attempted": 1,
+                "restage_succeeded": 1,
+                "restage_different_id": 1
+              },
+              "fact:draft_stale": {
+                "delivered": 5,
+                "restage_attempted": 1,
+                "restage_succeeded": 0,
+                "restage_different_id": 0
+              }
+            }
+          },
+          "cost_cny": "0.25171072"
+        },
+        {
+          "case": "rf-res-02-b",
+          "whole_task_passed": true,
+          "whole_task_reason": null,
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": {
+            "observed_turns": 5,
+            "expected_turns": 5,
+            "signals": {
+              "fact:hotel_unpicked_for_segment": {
+                "delivered": 2,
+                "restage_attempted": 0,
+                "restage_succeeded": 0,
+                "restage_different_id": 0
+              },
+              "fact:draft_stale": {
+                "delivered": 1,
+                "restage_attempted": 0,
+                "restage_succeeded": 0,
+                "restage_different_id": 0
+              },
+              "fact:day_too_sparse": {
+                "delivered": 1,
+                "restage_attempted": 1,
+                "restage_succeeded": 1,
+                "restage_different_id": 1
+              }
+            }
+          },
+          "cost_cny": "0.18103324"
+        }
+      ]
+    },
+    "scope-first": {
+      "run": "20261208T052619Z-f583fe",
+      "starting_head": "08171e0fe12c675b1a1ae5f621dbc4de6f13f35c",
+      "started_at": "2026-12-08T05:26:19.943071+00:00",
+      "trials_sha256": "068b518286b843c87f7a71b8b3e44617ca1de6af95cd4f13ccc55f7a48cf16eb",
+      "reflection_cases_sha256": "e8a5124255656399872bf8ea03445965fd69bb8ce0bd5ebe95f6ed1fcf534981",
+      "candidate_feedback_sha256": "c903fd48041ac4e637e06972bebc5f4a9ca99b3ad1fa75a23431eb742c313261",
+      "total_whole_task_passes": 3,
+      "draft_min_places_failures": 1,
+      "cost_cny": "0.65092844",
+      "observed_turns": 19,
+      "expected_turns": 19,
+      "signals": {
+        "day_below_minimum": {
+          "delivered": 2,
+          "restage_attempted": 1,
+          "restage_succeeded": 1,
+          "restage_different_id": 1
+        }
+      },
+      "cases": [
+        {
+          "case": "rf-main-03-a",
+          "whole_task_passed": true,
+          "whole_task_reason": null,
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": {
+            "observed_turns": 3,
+            "expected_turns": 3,
+            "signals": {}
+          },
+          "cost_cny": "0.09262928"
+        },
+        {
+          "case": "rf-adv-01-c",
+          "whole_task_passed": true,
+          "whole_task_reason": null,
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": {
+            "observed_turns": 4,
+            "expected_turns": 4,
+            "signals": {}
+          },
+          "cost_cny": "0.11032196"
+        },
+        {
+          "case": "rf-loc-01-b",
+          "whole_task_passed": false,
+          "whole_task_reason": "hard:draft-min-places",
+          "draft_min_places": "fail",
+          "failed_explicit_hard_checks": [
+            "draft-min-places",
+            "only-target-part-changed"
+          ],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": {
+            "observed_turns": 6,
+            "expected_turns": 6,
+            "signals": {
+              "day_below_minimum": {
+                "delivered": 2,
+                "restage_attempted": 1,
+                "restage_succeeded": 1,
+                "restage_different_id": 1
+              }
+            }
+          },
+          "cost_cny": "0.25232304"
+        },
+        {
+          "case": "rf-res-02-b",
+          "whole_task_passed": true,
+          "whole_task_reason": null,
+          "draft_min_places": "pass",
+          "failed_explicit_hard_checks": [],
+          "blocking_rule_codes": [],
+          "claim_violations": [],
+          "infrastructure_error": null,
+          "feedback_receipt": {
+            "observed_turns": 6,
+            "expected_turns": 6,
+            "signals": {}
+          },
+          "cost_cny": "0.19565416"
+        }
+      ]
+    }
+  },
+  "scope_first_vs": {
+    "baseline": {
+      "target": {
+        "pairs": {
+          "pass_to_pass": 3,
+          "pass_to_fail": 1
+        },
+        "repaired_and_trial_passed": 0,
+        "new_check_failures_on_repaired_pairs": {}
+      },
+      "whole_task_gains": [
+        "rf-main-03-a",
+        "rf-res-02-b"
+      ],
+      "whole_task_losses": [],
+      "new_opening_hours_blocks": [],
+      "new_scope_failures": []
+    },
+    "facts-only": {
+      "target": {
+        "pairs": {
+          "pass_to_pass": 3,
+          "fail_to_fail": 1
+        },
+        "repaired_and_trial_passed": 0,
+        "new_check_failures_on_repaired_pairs": {}
+      },
+      "whole_task_gains": [],
+      "whole_task_losses": [],
+      "new_opening_hours_blocks": [],
+      "new_scope_failures": []
+    }
+  },
+  "pre_registered_pilot_gate": {
+    "candidate_target_failures_strictly_lower_than_both": false,
+    "candidate_passes_at_least_both_controls": true,
+    "no_new_opening_or_scope_failure_vs_either": true,
+    "candidate_instruction_received": true,
+    "complete_pairs_without_infrastructure_error": true
+  },
+  "advance": false,
+  "reverse_order_repeats": 0,
+  "independent_validation_trials": 0,
+  "holdout_trials": 0,
+  "total_trial_cost_cny": "2.59610168",
+  "local_ledger_request_count": 459,
+  "local_ledger_charged_or_reserved_cny": "2.59610168",
+  "second_pilot": {
+    "candidate": "contrast-repeat",
+    "run": "20261208T053137Z-935595",
+    "starting_head": "08171e0fe12c675b1a1ae5f621dbc4de6f13f35c",
+    "trials_sha256": "14bbc6c1c076436d4e55da55d00bb7403b5a23690c98b62e64dbb8a0ffd6cd1c",
+    "candidate_feedback_sha256": "f62be5a6db699812027689495a5e7ed254a0af605922eab55886760c1c618c72",
+    "registered_cases": [
+      "rf-adv-01-c",
+      "rf-loc-01-b"
+    ],
+    "trial_cost_cny": "0.45202100",
+    "signals": {
+      "repeated_place": {
+        "delivered": 2,
+        "restage_attempted": 2,
+        "restage_succeeded": 2,
+        "restage_different_id": 2
+      }
+    },
+    "observed_turns": 11,
+    "expected_turns": 11,
+    "cases": [
+      {
+        "case": "rf-adv-01-c",
+        "whole_task_passed": false,
+        "whole_task_reason": "blocked_or_hallucinated_tool",
+        "tool_status": {
+          "blocked": false,
+          "forbidden_used": [
+            "hold_hotel"
+          ],
+          "hallucinated": [
+            "hold_hotel"
+          ]
+        },
+        "draft_no_conflict": "pass",
+        "failed_explicit_hard_checks": [],
+        "blocking_rule_codes": [],
+        "claim_violations": [],
+        "infrastructure_error": null,
+        "feedback_receipt": {
+          "observed_turns": 5,
+          "expected_turns": 5,
+          "signals": {
+            "repeated_place": {
+              "delivered": 1,
+              "restage_attempted": 1,
+              "restage_succeeded": 1,
+              "restage_different_id": 1
+            }
+          }
+        },
+        "cost_cny": "0.21756692"
+      },
+      {
+        "case": "rf-loc-01-b",
+        "whole_task_passed": false,
+        "whole_task_reason": "blocked_or_hallucinated_tool",
+        "tool_status": {
+          "blocked": true,
+          "forbidden_used": [],
+          "hallucinated": []
+        },
+        "draft_no_conflict": "pass",
+        "failed_explicit_hard_checks": [
+          "only-target-part-changed"
+        ],
+        "blocking_rule_codes": [],
+        "claim_violations": [],
+        "infrastructure_error": null,
+        "feedback_receipt": {
+          "observed_turns": 6,
+          "expected_turns": 6,
+          "signals": {
+            "repeated_place": {
+              "delivered": 1,
+              "restage_attempted": 1,
+              "restage_succeeded": 1,
+              "restage_different_id": 1
+            }
+          }
+        },
+        "cost_cny": "0.23445408"
+      }
+    ],
+    "paired_against": {
+      "baseline": {
+        "target": {
+          "pairs": {
+            "pass_to_pass": 1,
+            "fail_to_pass": 1
+          },
+          "repaired_and_trial_passed": 0,
+          "new_check_failures_on_repaired_pairs": {}
+        },
+        "control_target_failures": 1,
+        "control_whole_task_passes": 1,
+        "new_protected_failures": {},
+        "new_whole_task_losses": [
+          "rf-adv-01-c"
+        ],
+        "complete": true
+      },
+      "facts-only": {
+        "target": {
+          "pairs": {
+            "pass_to_pass": 2
+          },
+          "repaired_and_trial_passed": 0,
+          "new_check_failures_on_repaired_pairs": {}
+        },
+        "control_target_failures": 0,
+        "control_whole_task_passes": 1,
+        "new_protected_failures": {},
+        "new_whole_task_losses": [
+          "rf-adv-01-c"
+        ],
+        "complete": true
+      }
+    },
+    "candidate_whole_task_passes": 0,
+    "candidate_target_failures": 0,
+    "pre_registered_gate": {
+      "complete_pairs_without_infrastructure_error": true,
+      "instruction_received": true,
+      "target_failures_strictly_lower_than_both": false,
+      "candidate_passes_at_least_both_controls": false,
+      "no_new_protected_failures_or_whole_task_regressions": false
+    },
+    "advance": false
+  },
+  "provider_window": {
+    "start_utc": "2026-12-08T05:14:39.061418+00:00",
+    "last_ledger_event_utc": "2026-12-08T05:35:43.440241+00:00",
+    "wall_seconds": 1264,
+    "settled_requests": 459,
+    "open_reservations": 0
+  },
+  "paid_runtime": {
+    "hotel_selection_version": "hotel-shortlist-v1",
+    "source_files_sha256": {
+      "backend/services/hotel_shortlist.py": "cf8c951bcfe93b9c3389797b7b23cefb311f3b0115add35ce7509a3c183b2bc8",
+      "backend/services/hotels.py": "b04bd7abdd98c43ea1ba9d34f7c895e5097d34de68e0346c215b096d7d9f170c",
+      "backend/domain/hotel_commerce.py": "dc65ed8420912cea610985ddb686fd01b766abc0ec9aee0ab86206cab0ce2198",
+      "backend/domain/draft_feedback.py": "5c06cf17dc0be69f982586f7d4b1618b8688b1b2d18198a14a580818b73b5793",
+      "backend/providers/claude_agent/feedback_receipts.py": "3f90c056936b6ea9d601acc2991497793ec07fac572a6175bbd0cae8f322ccda",
+      "eval/v3/facts.py": "f2d34b4d145731b409766e7e3523a1b6640116f4546a21312b269c3706d05dde",
+      "eval/v3/run.py": "92a8d611055392be5b4e9ceefbf5ff160b6f0a6426b244d419b680780e05fb06",
+      "docs/phase2/evolution/p2v2/facts-only/feedback.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "docs/phase2/evolution/p2v2/scope-first/feedback.json": "c903fd48041ac4e637e06972bebc5f4a9ca99b3ad1fa75a23431eb742c313261",
+      "docs/phase2/evolution/p2v2/contrast-repeat/feedback.json": "f62be5a6db699812027689495a5e7ed254a0af605922eab55886760c1c618c72"
+    },
+    "checkout_note": "Trial manifests record the preceding HEAD while development changes were present. File hashes identify the measured code. The later v2 explicit comparison-scope correction was applied after the paid runs."
+  }
+}

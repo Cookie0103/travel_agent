@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.adapters.live_data import LiveData
 from backend.domain.booking import Booking
+from backend.domain.commerce_market import ScoringMarket
 from backend.domain.conversation import (
     ConversationState,
     ConversationStateInput,
@@ -50,6 +51,7 @@ from backend.persistence.database import Database
 from backend.persistence.models import ChoiceCardRow, TravelRequestRow
 from backend.services import conversation
 from backend.services.common import ServiceError, transaction
+from backend.services.hotel_commerce import DisplayScoring
 from backend.services.memory import MemoryService
 from backend.services.preferences import preferences_from_row
 from backend.services.user_profile import UserProfileService
@@ -141,8 +143,15 @@ class TravelService:
         database: Database,
         live: LiveData | None = None,
         today: Callable[[], date] = tokyo_today,
+        *,
+        display_scoring: DisplayScoring | ScoringMarket | None = None,
     ) -> None:
         self.database = database
+        self.display_scoring = (
+            DisplayScoring.from_market(display_scoring)
+            if isinstance(display_scoring, ScoringMarket)
+            else display_scoring
+        )
         self.live = live
         self.today = today  # 日期窗口的时钟；测试注入固定日期
 

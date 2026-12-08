@@ -153,10 +153,38 @@ def test_structured_predicates_have_both_paths(predicate: str, yes: Snapshot, no
 
 def test_draft_sparse_respects_case_minimum() -> None:
     day_trip = REQUEST.model_copy(update={"end_date": DAY})
-    state = Snapshot(day_trip, draft(3, 4))
+    plan = draft(3, 4)
+    state = Snapshot(
+        day_trip, plan, place_identities={i.place_evidence_id: "museum" for i in plan.content.items}
+    )
     # 两个条目引用同一个景点，只能计一次。
     assert not predicate_matches("draft_sparse", state, (), min_per_day=1)
     assert predicate_matches("draft_sparse", state, (), min_per_day=2)
+
+
+def test_grader_and_followup_count_the_same_venues_across_fresh_searches() -> None:
+    from eval.v3.facts import draft_coverage, draft_has_min_places
+
+    plan = draft(3, 4)
+    first, second = plan.content.items
+    renewed = uuid4()
+    plan = plan.model_copy(
+        update={
+            "content": PlanContent(
+                items=(first, second.model_copy(update={"place_evidence_id": renewed}))
+            )
+        }
+    )
+    # 两条不同报价外的地点证据可以来自同一个场馆；缺证据也不能凑齐数量。
+    day_trip = REQUEST.model_copy(update={"end_date": DAY})
+    for other, expected in (("museum", False), ("park", True), (None, False)):
+        ids = {first.place_evidence_id: "museum"}
+        if other:
+            ids[renewed] = other
+        counts, dates = draft_coverage(day_trip, plan, ids)
+        assert draft_has_min_places(counts, dates, 2) is expected
+        state = Snapshot(day_trip, plan, place_identities=ids)
+        assert predicate_matches("draft_sparse", state, (), min_per_day=2) is not expected
 
 
 @pytest.mark.parametrize("name", ["hotel_list_shown:0", "no_hotel_list"])

@@ -41,6 +41,21 @@ def test_only_confirmed_current_tool_and_frozen_instruction_count_once() -> None
     request = json.dumps({"messages": [{"role": "user", "content": [result]}]}).encode()
     assert receipts.accepted(request, accepted) == {}
     receipts.calls.update(travel_call_ids(response))
+    facts_only = FeedbackReceipts({}, calls=set(receipts.calls))
+    facts_result = {
+        **result,
+        "content": json.dumps(
+            {
+                "draft_feedback": {
+                    "todos": {signal: ["12 月 10 日"], "private-key": ["private text"]}
+                }
+            }
+        ),
+    }
+    facts_request = json.dumps({"messages": [{"role": "user", "content": [facts_result]}]}).encode()
+    assert facts_only.accepted(facts_request, accepted) == {"fact:" + signal: accepted.isoformat()}
+    assert facts_only.accepted(facts_request, accepted) == {}
+    assert receipts.accepted(facts_request, accepted) == {}
     wrong = json.dumps(
         {
             "messages": [

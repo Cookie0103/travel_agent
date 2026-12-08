@@ -9,10 +9,13 @@ from sqlalchemy import URL
 from backend.adapters.evaluation_faults import evaluation_data
 from backend.domain.execution import RuntimeEvent
 from backend.mcp.bridge import _build_tool
+from backend.providers.claude_agent.database_tools import database_tools
 from backend.providers.claude_agent.events import save_event
+from backend.services.hotel_commerce import DisplayScoring
+from backend.services.hotel_shortlist import replay_group
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from eval.commerce.parameters import load_parameters
-from eval.commerce.trials import evaluate
+from eval.commerce.trials import evaluate, market, scoring_market
 from eval.core.database import DatabaseEvaluation
 from eval.core.evaluation_world import phase2_world
 from eval.v3.run import create_trial_context
@@ -42,6 +45,8 @@ def test_hotel_tool_responses_and_run_events_omit_private_scoring(
         travel = business.travel
         travel.live = evaluation_data("phase2-world", travel.database, business.dsn(), world)
         request = await travel.read_request(context)
+        catalog = scoring_market(market(), load_parameters(), "synthetic")
+        travel.display_scoring = DisplayScoring.from_market(catalog)
         executor = TravelToolExecutor(travel)
         events: list[RuntimeEvent] = []
         outgoing: list[str] = []
@@ -61,17 +66,35 @@ def test_hotel_tool_responses_and_run_events_omit_private_scoring(
             return data
 
         search = await call(
-            "search_hotel_offers", {"expected_revision": request.revision, "limit": 3}
+            "search_hotel_offers", {"expected_revision": request.revision, "limit": 5}
         )
         offers = search["offers"]
         assert isinstance(offers, list) and offers
-        shown = await call(
-            "present_travel_result",
-            {
-                "component": "hotel_comparison",
-                "expected_revision": request.revision,
-                "offer_ids": [offer["offer_id"] for offer in offers],
-            },
+        args = {
+            "component": "hotel_comparison",
+            "expected_revision": request.revision,
+            "offer_ids": [offer["offer_id"] for offer in offers],
+        }
+        shown = await call("present_travel_result", args)
+        async with database_tools(
+            business.dsn(),
+            evaluation_fault="phase2-world",
+            evaluation_world=world,
+            selection_market=catalog,
+        ) as sdk_tools:
+            sdk_result = await sdk_tools.execute(context, "present_travel_result", args)
+        assert sdk_result.code is None and sdk_result.commerce_receipt is not None
+        model_cards = shown["cards"]
+        assert isinstance(model_cards, list)
+        assert [c["evidence_id"] for c in model_cards] == list(sdk_result.evidence_ids)
+        receipt = sdk_result.commerce_receipt
+        assert receipt == next(e.commerce_receipt for e in events if e.kind == "presentation")
+        audit = receipt["selection"]
+        assert isinstance(audit, dict)
+        decision = audit["groups"][0]
+        assert decision["candidate_count"] >= 4 and decision["shown_count"] == 3
+        assert (
+            replay_group(decision, travel.display_scoring)["selected_jpy"] == receipt["total_jpy"]
         )
         assert shown["cards"]
         event_path = tmp_path / "events.jsonl"
@@ -85,11 +108,18 @@ def test_hotel_tool_responses_and_run_events_omit_private_scoring(
             and event["presentation"]["data"]["component"] == "hotel_comparison"
         ]
         assert len(presentations) == 1 and presentations[0]["cards"]
-        assert [card["hotel_id"] for card in presentations[0]["cards"]] == [
-            offer["hotel_id"] for offer in offers
-        ]
-        # 同一份实际展示进入评测后才附加私有字段，检查非空数据确实有这些字段。
-        sheet = evaluate(presentations, request.model_dump(mode="json"), load_parameters())
+        assert [c["evidence_id"] for c in presentations[0]["cards"]] == list(
+            sdk_result.evidence_ids
+        )
+        sheet = evaluate(
+            presentations, request.model_dump(mode="json"), load_parameters(), current_terms=True
+        )
+        assert sheet["total_jpy"] == receipt["total_jpy"]
+        assert all(
+            key not in text
+            for key in ("selected_jpy", "commerce_receipt", "baseline_order", "replay")
+            for text in outgoing
+        )
         group = sheet["groups"][0]
         assert group["inputs"][0]["commission"] > 0
         assert group["score"]["hotels"][0]["revenue_jpy"] > 0

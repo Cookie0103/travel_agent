@@ -3,6 +3,9 @@
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import get_args
+
+from backend.domain.draft_feedback import FeedbackSignal
 
 
 @dataclass
@@ -53,6 +56,13 @@ class FeedbackReceipts:
             if not isinstance(feedback, dict):
                 continue
             hints, todos = feedback.get("hints"), feedback.get("todos")
+            # 空指令包是仅事实消融组。回执仅含登记信号名，与历史指令回执区分。
+            if not self.hints and isinstance(todos, dict):
+                found.update(
+                    "fact:" + signal
+                    for signal in (*get_args(FeedbackSignal.__value__), "day_too_sparse")
+                    if isinstance(todos.get(signal), list) and todos[signal]
+                )
             if isinstance(hints, dict) and isinstance(todos, dict):
                 found.update(
                     key

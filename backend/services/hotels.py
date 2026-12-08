@@ -46,6 +46,8 @@ from backend.persistence.travel import (
 from backend.providers.hotel_fixture import load_rates
 from backend.services.choices import ChoiceCard, ChoiceService
 from backend.services.common import ServiceError, transaction
+from backend.services.hotel_commerce import DisplayScoring, product_scoring
+from backend.services.hotel_shortlist import select_group, selection_diagnostic
 from backend.services.travel import TravelService, require_revision, resolve_records
 
 
@@ -343,7 +345,12 @@ class HotelService:
         return tuple(records.values())
 
     async def present(
-        self, context: RunContext, revision: int, ids: tuple[UUID, ...]
+        self,
+        context: RunContext,
+        revision: int,
+        ids: tuple[UUID, ...],
+        *,
+        receipt: dict[str, object] | None = None,
     ) -> dict[str, object]:
         request = await self._request(context, revision)
         if not request.segments and len(ids) > 6:
@@ -353,7 +360,6 @@ class HotelService:
             context, tuple(record.evidence_id for record in known)
         )
         request = await self._request(context, revision)
-        offers = tuple(HotelOffer.model_validate(record.value) for record in records)
         # 只读同一用户、同一会话的原话；新提出的条件优先于旧条件。
         async with transaction(self.travel.database) as db:
             statements = await db.scalars(
@@ -373,15 +379,26 @@ class HotelService:
                 )
                 .order_by(TaskRunRow.created_at.desc(), TaskRunRow.id.desc())
             )
+            texts = [text for text in statements if text]
             priority = explicit_priority(
                 [
-                    *(text for text in statements if text),
+                    *texts,
                     *request.hard_constraints,
                     *request.soft_constraints,
                 ]
             )
-        presented = ordered_presentation(cards(records, request), request, priority)
-        return {
+        try:
+            scoring = self.travel.display_scoring or product_scoring()
+        except (OSError, ValueError):
+            scoring = None
+        audit = selection_diagnostic(scoring.registry.version if scoring else None)
+        presented = ordered_presentation(
+            cards(records, request), request, priority, texts, scoring, audit
+        )
+        by_id = {str(record.evidence_id): record for record in records}
+        records = tuple(by_id[str(card["evidence_id"])] for card in presented)
+        offers = tuple(HotelOffer.model_validate(record.value) for record in records)
+        public: dict[str, object] = {
             "component": "hotel_comparison",
             "cards": presented,
             **search_summary(records),
@@ -396,6 +413,27 @@ class HotelService:
                 "room_preferences_question": room_preferences_question(request),
             },
         }
+
+        if any(group["unverified_requirements"] for group in audit["groups"]):
+            comparison = public["comparison"]
+            assert isinstance(comparison, dict)
+            comparison["scope"] += "；部分报价与原要求不符或仍待核实，请按卡片条件比较。"
+
+        if receipt is not None:
+            try:
+                if scoring is None:
+                    raise ValueError
+                receipt.update(scoring.summarize({"data": public}, request))
+            except (OSError, ValueError, TypeError, KeyError, ArithmeticError):
+                receipt.update(
+                    scope="display",
+                    status="unavailable",
+                    total_jpy=None,
+                    request_revision=request.revision,
+                    reasons=["scoring_unavailable"],
+                )
+            receipt["selection"] = audit
+        return public
 
 
 HOTEL_CARD_FIELDS = set(HotelDisplayDetails.model_fields)
@@ -464,7 +502,12 @@ def cards(
 
 
 def ordered_presentation(
-    listed: list[dict[str, object]], request: TravelRequest, priority: tuple[Priority, ...]
+    listed: list[dict[str, object]],
+    request: TravelRequest,
+    priority: tuple[Priority, ...],
+    texts: list[str],
+    scoring: DisplayScoring | None,
+    audit: dict[str, object],
 ) -> list[dict[str, object]]:
     # 每个住宿段独立比较。相同酒店的不同套餐仍可选择。
     groups: dict[tuple[object, ...], list[dict[str, object]]] = {}
@@ -474,6 +517,7 @@ def ordered_presentation(
         key = (stay.get("city"), stay.get("start_date"), stay.get("end_date"))
         groups.setdefault(key, []).append(card)
     ranked = []
+    stays = [seg for seg in trip_segments(request) if seg.depart > seg.arrive]
     for basket in groups.values():
         stay = basket[0]["stay"]
         assert isinstance(stay, dict)
@@ -489,14 +533,24 @@ def ordered_presentation(
         )
         scoped = segment_request(request, matching) if matching else request
         upper = nightly_upper(scoped)
-        ranked.extend(
-            display_order(
-                basket,
-                float(upper) if upper is not None else None,
-                priority,
-                family=bool(scoped.child_ages),
-            )
+        ordered = display_order(
+            basket,
+            float(upper) if upper is not None else None,
+            priority,
+            family=bool(scoped.child_ages),
         )
+        selected, diagnostics = select_group(
+            ordered,
+            request,
+            priority,
+            texts,
+            scoring,
+            segment=stays.index(matching) if matching in stays and matching is not None else 0,
+        )
+        audits = audit["groups"]
+        assert isinstance(audits, list)
+        audits.append(diagnostics)
+        ranked.extend(selected)
     return ranked
 
 

@@ -1113,7 +1113,10 @@ class TravelToolExecutor:
         if isinstance(parsed, PresentationInput):
             if parsed.expected_revision is None:
                 raise ServiceError(422, "validation", "酒店卡片需要条件版本")
-            data = await self.hotels.present(context, parsed.expected_revision, parsed.offer_ids)
+            selection: dict[str, object] = {}
+            data = await self.hotels.present(
+                context, parsed.expected_revision, parsed.offer_ids, receipt=selection
+            )
             presented = data["cards"]
             if not isinstance(presented, list):
                 raise ServiceError(503, "unavailable", "酒店展示数据异常", "presented_not_list")
@@ -1130,6 +1133,7 @@ class TravelToolExecutor:
             return ToolResult(
                 data,
                 evidence_ids=tuple(str(card["evidence_id"]) for card in presented),
+                commerce_receipt=selection,
                 warnings=warning,
                 data_mode=self.travel.live.data_mode if self.travel.live else "fixture",
             )

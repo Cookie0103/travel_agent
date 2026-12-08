@@ -121,13 +121,24 @@ async def owned(
     return await db.scalar(statement.with_for_update() if lock else statement)
 
 
-async def append_event(db: AsyncSession, event: RuntimeEvent) -> None:
+async def append_event(
+    db: AsyncSession, event: RuntimeEvent, *, commerce_score: dict[str, object] | None = None
+) -> None:
     row = await owned(db, event.context.user_id, event.context.run_id, lock=True)
     if row is None or row.session_id != event.context.session_id:
         raise ValueError("事件不属于此执行")
     row.last_sequence += 1
-    payload: dict[str, object] = TypeAdapter(RuntimeEvent).dump_python(event, mode="json")
-    db.add(RunEventRow(run_id=row.id, sequence=row.last_sequence, payload=payload))
+    payload: dict[str, object] = TypeAdapter(RuntimeEvent).dump_python(
+        event, mode="json", exclude={"commerce_receipt"}
+    )
+    db.add(
+        RunEventRow(
+            run_id=row.id,
+            sequence=row.last_sequence,
+            payload=payload,
+            commerce_score=commerce_score,
+        )
+    )
 
 
 async def events(db: AsyncSession, run_id: UUID, after: int) -> list[RunEventRow]:

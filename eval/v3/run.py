@@ -39,6 +39,7 @@ from backend.adapters.evaluation_faults import (
 from backend.adapters.evaluation_world import EvaluationWorld
 from backend.adapters.tracing import cloud_exporter, push_scores
 from backend.agent.fixture_runtime import FixtureRuntime
+from backend.domain.commerce_market import ScoringMarket
 from backend.domain.evidence import HOTEL_OFFER_FIELDS
 from backend.domain.execution import RunContext, RuntimeEvent, RuntimeOutcome
 from backend.domain.external_data import supplier_refusal
@@ -69,6 +70,7 @@ from backend.providers.claude_agent.paid_eval import (
 )
 from backend.providers.claude_agent.response import cache_totals
 from backend.services.common import transaction
+from backend.services.hotel_commerce import DisplayScoring
 from backend.services.memory import MemoryService
 from backend.services.memory_extractor import MemoryExtractor
 from backend.services.runs import RunService
@@ -79,7 +81,7 @@ from backend.tools.skill_config import SkillConfig, SkillPlacement
 from backend.tools.travel import TravelToolExecutor
 from data.eval_world.world import load_world, world_files
 from eval.commerce.parameters import REGISTRY, Registry, load_parameters
-from eval.commerce.trials import Market, market_from_world
+from eval.commerce.trials import Market, market, market_from_world, scoring_market
 from eval.commerce.trials import evaluate as evaluate_commerce
 from eval.core.database import DatabaseEvaluation, database_evaluation, selector_runner
 from eval.core.evaluation_world import phase2_world
@@ -175,6 +177,7 @@ class V3Runtime(GuardedRuntime):
         world: EvaluationWorld | None = None,
         *,
         local_model: bool = False,
+        selection_market: ScoringMarket | None = None,
         private_workspace: Path | None = None,
     ) -> None:
         super().__init__(
@@ -183,6 +186,7 @@ class V3Runtime(GuardedRuntime):
             provider="ollama" if local_model else "deepseek",
             evaluation_fault=case.fault or ("phase2-world" if world else None),
             evaluation_world=world,
+            selection_market=selection_market,
             evaluation={
                 "suite": "v3",
                 "case_id": case.case_id,
@@ -454,7 +458,9 @@ async def collect(
             )
         )
         place_identities = {}
-        if any(isinstance(c, DraftDiffCheck) and c.mode == "only_part" for c in case.checks):
+        if drafts or any(
+            isinstance(c, DraftDiffCheck) and c.mode == "only_part" for c in case.checks
+        ):
             places = await db.scalars(
                 select(EvidenceRow).where(
                     EvidenceRow.user_id == final.user_id,
@@ -485,7 +491,7 @@ async def collect(
         else None
     )
     draft = PlanDraft.model_validate(latest.payload) if latest is not None else None
-    places_by_day, trip_dates = draft_coverage(request, draft)
+    places_by_day, trip_dates = draft_coverage(request, draft, place_identities)
     request_facts = {**request.model_dump(mode="json"), "pace": pace_of(request)}
     if case.seed_id and request.city:
         request_facts["city"] = city_key(request.city)
@@ -570,6 +576,7 @@ async def collect(
             after.saved is not None,
             transport_default=transport_default[0] if transport_default else None,
             pace_default=pace_default,
+            place_identities=place_identities,
         ),
         place_identities=place_identities,
         before_steps=result.before_steps,
@@ -631,8 +638,16 @@ async def run_trial(
     receipts: list[dict[str, dict[str, int]] | None] = []
     world = None
     private = config.private_hotels
+    display_scoring = None
+    selection_market = None
     if case.world == "phase2" or case.seed_id:
         world = private.responses if private else phase2_world()
+        selection_market = scoring_market(
+            private.rates if private else market(),
+            private.registry if private else load_parameters(),
+            "rakuten-local" if private else "synthetic",
+        )
+        display_scoring = DisplayScoring.from_market(selection_market)
     fixture = (
         evaluation_data(
             case.fault or "phase2-world", business.sessions.database, business.dsn(), world
@@ -659,17 +674,19 @@ async def run_trial(
             config.skills,
             world,
             local_model=config.local_model,
+            selection_market=selection_market,
             private_workspace=config.private_workspace,
         )
         if monitor_delivery:
             runtime.receipts = receipts
         return runtime
 
-    monitor_delivery = bool(config.live and config.skills.feedback_hints())
+    monitor_delivery = config.live and config.skills.feedback_hints() is not None
     if config.live:
         service = RunService(
             business.sessions.database,
             live_enabled=True,
+            display_scoring=display_scoring,
             trace_cloud=config.cloud,
             trace_directory=(config.private_workspace or config.directory) / "traces",
             travel_today=travel_today,
@@ -686,6 +703,7 @@ async def run_trial(
     else:
         service = RunService(
             business.sessions.database,
+            display_scoring=display_scoring,
             trace_directory=config.directory / "traces",
             travel_today=travel_today,
             runtime_factory=offline_runtime,
@@ -803,6 +821,7 @@ async def run_trial(
             private.registry if private else load_parameters(),
             violations,
             private_rates=private.rates if private else None,
+            current_terms=True,
         )
         row["commerce"] = commerce
         if commerce["passed"]:
@@ -1683,7 +1702,9 @@ def run_main(
 
     save_manifest()
 
-    blind_counts = BlindDeliveryCounts(directory) if holdout and skills.feedback_hints() else None
+    blind_counts = (
+        BlindDeliveryCounts(directory) if holdout and skills.feedback_hints() is not None else None
+    )
     if blind_counts is not None:
         blind_counts.recover()
 

@@ -8,6 +8,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY backend ./backend
 COPY mock_supplier ./mock_supplier
 COPY data ./data
+COPY eval/commerce/parameters.json eval/commerce/parameters-rakuten-v1.json ./eval/commerce/
 COPY scripts ./scripts
 RUN mkdir -p /app/.cache && chown 10001:10001 /app/.cache
 USER 10001:10001

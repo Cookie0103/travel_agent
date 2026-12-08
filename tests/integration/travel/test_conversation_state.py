@@ -476,9 +476,13 @@ def test_oversized_presentation_keeps_task_pending(
         original = executor.hotels.present
 
         async def long_result(
-            context: RunContext, revision: int, ids: tuple[UUID, ...]
+            context: RunContext,
+            revision: int,
+            ids: tuple[UUID, ...],
+            *,
+            receipt: dict[str, object] | None = None,
         ) -> dict[str, object]:
-            result = await original(context, revision, ids)
+            result = await original(context, revision, ids, receipt=receipt)
             result["synthetic_large_text"] = "x" * PRESENTATION_RESULT_LIMIT
             return result
 
