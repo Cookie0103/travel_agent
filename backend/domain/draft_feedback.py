@@ -47,6 +47,17 @@ class FeedbackFrame(BaseModel):
     picked_hotels: list[str] = Field(default_factory=list)
 
 
+def distinct_visits(
+    items: Sequence[ProposedItem], identities: Mapping[UUID, str]
+) -> dict[date, set[str]]:
+    """按日本当地日期统计已核实的场馆，一个场馆的多次检索只计一次。"""
+    visits: dict[date, set[str]] = {}
+    for item in items:
+        if place := identities.get(item.place_evidence_id):
+            visits.setdefault(item.start.astimezone(TOKYO).date(), set()).add(place)
+    return visits
+
+
 def minimum_place_gaps(
     first: date | None,
     last: date | None,
@@ -56,13 +67,7 @@ def minimum_place_gaps(
     """按暂存地点证据计数，旅程首末日免查；连续空日合写，避免按旅程跨度分配内存。"""
     if first is None or last is None or (last - first).days <= 1:
         return []
-    visits: dict[date, set[str]] = {}
-    for item in items:
-        day = item.start.astimezone(TOKYO).date()
-        if first < day < last:
-            visits.setdefault(day, set()).add(
-                identities.get(item.place_evidence_id, str(item.place_evidence_id))
-            )
+    visits = {d: ids for d, ids in distinct_visits(items, identities).items() if first < d < last}
     gaps = []
     previous = first
     for day in [*sorted(visits), last]:

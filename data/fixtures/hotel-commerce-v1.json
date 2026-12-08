@@ -1,0 +1,8 @@
+{
+  "kyoto-1": {"rating": 4.1, "reviews": 150, "station_minutes": 12},
+  "kyoto-2": {"rating": 4.2, "reviews": 200, "station_minutes": 15},
+  "kyoto-3": {"rating": 4.0, "reviews": 305, "station_minutes": 5},
+  "kyoto-4": {"rating": 4.4, "reviews": 108, "station_minutes": 18},
+  "kyoto-5": {"rating": 4.1, "reviews": 85, "station_minutes": 14},
+  "kyoto-6": {"rating": 3.9, "reviews": 64, "station_minutes": 22}
+}

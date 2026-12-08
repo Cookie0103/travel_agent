@@ -27,6 +27,7 @@ def test_migration_and_rollback_never_restore_deleted_content(postgres_url: URL)
                 db.execute(text("DROP TABLE user_profile_summaries"))
                 db.execute(text("ALTER TABLE task_runs DROP COLUMN user_text"))
                 db.execute(text("ALTER TABLE users DROP COLUMN memory_forgotten_at"))
+                db.execute(text("ALTER TABLE run_events DROP COLUMN commerce_score"))
                 command.stamp(config, "0017")
                 user_id = uuid4()
                 db.execute(

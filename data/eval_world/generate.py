@@ -6,6 +6,7 @@ import random
 from collections.abc import Sequence
 from pathlib import Path
 
+from backend.domain.hotel_commerce import simulated_basis_points
 from backend.domain.hotel_ranking import STATIONS
 from data.eval_world.world import (
     ROOT,
@@ -53,10 +54,8 @@ def write_world(world: World, output: Path, *, live_calls: int) -> None:
     commissions = {}
     for index, hotel in enumerate(world.hotels):
         partner = index % 4 == 0
-        seed = hashlib.sha256(f"{SEED}/{hotel.hotel_id}".encode()).digest()
-        base = 800 + int.from_bytes(seed[:4], "big") % 401
         commissions[hotel.hotel_id] = Commission(
-            partner=partner, basis_points=base + (300 if partner else 0)
+            partner=partner, basis_points=simulated_basis_points(hotel.hotel_id, partner)
         )
     documents = {
         hotels_file: world.model_dump(mode="json"),

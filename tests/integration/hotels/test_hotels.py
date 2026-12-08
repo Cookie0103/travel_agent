@@ -22,6 +22,7 @@ from backend.services.hotels import HotelService
 from backend.services.travel import TravelService
 from backend.tools.travel import TravelToolExecutor
 from tests.integration.travel.test_travel import travel_setup as travel_setup
+from tests.integration.user_turn import start_turn
 from tests.unit.adapters.test_external_data import sample
 
 pytestmark = pytest.mark.integration
@@ -166,6 +167,15 @@ def test_tools_return_six_cards_and_comparison_cannot_accept_model_prices(
         }
         presented = await executor.execute(context, "present_travel_result", arguments)
         assert presented.code is None
+        ranked = presented.data["cards"]
+        assert isinstance(ranked, list) and len({card["hotel_id"] for card in ranked}) == 3
+        assert set(presented.evidence_ids) < set(result.evidence_ids)
+        assert all(card["total"] is not None for card in ranked)
+        assert set(presented.evidence_ids) == {card["evidence_id"] for card in ranked}
+        all_options = await start_turn(travel, context, "比较所有酒店的报价")
+        presented = await TravelToolExecutor(travel).execute(
+            all_options, "present_travel_result", arguments
+        )
         assert presented.evidence_ids == result.evidence_ids
         comparison = presented.data["comparison"]
         assert isinstance(comparison, dict) and comparison["comparable"] is False
@@ -312,6 +322,14 @@ def test_search_four_hotels_keeps_unique_hotel_coverage_and_two_rates(
             context, 1, tuple(offer.offer_id for offer in offers)
         )
         cards = presented["cards"]
+        assert isinstance(cards, list) and len({c["hotel_id"] for c in cards}) == 3
+        chosen = {card["hotel_id"] for card in cards}
+        assert {card["offer_id"] for card in cards} == {
+            str(o.offer_id) for o in offers if o.hotel_id in chosen
+        }
+        all_options = await start_turn(travel, context, "比较所有酒店的报价")
+        full = await HotelService(travel).present(all_options, 1, tuple(o.offer_id for o in offers))
+        cards = full["cards"]
         assert isinstance(cards, list) and len(cards) == 6
         assert [card["offer_id"] for card in cards] == [str(offer.offer_id) for offer in offers]
 

@@ -215,15 +215,18 @@ def test_qualification_partition_precedes_limit_and_full_cards_keep_original_siz
             "2",
             "3",
         ]
-        result = await TravelToolExecutor(travel).execute(
-            context,
-            "present_travel_result",
-            {
-                "component": "hotel_comparison",
-                "expected_revision": update.request.revision,
-                "offer_ids": [record.entity_id for record in all_quotes],
-            },
-        )
+        args = {
+            "component": "hotel_comparison",
+            "expected_revision": update.request.revision,
+            "offer_ids": [record.entity_id for record in all_quotes],
+        }
+        tools = TravelToolExecutor(travel)
+        default = await tools.execute(context, "present_travel_result", args)
+        panel = HotelPresentation.model_validate(default.data)
+        assert [card.hotel_id for card in panel.cards] == ["1", "4"]
+        assert "待核实" in panel.comparison.scope
+        all_rooms = await start_turn(travel, context, "展示所有房型报价")
+        result = await TravelToolExecutor(travel).execute(all_rooms, "present_travel_result", args)
         assert result.code is None
         panel = HotelPresentation.model_validate(result.data)
         assert [card.hotel_id for card in panel.cards] == ["1", "4", "0", "2", "3"]

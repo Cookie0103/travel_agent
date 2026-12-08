@@ -92,7 +92,7 @@ class Budget:
     def daily_limit(self) -> Decimal | None:
         """None仅表示获准日期无日限；零配置仍在预占前拒绝。"""
         if self.phase2:
-            return None
+            return self.daily if "TRAVEL_PHASE2_LEDGER_CAP_CNY" in os.environ else None
         if self.currency == "CNY":
             if not current().daily_cny_cap:  # HUMAN档：以供应商账户余额为准，不设每日上限
                 return None
@@ -216,6 +216,8 @@ class Budget:
             total_limit = (
                 min(total_limit, PHASE2_CNY_LIMIT) if total_limit is not None else PHASE2_CNY_LIMIT
             )
+            if (ceiling := os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY")) is not None:
+                total_limit = min(total_limit, read_budget(ceiling))
         if (request_limit is not None and len(charges) >= request_limit) or (
             total_limit is not None and total + amount > total_limit
         ):

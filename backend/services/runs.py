@@ -13,6 +13,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.adapters.hotel_trace import HotelObservation
 from backend.adapters.tracing import TraceMetadata, current_trace_id, write_trace
 from backend.agent.fixture_runtime import FixtureRuntime
 from backend.agent.runtime import Agent, Runtime
@@ -38,7 +39,9 @@ from backend.profile import current, profile_name
 from backend.providers.claude_agent.application import GuardedRuntime
 from backend.services.choices import ChoiceService, owned_card, selected_option, selection_prompt
 from backend.services.common import ServiceError, database_error_details, transaction
+from backend.services.hotel_commerce import DisplayScoring, product_scoring
 from backend.services.hotel_selection import skip_hotels, write_picks
+from backend.services.hotel_shortlist import selection_diagnostic
 from backend.services.hotels import validate_hotel_selection
 from backend.services.memory_extractor import Extraction, MemoryExtractor
 from backend.services.travel import TravelService, request_from_row, require_revision
@@ -148,6 +151,7 @@ class RunService:
         runtime_factory: Callable[[ToolExecutor], Runtime] | None = None,
         trace_directory: Path | None = None,
         trace_cloud: bool = False,
+        display_scoring: DisplayScoring | None = None,
         memory_extractor: MemoryExtractor | None = None,
         travel_today: Callable[[], date] = tokyo_today,
     ) -> None:
@@ -155,6 +159,7 @@ class RunService:
         self.memory_extractor = memory_extractor
         self.travel_today = travel_today
         self.runtime_factory = runtime_factory
+        self.display_scoring = display_scoring
         self.trace_cloud = trace_cloud
         self.trace_directory = (
             trace_directory or Path(__file__).resolve().parents[2] / ".cache" / "api-traces"
@@ -426,7 +431,45 @@ class RunService:
         while (event := await queue.get()) is not None:
             try:
                 async with transaction(self.database) as db:
-                    await runs.append_event(db, event_metadata(event) if transient else event)
+                    stored = event_metadata(event) if transient else event
+                    payload = stored.presentation
+                    data = payload.get("data") if payload is not None else None
+                    if (
+                        stored.kind == "presentation"
+                        and payload is not None
+                        and isinstance(data, dict)
+                        and data.get("component") == "hotel_comparison"
+                    ):
+                        summary = stored.commerce_receipt
+                        if summary is None:
+                            # 搜索为空或出错会直接发空卡；非空旧事件只按其版本仍匹配的条件补计。
+                            request = request_from_row(await requests.read_request(db, context))
+                            try:
+                                scoring = self.display_scoring or product_scoring()
+                                summary = scoring.summarize(payload, request)
+                            except (OSError, ValueError, TypeError, KeyError, ArithmeticError):
+                                summary = {
+                                    "scope": "display",
+                                    "status": "unavailable",
+                                    "total_jpy": None,
+                                    "reasons": ["scoring_unavailable"],
+                                }
+                            selection = selection_diagnostic(
+                                str(summary["parameter_version"])
+                                if summary.get("parameter_version")
+                                else None
+                            )
+                            selection["reason"] = (
+                                "presentation_error"
+                                if payload.get("status") == "error"
+                                else "empty"
+                                if not data.get("cards")
+                                else "selection_not_recorded"
+                            )
+                            summary["selection"] = selection
+                        await runs.append_event(db, stored, commerce_score=summary)
+                    else:
+                        await runs.append_event(db, stored)
             except Exception:
                 self.cancelled[context.run_id].set()
                 raise
@@ -460,7 +503,11 @@ class RunService:
         try:
             if message.mode != "offline":
                 await self._wait_extractions()
-            executor = TravelToolExecutor(TravelService(self.database, today=self.travel_today))
+            executor = TravelToolExecutor(
+                TravelService(
+                    self.database, today=self.travel_today, display_scoring=self.display_scoring
+                )
+            )
             runtime = self._runtime(message.mode, executor)
             identity = runtime.identity
             agent = Agent(runtime)
@@ -545,16 +592,28 @@ class RunService:
     ) -> None:
         """仅从已提交事件导出脱敏Trace；失败不能覆盖业务终态。"""
         try:
+            recorded: list[RuntimeEvent] = []
+            hotel_observations: list[HotelObservation] = []
             async with transaction(self.database) as db:
                 row = await runs.owned(db, context.user_id, context.run_id)
-                anchor = row.trace_id if row else None
+                if row is None or row.session_id != context.session_id:
+                    return
+                anchor = row.trace_id
                 condition = await requests.owned_request(db, context)
                 revision = condition.revision if condition else None
-            recorded: list[RuntimeEvent] = []
-            after = 0
-            while rows := await self.events(context.user_id, context.run_id, after):
-                recorded.extend(TypeAdapter(list[RuntimeEvent]).validate_python(rows))
-                after = int(str(rows[-1]["sequence"]))
+                after = 0
+                adapter = TypeAdapter(RuntimeEvent)
+                while rows := await runs.events(db, context.run_id, after):
+                    for stored in rows:
+                        event = adapter.validate_python(stored.payload)
+                        recorded.append(event)
+                        if stored.commerce_score is not None:
+                            hotel_observations.append(
+                                HotelObservation(
+                                    stored.sequence, event.occurred_at, stored.commerce_score
+                                )
+                            )
+                    after = rows[-1].sequence
             path = (
                 self.trace_directory
                 / str(context.user_id)
@@ -570,6 +629,7 @@ class RunService:
                 trace_cloud=self.trace_cloud,
                 trace_id=anchor,
                 revision=revision,
+                hotel_observations=hotel_observations,
             )
         except Exception:
             LOGGER.warning("TaskRun Trace unavailable: %s", context.run_id)

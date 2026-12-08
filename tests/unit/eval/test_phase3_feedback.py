@@ -104,6 +104,38 @@ def test_frozen_directive_length_and_hash(tmp_path: Path) -> None:
     assert frozen.versions() == versions and config.versions() != versions
 
 
+def test_paired_target_change_tracks_regression_on_the_same_attempt() -> None:
+    from eval.v3.phase3_gates import paired_target_changes
+
+    def attempt(n: int, places: str, opening: str, *, infra: bool = False) -> dict[str, object]:
+        return {
+            "case_id": "synthetic-reflection",
+            "trial": n,
+            "infra_error": "timeout" if infra else None,
+            "success": places == opening == "pass",
+            "checks": [
+                {"id": k, "tier": "hard", "outcome": v}
+                for k, v in (("places", places), ("opening", opening))
+            ],
+        }
+
+    old = [attempt(1, "fail", "pass"), attempt(2, "fail", "pass"), attempt(3, "pass", "pass")]
+    new = [
+        attempt(3, "fail", "pass", infra=True),
+        attempt(2, "pass", "pass"),
+        attempt(1, "pass", "fail"),
+    ]
+    assert paired_target_changes(old, new, {"places"})["places"] == {
+        "pairs": {"fail_to_pass": 2, "infrastructure": 1},
+        "repaired_and_trial_passed": 1,
+        "new_check_failures_on_repaired_pairs": {"opening": 1},
+    }
+    with pytest.raises(ValueError, match="不一致"):
+        paired_target_changes(old, new[:2], {"places"})
+    with pytest.raises(ValueError, match="重复"):
+        paired_target_changes(old + [old[0]], new, {"places"})
+
+
 def test_two_gates_reject_small_target_and_regression() -> None:
     from eval.v3.phase3_gates import decide
 

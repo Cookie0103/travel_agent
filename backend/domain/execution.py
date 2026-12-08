@@ -8,6 +8,7 @@ from typing import Annotated, Literal, cast, get_args
 from uuid import UUID, uuid4
 
 from pydantic import Field
+from pydantic.json_schema import SkipJsonSchema
 
 from backend.domain.external_data import DataMode, ExternalAttempt
 from backend.domain.tool_facts import SkillUse, ToolArgumentFacts
@@ -234,6 +235,7 @@ class RuntimeEvent:
     skill_hash: str | None = None
     attached_skills: tuple[SkillUse, ...] = ()
     repair_round: int | None = None
+    commerce_receipt: SkipJsonSchema[dict[str, object] | None] = None
 
 
 @dataclass(frozen=True)
@@ -323,4 +325,7 @@ def event_metadata(event: RuntimeEvent) -> RuntimeEvent:
                         if isinstance(option, dict)
                     ]
             presentation = {"data": safe}
+            status = event.presentation.get("status")
+            if data.get("component") == "hotel_comparison" and status in ("ok", "empty", "error"):
+                presentation["status"] = status
     return replace(event, text="", presentation=presentation)
