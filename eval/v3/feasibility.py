@@ -18,7 +18,8 @@ from backend.adapters.evaluation_places import city_places
 from backend.adapters.evaluation_world import EvaluationWorld
 from backend.adapters.rakuten import Rakuten
 from backend.domain.external_data import GeoPoint
-from backend.domain.hotel_recovery import HotelSearchDiagnostics, nightly_upper
+from backend.domain.hotel_recovery import HotelSearchDiagnostics, evaluate, nightly_upper
+from backend.domain.hotel_requirements import quote_meets_requirements
 from backend.domain.hotels import HotelOffer
 from backend.domain.place_names import place_name_key
 from backend.domain.room_preferences import room_assessment, room_preferences_question
@@ -35,6 +36,7 @@ from backend.domain.travel_request import (
     segment_request,
     trip_segments,
 )
+from backend.services.hotel_shortlist import DISPLAY_LIMIT
 from backend.trace_log import FILE_ENV
 from eval.core.evaluation_world import phase2_world
 from eval.v3.cases import (
@@ -51,7 +53,6 @@ from eval.v3.facts import segment_at
 from eval.v3.v2_checks import nightly_jpy, number, offer_matches
 
 _STATIC_FIELDS = frozenset({"city", "start_date", "end_date", "adults", "child_ages", "rooms"})
-_MAX_SINGLE_CITY_PRESENTATION = 6
 
 
 @dataclass(frozen=True)
@@ -154,13 +155,18 @@ async def quote(
     if city is None or room_preferences_question(scoped):
         return Supply()
     point = GeoPoint(name=city.city, latitude=city.latitude, longitude=city.longitude)
-    diagnosis = HotelSearchDiagnostics()
-    if nightly_upper(request) is None:
-        offers = await provider.search(scoped, point, limit=len(city.hotels))
-    else:
-        offers = await provider.search_diagnosed(
-            scoped, point, limit=len(city.hotels), diagnosis=diagnosis, budget_request=request
+    # 这是题库的供给普查。事先知道合成世界的所有酒店 ID，逐店核价，不受推荐取样窗口限制。
+    inventory: list[HotelOffer] = []
+    for hotel in city.hotels:
+        quotes = await provider.search(scoped, point, hotel_id=str(hotel.number), limit=1)
+        inventory.extend(
+            offer
+            for offer in quotes
+            if quote_meets_requirements(scoped, offer.room_type, offer.breakfast, offer.refundable)
+            is not False
         )
+    diagnosis = HotelSearchDiagnostics(steps=["price_sorted_fixture"])
+    offers = evaluate(tuple(inventory), request, diagnosis, limit=len(inventory))
     return Supply(cards(offers, scoped), diagnosis.tier)
 
 
@@ -179,8 +185,6 @@ def hotel_possible(
     check: HotelCheck,
     pool: Sequence[Mapping[str, object]],
     segment: TripSegment | None,
-    *,
-    single_city: bool,
 ) -> bool:
     where = check.where or HotelWhere()
     candidates = {str(card.get("hotel_id")) for card in pool}
@@ -192,8 +196,8 @@ def hotel_possible(
         minimum_matching = 1
     minimum_shown = max(minimum_matching, check.min_offers or 0)
     ceiling = len(candidates)
-    if check.turn == "latest" and single_city:
-        ceiling = min(ceiling, _MAX_SINGLE_CITY_PRESENTATION)
+    if check.turn == "latest":
+        ceiling = min(ceiling, DISPLAY_LIMIT)
     if check.max_offers is not None:
         ceiling = min(ceiling, check.max_offers)
     return minimum_shown <= ceiling and minimum_matching <= len(matching)
@@ -311,7 +315,7 @@ async def check_case(provider: Rakuten, world: EvaluationWorld, case: V3Case) ->
                         for card in supply.cards
                         if (price := nightly_jpy(card)) is not None and price <= upper
                     )
-                    if hotel_possible(check, pool, final_segment, single_city=not request.segments):
+                    if hotel_possible(check, pool, final_segment):
                         possible = True
                         break
             else:
@@ -327,9 +331,7 @@ async def check_case(provider: Rakuten, world: EvaluationWorld, case: V3Case) ->
                         *(earlier.cards if earlier else ()),
                     )
                     # 有一个已知候选足以证实可行。若终态仍缺信息，不能用较早缺口断言不可行。
-                    feasible = hotel_possible(
-                        check, pool, final_segment, single_city=not (final and final.segments)
-                    )
+                    feasible = hotel_possible(check, pool, final_segment)
                     possible = feasible if terminal is not None or feasible else None
         elif isinstance(check, CardCheck) and check.kind == "budget_relaxation":
             if case.fault == "empty" or known_budget or first_tiers:

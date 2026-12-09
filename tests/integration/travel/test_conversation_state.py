@@ -3,6 +3,7 @@
 import asyncio
 import json
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -482,8 +483,11 @@ def test_oversized_presentation_keeps_task_pending(
             ids: tuple[UUID, ...],
             *,
             receipt: dict[str, object] | None = None,
+            full_pool_dates: frozenset[date] | None = None,
         ) -> dict[str, object]:
-            result = await original(context, revision, ids, receipt=receipt)
+            result = await original(
+                context, revision, ids, receipt=receipt, full_pool_dates=full_pool_dates
+            )
             result["synthetic_large_text"] = "x" * PRESENTATION_RESULT_LIMIT
             return result
 
@@ -760,15 +764,8 @@ def test_live_hotel_location_question_survives_restart_and_queries_selected_loca
                 return GeoPoint(name=city, latitude=26, longitude=127)
 
         class Hotels(Rakuten):
-            async def search(
-                self,
-                request: TravelRequest,
-                point: GeoPoint,
-                *,
-                hotel_id: str | None = None,
-                rate_id: str | None = None,
-                limit: int = 4,
-                budget_nights: int | None = None,
+            async def search_diagnosed(
+                self, request: TravelRequest, point: GeoPoint, **options: object
             ) -> tuple[HotelOffer, ...]:
                 assert request.city == "冲绳" and request.hotel_search_location == "那霸"
                 assert point.name == "那霸" and request.lodging_budget is None

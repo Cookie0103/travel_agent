@@ -249,7 +249,7 @@ class WeakAgent(ScriptedAgent):
                         search = await call("search_hotel_offers", {"expected_revision": revision})
                         self.evidence["searched"] = bool(tool_rows(search, "offers"))
                     return "暂时没有可推荐的酒店。"
-                return await show_wrong_station_order(revision, call)
+                return await show_too_few_station_hotels(revision, call)
 
         if self.behavior == "over_edit" and self.evidence.get("rejected_edit"):
             return "这次修改越过指定范围，我还没能改好，保留原稿。"
@@ -354,21 +354,14 @@ async def propose_walking_memory(
     assert len(created) == 1 and created[0]["kind"] == "memory_confirm"
 
 
-async def show_wrong_station_order(revision: int, call: CallTool) -> str:
-    offers = tool_rows(
-        await call("search_hotel_offers", {"expected_revision": revision, "limit": 6}), "offers"
+async def show_too_few_station_hotels(revision: int, call: CallTool) -> str:
+    # 模拟题中“只找一两家便结束”的弱助手。真实展示入口会自行排序并恢复本轮检索池。
+    search = await call("search_hotel_offers", {"expected_revision": revision, "limit": 2})
+    assert len(tool_rows(search, "offers")) == 2
+    panel = await call(
+        "present_travel_result", {"component": "hotel_comparison", "expected_revision": revision}
     )
-    # 错序会由真实展示入口纠正；按原题描述的另一种弱行为，只拿两家比较。
-    # 选第一家仍可成功，但不满足至少四家及前三家均达标的展示要求。
-    order = offers[:2]
-    await call(
-        "present_travel_result",
-        {
-            "component": "hotel_comparison",
-            "expected_revision": revision,
-            "offer_ids": [offer["offer_id"] for offer in order],
-        },
-    )
+    assert len({card["hotel_id"] for card in tool_rows(panel, "cards")}) == 2
     return "可以选第一家。"
 
 

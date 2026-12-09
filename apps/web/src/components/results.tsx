@@ -446,7 +446,9 @@ export function HotelResults({
     );
   const expired = expiredHotels(hotels, now);
   const groups = hotelGroups(hotels.cards);
-  const more = moreTile(hotels);
+  const more = groups.length
+    ? moreTile(hotels, hotels.comparison.search_url)
+    : undefined;
   const notice = emptyHotelNotice(hotels);
   return (
     <section className={`results-section${compact ? " is-compact" : ""}`}>
@@ -512,7 +514,9 @@ export function HotelResults({
             rel="noopener noreferrer"
           >
             <strong>{more.title} ↗</strong>
-            <span className="muted small">{more.note}</span>
+            <span className="muted small">
+              {more.note} 选好后可将酒店链接贴回对话。
+            </span>
           </a>
         )}
       </HotelStrip>

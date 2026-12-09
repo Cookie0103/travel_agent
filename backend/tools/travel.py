@@ -4,7 +4,7 @@ import asyncio
 import hashlib
 import json
 import time
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Literal, get_args
 from uuid import UUID
@@ -28,6 +28,7 @@ from backend.domain.external_data import (
     supplier_refusal,
 )
 from backend.domain.hotel_details import HotelDisplayDetails
+from backend.domain.hotel_selection import HOTEL_CANDIDATE_LIMIT
 from backend.domain.itinerary import ItineraryProposal, RouteInput, ValidationReport
 from backend.domain.opening_hours import TOKYO
 from backend.domain.plans import InitialStage, PlanDraft, StageInput
@@ -94,12 +95,18 @@ class HotelSearchInput(BaseModel):
         description="多城市时必填：所查住宿段的arrive日期；单城市省略。不修改全局旅行条件。",
     )
     limit: int = Field(
-        default=5,
+        default=HOTEL_CANDIDATE_LIMIT,
         strict=True,
         ge=1,
-        le=6,
-        description="不同酒店数，默认5；实时模式每家只给一张最低价卡，指定hotel_id时才列同店多套餐（最多6条报价，每家最多2套餐）",
+        le=HOTEL_CANDIDATE_LIMIT,
+        description="普通推荐省略，本段查询完整候选池；显式小值用于小范围比较。指定hotel_id可查同店套餐。",
     )
+
+
+@dataclass(frozen=True)
+class HotelCandidatePool:
+    quotes: dict[UUID, UUID]  # offer_id -> evidence_id，二者均可用于重展
+    full_search: bool
 
 
 class SelectHotelInput(BaseModel):
@@ -121,12 +128,12 @@ class RefreshOfferInput(BaseModel):
 
 
 class PresentationInput(BaseModel):
-    """酒店比较填component=hotel_comparison、expected_revision和offer_ids；行程只填component=itinerary和stage返回的draft_id。酒店比较与行程两类参数不得混填；选择卡填component=choice、kind和expected_revision，服务端提供选项，也不能混用其他组件参数。offer_ids填酒店卡片的offer_id；行程的hotel_evidence_id填卡片的evidence_id。"""
+    """普通酒店比较填component=hotel_comparison、expected_revision，省略offer_ids以使用本轮各住宿段完整候选；重展已有报价或比较指定套餐可传offer_ids。行程只填component=itinerary和stage返回的draft_id。选择卡填component=choice、kind和expected_revision。酒店比较与行程两类参数不得混填，选择卡同样不能混用其他组件参数。offer_ids填卡片的offer_id；行程的hotel_evidence_id填卡片的evidence_id。"""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     component: Literal["hotel_comparison", "itinerary", "choice"]
     expected_revision: int | None = Field(default=None, strict=True, ge=0)
-    offer_ids: tuple[UUID, ...] = Field(default=(), max_length=18)
+    offer_ids: tuple[UUID, ...] = Field(default=(), max_length=6 * HOTEL_CANDIDATE_LIMIT)
     draft_id: UUID | None = None
     kind: ChoiceKind | None = None
 
@@ -146,8 +153,8 @@ class PresentationInput(BaseModel):
         if self.kind is not None:
             raise ValueError("其他展示不能带选择类型")
         if self.component == "hotel_comparison":
-            if self.expected_revision is None or not self.offer_ids or self.draft_id is not None:
-                raise ValueError("酒店卡片仅需要版本和1至18个报价ID（单城市最多6个）")
+            if self.expected_revision is None or self.draft_id is not None:
+                raise ValueError("酒店卡片需要条件版本；只在指定已有报价时传offer_ids")
         elif self.draft_id is None or self.offer_ids or self.expected_revision is not None:
             raise ValueError("行程卡片仅需要草稿ID")
         return self
@@ -204,7 +211,7 @@ DEFINITIONS = (
     ),
     ToolDefinition(
         "search_hotel_offers",
-        "按当前完整入住条件查询不同酒店（limit为酒店数，默认5）；实时模式每家一张最低价套餐卡并带总数与乐天入口，指定hotel_id时列该店套餐（最多6报价，每家最多2套餐）；保持上游顺序。实时模式逐晚核算乐天含税报价，未知不猜测。每张卡的offer_id用于present/refresh，evidence_id用于行程hotel_evidence_id。多城市必须带segment_arrive=段到达日期，各段报价用于hotel_stays；不修改全局city/日期，单城市可省略。",
+        "按当前入住条件查询一段住宿的候选，普通推荐省略limit。实时模式逐晚核算乐天含税报价，各酒店取一份报价，指定hotel_id时查该店套餐。各段查询后调用展示工具，由服务端从完整候选中选至多10家；价格未知不猜测。offer_id用于刷新或重展，evidence_id用于行程hotel_evidence_id。多城市必须带segment_arrive=段到达日期，各段报价用于hotel_stays；不修改全局city/日期，单城市可省略。",
         HotelSearchInput.model_json_schema(),
     ),
     ToolDefinition(
@@ -461,6 +468,8 @@ class TravelToolExecutor:
             travel.live = live
         self.travel, self.catalog = travel, CatalogService(travel)
         self.hotels = HotelService(travel)
+        # 执行器只服务一个RunContext；重搜覆盖同一版本、住宿段的候选。
+        self.hotel_candidates: dict[tuple[int, date], HotelCandidatePool] = {}
         self.planning = PlanningService(travel)
         self.plans = PlanService(travel)
         self.bookings = BookingService(travel)
@@ -771,7 +780,10 @@ class TravelToolExecutor:
                 segments = result.data["segments"]
                 if isinstance(segments, list):
                     result_limit *= len(segments)
-            if len(json.dumps(result.payload(), ensure_ascii=False, default=str)) > result_limit:
+            if (
+                len(json.dumps(result.model_payload(), ensure_ascii=False, default=str))
+                > result_limit
+            ):
                 if definition.kind in WRITE_KINDS and result.code is None:
                     return committed_confirmation(result)  # 写入已提交，不能报成没发生
                 return ToolResult(
@@ -1113,9 +1125,30 @@ class TravelToolExecutor:
         if isinstance(parsed, PresentationInput):
             if parsed.expected_revision is None:
                 raise ServiceError(422, "validation", "酒店卡片需要条件版本")
+            pools = {
+                day: pool
+                for (revision, day), pool in self.hotel_candidates.items()
+                if revision == parsed.expected_revision
+            }
+            known = {key for p in pools.values() for pair in p.quotes.items() for key in pair}
+            if set(parsed.offer_ids) <= known:
+                # 本轮普通推荐即使模型只抄了部分ID，也用服务端完整候选。点名/数量由原话裁定。
+                ids = tuple(offer for p in pools.values() for offer in p.quotes)
+                full_pool_dates = frozenset(day for day, p in pools.items() if p.full_search)
+            else:
+                # 独立比套餐/历史重展保留指定范围；逐项验归属，未知ID不可被替换掉。
+                ids, full_pool_dates = parsed.offer_ids, frozenset()
+            if not ids:
+                raise ServiceError(
+                    422, "validation", "当前版本没有本轮可展示的酒店候选，请先按住宿段查询"
+                )
             selection: dict[str, object] = {}
             data = await self.hotels.present(
-                context, parsed.expected_revision, parsed.offer_ids, receipt=selection
+                context,
+                parsed.expected_revision,
+                ids,
+                receipt=selection,
+                full_pool_dates=full_pool_dates,
             )
             presented = data["cards"]
             if not isinstance(presented, list):
@@ -1132,6 +1165,7 @@ class TravelToolExecutor:
             ]
             return ToolResult(
                 data,
+                model_data=compact_hotel_panel(data, presented),
                 evidence_ids=tuple(str(card["evidence_id"]) for card in presented),
                 commerce_receipt=selection,
                 warnings=warning,
@@ -1139,6 +1173,13 @@ class TravelToolExecutor:
             )
         diagnosis, choice = None, None
         if isinstance(parsed, HotelSearchInput):
+            day = parsed.segment_arrive
+            if parsed.hotel_id is None:
+                if day is None:
+                    before = await self.travel.read_request(context)
+                    day = before.start_date if not before.segments else None
+                if day is not None:
+                    self.hotel_candidates.pop((parsed.expected_revision, day), None)
             records, diagnosis, choice = await self.hotels.search_result(
                 context,
                 parsed.expected_revision,
@@ -1150,6 +1191,11 @@ class TravelToolExecutor:
             records = await self.hotels.refresh(context, parsed.expected_revision, parsed.offer_id)
         request = await self.travel.read_request(context)
         require_revision(request, parsed.expected_revision)
+        if isinstance(parsed, HotelSearchInput) and parsed.hotel_id is None and day is not None:
+            self.hotel_candidates[parsed.expected_revision, day] = HotelCandidatePool(
+                {UUID(record.entity_id): record.evidence_id for record in records},
+                full_search=parsed.limit == HOTEL_CANDIDATE_LIMIT,
+            )
         metadata: dict[str, object] = {
             **({"relaxation": diagnosis.model_dump(mode="json")} if diagnosis else {}),
             **({"choice": choice.model_dump(mode="json")} if choice else {}),
@@ -1219,8 +1265,41 @@ def catalog_summary(row: dict[str, object]) -> dict[str, object]:
     return result
 
 
-TRIMMED_WARNING = "报价过多，按上游顺序保留部分报价；所列数量未必达到要求，可用hotel_id缩小范围"
+TRIMMED_WARNING = "所有报价引用均已保留；工具回执已精简，调用展示后可在页面查看完整卡片"
 OFFER_DROP = ("stay", "request_revision", "image_url")  # 同一次查询共用的入住条件/展示字段
+
+
+def quote_brief(offer: dict[str, object]) -> dict[str, object]:
+    """供模型区别实际报价；详细链接、来源正文与图片保留在页面卡内。"""
+    keys = (
+        "offer_id",
+        "evidence_id",
+        "hotel_id",
+        "hotel_name",
+        "room_type",
+        "currency",
+        "total",
+        "breakfast",
+        "refundable",
+        "review_average",
+        "station_walk_minutes",
+        "partner_label",
+        "qualification_unknown",
+        "room_preference_mismatch",
+        "budget_excess",
+    )
+    return {
+        key: value[:100] if isinstance(value, str) else value
+        for key in keys
+        if (value := offer.get(key)) is not None
+    }
+
+
+def compact_hotel_panel(
+    data: dict[str, object], presented: list[dict[str, object]]
+) -> dict[str, object]:
+    """顺序、住宿段和比较结论与页面一致，模型无需重复接收地址、付款链接和各项税费。"""
+    return {**data, "cards": [quote_brief(card) for card in presented]}
 
 
 def bounded_offers(
@@ -1229,21 +1308,25 @@ def bounded_offers(
     *,
     metadata: dict[str, object] | None = None,
 ) -> tuple[list[dict[str, object]], bool]:
-    """去重复展示字段，仍超长按上游顺序保留整张卡；不按价格重排或截断JSON。"""
+    """逐级减少每份报价的非必要字段；所有候选引用仍按上游顺序可用。"""
     rows = [{k: v for k, v in offer.items() if k not in OFFER_DROP} for offer in offers]
-    kept = len(rows)
 
-    def size(count: int) -> int:
+    def fits(batch: list[dict[str, object]]) -> bool:
         probe = ToolResult(
-            {"offers": rows[:count], **(metadata or {})},
-            evidence_ids=tuple(str(o["evidence_id"]) for o in rows[:count]),
+            {"offers": batch, **(metadata or {})},
+            evidence_ids=tuple(str(o["evidence_id"]) for o in batch),
             warnings=(*warning, TRIMMED_WARNING),
         )
-        return len(json.dumps(probe.payload(), ensure_ascii=False))
+        return len(json.dumps(probe.payload(), ensure_ascii=False)) <= RESULT_LIMIT - (
+            600 if metadata is not None else 0
+        )
 
-    while kept > 1 and size(kept) > RESULT_LIMIT - (600 if metadata is not None else 0):
-        kept -= 1
-    return rows[:kept], kept < len(rows)
+    if fits(rows):
+        return rows, False
+    brief = [quote_brief(row) for row in rows]
+    if fits(brief):
+        return brief, True
+    return [{"offer_id": row["offer_id"], "evidence_id": row["evidence_id"]} for row in rows], True
 
 
 def compact_plan_items(data: dict[str, object], offset: int) -> ToolResult:

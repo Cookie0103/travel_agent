@@ -1,28 +1,33 @@
 """在已核对的同段报价中选榜。基准顺序来自用户优先级和既有酒店排序。"""
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from itertools import permutations
 from typing import Any
 
 from backend.domain.hotel_commerce import Candidate, Scorecard, score
 from backend.domain.hotel_ranking import Priority, nightly_jpy
+from backend.domain.hotel_requirements import (
+    BREAKFAST_REQUIREMENTS,
+    REFUND_REQUIREMENTS,
+    quote_meets_requirements,
+)
 from backend.domain.hotel_terms import TERMS_VERSION
 from backend.domain.rakuten_links import normalize_name, rakuten_hotel_numbers
-from backend.domain.room_choices import KNOWN_CHOICES, canonical_choice, recognized_room_choices
-from backend.domain.schedule_rules import ROOM_REQUIREMENTS, room_choice_verdict
+from backend.domain.room_choices import KNOWN_CHOICES, canonical_choice
 from backend.domain.travel_request import TravelRequest
 from backend.services.hotel_commerce import DisplayScoring, _basket, _lodging_budget
 
-SELECTION_VERSION = "hotel-shortlist-v2"
+SELECTION_VERSION = "hotel-shortlist-v3"
+DISPLAY_LIMIT = 10
 type Card = dict[str, Any]
-_NUMBERS = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6}
+_NUMBERS = dict(zip("一二三四五六七八九十", range(1, 11), strict=True), 两=2)
 _COUNT = re.compile(
     r"(?:推荐|列出|给我|对比|比较|看看|展示|想看|找|选|看|挑|前|只要|要)"
-    r"\s*(?:最[好便宜]{1,2}的?)?\s*([1-9一二两三四五六])\s*家"
+    r"\s*(?:最[好便宜]{1,2}的?)?\s*([1-9]\d*|[一二两三四五六七八九十]+)\s*家"
 )
 _ALL = re.compile(
-    r"(?:全部|所有|全都|这几家|这[一二两三四五六\d]家|上述|这两间|都(?:列|给我看|展示|要看))"
+    r"(?:全部|所有|全都|这几家|这[一二两三四五六七八九十\d]+家|上述|这两间|都(?:列|给我看|展示|要看))"
 )
 _HOTEL_REQUIREMENT = re.compile(
     r"酒店|住宿|房型|床型|早餐|退款|取消|无障碍|禁烟|无烟|双床|大床|车站|评分"
@@ -73,27 +78,29 @@ def display_scope(
                     ) in numbers:
                         named.add(str(card["hotel_id"]))
                 if named:
-                    return "named", len(named), named
+                    return "named", min(len(named), DISPLAY_LIMIT), named
             all_match = _ALL.search(clause)
             if (
                 all_match
                 and not _NEGATED.search(clause[: all_match.start()])
                 and re.search(r"酒店|住宿|报价|套餐|家|对比|比较", clause)
             ):
-                return "all", len(listed), set()
+                return "all", DISPLAY_LIMIT, set()
             if match := _COUNT.search(clause):
                 if _NONHOTEL_COUNT.search(clause[match.end() :].lstrip()) or _NEGATED.search(
                     clause[: match.start()]
                 ):
                     continue
                 n = match[1]
-                return "count", int(n) if n.isdigit() else _NUMBERS[n], set()
-        # 明说要按条件比价时展示本次合格比较项。泛泛推荐仍取前三，数量和点名优先。
+                # 十家以上也接受，统一使用页面上限。
+                count = int(n) if len(n) == 1 and n.isdigit() else _NUMBERS.get(n, DISPLAY_LIMIT)
+                return "count", count, set()
+        # 同一轮有明确数量或点名时，优先于一般比价。
         if comparison is False:
-            return "default", 3, set()
+            return "default", DISPLAY_LIMIT, set()
         if comparison and criterion:
-            return "comparison", 6, set()
-    return "default", 3, set()
+            return "comparison", DISPLAY_LIMIT, set()
+    return "default", DISPLAY_LIMIT, set()
 
 
 def selection_diagnostic(registry_version: str | None = None) -> dict[str, Any]:
@@ -104,10 +111,6 @@ def selection_diagnostic(registry_version: str | None = None) -> dict[str, Any]:
         "ordinal_base": 1,
         "groups": [],
     }
-
-
-_BREAKFAST = {"含早餐", "含早", "必须含早餐", "住宿必须含早餐", "酒店必须含早餐", "酒店须含早餐"}
-_REFUND = {"可退款", "可免费取消", "必须可退款", "必须可免费取消", "酒店必须可免费取消"}
 
 
 def _requires_breakfast(texts: Sequence[str]) -> bool:
@@ -129,8 +132,8 @@ def _unresolved_hard(request: TravelRequest) -> bool:
     return any(
         _HOTEL_REQUIREMENT.search(text)
         and canonical_choice(text) not in KNOWN_CHOICES
-        and text not in _BREAKFAST
-        and text not in _REFUND
+        and text not in BREAKFAST_REQUIREMENTS
+        and text not in REFUND_REQUIREMENTS
         for text in request.hard_constraints
     )
 
@@ -143,49 +146,64 @@ def select_group(
     scoring: DisplayScoring | None,
     *,
     segment: int,
+    limited_search: bool = False,
 ) -> tuple[list[Card], dict[str, Any]]:
     """按酒店比较；选中的酒店可保留其符合原要求的套餐，所有金额用原报价。"""
     keys = list(dict.fromkeys(str(card["hotel_id"]) for card in ordered))
     ordinal = {key: i for i, key in enumerate(keys, 1)}
     intent, count, named = display_scope(texts, ordered, criterion=bool(priority))
     requested = [card for card in ordered if not named or str(card["hotel_id"]) in named]
-    room_requirements = recognized_room_choices(request.hard_constraints) & ROOM_REQUIREMENTS
-    hard = set(request.hard_constraints)
-    breakfast_required = bool(hard & _BREAKFAST) or _requires_breakfast(texts)
+    breakfast_required = _requires_breakfast(texts)
     verified: list[Card] = []
-    unknown: list[Card] = []
-    restricted: list[Card] = []
+    unpriced: list[Card] = []
+    comparable: list[Card] = []
+    unresolved_hard = _unresolved_hard(request)
+    has_budget = request.budget is not None or (
+        request.lodging_budget is not None and request.lodging_budget.amount.upper is not None
+    )
     for card in requested:
-        room = (
-            room_choice_verdict(str(card.get("room_type", "")), request, room_requirements)
-            if room_requirements
-            else True
-        )
-        requirements = [
-            room,
-            card.get("breakfast") if breakfast_required else True,
-            card.get("refundable") if hard & _REFUND else True,
-        ]
-        if False in requirements or any(
+        price = nightly_jpy(card)
+        if any(
             card.get(field)
             for field in (
-                "room_preference_mismatch",
                 "budget_excess",
                 "lodging_exceeds_lodging_budget",
                 "lodging_exceeds_trip_budget",
             )
+        ) or (has_budget and price is None):
+            continue
+        if request.budget is not None and card.get("currency") != request.currency:
+            continue
+        lodging = request.lodging_budget
+        if (
+            lodging is not None
+            and lodging.amount.upper is not None
+            and card.get("currency") != lodging.currency
         ):
             continue
-        if card.get("qualification_unknown"):
-            restricted.append(card)
-        elif None in requirements or nightly_jpy(card) is None:
-            unknown.append(card)
-        else:
-            verified.append(card)
-    # 未核实的报价与已知冲突的报价分开；没有可推荐项时保留原有超额/资格提示。
-    eligible = verified or unknown or restricted or requested
-    if intent in {"all", "named"}:
-        eligible = requested
+        # 用户可点名比较限定房型；自动推荐只使用价格和资格均已核实的报价。
+        comparable.append(card)
+        if (
+            quote_meets_requirements(
+                request,
+                str(card.get("room_type", "")),
+                card.get("breakfast"),
+                card.get("refundable"),
+                breakfast_required=breakfast_required,
+            )
+            is True
+            and not card.get("room_preference_mismatch")
+            and not card.get("qualification_unknown")
+        ):
+            if price is not None:
+                verified.append(card)
+            elif not has_budget and not unresolved_hard:
+                unpriced.append(card)
+    # 仅缺总价且用户未设上限时还可以比较酒店，其余硬要求仍要有依据。
+    expanded_comparison = intent in {"all", "named"} and any(
+        nightly_jpy(c) is not None for c in comparable
+    )
+    eligible = comparable if expanded_comparison else verified or unpriced
     pool = list(dict.fromkeys(str(card["hotel_id"]) for card in eligible))
     baseline = pool[:count]
     diag: dict[str, Any] = dict(
@@ -199,15 +217,17 @@ def select_group(
     )
     reason = "commercial_optimum"
     if not verified:
-        reason = "no_eligible_offer"
+        reason = "unverified_price" if unpriced and not expanded_comparison else "no_eligible_offer"
     elif intent in {"all", "named"}:
         reason = "user_scope"
     elif priority:
         reason = "user_priority"
-    elif _unresolved_hard(request):
+    elif unresolved_hard:
         reason = "unverified_requirement"
     elif len(pool) > 6 or len(baseline) > 3:
-        reason = "selection_bound"
+        reason = "commercial_ranking"
+    if limited_search and reason in {"commercial_optimum", "commercial_ranking"}:
+        reason = "limited_search"
     try:
         budget = _lodging_budget(request.model_dump(mode="json"))
     except (KeyError, ValueError, TypeError, ArithmeticError):
@@ -241,7 +261,7 @@ def select_group(
         selected = [c for key in chosen for c in eligible if str(c["hotel_id"]) == key]
     verified_ids = {id(card) for card in verified}
     diag["unverified_requirements"] = bool(
-        _unresolved_hard(request) or any(id(c) not in verified_ids for c in selected)
+        unresolved_hard or any(id(c) not in verified_ids for c in selected)
     )
     baseline_shared = [k for k in baseline if k in chosen]
     chosen_shared = [k for k in chosen if k in baseline]
@@ -274,8 +294,43 @@ REPLAY_FIELDS = (
 )
 
 
+def _bounded_ranking(
+    pool: Sequence[int], baseline: Sequence[int], evaluate: Callable[[Sequence[int]], Scorecard]
+) -> list[int] | None:
+    """以合规基准为保底，逐位试填并比较完整名单的两两换位；同分保持原序。"""
+    initial = evaluate(baseline)
+    best = list(baseline) if initial.passed else []
+    best_score = initial.total_jpy if initial.passed else float("-inf")
+    ranking: list[int] = []
+    for _ in baseline:
+        next_hotel = None
+        next_score = float("-inf")
+        for hotel in pool:
+            if hotel in ranking:
+                continue
+            trial = evaluate([*ranking, hotel])
+            if trial.passed and trial.total_jpy > next_score:
+                next_hotel, next_score = hotel, trial.total_jpy
+        if next_hotel is None:
+            break
+        ranking.append(next_hotel)
+    if ranking and len(ranking) == len(baseline) and next_score > best_score:
+        best, best_score = ranking, next_score
+    if not best:
+        return None
+    # 前缀阶段的合作占比受当前长度限制；再以完整名单尝试换位，允许合作酒店移至第一位。
+    for start in range(len(best)):
+        for end in range(start + 1, len(best)):
+            swapped = list(best)
+            swapped[start], swapped[end] = swapped[end], swapped[start]
+            trial = evaluate(swapped)
+            if trial.passed and trial.total_jpy > best_score:
+                best, best_score = swapped, trial.total_jpy
+    return best
+
+
 def replay_group(group: dict[str, Any], scoring: DisplayScoring | None) -> dict[str, Any]:
-    """从私有收据重算同一住宿段；重建未入选酒店参与的全部可行排列。"""
+    """从私有收据重算同一住宿段；按记录的策略比较完整候选池。"""
     replay = group["replay"]
     baseline = group["baseline_order"]
     reason = replay["reason"]
@@ -288,14 +343,19 @@ def replay_group(group: dict[str, Any], scoring: DisplayScoring | None) -> dict[
     if scoring is None:
         return {**result, "reason": "scoring_unavailable"}
     if (
-        # v1 与 v2 共享同一计分核心；范围/资格已经固化在各自的收据中。
-        replay["policy_version"] not in {"hotel-shortlist-v1", SELECTION_VERSION}
+        # 历史收据保留当时的候选范围、展示数量和选榜策略。
+        replay["policy_version"]
+        not in {"hotel-shortlist-v1", "hotel-shortlist-v2", SELECTION_VERSION}
         or replay["terms_version"] != TERMS_VERSION
         or replay["parameter_version"] != scoring.registry.version
         or replay["source"] != scoring.source
         or replay["market_version"] != scoring.market_version
     ):
         raise ValueError("replay_version_mismatch")
+    if replay["policy_version"] == SELECTION_VERSION and (
+        not baseline or reason == "unverified_price"
+    ):
+        return result
     grouped: dict[int, list[Card]] = {}
     for offer in replay["offers"]:
         if offer["eligible"]:
@@ -325,7 +385,15 @@ def replay_group(group: dict[str, Any], scoring: DisplayScoring | None) -> dict[
     try:
         original = evaluate(baseline)
         result.update(**metrics(original, "baseline"), **metrics(original, "selected"))
+        if reason == "commercial_ranking":
+            order = _bounded_ranking(list(grouped), baseline, evaluate)
+            if order is None:
+                result["reason"] = "no_policy_compliant_list"
+            else:
+                result.update(**metrics(evaluate(order), "selected"), selected_order=order)
         if reason == "commercial_optimum":
+            if len(grouped) > 6 or len(baseline) > 3:
+                raise ValueError("exact_selection_bound")
             best = None
             for ranking in permutations(grouped, len(baseline)):
                 trial = evaluate(ranking)
@@ -338,7 +406,9 @@ def replay_group(group: dict[str, Any], scoring: DisplayScoring | None) -> dict[
         if original is not None:
             result.update(**metrics(original, "selected"))
         result.update(
-            reason="scoring_inputs_unavailable" if reason == "commercial_optimum" else reason,
+            reason="scoring_inputs_unavailable"
+            if reason in {"commercial_optimum", "commercial_ranking"}
+            else reason,
             selected_order=baseline,
             selected_jpy=result["baseline_jpy"],
         )

@@ -1,13 +1,15 @@
-"""在既有六报价上限内优先覆盖不同酒店，再保留有限套餐；保持上游顺序。"""
+"""优先覆盖不同酒店，再保留有限套餐；保持上游顺序。"""
 
 from collections.abc import Sequence
 
-MAX_HOTEL_OFFERS = 6
+HOTEL_CANDIDATE_LIMIT = 15
+# 保留旧的小范围比较：不同酒店优先，每店至多两个套餐，整批最多15条。
+SMALL_COMPARISON_OFFERS = 6
 
 
 def hotel_rate_indices(keys: Sequence[tuple[str, str]], limit: int) -> tuple[int, ...]:
-    if not 1 <= limit <= MAX_HOTEL_OFFERS:
-        raise ValueError("酒店数量必须为1至6")
+    if not 1 <= limit <= HOTEL_CANDIDATE_LIMIT:
+        raise ValueError(f"酒店数量必须为1至{HOTEL_CANDIDATE_LIMIT}")
     hotels: set[str] = set()
     rates: set[tuple[str, str]] = set()
     first: list[int] = []
@@ -19,7 +21,7 @@ def hotel_rate_indices(keys: Sequence[tuple[str, str]], limit: int) -> tuple[int
     counts = dict.fromkeys(hotels, 1)
     picked = first.copy()
     for index, key in enumerate(keys):
-        if len(picked) >= MAX_HOTEL_OFFERS:
+        if len(picked) >= max(limit, SMALL_COMPARISON_OFFERS):
             break
         hotel, _ = key
         if hotel in hotels and key not in rates and counts[hotel] < 2:

@@ -152,7 +152,13 @@ def test_conflicting_preferences_block_live_search_and_refresh_but_old_quotes_re
         )
         restored = await service.present(context, update.request.revision, (original.evidence_id,))
         panel = HotelPresentation.model_validate(restored)
-        assert panel.cards and panel.comparison.room_preferences_question
+        assert not panel.cards and panel.comparison.room_preferences_question
+        # 新硬条件互相冲突，不能主动推荐；用户仍可打开之前的报价进行比较。
+        again = await start_turn(travel, context, "展示所有房型报价")
+        explicit = await service.present(again, update.request.revision, (original.evidence_id,))
+        assert (
+            HotelPresentation.model_validate(explicit).cards[0].evidence_id == original.evidence_id
+        )
         usage = _CountingUsage({})
 
         def never(query: httpx.Request) -> httpx.Response:
@@ -179,7 +185,7 @@ def test_conflicting_preferences_block_live_search_and_refresh_but_old_quotes_re
     runner.run(exercise())
 
 
-def test_qualification_partition_precedes_limit_and_full_cards_keep_original_size_guard(
+def test_recommendations_require_verified_rooms_but_user_can_inspect_all_quoted_room_types(
     travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -223,8 +229,8 @@ def test_qualification_partition_precedes_limit_and_full_cards_keep_original_siz
         tools = TravelToolExecutor(travel)
         default = await tools.execute(context, "present_travel_result", args)
         panel = HotelPresentation.model_validate(default.data)
-        assert [card.hotel_id for card in panel.cards] == ["1", "4"]
-        assert "待核实" in panel.comparison.scope
+        # “普通双床”和“standard twin”没有证实独立房间，不能进入推荐。
+        assert not panel.cards and not panel.comparison.comparable
         all_rooms = await start_turn(travel, context, "展示所有房型报价")
         result = await TravelToolExecutor(travel).execute(all_rooms, "present_travel_result", args)
         assert result.code is None
@@ -233,6 +239,7 @@ def test_qualification_partition_precedes_limit_and_full_cards_keep_original_siz
         assert panel.cards[2].qualification_unknown and panel.cards[2].room_preference_mismatch
         assert panel.cards[3].room_preference_mismatch and not panel.cards[3].qualification_unknown
         assert [card.total for card in panel.cards] == [panel.cards[0].total] * 5
+        assert "待核实" in panel.comparison.scope
 
     runner.run(exercise())
 

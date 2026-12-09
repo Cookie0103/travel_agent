@@ -146,11 +146,15 @@ def test_eval_rejects_wrong_patch_target_or_shift_despite_valid_one_item_update(
         runner.run(exercise())
 
 
-def test_eval_unknown_hotel_total_requires_current_server_presentation(postgres_url: URL) -> None:
+@pytest.mark.parametrize("budget", [None, "50000"])
+def test_eval_unknown_hotel_total_requires_current_server_presentation(
+    postgres_url: URL, budget: str | None
+) -> None:
     async def exercise() -> None:
         async with database_evaluation(postgres_url) as business:
             case = example(
-                initial_state={"request": REQUEST}, business_checks=["hotel_unknown_total"]
+                initial_state={"request": {**REQUEST, "budget": budget}},
+                business_checks=["hotel_unknown_total"],
             )
             context = await business.prepare(case)
             executor = TravelToolExecutor(business.travel)
@@ -175,7 +179,10 @@ def test_eval_unknown_hotel_total_requires_current_server_presentation(postgres_
                 definition=next(d for d in DEFINITIONS if d.name == "present_travel_result"),
             )
             actual = Observation("completed", "税费未知", tuple(events))
-            assert (await business.checks(case, context, actual))["hotel_unknown_total"]
+            # 无金额上限时展示总价未知；有明确上限时这份报价不能进入推荐。
+            assert (await business.checks(case, context, actual))["hotel_unknown_total"] == (
+                budget is None
+            )
             assert not (await business.checks(case, context, replace(actual, events=())))[
                 "hotel_unknown_total"
             ]

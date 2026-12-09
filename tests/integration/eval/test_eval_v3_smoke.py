@@ -340,7 +340,9 @@ def test_run_all_pushes_numeric_scores_only_and_stops_at_cost_cap(
 
     monkeypatch.setattr("eval.v3.run.push_scores", capture)
     monkeypatch.setattr("eval.v3.run.cloud_exporter", lambda environment: None)
+    # 用户指定禁烟，使用明确记录禁烟房型的合成库存走真实选用链路。
     case = make(
+        world="phase2",
         user_script=[{"say": "演示：比较酒店"}, {"hotel_pick": {"rank": "first"}}],
         hard_checks=[{"id": "nothing-saved", "type": "db", "assert": "no_plan_saved"}],
     )

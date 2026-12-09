@@ -101,6 +101,61 @@ async def three_city_quotes(
     return changed.request, tuple(records)
 
 
+def test_default_comparison_uses_latest_pool_for_each_stay_in_this_run(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner, travel, context = travel_setup
+
+    async def exercise() -> None:
+        request, _ = await three_city_quotes(travel, context)
+        segments = trip_segments(request)
+        prototype = load_rates()[0][0]
+        rates = tuple(
+            prototype.model_copy(
+                update={"city": seg.city, "hotel_id": f"h-{i}", "rate_id": f"{seg.arrive}-{i}"}
+            )
+            for seg, count in zip(segments, (15, 4, 2), strict=True)
+            for i in range(count)
+        )
+        monkeypatch.setattr("backend.services.hotels.load_rates", lambda: (rates, "synthetic"))
+        executor = TravelToolExecutor(travel)
+        for seg, count in zip(segments, (15, 4, 2), strict=True):
+            found = await executor.execute(
+                context,
+                "search_hotel_offers",
+                {"expected_revision": request.revision, "segment_arrive": str(seg.arrive)},
+            )
+            assert found.code is None and len(found.evidence_ids) == count
+        args = {"component": "hotel_comparison", "expected_revision": request.revision}
+        result = await executor.execute(context, "present_travel_result", args)
+        assert result.code is None
+        groups = result.data["segments"]
+        assert isinstance(groups, list)
+        assert [len(row["evidence_ids"]) for row in groups] == [10, 4, 2]
+        assert result.model_data is not None and "booking_url" not in str(result.model_data)
+        clipped = await executor.execute(
+            context, "present_travel_result", {**args, "offer_ids": [result.evidence_ids[-1]]}
+        )
+        assert clipped.evidence_ids == result.evidence_ids
+        other = await TravelToolExecutor(travel).execute(context, "present_travel_result", args)
+        assert other.code == "validation"
+        foreign = await executor.execute(RunContext(uuid4()), "present_travel_result", args)
+        assert "context_reuse" in foreign.detail
+        monkeypatch.setattr("backend.services.hotels.load_rates", lambda: ((), "no-inventory"))
+        empty = await executor.execute(
+            context,
+            "search_hotel_offers",
+            {"expected_revision": request.revision, "segment_arrive": str(segments[0].arrive)},
+        )
+        assert empty.empty
+        revised = await executor.execute(context, "present_travel_result", args)
+        updated = revised.data["segments"]
+        assert isinstance(updated, list)
+        assert [len(row["evidence_ids"]) for row in updated] == [0, 4, 2]
+
+    runner.run(exercise())
+
+
 def test_three_city_presentation_has_independent_rows_and_accepts_nine_offers(
     travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
 ) -> None:

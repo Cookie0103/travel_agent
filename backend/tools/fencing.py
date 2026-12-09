@@ -3,6 +3,7 @@
 import re
 import unicodedata
 
+from backend.domain.rakuten_links import RAKUTEN_SEARCH_URL
 from backend.tools.contracts import RESULT_LIMIT
 
 LABEL = "untrusted_text"
@@ -100,6 +101,8 @@ def _server_text(text: str) -> str:
 
 
 def _exempt(key: str, value: str, structured: bool) -> bool:
+    if key == "search_url":
+        return value == RAKUTEN_SEARCH_URL
     if _PLAIN.fullmatch(value):
         return True
     if key in URL_KEYS or key.endswith(("_url", "_ref")):

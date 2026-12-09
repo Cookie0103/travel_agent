@@ -190,11 +190,12 @@ def test_urls_are_exempt_only_under_url_keys_and_bounded() -> None:
             "image_url": "https://x.io/" + "a" * 400,
             "page_url": "ftp://x.io/a",
             "link_url": "https://x.io/a b",
+            "search_url": "https://example.org/untrusted",
         }
     )
     assert data["name"].startswith("<untrusted_text>") and data["note"].startswith("<untrusted_")
     assert data["license_url"] == url and data["source"]["source_ref"] == url
-    for key in ("image_url", "page_url", "link_url"):
+    for key in ("image_url", "page_url", "link_url", "search_url"):
         assert data[key].startswith("<untrusted_text>"), key
 
 

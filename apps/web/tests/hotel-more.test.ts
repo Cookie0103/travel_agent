@@ -120,3 +120,13 @@ test("scroll buttons follow position and hide without overflow", () => {
     canNext: false,
   });
 });
+
+test("general Rakuten entry is a fallback and does not claim filtered results", () => {
+  const entry = "https://travel.rakuten.co.jp/";
+  const fallback = moreTile({ total_found: 200 }, entry);
+  assert.equal(fallback?.href, entry);
+  assert.match(fallback?.note ?? "", /重新填写/);
+  assert.doesNotMatch(fallback?.title ?? "", /200/);
+  assert.equal(moreTile({ more_url: ok }, entry)?.href, ok);
+  assert.equal(moreTile({}, "https://example.org/"), undefined);
+});

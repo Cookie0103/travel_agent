@@ -46,7 +46,8 @@ WHERE receipt->>'request_revision' = pick.value->'ranking_origin'->>'revision'
   AND (pick.value->'ranking_origin'->>'display_run_id' IS NULL
        OR display.run_id = (pick.value->'ranking_origin'->>'display_run_id')::uuid)
   AND segment->>'check_in' = pick.day AND segment->>'check_out' = pick.value->>'check_out'
-  AND (policy->>'segment')::int = stay.n - 1 AND policy->>'reason' = 'commercial_optimum'
+  AND (policy->>'segment')::int = stay.n - 1
+  AND policy->>'reason' IN ('commercial_optimum', 'commercial_ranking')
   AND policy->>'selected_jpy' IS NOT NULL AND policy->>'baseline_jpy' IS NOT NULL
   AND ranked.hotel_id = offer.payload->'value'->>'hotel_id'
   AND (ranked.exact_offer OR (pick.value->'ranking_origin'->>'method' = 'name' AND ranked.same_provider_mode));

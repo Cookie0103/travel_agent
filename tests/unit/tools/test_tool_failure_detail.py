@@ -116,7 +116,7 @@ def test_tool_end_trace_carries_detail_and_omits_it_when_absent(
     assert "now" not in ends[0] and datetime.now(UTC).year >= 2026
 
 
-def test_oversized_hotel_search_is_compacted_then_trimmed_whole_cards() -> None:
+def test_oversized_hotel_search_retains_every_quote_in_upstream_order() -> None:
     from backend.tools.contracts import RESULT_LIMIT
     from backend.tools.travel import bounded_offers
 
@@ -131,10 +131,11 @@ def test_oversized_hotel_search_is_compacted_then_trimmed_whole_cards() -> None:
             "image_url": "https://example.test/i.jpg",
             "request_revision": 1,
         }
-        for index in range(6)
+        for index in range(15)
     ]
     kept, trimmed = bounded_offers(offers, ("w",))
-    assert trimmed and 1 <= len(kept) < 6
+    assert trimmed and len(kept) == len(offers)
+    assert [row["offer_id"] for row in kept] == [row["offer_id"] for row in offers]
     totals = [str(o["total"]) for o in kept]
     assert totals == [str(o["total"]) for o in offers[: len(kept)]]  # D7：上游顺序
     assert all("stay" not in o and "image_url" not in o for o in kept)

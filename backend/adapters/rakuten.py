@@ -13,7 +13,8 @@ from backend.adapters.external_api import REQUEST_DEADLINE, ApiUsage, parse_resp
 from backend.domain.external_data import ExternalDataError, GeoPoint, ProviderDataMode
 from backend.domain.hotel_details import StoredHotelDetails
 from backend.domain.hotel_recovery import HotelSearchDiagnostics, evaluate, nightly_upper
-from backend.domain.hotel_selection import hotel_rate_indices
+from backend.domain.hotel_requirements import quote_meets_requirements
+from backend.domain.hotel_selection import HOTEL_CANDIDATE_LIMIT, hotel_rate_indices
 from backend.domain.hotels import HotelOffer, Money
 from backend.domain.room_choices import recognized_room_choices
 from backend.domain.room_preferences import room_assessment, room_order
@@ -66,6 +67,7 @@ class Charge(BaseModel):
 MIN_PERSON_NIGHT_PRICE = Decimal(1000)
 SHOWN_PLAN_LABEL = "乐天返回的该酒店符合条件的套餐中最低价"
 DESTINATION_HOST = "travel.rakuten.co.jp"
+PAGE_SIZE = 30
 
 
 class Candidate(BaseModel):
@@ -163,6 +165,7 @@ class Rakuten:
         *,
         by_plan: bool = False,
         sort: str = "standard",
+        page: int = 1,
     ) -> tuple[tuple[Candidate, ...], int | None]:
         """by_plan=False按施設(searchPattern=0)每家一条；by_plan=True只用于单个酒店，列出其套餐。
 
@@ -181,7 +184,8 @@ class Rakuten:
             "adultNum": max(1, request.adults // request.rooms),
             "roomNum": request.rooms,
             "datumType": 1,
-            "hits": 30,
+            "hits": PAGE_SIZE,
+            "page": page,
             "responseType": "large",
             "searchPattern": 1 if by_plan else 0,
             "sort": sort,
@@ -231,7 +235,7 @@ class Rakuten:
         *,
         hotel_id: str | None = None,
         rate_id: str | None = None,
-        limit: int = 5,
+        limit: int = HOTEL_CANDIDATE_LIMIT,
         budget_nights: int | None = None,
     ) -> tuple[HotelOffer, ...]:
         return await self.search_diagnosed(
@@ -250,7 +254,7 @@ class Rakuten:
         *,
         hotel_id: str | None = None,
         rate_id: str | None = None,
-        limit: int = 5,
+        limit: int = HOTEL_CANDIDATE_LIMIT,
         budget_nights: int | None = None,
         diagnosis: HotelSearchDiagnostics | None = None,
         rescue_segments: int = 0,
@@ -259,7 +263,9 @@ class Rakuten:
     ) -> tuple[HotelOffer, ...]:
         assert request.start_date and request.end_date and request.adults and request.rooms
         nights = (request.end_date - request.start_date).days
-        first_day, rooms = request.start_date, request.rooms
+        rooms = request.rooms
+        if not 1 <= limit <= HOTEL_CANDIDATE_LIMIT:
+            raise ValueError(f"酒店数量必须为1至{HOTEL_CANDIDATE_LIMIT}")
         if self.usage.default_profile:  # 其他档位按配置的run_caps原值
             # 多城市共享全程晚数预算；实际报价仍只核查当前段，硬上限与每日额度不变。
             self.usage.run_caps["rakuten"] = (
@@ -283,8 +289,21 @@ class Rakuten:
             by_plan=by_plan,
             sort="+roomCharge" if _price_sorted else "standard",
         )
-        first = tuple(item for item in first if self._evaluation_room_fits(item, request))
         diagnosis = diagnosis if diagnosis is not None else HotelSearchDiagnostics()
+        upper = nightly_upper(budget_request or request)
+        first = tuple(item for item in first if self._evaluation_room_fits(item, request))
+        if not by_plan and not _price_sorted and found is not None and found > PAGE_SIZE:
+            first += await self._second_page(
+                request,
+                point,
+                first,
+                upper,
+                limit,
+                diagnosis,
+                reserve_calls=budget_nights
+                if self.usage.default_profile and budget_nights
+                else nights,
+            )
         diagnosis.upstream_count = found
         diagnosis.dropped_room = sum(
             room_assessment(i.room.roomName, request).room_preference_mismatch for i in first
@@ -293,7 +312,6 @@ class Rakuten:
             self.price(i, request, request.start_date) is None for i in first
         )
         diagnosis.dropped_min_price = sum(self.price_unreliable(i, request) for i in first)
-        upper = nightly_upper(budget_request or request)
         if by_plan:
             selected = tuple(
                 item
@@ -315,14 +333,28 @@ class Rakuten:
         else:
             selected = self.lowest_per_hotel(first, request)
             if upper is not None:
-                selected = tuple(
-                    sorted(
-                        selected,
-                        key=lambda i: (self.price(i, request, first_day) or Decimal(0)) / rooms,
-                    )
+                # 首晚价格只指导有限的跨晚核价取样，最终仍按上游顺序返回合格报价。
+                prioritized = sorted(
+                    selected, key=lambda item: not self._first_night_fits(item, request, upper)
                 )
-            if upper is None:
+                shortlist = {item.hotel.hotelNo for item in prioritized[:HOTEL_CANDIDATE_LIMIT]}
+                selected = tuple(item for item in selected if item.hotel.hotelNo in shortlist)
+            else:
                 selected = selected[:limit]
+            if nights > 1:
+                # 每店最多跟踪乐天设施响应的三个不同套餐，复用同一批酒店的逐晚查询。
+                packages = {item.hotel.hotelNo: {item.key: item} for item in selected}
+                for item in first:
+                    hotel_plans = packages.get(item.hotel.hotelNo)
+                    if hotel_plans is None or item.key in hotel_plans or len(hotel_plans) >= 3:
+                        continue
+                    if (
+                        self._qualification(item, request) is not False
+                        and self.price(item, request, request.start_date) is not None
+                        and not self.price_unreliable(item, request)
+                    ):
+                        hotel_plans[item.key] = item
+                selected = tuple(item for group in packages.values() for item in group.values())
         reason = (
             "儿童计价未知"
             if request.child_ages
@@ -383,6 +415,18 @@ class Rakuten:
                     totals[item.key] = (
                         previous + value if previous is not None and value is not None else None
                     )
+        if not by_plan and nights > 1:
+            selected = tuple(
+                min(
+                    group.values(),
+                    key=lambda item: (
+                        self._qualification(item, request) is None,
+                        totals[item.key] is None,
+                        totals[item.key] or Decimal("Infinity"),
+                    ),
+                )
+                for group in packages.values()
+            )
         now = datetime.now(UTC)
         more_url = None if by_plan else self.destination_url(first)
         offers = tuple(
@@ -454,9 +498,7 @@ class Rakuten:
                 and time.monotonic() + 8 + self.usage.rakuten_interval >= deadline
             ):
                 diagnosis.skipped = "deadline"
-            elif not self.usage.run_limits or self.usage.used.get("rakuten", 0) < (
-                self.usage.run_caps["rakuten"] or 0
-            ):
+            elif self._room_for_requests(1):
                 before_rescue = diagnosis.model_copy(deep=True)
                 diagnosis.steps.append("price_sorted_requery")
                 try:
@@ -493,6 +535,64 @@ class Rakuten:
         )
 
     @staticmethod
+    def _qualification(item: Candidate, request: TravelRequest) -> bool | None:
+        flag = item.room.withBreakfastFlag
+        return quote_meets_requirements(
+            request, item.room.roomName, None if flag is None else flag == 1, None
+        )
+
+    def _room_for_requests(self, count: int) -> bool:
+        cap = self.usage.run_caps["rakuten"]
+        return (
+            not self.usage.run_limits
+            or cap is None
+            or self.usage.used.get("rakuten", 0) + count <= cap
+        )
+
+    def _first_night_fits(self, item: Candidate, request: TravelRequest, upper: Decimal) -> bool:
+        assert request.start_date and request.rooms
+        price = self.stay_nightly_price(item, request, request.start_date)
+        return price is not None and price <= upper * request.rooms
+
+    async def _second_page(
+        self,
+        request: TravelRequest,
+        point: GeoPoint,
+        first: tuple[Candidate, ...],
+        upper: Decimal | None,
+        limit: int,
+        diagnosis: HotelSearchDiagnostics,
+        *,
+        reserve_calls: int,
+    ) -> tuple[Candidate, ...]:
+        assert request.start_date and request.end_date
+        sample = self.lowest_per_hotel(first, request)
+        affordable = [
+            item for item in sample if upper is None or self._first_night_fits(item, request, upper)
+        ]
+        qualified = sum(self._qualification(item, request) is True for item in affordable)
+        # 有可核价的房源但首晚全超上限时，优先留额度给已有的按价格重查。
+        if qualified >= limit or (sample and upper is not None and not affordable):
+            return ()
+        # 默认多城轮次还要为其他段的基础请求留额度，调用方可乱序查段。
+        if not self._room_for_requests(reserve_calls):
+            diagnosis.steps.append("second_page_skipped_quota")
+            return ()
+        deadline = REQUEST_DEADLINE.get()
+        if deadline is not None and time.monotonic() + 8 + self.usage.rakuten_interval >= deadline:
+            diagnosis.steps.append("second_page_skipped_deadline")
+            return ()
+        try:
+            more, _ = await self.query(request, request.start_date, point, page=2)
+        except ExternalDataError as error:
+            diagnosis.steps.append("second_page_failed")
+            if error.info.kind == "quota_exhausted":
+                diagnosis.skipped = "quota"
+            return ()
+        diagnosis.steps.append("standard_page_2")
+        return tuple(item for item in more if self._evaluation_room_fits(item, request))
+
+    @staticmethod
     def price_unreliable(item: Candidate, request: TravelRequest) -> bool:
         """每人每晚低于下限的第一晚价格视为促销价；未知价格不在此判断，也不补0。"""
         charge = item.charge
@@ -514,14 +614,10 @@ class Rakuten:
         best: dict[int, tuple[tuple[bool, Decimal], Candidate]] = {}
         for item in items:
             price = cls.price(item, request, item.charge.stayDate) if item.charge else None
-            assessment = room_assessment(item.room.roomName, request)
-            if (
-                price is None
-                or assessment.room_preference_mismatch
-                or cls.price_unreliable(item, request)
-            ):
+            qualified = cls._qualification(item, request)
+            if price is None or qualified is False or cls.price_unreliable(item, request):
                 continue
-            rank = (assessment.qualification_unknown, price)
+            rank = (qualified is None, price)
             current = best.get(item.hotel.hotelNo)
             if current is None or rank < current[0]:
                 best[item.hotel.hotelNo] = (rank, item)
@@ -529,7 +625,7 @@ class Rakuten:
         chosen = tuple(
             best[no][1] for no in dict.fromkeys(i.hotel.hotelNo for i in items) if no in best
         )
-        return tuple(chosen[i] for i in room_order([c.room.roomName for c in chosen], request))
+        return tuple(sorted(chosen, key=lambda item: cls._qualification(item, request) is None))
 
     @staticmethod
     def destination_url(items: tuple[Candidate, ...]) -> str | None:

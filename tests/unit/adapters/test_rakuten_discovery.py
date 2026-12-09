@@ -94,8 +94,10 @@ def test_pattern1_sample_documents_old_failure_six_hotels_promo_prices() -> None
 def test_hotel_pattern_sample_gives_five_distinct_hotels_in_upstream_order() -> None:
     seen: list[httpx.Request] = []
     found, usage = asyncio.run(run(serve(fixture(HOTEL_0), seen)))
-    assert [o.hotel_id for o in found] == ["134763", "19934", "67292", "104526", "130025"]
-    assert len({o.hotel_id for o in found}) == 5 and usage.calls == 1
+    # 104526 的样本写明喫煙，不能作为禁烟房；其余的独立房资格待核实，补查第二页。
+    assert [o.hotel_id for o in found] == ["134763", "19934", "67292", "130025", "40768"]
+    assert len({o.hotel_id for o in found}) == 5 and usage.calls == 2
+    assert seen[1].url.params["page"] == "2"
     assert all(o.included_total and o.included_total >= MIN_PERSON_NIGHT_PRICE for o in found)
     assert found[2].included_total == Decimal(7830)
     params = dict(seen[0].url.params)
@@ -217,12 +219,12 @@ def test_multi_night_requeries_shown_hotels_with_same_plan_and_unknown_when_plan
 
     def handle(req: httpx.Request) -> httpx.Response:
         seen.append(req)
-        return httpx.Response(200, json=first if len(seen) == 1 else second)
+        return httpx.Response(200, json=second if "hotelNo" in req.url.params else first)
 
     found, usage = asyncio.run(run(handle, trip(2)))
-    assert usage.calls == 2
-    again = dict(seen[1].url.params)
-    assert again["hotelNo"] == "134763,19934,67292,104526,130025"
+    assert usage.calls == 3 and seen[1].url.params["page"] == "2"
+    again = dict(seen[2].url.params)
+    assert again["hotelNo"] == "134763,19934,67292,130025,40768"
     assert (again["searchPattern"], again["squeezeCondition"]) == ("0", "kinen")
     assert found[0].included_total is None and "完整总价未知" in (found[0].total_reason or "")
     assert found[1].included_total == Decimal(12600 + 10000)
@@ -311,3 +313,123 @@ def test_single_hotel_plan_cap_and_limit_without_extra_nightly_calls() -> None:
     assert [o.hotel_id for o in found] == ["1", "2", "3", "4"] and usage.calls == 1
     found, _ = asyncio.run(run(serve(payload), hotel_id="1"))
     assert [o.hotel_id for o in found] == ["1", "1"]
+
+
+def test_two_pages_share_one_hotel_pool_and_budget_is_checked_before_truncation() -> None:
+    from tests.unit.domain.test_hotel_recovery import budget_request
+
+    first = fixture(HOTEL_0)
+    hotel = entries(first)[0]
+    seen: list[str] = []
+
+    def handle(req: httpx.Request) -> httpx.Response:
+        page = req.url.params.get("page", "1")
+        seen.append(page)
+        start = 1 if page == "1" else 30
+        hotels = []
+        for number in range(start, start + 30):
+            row = copy.deepcopy(hotel)
+            for part in row:
+                if "hotelBasicInfo" in part:
+                    part["hotelBasicInfo"]["hotelNo"] = number
+            for room in room_parts(row):
+                if "dailyCharge" in room:
+                    room["dailyCharge"]["rakutenCharge"] = 5000 if number >= 27 else 20000
+            hotels.append(row)
+        return httpx.Response(200, json={"pagingInfo": {"recordCount": 200}, "hotels": hotels})
+
+    request = trip().model_copy(update={"lodging_budget": budget_request().lodging_budget})
+    offers, _ = asyncio.run(run(handle, request, limit=15))
+    assert seen == ["1", "2"]
+    assert [offer.hotel_id for offer in offers] == [str(n) for n in range(27, 42)]
+
+
+def test_explicit_budget_does_not_pad_one_match_with_costly_offers() -> None:
+    from tests.unit.domain.test_hotel_recovery import budget_request
+
+    base = fixture(HOTEL_0)
+    set_charge(base, 20000)
+    for room in room_parts(entries(base)[0]):
+        if "dailyCharge" in room:
+            room["dailyCharge"]["rakutenCharge"] = 6000
+    base["pagingInfo"] = {"recordCount": len(entries(base))}
+    request = trip().model_copy(update={"lodging_budget": budget_request().lodging_budget})
+    offers, usage = asyncio.run(run(serve(base), request, limit=15))
+    assert usage.calls == 1
+    assert [(o.hotel_id, o.total) for o in offers] == [("134763", Decimal(6000))]
+
+
+def test_required_meal_and_bed_are_checked_before_hotel_and_pool_limits() -> None:
+    hotel = entries(fixture(HOTEL_0))[0]
+
+    def row(
+        number: int, plan: int, breakfast: int, room_name: str, price: int
+    ) -> list[dict[str, Any]]:
+        candidate = copy.deepcopy(hotel)
+        for part in candidate:
+            if "hotelBasicInfo" in part:
+                part["hotelBasicInfo"]["hotelNo"] = number
+        for room in room_parts(candidate):
+            if "roomBasicInfo" in room:
+                room["roomBasicInfo"].update(
+                    planId=plan, withBreakfastFlag=breakfast, roomName=room_name
+                )
+            if "dailyCharge" in room:
+                room["dailyCharge"]["rakutenCharge"] = price
+        return candidate
+
+    hotels = [row(i, 1, 0, "禁煙 ツイン", 5000) for i in range(1, 21)]
+    hotels.extend(row(i, 2, 1, "禁煙 ダブル", 6000) for i in range(16, 21))
+    hotels.extend(row(i, 3, 1, "禁煙 ツイン", 7000) for i in range(16, 21))
+    request = trip(constraints=("必须含早餐", "床型：双床", "房型：禁烟"))
+    payload = cast(dict[str, JsonValue], {"pagingInfo": {"recordCount": 20}, "hotels": hotels})
+    offers, _ = asyncio.run(run(serve(payload), request, limit=15))
+    assert [offer.hotel_id for offer in offers] == [str(i) for i in range(16, 21)]
+    assert all(offer.breakfast and offer.total == Decimal(7000) for offer in offers)
+
+
+def test_multinight_hotel_uses_available_second_plan_without_extra_requests() -> None:
+    hotel = entries(fixture(HOTEL_0))[0]
+
+    def handle(req: httpx.Request) -> httpx.Response:
+        day = req.url.params["checkinDate"]
+        options = []
+        for plan, amount in [(111, 4000), (222, 5000)]:
+            if day != "2026-10-11" and plan == 111:
+                continue
+            option = copy.deepcopy(hotel)
+            for part in room_parts(option):
+                if "roomBasicInfo" in part:
+                    part["roomBasicInfo"]["planId"] = plan
+                if "dailyCharge" in part:
+                    part["dailyCharge"].update(stayDate=day, rakutenCharge=amount)
+            options.append(option)
+        return httpx.Response(200, json={"pagingInfo": {"recordCount": 1}, "hotels": options})
+
+    offers, usage = asyncio.run(run(handle, trip(2, constraints=())))
+    assert usage.calls == 2 and len(offers) == 1
+    assert offers[0].total == Decimal(10000) and ":222:" in offers[0].rate_id
+
+
+def test_one_optional_page_leaves_room_to_search_all_three_stays() -> None:
+    class LimitedUsage(_CountingUsage):
+        async def consume(self, api: str) -> None:
+            await super().consume(api)
+            used = self.used.get("rakuten", 0) + 1
+            cap = self.run_caps["rakuten"]
+            assert cap is not None and used <= cap
+            self.used["rakuten"] = used
+
+    async def exercise() -> list[str]:
+        usage = LimitedUsage({"RAKUTEN_MIN_INTERVAL_SECONDS": "0"})
+        seen: list[httpx.Request] = []
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(serve(fixture(HOTEL_0), seen))
+        ) as http:
+            provider = Rakuten("test", "test", "", "", http, usage)
+            for _ in range(3):
+                offers = await provider.search(trip(), POINT, limit=15, budget_nights=3)
+                assert offers
+        return [req.url.params["page"] for req in seen]
+
+    assert asyncio.run(exercise()) == ["1", "2", "1", "1"]

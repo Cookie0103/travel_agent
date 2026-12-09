@@ -39,7 +39,9 @@ class SyntheticRakuten(Rakuten):
         *,
         by_plan: bool = False,
         sort: str = "standard",
+        page: int = 1,
     ) -> tuple[tuple[Candidate, ...], int | None]:
+        assert page == 1  # 本组固定样本的上游总数不超过一页。
         self.calls.append((day, sort))
         candidate = candidates(sample())[0]
         assert candidate.charge

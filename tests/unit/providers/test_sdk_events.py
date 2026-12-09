@@ -37,3 +37,23 @@ def test_foreign_event_is_rejected_before_callback(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="身份"):
         EventReader(path, RunContext(uuid4()), received.append).drain()
     assert not received
+
+
+def test_large_hotel_panel_reaches_page_with_original_order_and_receipt(tmp_path: Path) -> None:
+    path = tmp_path / "hotel-panel"
+    ctx = RunContext(uuid4())
+    cards = [{"hotel_id": i, "booking_url": "x" * 1_500} for i in range(60)]
+    event = RuntimeEvent(
+        ctx,
+        "presentation",
+        presentation={"data": {"component": "hotel_comparison", "cards": cards}},
+        commerce_receipt={"selection": {"groups": [1, 2, 3, 4, 5, 6]}},
+    )
+    save_event(path, event)
+    received: list[RuntimeEvent] = []
+    EventReader(path, ctx, received.append).drain()
+    assert received == [event]
+    text_path = tmp_path / "oversized-text"
+    save_event(text_path, RuntimeEvent(ctx, "text", text="x" * 70_000))
+    with pytest.raises(ValueError, match="长度上限"):
+        EventReader(text_path, ctx, received.append).drain()

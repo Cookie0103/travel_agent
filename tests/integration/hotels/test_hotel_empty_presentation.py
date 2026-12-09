@@ -230,7 +230,6 @@ def test_delayed_sdk_presentation_keeps_the_original_budget_revision_and_replays
     from backend.providers.claude_agent.events import EventReader, save_event
     from backend.services.hotel_commerce import product_scoring
     from backend.services.hotel_shortlist import replay_group
-    from backend.services.hotels import HotelService
 
     runner, travel, owner = travel_setup
 
@@ -240,16 +239,16 @@ def test_delayed_sdk_presentation_keeps_the_original_budget_revision_and_replays
                 db, owner.user_id, owner.session_id, uuid4(), "推荐京都酒店", "offline"
             )
             ctx = RunContext(owner.user_id, owner.session_id, row.id)
-        records = await HotelService(travel).search(ctx, 1, limit=5)
         args = {
             "component": "hotel_comparison",
             "expected_revision": 1,
-            "offer_ids": [record.entity_id for record in records],
         }
         # 使用 SDK 的实际工具桥连本地 PG，不启动模型或供应商调用。
         dsn = travel.database.engine.url.render_as_string(hide_password=False)
         events: list[RuntimeEvent] = []
         async with database_tools(dsn) as sdk_tools:
+            found = await sdk_tools.execute(ctx, "search_hotel_offers", {"expected_revision": 1})
+            assert found.code is None and found.evidence_ids
             result = await execute_observed(
                 sdk_tools,
                 ctx,
@@ -258,6 +257,19 @@ def test_delayed_sdk_presentation_keeps_the_original_budget_revision_and_replays
                 events.append,
                 definition=next(d for d in DEFINITIONS if d.name == "present_travel_result"),
             )
+            targeted = await sdk_tools.execute(
+                ctx,
+                "search_hotel_offers",
+                {"expected_revision": 1, "segment_arrive": "2026-11-03", "limit": 2},
+            )
+            assert targeted.code is None
+            partial = await sdk_tools.execute(ctx, "present_travel_result", args)
+            assert partial.commerce_receipt is not None
+            partial_selection = partial.commerce_receipt["selection"]
+            assert isinstance(partial_selection, dict)
+            partial_group = partial_selection["groups"][0]
+            assert partial_group["candidate_count"] == 2
+            assert partial_group["reason"] == "limited_search"
         assert result.code is None and result.commerce_receipt is not None
         assert not any(
             key in str(result.payload())
@@ -287,7 +299,11 @@ def test_delayed_sdk_presentation_keeps_the_original_budget_revision_and_replays
             selection = receipt["selection"]
             assert isinstance(selection, dict)
             group = selection["groups"][0]
-            assert group["candidate_count"] == 5 and group["shown_count"] == 3
+            candidates = found.data["offers"]
+            displayed = result.data["cards"]
+            assert isinstance(candidates, list) and isinstance(displayed, list)
+            assert group["candidate_count"] == len({c["hotel_id"] for c in candidates}) == 6
+            assert group["shown_count"] == len({c["hotel_id"] for c in displayed})
             assert replay_group(group, product_scoring())["selected_jpy"] == receipt["total_jpy"]
         await service.close()
 

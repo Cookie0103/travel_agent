@@ -37,7 +37,7 @@ NEXT_STEPS: dict[Task, str] = {
     ),
     "hotel_comparison": (
         "酒店比较：search_hotel_offers查询报价 -> "
-        "present_travel_result(component=hotel_comparison, expected_revision, offer_ids)展示"
+        "present_travel_result(component=hotel_comparison, expected_revision)展示每段推荐"
     ),
 }
 
@@ -137,7 +137,7 @@ class DatabaseTools:
                         if remaining
                         else "用户还没为每个住宿段选定酒店（单城市就是一段）。"
                         "未展示候选就先逐段search_hotel_offers再"
-                        "present_travel_result展示全部候选，然后停下：用户可点页面按钮选、在聊天里贴乐天链接/说酒店名"
+                        "present_travel_result展示推荐，然后停下：用户可点页面按钮选、在聊天里贴乐天链接/说酒店名"
                         "（你调用select_hotel_from_chat），或点“先不选酒店，先排行程”。不要自动选酒店，不要估算路线或暂存。"
                     ),
                     detail=("hotel_selection_required",),
@@ -210,11 +210,11 @@ class DatabaseTools:
             multi = isinstance(shown_request, dict) and bool(shown_request.get("segments"))
             return (
                 (
-                    "请先逐住宿段调用search_hotel_offers(limit=3, segment_arrive)，"
+                    "请先逐住宿段调用search_hotel_offers(segment_arrive=该段入住日)，"
                     if multi
-                    else "请先调用search_hotel_offers(limit=5)，"
+                    else "请先调用search_hotel_offers，"
                 )
-                + "再present_travel_result展示全部候选，然后停下等待用户选酒店"
+                + "再present_travel_result展示每段推荐，省略offer_ids，然后等待用户选酒店"
                 "（页面按钮、聊天里贴乐天链接/酒店名，或先不选酒店先排行程）；不要自动选酒店。"
             )
         steps = [NEXT_STEPS[task] for task in ready if task in NEXT_STEPS]

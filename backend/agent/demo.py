@@ -77,7 +77,7 @@ async def demo_command(
 
 
 async def compare_demo(call: DemoCall, request: TravelRequest) -> str:
-    offers = await call("search_hotel_offers", {"expected_revision": request.revision, "limit": 5})
+    offers = await call("search_hotel_offers", {"expected_revision": request.revision})
     rows = cast(list[dict[str, object]], offers.data["offers"])
     if not rows:
         return (
@@ -88,7 +88,6 @@ async def compare_demo(call: DemoCall, request: TravelRequest) -> str:
         {
             "component": "hotel_comparison",
             "expected_revision": request.revision,
-            "offer_ids": [row["offer_id"] for row in rows],
         },
     )
     text = "离线脚本已比较模拟酒店。价格与结论由服务端计算，非实时库存。"
