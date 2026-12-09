@@ -52,12 +52,12 @@ def test_other_results_are_not_auto_presented(name: str, result: ToolResult) -> 
     assert presenter.calls == []
 
 
-def test_failed_presentation_is_not_reported_as_shown() -> None:
+def test_failed_presentation_returns_the_reason_to_the_stage_caller() -> None:
     presenter = Presenter(ToolResult({}, code="blocked"))
     result = staged("complete")
     assert (
         asyncio.run(auto_present(presenter, RunContext(uuid4()), "stage_plan_change", result))
-        is None
+        is presenter.result
     )
 
 

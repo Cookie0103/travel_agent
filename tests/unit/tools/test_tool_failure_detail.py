@@ -234,7 +234,9 @@ def test_repeated_stage_after_repair_cap_keeps_original_stage_reason() -> None:
     }
 
     class FakePlans:
-        async def stage(self, context: RunContext, parsed: Any, *, before_validate: Any) -> Any:
+        async def stage(
+            self, context: RunContext, parsed: Any, *, before_validate: Any, on_validated: Any
+        ) -> Any:
             before_validate(parsed.change.proposal)
 
     guarded.plans = cast(Any, FakePlans())

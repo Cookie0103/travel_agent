@@ -3,6 +3,7 @@
 import asyncio
 import json
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, Mock
 from uuid import UUID, uuid4
 
 import httpx
@@ -13,13 +14,14 @@ from backend.agent.demo import COMMANDS, demo_command
 from backend.api.app import create_app
 from backend.domain.catalog import Place
 from backend.domain.evidence import EvidenceRecord
-from backend.domain.execution import RunContext
+from backend.domain.execution import RunContext, RuntimeEvent
 from backend.domain.itinerary import ItineraryProposal, ProposedItem, RouteInput
 from backend.domain.plans import PlanDraft, SavedPlan, StageInput
 from backend.domain.travel_request import RequestPatch
 from backend.persistence import plans
 from backend.persistence.models import (
     EvidenceRow,
+    MemoryFactRow,
     PlanDraftRow,
     PlanRow,
     PlanVersionRow,
@@ -27,10 +29,13 @@ from backend.persistence.models import (
 )
 from backend.services.catalog import CatalogService
 from backend.services.common import ServiceError, transaction
-from backend.services.planning import PlanningService
+from backend.services.hotels import HotelService
+from backend.services.planning import PlanningService, validate_proposal
 from backend.services.plans import LockInput, PlanService
 from backend.services.sessions import DemoLogin, SessionService
 from backend.services.travel import TravelService
+from backend.tools.contracts import ToolResult
+from backend.tools.execution import auto_present, execute_observed
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from tests.integration.plans.test_planning import destinations, proposal
 from tests.integration.travel.test_travel import travel_setup as travel_setup
@@ -589,6 +594,165 @@ def test_fixed_three_day_demo_never_repeats_sightseeing_entities(
         assert len({record.entity_id for record in evidence}) == 6
         saved = await PlanService(travel).confirm(context.user_id, draft.draft_id)
         assert saved.version == 1
+
+    runner.run(exercise())
+
+
+@pytest.mark.parametrize(
+    "change", ["none", "evidence", "invalidated", "draft", "preference", "revision"]
+)
+def test_immediate_auto_presentation_reuses_only_current_validation(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    monkeypatch: pytest.MonkeyPatch,
+    change: str,
+) -> None:
+    from backend.services import plans as plan_service
+
+    runner, travel, context = travel_setup
+    validate = AsyncMock(wraps=validate_proposal)
+    monkeypatch.setattr(plan_service, "validate_proposal", validate)
+
+    async def exercise() -> None:
+        first, _ = await destinations(travel, context)
+        args = initial_args(proposal(first)).model_dump(mode="json")
+        executor = TravelToolExecutor(travel)
+        events: list[RuntimeEvent] = []
+
+        class BetweenTools:
+            async def execute(
+                self, ctx: RunContext, name: str, arguments: dict[str, object]
+            ) -> ToolResult:
+                if name == "present_travel_result" and change == "revision":
+                    await travel.patch_request(
+                        ctx,
+                        RequestPatch.model_validate(
+                            {"expected_revision": 1, "set": {"budget": "20000"}}
+                        ),
+                    )
+                elif name == "present_travel_result" and change != "none":
+                    async with transaction(travel.database) as db:
+                        if change == "preference":
+                            db.add(
+                                MemoryFactRow(
+                                    user_id=ctx.user_id,
+                                    session_id=ctx.session_id,
+                                    key="wake_time",
+                                    value="11:00",
+                                    scope="trip",
+                                    source="manual",
+                                    status="active",
+                                )
+                            )
+                        elif change == "draft":
+                            draft_row = await db.get(PlanDraftRow, UUID(str(arguments["draft_id"])))
+                            assert draft_row
+                            draft = PlanDraft.model_validate(draft_row.payload)
+                            item = draft.content.items[0]
+                            altered = item.model_copy(update={"end": item.start})
+                            content = draft.content.model_copy(update={"items": (altered,)})
+                            draft_row.payload = draft.model_copy(
+                                update={"content": content}
+                            ).model_dump(mode="json")
+                        else:
+                            row = await db.get(EvidenceRow, first.evidence_id)
+                            assert row
+                            if change == "invalidated":
+                                row.invalidated = True
+                            else:
+                                row.payload = {**row.payload, "content_version": "refreshed"}
+                return await executor.execute(ctx, name, arguments)
+
+        name = "stage_plan_change"
+        result = await execute_observed(
+            BetweenTools(),
+            context,
+            name,
+            args,
+            events.append,
+            definition=next(d for d in DEFINITIONS if d.name == name),
+        )
+        assert result.code is None
+        assert validate.await_count == (1 if change in {"none", "revision"} else 2)
+        shown = [
+            event
+            for event in events
+            if event.kind == "presentation" and event.tool_name == "present_travel_result"
+        ]
+        if change in {"invalidated", "draft", "revision"}:
+            assert (
+                not shown and "presented" not in result.data and result.data["presentation_issue"]
+            )
+            if change == "draft":
+                public = await PlanService(travel).get_draft(
+                    context.user_id, UUID(str(result.data["draft_id"]))
+                )
+                updated = public["validation"]
+                assert isinstance(updated, dict) and updated["status"] == "conflict"
+                assert result.data["validation"] == updated
+            return
+        assert len(shown) == 1 and "presented" in result.data
+        public = await PlanService(travel).get_draft(
+            context.user_id, UUID(str(result.data["draft_id"]))
+        )
+        event = shown[0].presentation
+        assert isinstance(event, dict) and isinstance(event["data"], dict)
+        assert result.data["validation"] == event["data"]["validation"] == public["validation"]
+        if change == "preference":
+            assert any(
+                check["code"] == "daily_hours" for check in event["data"]["validation"]["checks"]
+            )
+        if change == "none":
+            draft_id = UUID(str(result.data["draft_id"]))
+            explicit = await executor.execute(
+                context,
+                "present_travel_result",
+                {
+                    "component": "itinerary",
+                    "draft_id": str(draft_id),
+                },
+            )
+            assert explicit.code is None and validate.await_count == 2
+            saved = await PlanService(travel).confirm(context.user_id, draft_id)
+            assert saved.version == 1 and validate.await_count == 3
+
+    runner.run(exercise())
+
+
+def test_auto_presentation_rechecks_quote_that_expires_before_its_evidence(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from backend.services import planning
+    from backend.services import plans as plan_service
+
+    runner, travel, context = travel_setup
+
+    async def exercise() -> None:
+        place, _ = await destinations(travel, context)
+        hotel = (await HotelService(travel).search(context, 1, limit=1))[0]
+        now = datetime.now(UTC)
+        assert isinstance(hotel.value, dict)
+        expires = now + timedelta(seconds=10)
+        updated = hotel.model_dump(mode="json")
+        updated["value"] = {**hotel.value, "expires_at": expires.isoformat()}
+        async with transaction(travel.database) as db:
+            row = await db.get(EvidenceRow, hotel.evidence_id)
+            assert row and hotel.valid_until > expires
+            row.payload = updated
+        candidate = proposal(place).model_copy(update={"hotel_evidence_id": hotel.evidence_id})
+        executor = TravelToolExecutor(travel)
+        staged = await executor.execute(
+            context, "stage_plan_change", initial_args(candidate).model_dump(mode="json")
+        )
+        assert staged.code is None and staged.staged_validation is not None
+        clock = Mock(now=Mock(return_value=expires))
+        monkeypatch.setattr(plan_service, "datetime", clock)
+        monkeypatch.setattr(planning, "datetime", clock)
+        checked = AsyncMock(wraps=validate_proposal)
+        monkeypatch.setattr(plan_service, "validate_proposal", checked)
+        attempt = await auto_present(executor, context, "stage_plan_change", staged)
+        assert attempt and attempt.code and "报价" in attempt.suggestion
+        assert checked.await_count == 1
 
     runner.run(exercise())
 

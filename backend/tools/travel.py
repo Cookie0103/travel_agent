@@ -45,7 +45,7 @@ from backend.services.common import ServiceError
 from backend.services.draft_feedback import STATE_TOOLS, observe_feedback
 from backend.services.hotel_selection import HotelSelectionService
 from backend.services.hotels import HotelService, cards
-from backend.services.planning import PlanningService
+from backend.services.planning import PlanningService, ValidatedProposal
 from backend.services.plans import PlanInput, PlanService
 from backend.services.travel import TravelService, require_revision
 from backend.tools.contracts import (
@@ -59,6 +59,7 @@ from backend.tools.contracts import (
     validation_paths,
     with_repair_rounds,
 )
+from backend.tools.execution import AUTO_PRESENTATION
 from backend.tools.fencing import fence
 from backend.tools.grounding import grounded_fields
 from backend.tools.region_wiki import RegionSearchInput, region_result
@@ -912,10 +913,12 @@ class TravelToolExecutor:
                 and self.best[0].expected_revision == parsed.change.proposal.expected_revision
             ):  # 修复次数已用完：暂存目前冲突最少的候选，而不是被拒后无草稿
                 parsed = StageInput(change=InitialStage(kind="initial", proposal=self.best[0]))
+            validations: list[ValidatedProposal] = []
             draft = await self.plans.stage(
                 context,
                 parsed,
                 before_validate=lambda proposal: self._take_validation(proposal, staging=True),
+                on_validated=validations.append,
             )
             self._remember(draft.content.proposal(draft.request_revision), draft.validation)
             data = draft.summary()
@@ -933,7 +936,11 @@ class TravelToolExecutor:
                     }
             if self.feedback_hints is not None or self.skill_config.record_reflection:
                 self.feedback_staged = draft
-            return ToolResult(data, detail=report_detail(draft.validation))
+            return ToolResult(
+                data,
+                detail=report_detail(draft.validation),
+                staged_validation=validations[-1] if validations else None,
+            )
         if isinstance(parsed, PlanInput):
             data = await self.plans.get(
                 context.user_id, parsed.plan_id, session_id=context.session_id
@@ -943,11 +950,23 @@ class TravelToolExecutor:
             return bounded_plan(ToolResult(data))
         if isinstance(parsed, PresentationInput) and parsed.component == "itinerary":
             assert parsed.draft_id is not None
+            automatic = AUTO_PRESENTATION.get()
+            if automatic and automatic[:2] != (context, str(parsed.draft_id)):
+                automatic = None
             data = await self.plans.get_draft(
-                context.user_id, parsed.draft_id, session_id=context.session_id
+                context.user_id,
+                parsed.draft_id,
+                session_id=context.session_id,
+                validated=automatic[2].staged_validation if automatic else None,
             )
             validation = data.get("validation")
             unresolved = isinstance(validation, dict) and validation.get("status") == "conflict"
+            if automatic and unresolved:
+                return ToolResult(
+                    {"validation": validation},
+                    code="conflict",
+                    suggestion="草稿复检发现硬冲突，请按最新报告修正后再展示",
+                )
             return bounded_plan(
                 ToolResult(
                     data,

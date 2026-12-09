@@ -1,7 +1,7 @@
 """工具契约的唯一来源；MCP 只注册此定义，业务执行入口不依赖 SDK。"""
 
 from dataclasses import dataclass, replace
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -9,6 +9,10 @@ from pydantic import ValidationError
 from backend.domain.execution import ErrorCode, RunContext
 from backend.domain.external_data import DataMode, ExternalAttempt
 from backend.domain.tool_facts import SkillUse
+
+if TYPE_CHECKING:
+    from backend.services.planning import ValidatedProposal
+
 
 RESULT_LIMIT = 8000
 # present_travel_result的整个展示就是工具结果：5-6张带停留条件/链接/地址/坐标/证据的酒店卡
@@ -76,6 +80,8 @@ class ToolResult:
     external_skill_needed: bool = False
     draft_feedback: dict[str, object] | None = None
     commerce_receipt: dict[str, object] | None = None  # 只给服务端，不进入工具正文
+
+    staged_validation: "ValidatedProposal | None" = None  # 仅随暂存回执交给同次自动展示
 
     def payload(self, *, include_skills: bool = True) -> dict[str, object]:
         """正文状态是工具契约的一部分，兼容忽略 MCP is_error 的模型。"""
