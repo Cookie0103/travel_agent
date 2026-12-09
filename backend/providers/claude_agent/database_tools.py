@@ -64,6 +64,7 @@ class DatabaseTools:
         supplier_url: str | None = None,
         *,
         real_data: bool = False,
+        limit_tool_calls: bool = True,
         evaluation_fault: EvaluationFault | None = None,
         evaluation_world: EvaluationWorld | None = None,
         selection_market: ScoringMarket | None = None,
@@ -86,7 +87,7 @@ class DatabaseTools:
         )
         self.executor = TravelToolExecutor(
             self.travel,
-            max_calls=current().max_calls,
+            max_calls=current().max_calls if limit_tool_calls else None,
             max_validations=current().max_validations,
         )
         self.executor.bookings.supplier = SupplierClient(supplier_url)
@@ -178,7 +179,7 @@ class DatabaseTools:
                 if self.executor.max_calls is not None
                 else "\n本轮没有工具次数上限；不要重复已拒绝的相同调用，出错需定位后修正。"
             )
-            + "找到相关结果后不要重复搜索，保留调用次数完成用户要求的校验/暂存/展示。"
+            + "找到够用的结果就完成用户要求的校验、暂存和展示。"
             "目录详情使用place_id/article_id，行程与路线使用evidence_id，不互换。"
             + (
                 "\n本次评测仅首次校验，不允许反馈后修复；暂存和用户确认仍须校验。"
@@ -238,6 +239,7 @@ async def database_tools(
     supplier_url: str | None = None,
     *,
     real_data: bool = False,
+    limit_tool_calls: bool = True,
     evaluation_fault: EvaluationFault | None = None,
     evaluation_world: EvaluationWorld | None = None,
     selection_market: ScoringMarket | None = None,
@@ -252,6 +254,7 @@ async def database_tools(
             database,
             supplier_url,
             real_data=real_data,
+            limit_tool_calls=limit_tool_calls,
             evaluation_fault=evaluation_fault,
             evaluation_world=evaluation_world,
             selection_market=selection_market,
