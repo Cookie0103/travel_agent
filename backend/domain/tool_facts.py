@@ -15,6 +15,20 @@ SkillName = Literal[
     "budget-relaxation",
     "external-errors",
     "repair-limit",
+    "trip-intake",
+    "day-planning",
+    "preference-memory",
+    "place-selection",
+    "route-estimation",
+    "weather-planning",
+    "hotel-pick",
+    "ota-handoff",
+    "budget-scope",
+    "hotel-room-plans",
+    "draft-review",
+    "draft-resume",
+    "content-reading",
+    "booking-hold",
 ]
 
 ExperimentSkillName = Literal[

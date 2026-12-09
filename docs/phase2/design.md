@@ -559,3 +559,16 @@ GEPA 用轨迹的文字反馈提出修改，ACE 将修订限制为局部增量�
 选榜由服务端完成。先按酒店标识去重，再对候选名单应用用户明确指定的排序或商业策略。商业策略沿用冻结的选择概率、模拟合同和合作限制。小榜保留原有精确比较，大榜用有界搜索，最多选十家，同一家可以展开不同套餐。关键评分资料不足时回退到业务默认顺序。整张榜单的模拟金额保存在私有展示记录，只有用户站内选用商业榜内酒店才进入选用明细。
 
 普通查询会保留本轮完整候选。模型只回传其中几个报价标识时，服务端仍可用完整池选榜。显式限制检索数量所得的小池只用于比较，收据标为 `limited_search`，不计入商业选用。用户点开乐天不改变站内选择；贴回乐天链接或明确说明在站外改选后，按新的来源记录住宿。
+
+### 2026-12-09 单主 Agent 的二十项业务 Skill
+
+模型通过 `load_skill(name)` 读取一份业务说明。工具定义中每个名称配一个适用场景。正文只在显式调用或服务端业务回执命中条件后进入模型上下文。
+
+| 用户任务 | Skill 名称 |
+| --- | --- |
+| 记录条件和偏好 | `trip-intake`、`budget-scope`、`preference-memory` |
+| 比较和选择住宿 | `hotel-comparison`、`hotel-room-plans`、`budget-relaxation`、`hotel-pick`、`ota-handoff`、`booking-hold` |
+| 找资料、排各天活动 | `content-reading`、`place-selection`、`day-planning`、`route-estimation`、`weather-planning`、`multi-city` |
+| 草稿、改程及异常 | `draft-review`、`draft-resume`、`itinerary-revision`、`repair-limit`、`external-errors` |
+
+九项还支持服务端随工具回执附带。多城分段、住宿预算放宽、外部异常、修复上限沿用原信号。新增信号是确认卡已发或待答、无确认卡且行程就绪、暂存返回实际偏好卡、成功展示非空酒店比较卡、暂存草稿的校验为 partial 或 conflict。无空间附带的正文仍可主动读，已送达的说明在同轮去重。用户授权、证据引用及用户确认继续常驻。

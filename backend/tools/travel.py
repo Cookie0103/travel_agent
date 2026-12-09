@@ -76,6 +76,30 @@ class EntityInput(BaseModel):
     )
 
 
+SKILL_TOPICS: dict[SkillName, str] = {
+    "hotel-comparison": "解释已展示酒店差异",
+    "itinerary-revision": "只改指定活动或时段",
+    "multi-city": "跨城分段和转场",
+    "budget-relaxation": "无房或预算放宽卡",
+    "external-errors": "供应商失败或重试",
+    "repair-limit": "修复额度耗尽",
+    "trip-intake": "登记需求与确认卡",
+    "day-planning": "分天安排活动和时段",
+    "preference-memory": "本次及长期偏好",
+    "place-selection": "筛选景点候选",
+    "route-estimation": "核对相邻活动交通",
+    "weather-planning": "户外活动与雨天备选",
+    "hotel-pick": "站内选酒店或跳过",
+    "ota-handoff": "乐天外链与站外选宿",
+    "budget-scope": "区分全程与住宿预算",
+    "hotel-room-plans": "比较同店房型和套餐",
+    "draft-review": "解释草稿校验与修复",
+    "draft-resume": "恢复中断的行程展示",
+    "content-reading": "查攻略并引用原文",
+    "booking-hold": "模拟暂留与用户确认",
+}
+
+
 class SkillInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     name: SkillName
@@ -206,7 +230,8 @@ DEFINITIONS = (
     ),
     ToolDefinition(
         "load_skill",
-        "按白名单加载业务步骤；文本不授予额外工具权限。",
+        "按当前任务选一项，返回操作说明。工具权限不变。\n"
+        + "\n".join(f"{name}：{topic}" for name, topic in SKILL_TOPICS.items()),
         SkillInput.model_json_schema(),
     ),
     ToolDefinition(
@@ -403,8 +428,32 @@ def external_skill_signal(attempt: ExternalAttempt) -> bool:
     )
 
 
+def within_result_limit(definition: ToolDefinition, result: ToolResult) -> bool:
+    limit = definition.max_result_chars
+    segments = result.data.get("segments")
+    if definition.name == "present_travel_result" and isinstance(segments, list) and segments:
+        limit *= len(segments)
+    return len(json.dumps(result.model_payload(), ensure_ascii=False, default=str)) <= limit
+
+
 def signalled_skills(name: str, result: ToolResult) -> tuple[SkillName, ...]:
     available: list[SkillName] = []
+    if name == "update_conversation_state" and result.code is None:
+        card = result.data.get("trip_ask_card")
+        ready = result.data.get("ready_tasks")
+        if card in ("issued", "pending"):
+            available.append("trip-intake")
+        elif card == "none" and isinstance(ready, list) and "itinerary" in ready:
+            available.append("day-planning")
+    if name == "stage_plan_change" and result.code is None and result.data.get("memory_choices"):
+        available.append("preference-memory")
+    if name == "present_travel_result" and result.code is None:
+        if result.data.get("component") == "hotel_comparison" and result.data.get("cards"):
+            available.append("hotel-comparison")
+    if name == "stage_plan_change" and result.code is None:
+        report = result.data.get("validation")
+        if isinstance(report, dict) and report.get("status") in ("partial", "conflict"):
+            available.append("draft-review")
     if result.segmented:
         available.append("multi-city")
     diagnosis = result.data.get("relaxation")
@@ -579,7 +628,6 @@ class TravelToolExecutor:
         text = with_repair_rounds(
             self.skill_config.path(name).read_text(encoding="utf-8"), self.max_validations
         )
-        self.loaded_skills.add(name)
         return SkillUse(name=name, sha256=hashlib.sha256(text.encode()).hexdigest()), text
 
     def _with_signalled_skills(self, name: str, result: ToolResult) -> ToolResult:
@@ -589,14 +637,26 @@ class TravelToolExecutor:
             or self.skill_config.placement != "layered"
         ):
             return result
-        attachments = []
-        for skill in signalled_skills(name, result):
-            if self.skill_config.enabled(skill) and skill not in self.loaded_skills:
-                try:
-                    attachments.append(self._skill_text(skill))
-                except (ValueError, OSError):
-                    continue
-        return replace(result, attached_skills=tuple(attachments)) if attachments else result
+        needed = [
+            skill
+            for skill in signalled_skills(name, result)
+            if self.skill_config.enabled(skill) and skill not in self.loaded_skills
+        ]
+        if not needed:
+            return result
+        definition = next((tool for tool in DEFINITIONS if tool.name == name), None)
+        if definition is None:
+            return result
+        for skill in needed:
+            try:
+                body = self._skill_text(skill)
+            except (ValueError, OSError):
+                continue
+            candidate = replace(result, attached_skills=(*result.attached_skills, body))
+            if within_result_limit(definition, candidate):
+                self.loaded_skills.add(skill)
+                result = candidate
+        return result
 
     def _cached(self, key: tuple[str, str], scope: tuple[str, str, str]) -> ToolResult | None:
         result = self.external_failures.get(key) or self.failed_corrections.get(scope)
@@ -775,15 +835,7 @@ class TravelToolExecutor:
             ):
                 result = replace(result, segmented=True)
             result = hotel_search_facts(result, name)
-            result_limit = definition.max_result_chars
-            if name == "present_travel_result" and result.data.get("segments"):
-                segments = result.data["segments"]
-                if isinstance(segments, list):
-                    result_limit *= len(segments)
-            if (
-                len(json.dumps(result.model_payload(), ensure_ascii=False, default=str))
-                > result_limit
-            ):
+            if not within_result_limit(definition, result):
                 if definition.kind in WRITE_KINDS and result.code is None:
                     return committed_confirmation(result)  # 写入已提交，不能报成没发生
                 return ToolResult(
@@ -795,6 +847,8 @@ class TravelToolExecutor:
                     data_mode=result.data_mode,
                 )
             if result.code is None:
+                if isinstance(parsed, SkillInput | EvaluationSkillInput):
+                    self.loaded_skills.add(parsed.name)
                 if isinstance(parsed, PresentationInput) and parsed.component != "choice":
                     revision = (
                         parsed.expected_revision

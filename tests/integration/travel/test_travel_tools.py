@@ -2,15 +2,18 @@
 
 import asyncio
 import json
+from typing import get_args
 from uuid import UUID, uuid4
 
 import pytest
 
 from backend.domain.execution import RunContext
+from backend.domain.tool_facts import SkillName
 from backend.persistence.catalog import import_catalog
 from backend.services.common import transaction
 from backend.services.travel import TravelService
-from backend.tools.travel import DEFINITIONS, SCHEMAS, TravelToolExecutor
+from backend.tools.skill_config import SkillConfig
+from backend.tools.travel import DEFINITIONS, SCHEMAS, SKILL_TOPICS, TravelToolExecutor
 from data.import_catalog import load_snapshot
 from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
@@ -47,6 +50,27 @@ def test_catalog_tools_return_snapshot_with_owned_evidence(
         assert [row["city"] for row in json.loads(json.dumps(osaka.data))["articles"]] == ["大阪"]
         empty = await executor.execute(context, "search_content", {"city": "仙台"})
         assert empty.empty and empty.code is None and empty.data_mode == "snapshot"
+
+    runner.run(exercise())
+
+
+def test_every_listed_skill_can_be_read_and_is_deduplicated(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+) -> None:
+    runner, service, context = travel_setup
+
+    async def exercise() -> None:
+        executor = TravelToolExecutor(service, max_calls=None)
+        loader = next(tool for tool in DEFINITIONS if tool.name == "load_skill")
+        assert set(SKILL_TOPICS) == set(get_args(SkillName))
+        for name, topic in SKILL_TOPICS.items():
+            assert f"{name}：{topic}" in loader.description
+            result = await executor.execute(context, "load_skill", {"name": name})
+            assert result.code is None
+            body = SkillConfig().path(name).read_text(encoding="utf-8")
+            assert result.data["instructions"] == body
+            repeat = await executor.execute(context, "load_skill", {"name": name})
+            assert repeat.data == {"name": name, "already_loaded": True}
 
     runner.run(exercise())
 
