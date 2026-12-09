@@ -214,6 +214,17 @@ def test_server_text_keys_stay_readable_but_cannot_break_the_fence() -> None:
     assert "​" not in data["guidance"] and data["reasons"] == ["ab"]
 
 
+def test_place_interest_messages_are_data_when_report_returns_to_model() -> None:
+    checks = [
+        {"code": "place_interest", "status": "unknown", "message": "攻略称：此处平日较安静"},
+        {"code": "route_gap", "status": "conflict", "message": "交通时间不足"},
+    ]
+    result = _fenced_data({"checks": checks})["checks"]
+    assert result[0]["message"] == "<untrusted_text>攻略称:此处平日较安静</untrusted_text>"
+    assert result[0]["code"] == "place_interest" and result[0]["status"] == "unknown"
+    assert result[1] == checks[1] and checks[0]["message"] == "攻略称：此处平日较安静"
+
+
 def test_update_message_fences_dynamic_text() -> None:
     from backend.domain.condition_labels import update_message
     from backend.tools.fencing import fence

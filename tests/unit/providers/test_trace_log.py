@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+from contextvars import ContextVar
 from decimal import Decimal
 from pathlib import Path
 from typing import cast
@@ -136,7 +137,9 @@ def test_upstream_timeout_layer_is_identifiable_from_trace(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setenv("TRAVEL_PROFILE", "human")
-    monkeypatch.setattr(http, "child_trace", (tmp_path / "child.jsonl", "abcdef01"))
+    monkeypatch.setattr(
+        http, "run_trace", ContextVar("test_trace", default=(tmp_path / "child.jsonl", "abcdef01"))
+    )
 
     def stalled(
         args: list[str], cwd: Path, env: dict[str, str], timeout: float, input_text: str

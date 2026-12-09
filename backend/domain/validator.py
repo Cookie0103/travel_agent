@@ -24,6 +24,7 @@ from backend.domain.itinerary import (
     ValidationReport,
 )
 from backend.domain.opening_hours import TOKYO
+from backend.domain.place_interests import interest_checks
 from backend.domain.plans import stays_of
 from backend.domain.regional_rules import (
     context_checks,
@@ -106,6 +107,7 @@ def validate_itinerary(
         checks.extend(
             route_checks(request, proposal, index, evidence, request.transport or transport_default)
         )
+    checks.extend(interest_checks(request.interests, proposal, places, evidence))
     checks.extend(sightseeing_checks(request, proposal, places))
     checks.extend(meal_checks(request, proposal))
     known, estimated, costs = budget_checks(request, proposal, evidence, now, places=places)

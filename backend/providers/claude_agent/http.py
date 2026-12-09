@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextvars import ContextVar
 from pathlib import Path
 
 from backend.limits import LOCAL_HOST, LOCAL_PORT, ProbeError, Provider, StallError
@@ -20,8 +21,7 @@ from backend.trace_log import FILE_ENV, RUN_ENV, trace
 MAX_RESPONSE_BYTES = 1_048_576
 
 
-# live.py 在独占锁内（同一时刻仅一个live run）设置；保持forward_messages签名不变以兼容替身。
-child_trace: tuple[Path, str] | None = None
+run_trace: ContextVar[tuple[Path, str] | None] = ContextVar("upstream_run_trace", default=None)
 SPAWN_TS_ENV = "TRAVEL_CHILD_SPAWN_TS"  # 父进程spawn时刻(epoch)，子进程据此报告启动耗时
 # 子进程写入trace文件的阶段事件；首字节(响应头)之后的事件意味着已有响应字节。
 _CHILD_PHASES = (
@@ -108,7 +108,7 @@ def forward_messages(provider: Provider, api_key: str, body: bytes) -> tuple[int
     }
     env.update(PYTHONPATH=str(root), PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     limits = current()
-    target = child_trace
+    target = run_trace.get()
     scratch: Path | None = None
     if target is None and limits.first_byte_timeout > 0:  # 看门狗必须能读到子进程阶段
         handle, name = tempfile.mkstemp(prefix="upstream-trace-", suffix=".jsonl")

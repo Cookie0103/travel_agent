@@ -1226,6 +1226,25 @@ export interface components {
             hotel_evidence_id: string;
             hotel?: components["schemas"]["HotelCard"] | null;
         };
+        /** InterestCitation */
+        InterestCitation: {
+            /**
+             * Interest
+             * @description 本次有效的完整兴趣原文
+             */
+            interest: string;
+            /**
+             * Article Evidence Id
+             * Format: uuid
+             * @description 提及本地点的攻略证据
+             */
+            article_evidence_id: string;
+            /**
+             * Quote
+             * @description 包含适用条件的连续攻略原文，不保证实时客流
+             */
+            quote: string;
+        };
         /** ItemDiff */
         ItemDiff: {
             /**
@@ -1439,6 +1458,11 @@ export interface components {
              */
             route_evidence_id: string | null;
             /**
+             * Interest Citations
+             * @default []
+             */
+            interest_citations: components["schemas"]["InterestCitation"][];
+            /**
              * Note
              * @description 一句话简介
              */
@@ -1503,6 +1527,11 @@ export interface components {
              * @description 本项的入站路段：仅用estimate_routes返回的kind=route的evidence_id，起点须为同一天前一景点、终点须为本景点；每天首项必须省略。不要把出站路段挂到前一项，不用route_id代替evidence_id
              */
             route_evidence_id?: string | null;
+            /**
+             * Interest Citations
+             * @default []
+             */
+            interest_citations: components["schemas"]["InterestCitation"][];
             /**
              * Note
              * @description 一句话简介
@@ -2503,6 +2532,25 @@ export interface components {
             /** @default null */
             hotel: components["schemas"]["UiHotelCard"] | null;
         };
+        /** InterestCitation */
+        UiInterestCitation: {
+            /**
+             * Interest
+             * @description 本次有效的完整兴趣原文
+             */
+            interest: string;
+            /**
+             * Article Evidence Id
+             * Format: uuid
+             * @description 提及本地点的攻略证据
+             */
+            article_evidence_id: string;
+            /**
+             * Quote
+             * @description 包含适用条件的连续攻略原文，不保证实时客流
+             */
+            quote: string;
+        };
         /** ItemDiff */
         UiItemDiff: {
             /**
@@ -2546,6 +2594,11 @@ export interface components {
              * @default null
              */
             route_evidence_id: string | null;
+            /**
+             * Interest Citations
+             * @default []
+             */
+            interest_citations: components["schemas"]["UiInterestCitation"][];
             /**
              * Note
              * @description 一句话简介
@@ -2605,6 +2658,11 @@ export interface components {
              * @default null
              */
             route_evidence_id: string | null;
+            /**
+             * Interest Citations
+             * @default []
+             */
+            interest_citations: components["schemas"]["UiInterestCitation"][];
             /**
              * Note
              * @description 一句话简介

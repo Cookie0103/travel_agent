@@ -91,3 +91,17 @@ test("verified reservation and rain alternatives remain visible as travel notes"
     ],
   );
 });
+
+test("shows supported and uncertain place preferences separately", () => {
+  const groups = validationGroups([
+    entry("place_interest", "itinerary", "verified"),
+    entry("place_interest", "itinerary", "unknown"),
+  ]);
+  assert.deepEqual(
+    groups.map((group) => [group.label, group.status]),
+    [
+      ["选点兴趣", "verified"],
+      ["选点兴趣", "unknown"],
+    ],
+  );
+});

@@ -53,7 +53,6 @@ from backend.trace_log import trace
 LOGGER = logging.getLogger(__name__)
 RUN_TIMEOUT: float | None = None  # 测试可覆盖；默认取 profile
 EXTRACTIONS_KEPT = 64
-EXTRACTION_WAIT = 90.0  # 新的真实模型轮次最多等后台记忆抽取这么久(秒)
 
 
 class MessageInput(BaseModel):
@@ -181,6 +180,7 @@ class RunService:
         # 异步记忆抽取：按run跟踪，同会话串行，避免两轮抽取交错提议。
         self.extractions: dict[UUID, asyncio.Task[Extraction]] = {}
         self.extraction_pending: set[UUID] = set()
+        self.extraction_slot = asyncio.Semaphore(1)
         self.extraction_locks: dict[UUID, asyncio.Lock] = {}
 
     async def _settle(self, db: AsyncSession, context: RunContext) -> None:
@@ -340,13 +340,6 @@ class RunService:
             return None
         return await asyncio.shield(task)
 
-    async def _wait_extractions(self) -> None:
-        """真实模型调用共用一把进程互斥锁(live.exclusive，非阻塞)：新轮次先等进行中的
-        记忆抽取结束，避免用户下一轮因锁被占而直接失败；抽取有worker时限，这里再设上限。"""
-        running = [task for task in self.extractions.values() if not task.done()]
-        if running:
-            await asyncio.wait([asyncio.shield(task) for task in running], timeout=EXTRACTION_WAIT)
-
     def _start_extraction(self, context: RunContext) -> None:
         assert self.memory_extractor is not None
         task = asyncio.create_task(self._extract(context, self.memory_extractor))
@@ -364,7 +357,7 @@ class RunService:
         """失败只记日志：记忆抽取不能改变本轮终态或阻塞下一轮。"""
         lock = self.extraction_locks.setdefault(context.session_id, asyncio.Lock())
         try:
-            async with lock:
+            async with lock, self.extraction_slot:
                 result = await extractor.extract(context)
                 if result.events:
                     async with transaction(self.database) as db:
@@ -511,8 +504,6 @@ class RunService:
                 )
 
         try:
-            if message.mode != "offline":
-                await self._wait_extractions()
             executor = TravelToolExecutor(
                 TravelService(
                     self.database, today=self.travel_today, display_scoring=self.display_scoring

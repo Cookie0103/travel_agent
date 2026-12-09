@@ -13,6 +13,7 @@ from backend.domain.execution import RunContext
 from backend.domain.memory import (
     KEY_LABELS,
     LONG_TERM_ELIGIBLE,
+    SCALAR_KEYS,
     VALUE_LABELS,
     MemoryFactView,
     MemoryProposal,
@@ -40,7 +41,7 @@ from backend.services.conversation import (
 )
 
 __all__ = ["MemoryService", "MemoryFactView", "MemoryProposal"]
-SCALAR_KEYS = set(KEY_LABELS) - {"interest", "avoid"}
+
 EXTRACTION_TURNS = 3  # 异步抽取读取/核验引用的最近已完成轮数（含来源轮）
 
 
@@ -184,36 +185,8 @@ class MemoryService:
     async def snapshot_in_transaction(
         db: AsyncSession, context: RunContext
     ) -> list[dict[str, object]]:
-        rows = await memory.active(db, context.user_id, context.session_id)
-        trip_keys = {row.key for row in rows if row.scope == "trip" and row.key in SCALAR_KEYS}
-        # trip UPDATE/INVALIDATE只遮盖所引用的长期事实，不把同类其他兴趣一起遮掉。
-        overridden: set[str] = set()
-        trip_ids = {str(row.id) for row in rows if row.scope == "trip"}
-        if trip_ids:
-            for content in await db.scalars(
-                select(ChoiceCardRow.content).where(
-                    ChoiceCardRow.session_id == context.session_id,
-                    ChoiceCardRow.kind == "memory_confirm",
-                    ChoiceCardRow.content["fact_id"].astext.in_(trip_ids),
-                )
-            ):
-                if content.get("target_fact_id"):
-                    overridden.add(str(content["target_fact_id"]))
-        # 单值偏好(节奏/交通/起床/晚上结束…)排在兴趣/避免等集合之前：快照有30条/2000字上限，
-        # 大量兴趣不能把已确认的单值偏好挤出模型上下文(sorted稳定，原序保留)。
-        return memory.bounded_snapshot(
-            sorted(
-                (
-                    row
-                    for row in rows
-                    if not (
-                        row.scope == "long_term"
-                        and (row.key in trip_keys or str(row.id) in overridden)
-                    )
-                ),
-                key=lambda row: row.key not in SCALAR_KEYS,
-            )
-        )
+        rows = await memory.effective_rows(db, context.user_id, context.session_id)
+        return memory.bounded_snapshot(sorted(rows, key=lambda row: row.key not in SCALAR_KEYS))
 
     async def propose(
         self, context: RunContext, proposal: MemoryProposal

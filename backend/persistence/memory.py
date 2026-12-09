@@ -8,10 +8,11 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.domain.memory import SCALAR_KEYS
 from backend.domain.preferences import PreferenceValues
 from backend.domain.session_preferences import SessionDefaults
 from backend.domain.travel_request import Transport, TravelRequest
-from backend.persistence.models import MemoryFactRow
+from backend.persistence.models import ChoiceCardRow, MemoryFactRow, TravelRequestRow
 
 
 def bounded_snapshot(rows: Sequence[MemoryFactRow]) -> list[dict[str, object]]:
@@ -41,12 +42,49 @@ async def active(
     )
 
 
+async def effective_rows(
+    db: AsyncSession, user_id: UUID, session_id: UUID | None
+) -> list[MemoryFactRow]:
+    rows = await active(db, user_id, session_id)
+    trip_keys = {row.key for row in rows if row.scope == "trip" and row.key in SCALAR_KEYS}
+    # trip UPDATE/INVALIDATE只遮盖所引用的长期事实，不把同类其他兴趣一起遮掉。
+    overridden: set[str] = set()
+    trip_ids = {str(row.id) for row in rows if row.scope == "trip"}
+    if trip_ids:
+        for content in await db.scalars(
+            select(ChoiceCardRow.content).where(
+                ChoiceCardRow.session_id == session_id,
+                ChoiceCardRow.kind == "memory_confirm",
+                ChoiceCardRow.content["fact_id"].astext.in_(trip_ids),
+            )
+        ):
+            if content.get("target_fact_id"):
+                overridden.add(str(content["target_fact_id"]))
+    return [
+        row
+        for row in rows
+        if not (row.scope == "long_term" and (row.key in trip_keys or str(row.id) in overridden))
+    ]
+
+
 async def session_defaults(
     db: AsyncSession, user_id: UUID, session_id: UUID | None, request: TravelRequest
 ) -> SessionDefaults:
-    rows = await active(db, user_id, session_id)
+    rows = await effective_rows(db, user_id, session_id)
+    explicit = False
+    if session_id is not None and not request.interests and any(r.key == "interest" for r in rows):
+        stored = await db.get(TravelRequestRow, session_id)
+        details = (stored.request_details or {}) if stored is not None else {}
+        sources = details.get("field_sources")
+        explicit = (
+            details.get("source_revision") == request.revision
+            and isinstance(sources, dict)
+            and sources.get("interests") in ("conversation", "user_form")
+        )
     return SessionDefaults.resolve(
-        request, ((row.key, row.value, row.scope) for row in rows if isinstance(row.value, str))
+        request,
+        ((row.key, row.value, row.scope) for row in rows if isinstance(row.value, str)),
+        explicit_interests=explicit,
     )
 
 

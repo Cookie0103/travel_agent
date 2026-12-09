@@ -187,7 +187,9 @@ UPDATE/INVALIDATE另填"target_fact_id"。
 规则：
 1.只抽取用户本人明确表达的稳定偏好，且只针对最后一轮；更早的轮次只用于理解指代（如最后一轮说“以后都按刚才说的”）。
 2.quote必须逐字引用turns里的user原话（NFKC去空白后至少4字，或等于整条短回复）；绝不引用assistant文字。
-3.可成为长期偏好的只有四项：pace（节奏）、transport（交通方式）、wake_time（平时起床）、evening_end（晚上结束），scope=long_term；后两者value写用户原意的简短时间文字。住宿类型、禁烟、床型、同行、首日到达、末日离开只对本次行程有效，不要提出。
+3.长期候选仅含 pace（节奏）、transport（交通方式）、wake_time（起床）、evening_end（晚上结束）、
+interest（选点兴趣），scope=long_term。两个时间保留用户原意，明确时刻可写为 HH:MM。
+兴趣保留原话中的组合与否定；增加不同兴趣用 ADD。住宿、禁烟、床型、同行、抵达和离开只对本次有效。
 4.只有用户表达长期/一贯意愿（如“以后/一直/平时/长期/记住”）才提出；“这次想轻松点/这次……”只是本次行程，不提出。
 5.第三方喜欢什么不是用户本人偏好；否定表达按原意记录，不把“不要早起”反记成喜欢早起。
 6.active_memory已有同key同值则不提出；用户明确改变已确认值时用UPDATE并填该fact_id；明确不再沿用用INVALIDATE（不填value）。ADD不填target_fact_id。不编造没说过的偏好。

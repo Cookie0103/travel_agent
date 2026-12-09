@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from backend.limits import Currency, ProbeError, read_budget
 from backend.profile import current
-from backend.providers.claude_agent.ledger import Ledger, append_line, read_jsonl
+from backend.providers.claude_agent.ledger import Ledger, append_line, exclusive, read_jsonl
 from backend.trace_log import trace
 
 GRANT = "2026-10-03-travel-autonomous"
@@ -65,7 +65,7 @@ class Entry:
 
 
 class Budget:
-    """调用方须持有进程锁，守卫顺序服务请求，避免并发检查余额。"""
+    """前后台共用账本。检查余额与写入预占在同一个短文件锁内完成。"""
 
     def __init__(
         self,
@@ -79,6 +79,8 @@ class Budget:
     ) -> None:
         self.path, self.legacy, self.daily = path, legacy, daily
         self.currency = currency
+        self.accounting_lock = path.with_suffix(".accounting.lock")
+        self.request_ids: set[str] = set()
         self.phase2 = phase2
         self.local = local
 
@@ -163,7 +165,15 @@ class Budget:
         append_line(self.path, raw)
 
     def reserve(self, amount: Decimal, now: datetime, run: object = None) -> str:
-        self.check_authorization()
+        with exclusive(self.accounting_lock, wait=True):
+            request_id = self._reserve(amount, now, run)
+            self.request_ids.add(request_id)
+            return request_id
+
+    def _reserve(self, amount: Decimal, now: datetime, run: object) -> str:
+        # 调用者持有账本锁，阶段总额同样在锁内核对。
+        if not self.local:
+            check_authorization(self.currency)
         entries = self.entries()
         charges = _charges(entries, local=self.local, phase2=self.phase2)
         if now.utcoffset() is None:
@@ -178,6 +188,8 @@ class Budget:
             self.append(Entry(GRANT, request_id, "attempt", day, "0", self.currency, timestamp))
             return request_id
         total = sum((value for _, value in charges.values()), Decimal(0))
+        if self.phase2 and total >= PHASE2_REVIEW_AT:
+            raise Phase2ReviewRequired(total)
         daily = sum((v for d, v in charges.values() if d == day), Decimal(0))
         daily += sum(
             (
@@ -239,6 +251,10 @@ class Budget:
     def settle(
         self, request_id: str, amount: Decimal, *, requested_at: datetime | None = None
     ) -> None:
+        with exclusive(self.accounting_lock, wait=True):
+            self._settle(request_id, amount, requested_at)
+
+    def _settle(self, request_id: str, amount: Decimal, requested_at: datetime | None) -> None:
         entries = self.entries()
         attempt = next((e for e in entries if e.request_id == request_id), None)
         if attempt is None:
@@ -253,8 +269,15 @@ class Budget:
         self.append(candidate)
 
     def totals(self) -> tuple[int, Decimal]:
-        charges = _charges(self.entries(), local=self.local, phase2=self.phase2)
-        return len(charges), sum((v for _, v in charges.values()), Decimal(0))
+        count, total, _ = self.accounting()
+        return count, total
+
+    def accounting(self) -> tuple[int, Decimal, Decimal]:
+        with exclusive(self.accounting_lock, wait=True):
+            charges = _charges(self.entries(), local=self.local, phase2=self.phase2)
+        total = sum((v for _, v in charges.values()), Decimal(0))
+        own = sum((charges[key][1] for key in self.request_ids), Decimal(0))
+        return len(charges), total, own
 
 
 def _charges(

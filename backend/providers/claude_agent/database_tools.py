@@ -166,6 +166,9 @@ class DatabaseTools:
         if not include_preferences:
             # 不修改持久偏好/条件或历史墓碑；只隔离本次上下文的当前长期偏好值。
             state.pop("preferences")
+            dialogue = state.get("conversation")
+            if isinstance(dialogue, dict):
+                dialogue.pop("place_interests", None)
             state.pop("memory", None)
             state.pop("profile_summary", None)
         return state_prefix(state), request["revision"], preferences["revision"]

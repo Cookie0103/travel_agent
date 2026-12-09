@@ -5,11 +5,18 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from backend.domain.catalog import Article as Article
-from backend.domain.catalog import ContentSearchInput, Place, PlaceSearchInput, search
+from backend.domain.catalog import (
+    ContentSearchInput,
+    Place,
+    PlaceSearchInput,
+    rank_interests,
+    search,
+)
 from backend.domain.evidence import EvidenceKind, EvidenceRecord, evidence_conditions
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalDataError
 from backend.domain.travel_request import TravelRequest
+from backend.persistence import memory
 from backend.persistence.catalog import catalog_stamp, load_catalog
 from backend.services.common import ServiceError, transaction
 from backend.services.travel import TravelService
@@ -46,6 +53,18 @@ class CatalogService:
     async def query(self, context: RunContext, arguments: ContentSearchInput) -> CatalogResult:
         current, data = await self._load(context)
         collection = "places" if isinstance(arguments, PlaceSearchInput) else "articles"
+        interests: tuple[str, ...] = ()
+        if (
+            isinstance(arguments, PlaceSearchInput)
+            and not arguments.query
+            and not arguments.category
+        ):
+            async with transaction(self.travel.database) as db:
+                defaults = await memory.session_defaults(
+                    db, context.user_id, context.session_id, current
+                )
+                interests = defaults.interests
+
         if collection == "places" and self.travel.live:
             google = self.travel.live.google
             if not google:
@@ -55,12 +74,12 @@ class CatalogService:
                 places = await google.search_places(
                     arguments.city,
                     arguments.query,
-                    8 if arguments.indoor is not None else arguments.limit,
+                    8 if interests or arguments.indoor is not None else arguments.limit,
                 )
                 if arguments.indoor is not None:
                     places = tuple(place for place in places if place.indoor == arguments.indoor)
-                places = places[: arguments.limit]
                 rows = [place.model_dump(mode="json") for place in places]
+                rows = rank_interests(rows, interests)[: arguments.limit]
                 result = await self._publish(context, current, collection, rows)
                 point = google.points.get(arguments.city)
                 return CatalogResult(
@@ -75,7 +94,7 @@ class CatalogService:
                 if error.validation:
                     raise ServiceError(422, "validation", str(error)) from None
                 result = await self._publish(
-                    context, current, collection, search(data[collection], arguments)
+                    context, current, collection, search(data[collection], arguments, interests)
                 )
                 return CatalogResult(
                     result.collection,
@@ -84,7 +103,7 @@ class CatalogService:
                     (str(error), "实时查询失败，以下仅为历史快照结果"),
                 )
         return await self._publish(
-            context, current, collection, search(data[collection], arguments)
+            context, current, collection, search(data[collection], arguments, interests)
         )
 
     async def get(self, context: RunContext, collection: str, entity_id: str) -> CatalogResult:

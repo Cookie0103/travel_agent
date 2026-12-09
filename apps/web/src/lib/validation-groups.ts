@@ -3,6 +3,8 @@ import { itineraryDay } from "./itinerary.ts";
 import type { components } from "./api-types";
 type Check = components["schemas"]["UiValidationCheck"];
 const labels: Record<string, string> = {
+  place_interest: "选点兴趣",
+  daily_hours: "作息时间",
   opening_hours: "营业时间",
   rain_plan: "雨天安排",
   reservation_required: "预约提示",
@@ -45,7 +47,8 @@ export function validationGroups(checks: Check[]) {
     if (
       check.status === "verified" &&
       check.code !== "reservation_required" &&
-      check.code !== "rain_plan"
+      check.code !== "rain_plan" &&
+      check.code !== "place_interest"
     )
       continue;
     const key = `${check.status}:${check.code}`;

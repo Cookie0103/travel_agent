@@ -297,6 +297,8 @@ async def validate_proposal(
         # 校验器的ValueError是固定中文文案(无插值)，可整体作reason；pydantic错误含输入值，只记类名。
         reason = str(error) if type(error) is ValueError else "evidence_model_invalid"
         message = "行程引用的证据类型、条件或内容不一致"
+        if reason.startswith("选点引文"):
+            message = reason
         if reason in HOTEL_REMEDY:
             message += "。" + reason
         if reason == PLACE_REF_REASON:
