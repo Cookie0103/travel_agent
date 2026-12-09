@@ -1014,6 +1014,16 @@ export interface components {
             /** Budget Excess Percent */
             budget_excess_percent?: string | null;
         };
+        /** HotelClicks */
+        HotelClicks: {
+            /**
+             * Display Run Id
+             * Format: uuid
+             */
+            display_run_id: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+        };
         /** HotelOffer */
         HotelOffer: {
             /**
@@ -1384,6 +1394,7 @@ export interface components {
             expected_revision?: number | null;
             /** Hotel Stays */
             hotel_stays?: components["schemas"]["HotelStay"][] | null;
+            hotel_clicks?: components["schemas"]["HotelClicks"] | null;
             selection?: components["schemas"]["ChoiceSelection"] | null;
             /** Skip Hotels */
             skip_hotels?: boolean | null;

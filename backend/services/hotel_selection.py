@@ -11,9 +11,11 @@ from backend.domain.choices import AssignInfo, ChoiceOption, ChoiceSelection
 from backend.domain.evidence import EvidenceRecord
 from backend.domain.execution import RunContext
 from backend.domain.hotel_flow import (
+    HotelClicks,
     HotelFlow,
     HotelPick,
     PickSource,
+    RankingOrigin,
     current_picks,
     flow_from_details,
     lodging_segments,
@@ -69,15 +71,45 @@ def write_picks(
     run_id: UUID,
     *,
     flow: HotelFlow | None = None,
+    name_origin: UUID | None = None,
+    clicks: HotelClicks | None = None,
 ) -> bool:
     """写入各段选择；各住宿段选齐时同时写入本轮selected_hotels并返回True。调用方已校验。"""
+    previous = flow_from_details(row.request_details)
     if flow is None:
         flow = HotelFlow()  # 按钮入口已校验并一次传入所有住宿段。
     for stay in stays:
+        origin = None
+        if source == "button":
+            prior = previous.picks.get(stay.check_in.isoformat())
+            if clicks is not None and stay.hotel_evidence_id in clicks.evidence_ids:
+                origin = RankingOrigin(
+                    run_id=run_id,
+                    revision=request.revision,
+                    method="button",
+                    display_run_id=clicks.display_run_id,
+                )
+            elif (
+                prior
+                and prior.check_out == stay.check_out
+                and prior.evidence_id == stay.hotel_evidence_id
+            ):
+                # 分段按钮会把先前已经选好的住宿段一并提交，保留它原来的来源。
+                origin = prior.ranking_origin
+            elif clicks is None:
+                # 旧客户端只提交住宿段；新选项仍须和当时页面实际展示的报价完全一致。
+                origin = RankingOrigin(run_id=run_id, revision=request.revision, method="button")
+        elif name_origin is not None:
+            origin = RankingOrigin(run_id=name_origin, revision=request.revision, method="name")
         flow = with_pick(
             flow,
             stay.check_in,
-            HotelPick(check_out=stay.check_out, evidence_id=stay.hotel_evidence_id, source=source),
+            HotelPick(
+                check_out=stay.check_out,
+                evidence_id=stay.hotel_evidence_id,
+                source=source,
+                ranking_origin=origin,
+            ),
         )
     row.request_details = store(row.request_details, flow)
     picks = current_picks(flow, request)
@@ -103,11 +135,15 @@ async def record_picks(
     request: TravelRequest,
     stays: tuple[HotelStay, ...],
     source: PickSource,
+    *,
+    name_origin: UUID | None = None,
 ) -> bool:
     """聊天/确认卡路径：先过与按钮相同的validate_hotel_selection(partial)，再写入。"""
     await validate_hotel_selection(db, context, request, stays, partial=True)
     flow, _ = await conversation.active_hotel_flow(db, row, context, request, datetime.now(UTC))
-    return write_picks(row, request, stays, source, context.run_id, flow=flow)
+    return write_picks(
+        row, request, stays, source, context.run_id, flow=flow, name_origin=name_origin
+    )
 
 
 def skip_hotels(row: TravelRequestRow, request: TravelRequest) -> None:
@@ -152,7 +188,14 @@ async def answer_assignment(
         check_out=info.check_out,
         hotel_evidence_id=UUID(str(card.content["evidence_id"])),
     )
-    await record_picks(db, context, row, request, (stay,), "assign_confirm")
+    await record_picks(
+        db, context, row, request, (stay,), "assign_confirm", name_origin=assignment_origin(card)
+    )
+
+
+def assignment_origin(card: ChoiceCardRow) -> UUID | None:
+    value = card.content.get("name_origin")
+    return UUID(value) if isinstance(value, str) else None
 
 
 @dataclass(frozen=True)
@@ -168,6 +211,13 @@ class Target:
     name: str | None = None
     city_hint: str | None = None  # 用户在“否”卡里填写的城市
     denial_id: UUID | None = None
+    name_origin: UUID | None = None
+
+    def assignment_fields(self) -> dict[str, object]:
+        fields: dict[str, object] = {"hotel_id": self.hotel_id}
+        if self.name_origin is not None:
+            fields["name_origin"] = str(self.name_origin)
+        return fields
 
 
 def segment_of(offer: HotelOffer, segments: tuple[TripSegment, ...]) -> TripSegment | None:
@@ -270,7 +320,9 @@ class HotelSelectionService:
                     }
                 index = hits[0]
                 found = next(s for s in shown if s.offer.hotel_name == names[index])
-                targets = [Target(found.offer.hotel_id, found.offer.hotel_name)]
+                targets = [
+                    Target(found.offer.hotel_id, found.offer.hotel_name, name_origin=context.run_id)
+                ]
         todo = [t for t in targets if t.hotel_id not in picked]
         if not todo:
             return {
@@ -332,6 +384,7 @@ class HotelSelectionService:
             name=AssignInfo.model_validate(card.content["assign"]).hotel_name,
             city_hint=str(card.content["city_answer"]),
             denial_id=card.id,
+            name_origin=assignment_origin(card),
         )
 
     async def _search(
@@ -405,7 +458,7 @@ class HotelSelectionService:
                         check_in=segment.arrive,
                         check_out=segment.depart,
                     ),
-                    {"hotel_id": target.hotel_id, "evidence_id": str(item.record.evidence_id)},
+                    {**target.assignment_fields(), "evidence_id": str(item.record.evidence_id)},
                 )
             return {
                 "status": "needs_confirmation",
@@ -425,7 +478,9 @@ class HotelSelectionService:
             current = request_from_row(row)
             require_revision(current, request.revision)
             await conversation.require_current_run(db, context)
-            complete = await record_picks(db, context, row, current, (stay,), "chat")
+            complete = await record_picks(
+                db, context, row, current, (stay,), "chat", name_origin=target.name_origin
+            )
             if target.denial_id is not None:
                 card_row = await db.get(ChoiceCardRow, target.denial_id)
                 if card_row is not None:
@@ -506,7 +561,7 @@ class HotelSelectionService:
                 context,
                 request.revision,
                 AssignInfo(hotel_name=name, needs_city=True),
-                {"hotel_id": target.hotel_id},
+                target.assignment_fields(),
             )
             if target.denial_id is not None:
                 old = await db.get(ChoiceCardRow, target.denial_id)

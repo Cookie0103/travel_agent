@@ -381,6 +381,7 @@ function HotelStrip({
 }
 
 type HotelResultsProps = {
+  displayRunId?: string;
   compact?: boolean;
   choose?: (card: components["schemas"]["UiHotelCard"]) => void;
   chooseSegments?: (selection: HotelSelection & { text: string }) => void;
@@ -412,6 +413,7 @@ function SkipHotels({
   );
 }
 export function HotelResults({
+  displayRunId,
   hotels,
   disabled,
   inactiveReason,
@@ -429,6 +431,7 @@ export function HotelResults({
   if (hotels.segments?.length && hotels.cards.length)
     return (
       <SegmentHotelResults
+        displayRunId={displayRunId}
         hotels={hotels}
         disabled={disabled}
         inactiveReason={inactiveReason}
@@ -524,6 +527,7 @@ export function HotelResults({
   );
 }
 function SegmentHotelResults({
+  displayRunId,
   hotels,
   disabled,
   inactiveReason,
@@ -544,6 +548,7 @@ function SegmentHotelResults({
     selectionView,
     revision,
     now,
+    displayRunId,
   );
   const blocked = planBlockedReason({
     selection: selected,

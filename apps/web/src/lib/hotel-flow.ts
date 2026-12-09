@@ -135,6 +135,7 @@ export function hotelPlanSelection(
   view: HotelSelectionView | undefined,
   revision: number | undefined,
   now: number,
+  displayRunId?: string,
 ): { selection?: HotelSelection & { text: string }; reason?: string } {
   if (!rows.length) return {};
   const picked: { evidence_id: string; hotel_name: string }[] = [];
@@ -169,6 +170,14 @@ export function hotelPlanSelection(
   return {
     selection: {
       expected_revision: revision,
+      ...(displayRunId && {
+        hotel_clicks: {
+          display_run_id: displayRunId,
+          evidence_ids: picked
+            .filter((p, i) => local[rows[i].check_in] === p.evidence_id)
+            .map((p) => p.evidence_id),
+        },
+      }),
       hotel_stays: rows.map((row, i) => ({
         check_in: row.check_in,
         check_out: row.check_out,

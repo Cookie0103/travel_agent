@@ -29,6 +29,7 @@ from backend.domain.execution import (
     upstream_error_text,
 )
 from backend.domain.external_data import external_explanation
+from backend.domain.hotel_flow import HotelClicks
 from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import tokyo_today
 from backend.persistence import runs, sessions
@@ -62,12 +63,20 @@ class MessageInput(BaseModel):
     mode: Literal["offline", "deepseek", "claude"] = "offline"
     expected_revision: int | None = Field(default=None, strict=True, ge=0)
     hotel_stays: tuple[HotelStay, ...] | None = Field(default=None, min_length=1, max_length=6)
+    hotel_clicks: HotelClicks | None = None
     selection: ChoiceSelection | None = None
     # 用户选择“先不选酒店，先排行程”：服务端记录当前住宿段集合已跳过，解除选酒店闸门。
     skip_hotels: bool | None = Field(default=None, strict=True)
 
     @model_validator(mode="after")
     def valid_selection(self) -> "MessageInput":
+        if self.hotel_clicks is not None and (
+            not self.hotel_stays
+            or not set(self.hotel_clicks.evidence_ids).issubset(
+                stay.hotel_evidence_id for stay in self.hotel_stays
+            )
+        ):
+            raise ValueError("酒店点击必须属于本次提交的住宿选择")
         if self.hotel_stays is not None and self.selection is not None:
             raise ValueError("酒店选择与选择卡不得混填")
         if self.skip_hotels and (self.hotel_stays is not None or self.selection is not None):
@@ -299,6 +308,7 @@ class RunService:
                     message.hotel_stays,
                     "button",
                     row.id,
+                    clicks=message.hotel_clicks,
                 )
             result = view(row)
         context = RunContext(user_id, session_id, result.run_id)

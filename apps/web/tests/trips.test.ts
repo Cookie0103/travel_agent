@@ -58,6 +58,10 @@ test("segment choices survive refresh and retry without charging a new message",
     tab = new MemoryStorage();
   const selection = {
     expected_revision: 3,
+    hotel_clicks: {
+      display_run_id: "ranked-run",
+      evidence_ids: ["selected-kyoto"],
+    },
     hotel_stays: [
       {
         check_in: "2026-11-03",

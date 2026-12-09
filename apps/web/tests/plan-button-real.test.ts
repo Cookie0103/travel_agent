@@ -84,8 +84,13 @@ test("real shapes: Osaka from server, Kyoto clicked locally", () => {
     REAL_VIEW,
     5,
     Date.parse("2026-10-19T00:00:00Z"),
+    "hotel-display-run",
   );
   assert.equal(r.reason, undefined);
+  assert.deepEqual(r.selection?.hotel_clicks, {
+    display_run_id: "hotel-display-run",
+    evidence_ids: ["k-3"],
+  });
   assert.deepEqual(r.selection?.hotel_stays, [
     {
       check_in: "2026-11-20",

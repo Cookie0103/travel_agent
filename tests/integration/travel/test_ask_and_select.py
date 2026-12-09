@@ -12,6 +12,7 @@ from backend.domain.conversation import ConversationStateInput
 from backend.domain.evidence import EvidenceRecord, evidence_conditions
 from backend.domain.execution import RunContext, RuntimeOutcome
 from backend.domain.hotel_details import StoredHotelDetails
+from backend.domain.hotel_flow import flow_from_details
 from backend.domain.hotels import HotelRate, quote
 from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import (
@@ -21,7 +22,7 @@ from backend.domain.travel_request import (
     trip_segments,
 )
 from backend.persistence import runs
-from backend.persistence.models import ChoiceCardRow
+from backend.persistence.models import ChoiceCardRow, TravelRequestRow
 from backend.providers.claude_agent.database_tools import DatabaseTools
 from backend.providers.hotel_fixture import load_rates
 from backend.services.choices import ChoiceService
@@ -709,8 +710,9 @@ async def two_city_quotes(
     return request, records
 
 
+@pytest.mark.parametrize("by_name", [False, True], ids=["ota-link", "named-on-site"])
 def test_multi_city_unstated_city_asks_for_assignment_and_confirm_records_the_pick(
-    travel_setup: Setup, numeric_hotels: None
+    travel_setup: Setup, numeric_hotels: None, by_name: bool
 ) -> None:
     runner, travel, context = travel_setup
     service = RunService(
@@ -722,7 +724,7 @@ def test_multi_city_unstated_city_asks_for_assignment_and_confirm_records_the_pi
         prior = await run_of(travel, context)
         await goals(travel, prior, "itinerary")
         await finish(travel, prior)
-        run = await run_of(travel, context, LINK.format(no=70011))
+        run = await run_of(travel, context, "选天守阁酒店" if by_name else LINK.format(no=70011))
         executor = FreshExecutor(travel)
         result = await executor.execute(
             run, "select_hotel_from_chat", {"expected_revision": request.revision}
@@ -742,6 +744,14 @@ def test_multi_city_unstated_city_asks_for_assignment_and_confirm_records_the_pi
         osaka = next(s for s in view.segments if s.city == "大阪")
         assert osaka.selected and osaka.selected.source == "assign_confirm"
         assert osaka.selected.evidence_id == records["70011"].evidence_id
+        async with transaction(travel.database) as db:
+            stored = await db.get(TravelRequestRow, context.session_id)
+            assert stored is not None
+            origin = flow_from_details(stored.request_details).picks["2026-11-04"].ranking_origin
+            if by_name:
+                assert origin and origin.run_id == run.run_id and origin.method == "name"
+            else:
+                assert origin is None
         assert view.state == "awaiting"
         # 用户在聊天里点名城市：不再确认，直接记录；两段选齐即放行规划
         await service.cancel(context.user_id, submitted.run_id)

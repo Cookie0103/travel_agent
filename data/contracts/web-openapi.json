@@ -3285,6 +3285,31 @@
         ],
         "title": "HotelCard"
       },
+      "HotelClicks": {
+        "properties": {
+          "display_run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Display Run Id"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Evidence Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display_run_id",
+          "evidence_ids"
+        ],
+        "title": "HotelClicks"
+      },
       "HotelOffer": {
         "properties": {
           "offer_id": {
@@ -4301,6 +4326,16 @@
               }
             ],
             "title": "Hotel Stays"
+          },
+          "hotel_clicks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HotelClicks"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "selection": {
             "anyOf": [

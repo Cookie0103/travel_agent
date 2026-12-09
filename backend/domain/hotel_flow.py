@@ -5,7 +5,7 @@ from datetime import date
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from backend.domain.travel_request import CITY_ALIASES, TravelRequest, TripSegment, trip_segments
 
@@ -13,11 +13,28 @@ type PickSource = Literal["button", "chat", "assign_confirm"]
 type SelectionState = Literal["not_applicable", "awaiting", "complete", "skipped"]
 
 
+class HotelClicks(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    display_run_id: UUID
+    evidence_ids: tuple[UUID, ...] = Field(max_length=6)
+
+
+class RankingOrigin(BaseModel):
+    """用户在哪一轮通过按钮或名称做出选择。展示顺序和分数只从私有展示事件读取。"""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    run_id: UUID
+    revision: int
+    method: Literal["button", "name"]
+    display_run_id: UUID | None = Field(default=None, exclude_if=lambda v: v is None)
+
+
 class HotelPick(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     check_out: date
     evidence_id: UUID
     source: PickSource
+    ranking_origin: RankingOrigin | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class HotelFlow(BaseModel):
@@ -85,7 +102,13 @@ def with_pick(flow: HotelFlow, check_in: date, pick: HotelPick) -> HotelFlow:
 
 def with_skip(flow: HotelFlow, request: TravelRequest) -> HotelFlow:
     return flow.model_copy(
-        update={"skipped": tuple((s.arrive, s.depart) for s in lodging_segments(request))}
+        update={
+            "skipped": tuple((s.arrive, s.depart) for s in lodging_segments(request)),
+            "picks": {
+                day: pick.model_copy(update={"ranking_origin": None})
+                for day, pick in flow.picks.items()
+            },
+        }
     )
 
 

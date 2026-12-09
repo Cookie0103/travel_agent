@@ -80,12 +80,14 @@ export function messageInput(
         JSON.stringify([
           previous.expected_revision,
           previous.hotel_stays,
+          previous.hotel_clicks,
           previous.selection,
           previous.skip_hotels,
         ]) !==
           JSON.stringify([
             selection.expected_revision,
             "hotel_stays" in selection ? selection.hotel_stays : undefined,
+            "hotel_clicks" in selection ? selection.hotel_clicks : undefined,
             "selection" in selection ? selection.selection : undefined,
             "skip_hotels" in selection ? selection.skip_hotels : undefined,
           ])))
