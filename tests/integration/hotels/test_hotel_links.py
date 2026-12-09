@@ -27,7 +27,10 @@ pytestmark = pytest.mark.integration
 async def stored_link_quote(travel: TravelService, context: RunContext) -> EvidenceRecord:
     original = (await HotelService(travel).search(context, 1, limit=1))[0]
     quote = HotelOffer.model_validate(original.value)
-    live = quote.model_copy(update={"data_mode": "live", "included_total": quote.total})
+    # 实时报价与已入库的模拟报价是两个报价；按 offer_id 读取时必须能区分来源。
+    live = quote.model_copy(
+        update={"offer_id": uuid4(), "data_mode": "live", "included_total": quote.total}
+    )
     record = EvidenceRecord.model_validate(
         {
             **original.model_dump(mode="json"),

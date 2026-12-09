@@ -63,6 +63,25 @@ def presentation[T](run: RunView, model: type[T]) -> T:
     return TypeAdapter(model).validate_python(payload["data"])
 
 
+def assert_kyoto_hotel_comparison(hotels: HotelPresentation) -> None:
+    # 京都夹具有六家酒店；第五、第六家的双床房缺少完整税费，只有家庭房可推荐。
+    assert [(card.hotel_id, card.room_type) for card in hotels.cards] == [
+        ("kyoto-1", "双床房"),
+        ("kyoto-1", "家庭房"),
+        ("kyoto-3", "双床房"),
+        ("kyoto-3", "家庭房"),
+        ("kyoto-2", "双床房"),
+        ("kyoto-2", "家庭房"),
+        ("kyoto-4", "双床房"),
+        ("kyoto-4", "家庭房"),
+        ("kyoto-5", "家庭房"),
+        ("kyoto-6", "家庭房"),
+    ], "京都演示的酒店顺序或房型与固定样例不符"
+    assert all(card.total is not None for card in hotels.cards), "京都演示出现总价未知的推荐"
+    assert hotels.comparison.comparable
+    assert hotels.comparison.lowest_offer_ids == (hotels.cards[0].offer_id,), "最低报价与样例不符"
+
+
 def exercise(client: httpx.Client) -> State:
     owner = request(client, "POST", "/demo/login", DemoIdentity, {"display_name": "离线交付验证"})
     client.headers["Authorization"] = "Bearer " + owner.token
@@ -106,14 +125,7 @@ def exercise(client: httpx.Client) -> State:
 
     comparison = run_demo(client, session.session_id, "演示：比较酒店")
     hotels = presentation(comparison, HotelPresentation)
-    # 固定京都样例展示选榜后的三家，保留入选酒店各自的可用房型。
-    assert [(card.hotel_id, card.room_type) for card in hotels.cards] == [
-        ("kyoto-3", "双床房"),
-        ("kyoto-1", "双床房"),
-        ("kyoto-1", "家庭房"),
-        ("kyoto-2", "双床房"),
-    ], "京都演示的酒店顺序或房型与固定样例不符"
-    assert hotels.comparison.comparable
+    assert_kyoto_hotel_comparison(hotels)
     initial = run_demo(client, session.session_id, "演示：生成行程")
     draft = presentation(initial, PlanView)
     assert draft.draft_id and len(draft.cards) == 6 and draft.validation.status == "partial"
