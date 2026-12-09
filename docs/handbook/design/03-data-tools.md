@@ -68,7 +68,8 @@ EvidenceRecord: evidence_id, entity_id, field_path, value, provider, source_ref,
 | `update_conversation_state` | 已授权任务与当前追问 → 有界待办状态 | 本人当前运行、expected_revision；仅追问实际缺项，完成由工具结果确定；见 ADR-014 | 否 |
 | `load_skill` | 注册名 → 指令文本和版本 | 只接受白名单；同一段上下文只加载一次 | 否 |
 | `search_content` / `get_article` | 关键词 + 城市 / 类别过滤 / 文章 ID → 段落及引用 | 城市是硬过滤；关键词 + 别名匹配 | 是 |
-| `search_places` / `get_place_facts` | 关键词 / 类别 / 地点 ID → 属性及来源 | 保留原名；营业时间未知时返回 unknown | 是 |
+| `search_region_cities` | 旅行地区 → 本地 Wiki 地区页（都道府县、候选城市和来源） | 用户选择后再按城市规划 | 否 |
+| `search_places` / `get_place_facts` | 关键词 / 类别 / 地点 ID → 候选、坐标与来源 | recommend_count 给出同批按原序去重的前 N 个景点；先满足明确条件，再将已选邻近景点分到同天，Routes 核实耗时 | 是 |
 | `search_hotel_offers` / `refresh_hotel_offer` | 已确认的入住条件 / offer ID → 报价 | 参数必须完整；明确有效期；区分空结果和不可用 | 否 |
 | `estimate_routes` | 起点、终点、方式、时间 → 路段 | 限制一次查询的路段数 | 否 |
 | `validate_itinerary` | 行程草案或 patch → 校验报告 | 纯代码；展示和保存前都会再调一次 | 否 |

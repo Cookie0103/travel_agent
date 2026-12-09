@@ -8,6 +8,7 @@ from backend.tools.travel import DEFINITIONS
 # 全部工具的分类快照：新增工具不在此表则测试失败，逼作者决定kind以及是否对外。
 KINDS = {
     "search_places": "read",
+    "search_region_cities": "read",
     "search_content": "read",
     "get_article": "read",
     "get_place_facts": "read",

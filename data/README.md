@@ -6,6 +6,7 @@
 `snapshots/`含146个京都OSM对象及14个日本城市的中文Wikivoyage条目（切成282段攻略）；来源/版本/哈希和数据许可随目录保存。
 运行 `uv run python scripts/dev.py db-migrate` 后，`uv run python -m data.import_catalog` 导入428条记录；重复执行按来源ID更新，不新增重复项。
 字段未知保留null，way/relation坐标是包围盒中心；原文含历史资料，不代表实时事实。
+[旅行 Wiki](wiki/README.md) 的地区页支持先按都道府县浏览城市，再进入景点搜索。
 CLI的M0查询使用fixture；API旅行工具已查询数据库快照。
 `supplements/kyoto-matcha-v1/`是带原来源/许可的独立抹茶开发数据，冲突营业时间保持未知。
 显式补充导入：`uv run python -m data.import_catalog --snapshot-dir data/supplements/kyoto-matcha-v1`；upsert不删除原目录，不改变默认428条快照。

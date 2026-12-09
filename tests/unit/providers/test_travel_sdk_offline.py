@@ -1,4 +1,4 @@
-"""R01/R02：真实 SDK/CLI 调用两个旅行工具并续接；全部 API 响应来自本地脚本。"""
+"""R01/R02：真实 SDK/CLI 调用旅行查询与地区 Wiki 工具并续接；全部 API 响应来自本地脚本。"""
 
 import os
 from decimal import Decimal
@@ -14,7 +14,6 @@ from backend.providers.claude_agent.budget import LIMITS, Budget
 from backend.providers.claude_agent.environment import find_cli, worker_environment
 from backend.providers.claude_agent.guard import Guard, serve
 from backend.providers.claude_agent.process import invoke_worker, run_process
-from backend.tools.search import DEFINITIONS
 from tests.support.cli import requires_claude_cli
 from tests.unit.providers.test_sdk_cli_offline import scripted_response
 
@@ -32,8 +31,10 @@ def test_sdk_executes_travel_tools_and_resumes_same_session(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, provider: Provider, model: str
 ) -> None:
     root = Path(__file__).resolve().parents[3]
-    calls = tuple(
-        (sdk_tool_name(d.name), {"city": "京都", "query": "室内", "limit": 2}) for d in DEFINITIONS
+    calls: tuple[tuple[str, dict[str, object]], ...] = (
+        (sdk_tool_name("search_places"), {"city": "京都", "query": "室内", "limit": 2}),
+        (sdk_tool_name("search_content"), {"city": "京都", "query": "室内", "limit": 2}),
+        (sdk_tool_name("search_region_cities"), {"region": "日本的东北地区"}),
     )
     settings = Settings("offline-token", model, Decimal(5), Decimal(5), provider)
     if provider == "anthropic":
@@ -69,10 +70,12 @@ def test_sdk_executes_travel_tools_and_resumes_same_session(
     assert results[0]["reference"]["sdk_session_id"] == results[1]["reference"]["sdk_session_id"]
     assert "fixture:kyoto-v1" in results[0]["outcome"]["text"]
     assert "fixture:kyoto-guide-v1" in results[0]["outcome"]["text"]
+    assert "tohoku/miyagi/sendai-area/" in results[0]["outcome"]["text"]
     assert isinstance(events, list)
     assert {e["tool_name"] for e in events if e["kind"] == "tool_finished"} == {
         "search_places",
         "search_content",
+        "search_region_cities",
     }
     assert guard.attempts == 3 and not guard.failures
     identity = report["identity"]

@@ -61,8 +61,9 @@ from backend.tools.contracts import (
 )
 from backend.tools.fencing import fence
 from backend.tools.grounding import grounded_fields
+from backend.tools.region_wiki import RegionSearchInput, region_result
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
-from backend.tools.search import ContentSearchInput, PlaceSearchInput
+from backend.tools.search import ContentSearchInput, PlaceSearchInput, place_suggestions
 from backend.tools.skill_config import SkillConfig
 
 
@@ -281,6 +282,7 @@ DEFINITIONS = (
 SCHEMAS: dict[str, type[BaseModel]] = {
     "get_weather_forecast": WeatherInput,
     "search_places": PlaceSearchInput,
+    "search_region_cities": RegionSearchInput,
     "search_content": ContentSearchInput,
     "get_article": EntityInput,
     "get_place_facts": EntityInput,
@@ -1053,6 +1055,9 @@ class TravelToolExecutor:
                     "instructions": text,
                 }
             )
+        if isinstance(parsed, RegionSearchInput):
+            await self.travel.read_request(context)
+            return region_result(parsed)
         if isinstance(parsed, ContentSearchInput):
             result = await self.catalog.query(context, parsed)
         else:
@@ -1060,7 +1065,13 @@ class TravelToolExecutor:
                 raise ServiceError(422, "validation", "检查工具参数")
             collection = "places" if name == "get_place_facts" else "articles"
             result = await self.catalog.get(context, collection, parsed.entity_id)
-        return catalog_result(result, summary=isinstance(parsed, ContentSearchInput))
+        return catalog_result(
+            result,
+            summary=isinstance(parsed, ContentSearchInput),
+            recommend_count=parsed.recommend_count
+            if isinstance(parsed, PlaceSearchInput)
+            else None,
+        )
 
     @property
     def repairs_exhausted(self) -> bool:
@@ -1167,7 +1178,9 @@ class TravelToolExecutor:
         )
 
 
-def catalog_result(result: CatalogResult, *, summary: bool = False) -> ToolResult:
+def catalog_result(
+    result: CatalogResult, *, summary: bool = False, recommend_count: int | None = None
+) -> ToolResult:
     rows = [
         {
             **(catalog_summary(row) if summary else row),
@@ -1176,7 +1189,7 @@ def catalog_result(result: CatalogResult, *, summary: bool = False) -> ToolResul
         }
         for row, record in zip(result.rows, result.evidence, strict=True)
     ]
-    return ToolResult(
+    payload = ToolResult(
         {result.collection: rows},
         empty=not rows,
         data_mode="synthetic"
@@ -1193,6 +1206,12 @@ def catalog_result(result: CatalogResult, *, summary: bool = False) -> ToolResul
             if any(e.data_mode == "live" for e in result.evidence)
             else ("历史快照非实时事实；缺失字段未知；证据可追溯不等于信息已实时核实",)
         ),
+    )
+
+    return (
+        place_suggestions(payload, rows, recommend_count)
+        if summary and result.collection == "places"
+        else payload
     )
 
 
