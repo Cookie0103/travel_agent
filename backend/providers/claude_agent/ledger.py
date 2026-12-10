@@ -15,6 +15,7 @@ from backend.trace_log import trace
 
 if sys.platform == "win32":
     import msvcrt
+    import time
 else:
     import fcntl
 
@@ -30,20 +31,32 @@ class Entry:
 
 
 @contextmanager
-def exclusive(path: Path) -> Iterator[None]:
+def exclusive(path: Path, *, wait: bool = False) -> Iterator[None]:
     """内核持有互斥直到句柄关闭/进程退出；磁盘标记不代表仍有活跃执行。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     # 不变量：不unlink，否则等待者与新请求可能分别锁住旧/新inode而同时进入。
     with path.open("a+b") as handle:
         try:
             if sys.platform == "win32":
-                if handle.seek(0, os.SEEK_END) == 0:
-                    handle.write(b"\0")
-                    handle.flush()
+                # Windows 允许锁定 EOF 以外的字节。先写占位符会与另一个进程已取得的锁竞争。
                 handle.seek(0)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                deadline = time.monotonic() + 10 if wait else 0
+                while True:
+                    try:
+                        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                        break
+                    except OSError as busy:
+                        if (
+                            busy.errno not in {errno.EACCES, errno.EAGAIN}
+                            or time.monotonic() >= deadline
+                        ):
+                            raise
+                        # 账本临界区很短；CRT 的阻塞模式每秒才重试一次。
+                        time.sleep(0.01)
             else:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(
+                    handle.fileno(), fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB
+                )
         except OSError as error:
             if error.errno in {errno.EACCES, errno.EAGAIN}:
                 trace("live_lock_rejected", reason="busy")

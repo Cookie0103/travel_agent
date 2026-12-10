@@ -1,6 +1,6 @@
 # 前端实施与验收约定
 
-范围：[M1.8规格](../../../archive/phase1/docs/tasks/M1.md)、[design/02 API](../design/02-architecture.md)。前端工作区apps/web，当前是否可运行看[当前批次计划](../../../archive/phase1/docs/plans/2026-10-08-product-v2.md)。
+启动工作台见[前端使用说明](../../../apps/web/README.md)。Web 检查和离线容器演示见[CI 工作流](../../../.github/workflows/check.yml)。接口设计见[系统架构](../design/02-architecture.md)，第一阶段需求可追溯到[M1.8 规格](../../../archive/phase1/docs/tasks/M1.md)。
 
 - /articles列表与详情提供历史快照来源及明确规划引用；/工作台完成条件、聊天、报价、差异与确认；/plans只读已确认版本。
 - 攻略引用只填消息，不自动发送；正式页复用卡片/身份恢复，首读失败后按持久plan_id重读。导航卸载撤销迟到请求写回。
@@ -22,4 +22,4 @@
 
 - `apps/web/src/app/tokens.css` 是颜色和四档字号唯一来源；Tailwind用于组件组成，globals.css保留共享布局。
 - `components/ui` 只含按需Button、Popover和Loading；Radix负责弹层定位/关闭/焦点，原生select保留模型可用性。
-- 每块跑typecheck/lint/test/build并在Chrome宽窄屏实际查看；build后复制static到standalone并重启（见当前计划§10.3）。
+- 前端改动运行 `typecheck`、`lint`、`test` 和 `build`，涉及布局时用 Chrome 核对宽、窄屏。容器构建将静态文件放入 standalone 输出，见[Web Dockerfile](../../../docker/web.Dockerfile)。

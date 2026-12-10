@@ -21,7 +21,6 @@ from backend.services.common import ServiceError, transaction
 from backend.services.hotels import HotelService
 from backend.services.travel import TravelService
 from backend.tools.travel import TravelToolExecutor
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
 from tests.unit.adapters.test_external_data import sample
 
@@ -168,8 +167,8 @@ def test_tools_return_six_cards_and_comparison_cannot_accept_model_prices(
         presented = await executor.execute(context, "present_travel_result", arguments)
         assert presented.code is None
         ranked = presented.data["cards"]
-        assert isinstance(ranked, list) and len({card["hotel_id"] for card in ranked}) == 3
-        assert set(presented.evidence_ids) < set(result.evidence_ids)
+        assert isinstance(ranked, list) and len({card["hotel_id"] for card in ranked}) == 6
+        assert set(presented.evidence_ids) == set(result.evidence_ids)
         assert all(card["total"] is not None for card in ranked)
         assert set(presented.evidence_ids) == {card["evidence_id"] for card in ranked}
         all_options = await start_turn(travel, context, "比较所有酒店的报价")
@@ -178,8 +177,8 @@ def test_tools_return_six_cards_and_comparison_cannot_accept_model_prices(
         )
         assert presented.evidence_ids == result.evidence_ids
         comparison = presented.data["comparison"]
-        assert isinstance(comparison, dict) and comparison["comparable"] is False
-        assert comparison["lowest_offer_ids"] == []
+        assert isinstance(comparison, dict) and comparison["comparable"] is True
+        assert comparison["lowest_offer_ids"] == [offers[0]["offer_id"]]
         forged_price = await executor.execute(
             context, "present_travel_result", {**arguments, "total": "1"}
         )
@@ -322,7 +321,7 @@ def test_search_four_hotels_keeps_unique_hotel_coverage_and_two_rates(
             context, 1, tuple(offer.offer_id for offer in offers)
         )
         cards = presented["cards"]
-        assert isinstance(cards, list) and len({c["hotel_id"] for c in cards}) == 3
+        assert isinstance(cards, list) and len({c["hotel_id"] for c in cards}) == 4
         chosen = {card["hotel_id"] for card in cards}
         assert {card["offer_id"] for card in cards} == {
             str(o.offer_id) for o in offers if o.hotel_id in chosen

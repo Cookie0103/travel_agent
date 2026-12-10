@@ -5,6 +5,7 @@ import json
 import socket
 import subprocess
 import sys
+from contextvars import ContextVar
 from decimal import Decimal
 from http.client import HTTPSConnection
 from pathlib import Path
@@ -90,7 +91,11 @@ class Rig:
         self.harness = Harness(scripts, self.clock)
         monkeypatch.setattr(http, "_now", self.clock)
         monkeypatch.setattr(http, "run_process", self.harness)
-        monkeypatch.setattr(http, "child_trace", (tmp_path / "child.jsonl", "abcdef01"))
+        monkeypatch.setattr(
+            http,
+            "run_trace",
+            ContextVar("test_trace", default=(tmp_path / "child.jsonl", "abcdef01")),
+        )
         self.budget = Budget(tmp_path / "ledger", tmp_path / "legacy", Decimal(5))
         self.guard = Guard(
             Settings("private-key", "deepseek-flash", Decimal(5), Decimal(0)),
@@ -219,7 +224,6 @@ def test_default_without_trace_file_passes_no_hooks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("TRAVEL_PROFILE", raising=False)
-    monkeypatch.setattr(http, "child_trace", None)
     seen: list[object] = []
 
     def fake(
@@ -238,7 +242,6 @@ def test_human_without_trace_file_uses_private_scratch_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("TRAVEL_PROFILE", "human")
-    monkeypatch.setattr(http, "child_trace", None)
     paths: list[Path] = []
 
     def fake(

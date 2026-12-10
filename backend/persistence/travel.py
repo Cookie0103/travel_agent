@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,7 +11,7 @@ from backend.domain.evidence import EvidenceKind, EvidenceRecord
 from backend.domain.execution import RunContext
 from backend.domain.hotel_details import HotelMetadata, StoredHotelDetails
 from backend.domain.travel_request import TravelRequest, legacy_request
-from backend.persistence.models import EvidenceRow, TravelRequestRow
+from backend.persistence.models import EvidenceRow, RunEventRow, TaskRunRow, TravelRequestRow
 from backend.persistence.sessions import get_session
 
 
@@ -192,6 +192,54 @@ async def entity_evidence(
         )
     )
     return list(rows)
+
+
+async def displayed_hotel_rows(
+    db: AsyncSession, context: RunContext, revision: int
+) -> list[EvidenceRow]:
+    """最近可操作的酒店比较卡上每份报价；限制到当前选择轮次之前、当前需求版本。"""
+    data = RunEventRow.payload["presentation"]["data"]
+    turn_time = (
+        select(TaskRunRow.created_at)
+        .where(TaskRunRow.id == context.run_id)
+        .correlate(None)
+        .scalar_subquery()
+    )
+    cards = await db.scalar(
+        select(data["cards"])
+        .join_from(RunEventRow, TaskRunRow, TaskRunRow.id == RunEventRow.run_id)
+        .where(
+            TaskRunRow.user_id == context.user_id,
+            TaskRunRow.session_id == context.session_id,
+            TaskRunRow.created_at <= turn_time,
+            RunEventRow.payload["kind"].as_string() == "presentation",
+            data["component"].as_string() == "hotel_comparison",
+            or_(
+                func.jsonb_array_length(data["cards"]) > 0,
+                func.jsonb_array_length(data["segments"]) > 0,
+            ),
+        )
+        .order_by(TaskRunRow.created_at.desc(), TaskRunRow.id.desc(), RunEventRow.sequence.desc())
+        .limit(1)
+    )
+    if not isinstance(cards, list):
+        return []
+    ids = []
+    for card in cards:
+        if not isinstance(card, dict) or card.get("request_revision", revision) != revision:
+            continue
+        try:
+            ids.append(UUID(str(card.get("evidence_id"))))
+        except ValueError:
+            continue
+    if not ids:
+        return []
+    by_id = {
+        r.id: r
+        for r in await find_evidence(db, context, ids)
+        if r.kind == "hotel_offer" and not r.invalidated
+    }
+    return [by_id[key] for key in dict.fromkeys(ids) if key in by_id]
 
 
 async def hotel_offer_rows(db: AsyncSession, context: RunContext) -> list[EvidenceRow]:

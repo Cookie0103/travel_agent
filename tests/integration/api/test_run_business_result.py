@@ -14,7 +14,6 @@ from backend.tools.contracts import ToolResult
 from backend.tools.execution import execute_observed
 from backend.tools.travel import DEFINITIONS
 from tests.integration.plans.test_plans import initial_draft, version_count
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.errors import assert_error
 from tests.support.fakes import FakeRuntime
 

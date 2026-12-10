@@ -27,8 +27,7 @@ from tests.integration.sdk_helper import (
     server_state,
     visible_text,
 )
-from tests.integration.travel.test_travel import evidence
-from tests.integration.travel.test_travel import travel_setup as travel_setup
+from tests.integration.travel_helper import evidence
 from tests.support.cli import requires_claude_cli
 from tests.support.fakes import FakeRuntime
 from tests.support.runner import selector_runner

@@ -4,7 +4,7 @@
 
 **A production-style LLM agent that runs a multi-step business workflow against real APIs, without being allowed to make things up.**
 
-English · [简体中文](README.zh-CN.md)
+English · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Documentation](docs/README.md)
 
 [![Live demo](https://img.shields.io/badge/demo-live%20on%20Railway-0b7a5a)](https://web-production-0aaac.up.railway.app)
 [![CI](https://github.com/Cookie0103/travel_agent/actions/workflows/check.yml/badge.svg)](https://github.com/Cookie0103/travel_agent/actions/workflows/check.yml)
@@ -21,7 +21,7 @@ Planning a trip to Japan means trading off hotels, opening hours, transfer times
 
 This agent splits the work along a hard line: **the model proposes, code disposes.** The model understands the request and orchestrates 18 tools over Rakuten Travel, Google Places / Routes and Open-Meteo. Facts, money, time, ownership, versions and every side effect are decided by deterministic code, and nothing is committed until the user approves it.
 
-| | |
+| Phase 1 metric | Result |
 | --- | --- |
 | **Task success** | **96.7%** (87/90 live multi-turn runs, 95% CI 90.7–98.9%) |
 | **Stable pass** (all 3 trials of a task pass) | **93.3%** (28/30) |
@@ -156,9 +156,9 @@ Every incident became a permanent guardrail:
 
 ### Phase 2 evaluation
 
-Phase 2 adds deterministic rule gates, a commercial expected-value score, and versioned Skill evaluations.
-The frozen 201-case suite separates reflection, validation, and holdout. The pilot predates the test-suite fixes. Its pass counts and Skill comparison remain historical records and are unsuitable for drawing performance conclusions. Both candidates stayed in isolated directories.
-Private hotel snapshots support local replay. External model trials use synthetic supplier data. [Phase 2 guide](docs/phase2/README.md) · [Pilot comparison](docs/phase2/evidence/evolution-comparison-small-v1.md)
+The frozen suite has 61 reflection cases, 60 validation cases and 80 holdout cases. Two edits to the itinerary-revision Skill improved public validation scores. On the holdout, the baseline passed 53/80, the full rewrite 42/80 and the one-sentence edit 43/80. [Validation and holdout results](docs/phase2/evidence/p2v2-evolution-comparison.md)
+
+A third candidate (B2) delivered feedback when a draft showed a problem. Across two runs of the reflection cases, the baseline passed 87/122 trials and B2 passed 88/122. Target failures fell from 19 to 15, above the acceptance limit of 11. The experiment closed on 2026-12-01. [Final results and cost](docs/phase2/final-results.md) · [Evidence by question](docs/phase2/README.md)
 
 ## Operations
 

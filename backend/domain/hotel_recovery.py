@@ -81,9 +81,7 @@ def evaluate(
         diagnosis.cause = (
             "coverage" if recovered and within else "budget" if upper else "unknown_prices"
         )
-        selected = (
-            offers if upper is None else tuple(within) + tuple(o for o in offers if o not in within)
-        )
+        selected = offers if upper is None else tuple(within)
     elif qualified:
         diagnosis.cause = "budget"
         selected = offers

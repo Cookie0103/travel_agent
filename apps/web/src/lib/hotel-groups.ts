@@ -24,6 +24,7 @@ type Segment = NonNullable<Hotels["segments"]>[number];
 type SegmentHotelRow = Segment & { cards: Card[] };
 export type HotelSelection = {
   expected_revision: number;
+  hotel_clicks?: { display_run_id: string; evidence_ids: string[] };
   hotel_stays: {
     check_in: string;
     check_out: string;

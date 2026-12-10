@@ -101,8 +101,26 @@ function pending(value: unknown): Identity["pending_message"] {
       )
     )
       return undefined;
+    const clicks = value.hotel_clicks;
+    if (
+      clicks != null &&
+      !(
+        record(clicks) &&
+        text(clicks.display_run_id) &&
+        Array.isArray(clicks.evidence_ids) &&
+        clicks.evidence_ids.length <= 6 &&
+        clicks.evidence_ids.every(text)
+      )
+    )
+      return undefined;
     selection = {
       expected_revision: value.expected_revision,
+      ...(clicks && {
+        hotel_clicks: {
+          display_run_id: clicks.display_run_id,
+          evidence_ids: clicks.evidence_ids,
+        },
+      }),
       hotel_stays: value.hotel_stays.map((stay) => ({
         check_in: stay.check_in,
         check_out: stay.check_out,

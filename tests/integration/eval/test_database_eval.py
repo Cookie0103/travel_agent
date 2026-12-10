@@ -6,6 +6,7 @@ import json
 import socket
 from dataclasses import asdict
 from pathlib import Path
+from typing import get_args
 
 import pytest
 from pydantic import TypeAdapter
@@ -13,6 +14,7 @@ from sqlalchemy import URL, delete
 
 from backend.domain.catalog import Place
 from backend.domain.execution import RunContext, RunResult
+from backend.domain.tool_facts import SkillName
 from backend.persistence.catalog import import_catalog, load_catalog
 from backend.persistence.models import CatalogRow
 from backend.services.common import ServiceError, transaction
@@ -31,7 +33,6 @@ from eval.core.database import (
 from eval.v1v2.run import run_cases
 from tests.integration.sdk.test_sdk_hotels import hotel_response
 from tests.integration.sdk_helper import run_database_worker
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.cli import requires_claude_cli
 
 pytestmark = pytest.mark.integration
@@ -95,14 +96,7 @@ def test_database_eval_separates_case_state_and_uses_actual_application_tools(
                     json.dumps([asdict(d) for d in DEFINITIONS], sort_keys=True).encode()
                 ).hexdigest()
                 assert metadata["schema_sha256"] == expected
-                assert metadata["skills"] == [
-                    "hotel-comparison",
-                    "itinerary-revision",
-                    "multi-city",
-                    "budget-relaxation",
-                    "external-errors",
-                    "repair-limit",
-                ]
+                assert metadata["skills"] == list(get_args(SkillName))
                 assert metadata["catalog_sha256"] == business.catalog_sha256
                 assert business.catalog_sha256
                 assert "DATABASE_URL" not in str(metadata)

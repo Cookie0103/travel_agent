@@ -13,7 +13,6 @@ from backend.services.common import transaction
 from backend.services.travel import TravelService
 from data.import_catalog import load_snapshot
 from tests.integration.sdk_helper import run_database_worker
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
 from tests.support.cli import requires_claude_cli
 from tests.unit.providers.test_sdk_cli_offline import scripted_response

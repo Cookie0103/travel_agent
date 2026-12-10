@@ -26,9 +26,17 @@ export function safeRakutenTravelUrl(
 }
 
 /** Tile content, or undefined when there is no safe link (never render a dead tile). */
-export function moreTile(hotels: More) {
+export function moreTile(hotels: More, entryUrl?: string | null) {
   const href = safeRakutenTravelUrl(hotels.more_url);
-  if (!href) return undefined;
+  if (!href) {
+    const entry = safeRakutenTravelUrl(entryUrl);
+    if (!entry) return undefined;
+    return {
+      href: entry,
+      title: "去乐天自己找酒店",
+      note: "将打开乐天旅游入口，需要重新填写目的地和入住条件。",
+    };
+  }
   const total = hotels.total_found;
   const title =
     "在乐天查看更多酒店" +

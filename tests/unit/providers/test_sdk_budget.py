@@ -238,3 +238,29 @@ def test_phase2_reprices_only_settled_untimed_legacy_date_without_rewriting(
         requested.isoformat(),
         requested.isoformat(),
     ]
+
+
+def test_foreground_and_memory_share_last_reservation_without_mixing_costs(tmp_path: Path) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    budgets = [Budget(tmp_path / "ledger", tmp_path / "old", Decimal(1)) for _ in range(2)]
+    ready = Barrier(2)
+
+    def reserve(budget: Budget) -> str | None:
+        ready.wait(timeout=3)
+        try:
+            return budget.reserve(Decimal("0.8"), NOW)
+        except ProbeError as error:
+            assert "今日原币种余额不足" in str(error)
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ids = list(pool.map(reserve, budgets))
+    assert ids.count(None) == 1
+    for budget, request_id in zip(budgets, ids, strict=True):
+        if request_id:
+            budget.settle(request_id, Decimal("0.3"))
+    assert [b.accounting() for b in budgets] == [
+        (1, Decimal("0.3"), Decimal("0.3") if rid else Decimal(0)) for rid in ids
+    ]

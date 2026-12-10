@@ -25,8 +25,8 @@ from backend.services.travel import TravelService
 from backend.services.views import HotelPresentation, PlanView
 from backend.tools.travel import TravelToolExecutor
 from data.import_catalog import load_snapshot
+from scripts.demo.smoke_demo import assert_kyoto_hotel_comparison
 from tests.integration.api.test_sessions import login
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.runner import SELECTOR_OPTIONS
 from tests.unit.domain.test_itinerary import record
 
@@ -177,8 +177,7 @@ def test_offline_workbench_compares_stages_confirms_and_changes_one_item(
         payload = comparison.presentations[0]["presentation"]
         assert isinstance(payload, dict)
         hotels = HotelPresentation.model_validate(payload["data"])
-        assert len(hotels.cards) == 4 and len({card.hotel_id for card in hotels.cards}) == 3
-        assert hotels.comparison.comparable
+        assert_kyoto_hotel_comparison(hotels)
         initial = await run_demo(service, context, "演示：生成行程")
         assert initial.status == "completed", initial.answer
         assert initial.business_result and initial.business_result.kind == "draft_staged"

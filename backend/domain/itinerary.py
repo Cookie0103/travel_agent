@@ -26,6 +26,15 @@ class HotelStay(BaseModel):
     hotel_evidence_id: UUID
 
 
+class InterestCitation(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    interest: str = Field(min_length=1, max_length=200, description="本次有效的完整兴趣原文")
+    article_evidence_id: UUID = Field(description="提及本地点的攻略证据")
+    quote: str = Field(
+        min_length=4, max_length=160, description="包含适用条件的连续攻略原文，不保证实时客流"
+    )
+
+
 class ProposedItem(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     place_evidence_id: UUID = Field(
@@ -39,6 +48,9 @@ class ProposedItem(BaseModel):
         description="本项的入站路段：仅用estimate_routes返回的kind=route的evidence_id，"
         "起点须为同一天前一景点、终点须为本景点；每天首项必须省略。"
         "不要把出站路段挂到前一项，不用route_id代替evidence_id",
+    )
+    interest_citations: tuple[InterestCitation, ...] = Field(
+        default=(), max_length=3, exclude_if=lambda value: not value
     )
     note: str | None = Field(default=None, max_length=80, description="一句话简介")
     rain_alternative_place_evidence_id: UUID | None = Field(
@@ -76,6 +88,7 @@ class ItineraryProposal(BaseModel):
             for item in self.items
             if item.rain_alternative_place_evidence_id
         )
+        ids.extend(c.article_evidence_id for item in self.items for c in item.interest_citations)
         if self.hotel_evidence_id:
             ids.append(self.hotel_evidence_id)
         ids.extend(stay.hotel_evidence_id for stay in self.hotel_stays)
@@ -163,10 +176,11 @@ class ValidationReport(BaseModel):
                 (
                     1
                     if check.status == "verified"
-                    and check.code in {"reservation_required", "rain_plan", "rain_plan_required"}
+                    and check.code
+                    in {"reservation_required", "rain_plan", "rain_plan_required", "place_interest"}
                     else {"conflict": 0, "unknown": 2, "verified": 3}[check.status]
                 ),
-                check.code not in ("pace_warning", "repeated_place_warning"),
+                check.code not in ("pace_warning", "repeated_place_warning", "place_interest"),
             ),
         )
         return {

@@ -28,7 +28,6 @@ from backend.services.travel import TravelService
 from backend.tools.contracts import ToolExecutor
 from backend.tools.execution import execute_observed
 from backend.tools.travel import DEFINITIONS
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.cli import requires_claude_cli
 from tests.support.fakes import FakeRuntime
 from tests.unit.providers.test_sdk_cli_offline import scripted_response

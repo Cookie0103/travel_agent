@@ -135,15 +135,18 @@ def test_default_option_is_one_of_the_options() -> None:
 
 def test_persona_states_the_long_term_scope_and_this_trip_rule() -> None:
     from backend.agent.persona import evaluation_judge_prompt
+    from backend.tools.skill_config import SkillConfig
 
     text = travel_prompt()
+    assert "你没有记忆工具" in text and "只改本次request，不改长期偏好" in text
+    memory = SkillConfig().path("preference-memory").read_text(encoding="utf-8")
     for phrase in (
         "住宿类型、禁烟、床型、同行、第一天几点到、最后一天几点走只对本次行程有效",
         "服务端不再询问",
         "只改本次request，不改长期偏好",
         "你没有记忆工具",
     ):
-        assert phrase in text
+        assert phrase in memory
     assert "propose_memory" not in text
     extractor = evaluation_judge_prompt("memory")
     for phrase in ("pace", "transport", "wake_time", "evening_end", "这次……”只是本次行程"):

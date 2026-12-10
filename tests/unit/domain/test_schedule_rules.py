@@ -7,6 +7,7 @@ import pytest
 from backend.domain.evidence import EvidenceRecord
 from backend.domain.hotels import quote
 from backend.domain.itinerary import ItineraryProposal, ValidationReport
+from backend.domain.session_preferences import SessionDefaults
 from backend.domain.travel_request import TravelRequest
 from backend.domain.validator import validate_itinerary
 from backend.providers.hotel_fixture import load_rates
@@ -103,6 +104,22 @@ def test_wake_time_warns_on_early_activity(start: str, violates: bool) -> None:
     current = request().model_copy(update={"soft_constraints": ("平时起床：7:30 左右",)})
     report = report_for_stop(current, f"2026-11-04T{start}+09:00", "2026-11-04T08:30+09:00")
     assert any(c.code == "daily_hours" and c.status == "unknown" for c in report.checks) is violates
+
+
+@pytest.mark.parametrize(
+    "wake,start,warns",
+    [
+        ("07:00", "07:00", False),
+        ("07:00", "10:00", False),
+        ("10:00", "07:00", True),
+        ("10:00", "10:00", False),
+    ],
+)
+def test_saved_wake_changes_the_same_plan_check(wake: str, start: str, warns: bool) -> None:
+    trip = request()
+    effective = SessionDefaults.resolve(trip, [("wake_time", wake, "long_term")]).schedule(trip)
+    report = report_for_stop(effective, f"2026-11-04T{start}+09:00", "2026-11-04T11:00+09:00")
+    assert any(c.code == "daily_hours" and c.status == "unknown" for c in report.checks) is warns
 
 
 @pytest.mark.parametrize("end,violates", [(time(20, 1), True), (time(20), False)])

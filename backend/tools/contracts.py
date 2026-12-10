@@ -1,7 +1,7 @@
 """工具契约的唯一来源；MCP 只注册此定义，业务执行入口不依赖 SDK。"""
 
 from dataclasses import dataclass, replace
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -10,10 +10,12 @@ from backend.domain.execution import ErrorCode, RunContext
 from backend.domain.external_data import DataMode, ExternalAttempt
 from backend.domain.tool_facts import SkillUse
 
+if TYPE_CHECKING:
+    from backend.services.planning import ValidatedProposal
+
+
 RESULT_LIMIT = 8000
-# present_travel_result的整个展示就是工具结果：5-6张带停留条件/链接/地址/坐标/证据的酒店卡
-# 约2.9k字/张(5张约14k，6张约17k；脱敏样本实测5张11.7k/6张13.9k)。按8000会让首次展示必被拒；
-# 24000留约40%余量，其余工具仍用RESULT_LIMIT。
+# 展示工具给模型的每段回执上限；页面完整酒店卡通过展示事件传递。
 PRESENTATION_RESULT_LIMIT = 24000
 
 
@@ -76,6 +78,15 @@ class ToolResult:
     external_skill_needed: bool = False
     draft_feedback: dict[str, object] | None = None
     commerce_receipt: dict[str, object] | None = None  # 只给服务端，不进入工具正文
+    model_data: dict[str, object] | None = None  # 酒店展示给SDK的摘要，页面与持久化仍用完整data
+
+    def model_payload(self) -> dict[str, object]:
+        payload = self.payload()
+        if self.model_data is not None:
+            payload["data"] = self.model_data
+        return payload
+
+    staged_validation: "ValidatedProposal | None" = None  # 仅随暂存回执交给同次自动展示
 
     def payload(self, *, include_skills: bool = True) -> dict[str, object]:
         """正文状态是工具契约的一部分，兼容忽略 MCP is_error 的模型。"""

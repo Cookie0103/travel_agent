@@ -25,7 +25,6 @@ from backend.services.sessions import DemoLogin, SessionService
 from backend.services.travel import TravelService
 from tests.integration.api.test_sessions import client as client
 from tests.integration.api.test_sessions import login
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.fakes import FakeRuntime
 from tests.support.runner import selector_runner
 

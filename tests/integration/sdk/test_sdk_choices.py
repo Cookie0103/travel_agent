@@ -15,7 +15,6 @@ from backend.persistence import runs
 from backend.services.common import transaction
 from backend.services.travel import TravelService
 from tests.integration.sdk_helper import run_database_worker
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.unit.providers.test_sdk_cli_offline import scripted_response
 
 pytestmark = pytest.mark.integration

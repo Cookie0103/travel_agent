@@ -13,7 +13,6 @@ from backend.services.runs import MessageInput, RunService
 from backend.services.sessions import DemoLogin, SessionService
 from backend.services.travel import TravelService
 from tests.integration.memory.test_memory import click, proposal
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.fakes import FakeRuntime
 
 pytestmark = pytest.mark.integration

@@ -4,7 +4,7 @@
 
 **一个在真实 API 上执行多步骤业务流程、却不被允许编造任何事实的生产级 LLM Agent。**
 
-[English](README.md) · 简体中文
+[English](README.md) · 简体中文 · [快速开始](#快速开始) · [文档导航](docs/README.md)
 
 [![在线演示](https://img.shields.io/badge/demo-Railway%20在线-0b7a5a)](https://web-production-0aaac.up.railway.app)
 [![CI](https://github.com/Cookie0103/travel_agent/actions/workflows/check.yml/badge.svg)](https://github.com/Cookie0103/travel_agent/actions/workflows/check.yml)
@@ -21,7 +21,7 @@
 
 这个 Agent 沿一条硬边界分工：**模型负责提议，代码负责裁决。** 模型理解需求，编排 18 个工具，调用乐天旅行、Google 景点与路线、Open-Meteo 天气；事实、金额、时间、归属、版本和所有副作用都由确定性代码决定，用户批准之前什么都不会提交。
 
-| | |
+| 第一阶段指标 | 结果 |
 | --- | --- |
 | **任务成功率** | **96.7%**（90 次真实多轮运行中 87 次成功，95% 置信区间 90.7%–98.9%） |
 | **稳定通过率**（同一题 3 次全过） | **93.3%**（28/30） |
@@ -160,7 +160,7 @@ flowchart LR
 
 公开验证上，正式基线、first、guarded 分别通过 31/60、38/60、34/60。两版候选均未过验收闸。独立留出分别通过 53/80、42/80、43/80。自进化的整体收益未得到证实，两版留作候选。[公开验证](docs/phase2/evidence/p2v2-validation.md) · [留出比较](docs/phase2/evidence/p2v2-holdout.md)
 
-缩小版放置对照三组各 22 道，每道一次。真实酒店快照只用于离线定参，本批付费模型实验使用合成供应商数据。政策前沿没有稳定的拐点，继续使用登记先验。第二阶段 DeepSeek 累计账本 **83.74 元人民币**。[放置证据](docs/phase2/evidence/p2v2-skill-placement.md) · [政策前沿](docs/phase2/evidence/commerce-policy-rakuten-v2.md) · [第二阶段入口](docs/phase2/README.md)
+后续 B2 候选在草稿有问题时发送即时提示，反思题两遍共通过 88/122 次，基线为 87/122。目标失败从 19 降到 15，未达到最多 11 次的验收线。项目于 2026-12-01 收尾。累计试验次数、费用及各版结论见[最终复盘](docs/phase2/final-results.md)，酒店快照定参、Skill 放置对照与候选包见[阶段证据索引](docs/phase2/README.md)。
 
 ## 运维
 

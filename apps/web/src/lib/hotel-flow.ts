@@ -2,6 +2,7 @@
 import type { components } from "./api-types";
 import type { Hotels } from "./api";
 import { segmentHotelRows, type HotelSelection } from "./hotel-groups.ts";
+import { safeRakutenTravelUrl } from "./hotel-more.ts";
 
 export type HotelSelectionView = components["schemas"]["HotelSelectionView"];
 type Rows = ReturnType<typeof segmentHotelRows>;
@@ -47,16 +48,14 @@ export function effectiveChoices(
 /** Honest empty-result notice; the link is only the Rakuten entry page the server supplied. */
 export function emptyHotelNotice(hotels: Hotels) {
   if (hotels.cards.length) return null;
-  const url = hotels.comparison.search_url;
-  let href: string | undefined;
-  try {
-    href = url && new URL(url).protocol === "https:" ? url : undefined;
-  } catch {
-    href = undefined;
-  }
+  const href =
+    safeRakutenTravelUrl(hotels.more_url) ??
+    safeRakutenTravelUrl(hotels.comparison.search_url);
   return {
     message: "这次没有找到可展示的酒店报价。",
-    hint: "你可以打开乐天旅游自己找，把乐天酒店链接或酒店名直接贴给我；也可以先不选酒店，先排行程。",
+    hint: href
+      ? "可以在乐天设置入住条件，选好后将酒店链接贴回对话，也可以先不选酒店，先排行程。"
+      : "可以调整查询条件，也可以先不选酒店，先排行程。",
     href,
   };
 }
@@ -135,6 +134,7 @@ export function hotelPlanSelection(
   view: HotelSelectionView | undefined,
   revision: number | undefined,
   now: number,
+  displayRunId?: string,
 ): { selection?: HotelSelection & { text: string }; reason?: string } {
   if (!rows.length) return {};
   const picked: { evidence_id: string; hotel_name: string }[] = [];
@@ -169,6 +169,14 @@ export function hotelPlanSelection(
   return {
     selection: {
       expected_revision: revision,
+      ...(displayRunId && {
+        hotel_clicks: {
+          display_run_id: displayRunId,
+          evidence_ids: picked
+            .filter((p, i) => local[rows[i].check_in] === p.evidence_id)
+            .map((p) => p.evidence_id),
+        },
+      }),
       hotel_stays: rows.map((row, i) => ({
         check_in: row.check_in,
         check_out: row.check_out,

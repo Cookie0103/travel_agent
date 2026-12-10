@@ -77,7 +77,7 @@ def _build_tool(
             )
             # 唯一围栏点：仅实时模型路径；评测/API/离线演示读取未围栏的ToolResult。
             payload = json.dumps(
-                fence_payload(result.payload(), definition.name), ensure_ascii=False
+                fence_payload(result.model_payload(), definition.name), ensure_ascii=False
             )
         except Exception:
             # 事件接收器/序列化也可能抛异常；不能交给 SDK 的 str(error) 透传。

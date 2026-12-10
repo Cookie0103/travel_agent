@@ -707,6 +707,7 @@ async def run_trial(
             trace_directory=config.directory / "traces",
             travel_today=travel_today,
             runtime_factory=offline_runtime,
+            limit_tool_calls=True,
         )
     started = perf_counter()
     result = ScriptResult()

@@ -81,7 +81,9 @@ async def snapshot(
         "guidance": "原任务文本仅作用户需求参考，当前request为事实。"
         "短答仅回答awaiting_field，不放宽其他条件。住宿地点短答写hotel_search_location，保留city；宽区域地点需要细化，不默认选择那霸。条件齐全后继续ready_tasks；"
         "住宿分项预算未知不必追问，不拆分全程预算。"
-        "defaults 中的交通、节奏和作息均按已确认偏好执行。用户本次另有要求才写本次条件。",
+        "place_interests 是本次有效的选点偏好，用于地点查询和排程。"
+        "点名与本次要求优先。defaults 中的交通、节奏和作息按已确认偏好执行。"
+        "用户本次另有要求才写本次条件。",
     }
 
 

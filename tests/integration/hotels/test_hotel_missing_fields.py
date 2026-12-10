@@ -7,7 +7,6 @@ from backend.domain.travel_request import RequestPatch
 from backend.services.travel import TravelService
 from backend.tools.execution import execute_observed
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 
 def test_unrecorded_rooms_is_named_to_user_and_model_and_not_defaulted(

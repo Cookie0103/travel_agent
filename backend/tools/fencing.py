@@ -3,6 +3,7 @@
 import re
 import unicodedata
 
+from backend.domain.rakuten_links import RAKUTEN_SEARCH_URL
 from backend.tools.contracts import RESULT_LIMIT
 
 LABEL = "untrusted_text"
@@ -100,6 +101,8 @@ def _server_text(text: str) -> str:
 
 
 def _exempt(key: str, value: str, structured: bool) -> bool:
+    if key == "search_url":
+        return value == RAKUTEN_SEARCH_URL
     if _PLAIN.fullmatch(value):
         return True
     if key in URL_KEYS or key.endswith(("_url", "_ref")):
@@ -126,7 +129,10 @@ def _walk(key: str, value: object, structured: bool) -> object:
         out: dict[str, object] = {}
         for index, (k, v) in enumerate(value.items()):
             name = str(k)
-            if _SAFE_KEY.fullmatch(name):
+            if name == "message" and value.get("code") == "place_interest" and isinstance(v, str):
+                # 兴趣检查的正文会引用用户原话、地点名称和第三方攻略。
+                out[name] = fence(v)
+            elif _SAFE_KEY.fullmatch(name):
                 out[name] = _walk(name, v, inner)
             else:  # 键里可能是第三方文本：键改写为安全名，原键文本围栏后随值一起保留
                 out[f"untrusted_key_{index}"] = {"key": fence(name), "value": _walk(name, v, inner)}

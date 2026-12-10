@@ -299,13 +299,31 @@ export function useWorkspace({
           await hydrate(event, current, active, final);
         if (!active()) return;
         // 记忆确认卡在本轮结束后异步生成：后台低频补卡，不阻塞本轮收尾。
+        const inSession = () =>
+          generation.current === started && owner.current === current.token;
         void followMemory({
           initial: final,
           status: () => api<Run>(`/runs/${runId}`, current.token),
           wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-          active,
-          hydrate: (event, run) =>
-            hydrate(event as { presentation?: unknown }, current, active, run),
+          active: inSession,
+          hydrate: async (_event, updated) => {
+            if (!inSession() || !matchesRun(updated, final)) return;
+            for (const { event, run } of historicalChoiceEvents([updated])) {
+              if (event !== _event) continue;
+              await hydrate(event, current, inSession, run);
+              if (!inSession()) return;
+              setHistory((old) =>
+                old.map((row) =>
+                  row.run_id === updated.run_id
+                    ? { ...row, ...mergeRun(row, updated) }
+                    : row,
+                ),
+              );
+              setRun((old) =>
+                old && matchesRun(old, updated) ? mergeRun(old, updated) : old,
+              );
+            }
+          },
         }).catch(() => undefined);
         const state = await api<RequestState>(
           `/sessions/${current.session_id}/request`,

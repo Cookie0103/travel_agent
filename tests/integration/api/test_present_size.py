@@ -3,6 +3,7 @@
 import asyncio
 import copy
 import json
+from datetime import date
 from typing import Any, cast
 from urllib.parse import quote_plus
 from uuid import UUID
@@ -19,7 +20,6 @@ from backend.domain.travel_request import RequestPatch
 from backend.services.travel import TravelService
 from backend.tools.contracts import PRESENTATION_RESULT_LIMIT, RESULT_LIMIT
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
 from tests.unit.adapters.test_external_data import _CountingUsage, fixture
 
@@ -146,8 +146,11 @@ def test_presentation_above_the_new_limit_is_still_blocked(
             ids: tuple[UUID, ...],
             *,
             receipt: dict[str, object] | None = None,
+            full_pool_dates: frozenset[date] | None = None,
         ) -> dict[str, object]:
-            result = await original(context, revision, ids, receipt=receipt)
+            result = await original(
+                context, revision, ids, receipt=receipt, full_pool_dates=full_pool_dates
+            )
             result["synthetic_large_text"] = "x" * PRESENTATION_RESULT_LIMIT
             return result
 

@@ -381,6 +381,7 @@ function HotelStrip({
 }
 
 type HotelResultsProps = {
+  displayRunId?: string;
   compact?: boolean;
   choose?: (card: components["schemas"]["UiHotelCard"]) => void;
   chooseSegments?: (selection: HotelSelection & { text: string }) => void;
@@ -412,6 +413,7 @@ function SkipHotels({
   );
 }
 export function HotelResults({
+  displayRunId,
   hotels,
   disabled,
   inactiveReason,
@@ -429,6 +431,7 @@ export function HotelResults({
   if (hotels.segments?.length && hotels.cards.length)
     return (
       <SegmentHotelResults
+        displayRunId={displayRunId}
         hotels={hotels}
         disabled={disabled}
         inactiveReason={inactiveReason}
@@ -443,7 +446,9 @@ export function HotelResults({
     );
   const expired = expiredHotels(hotels, now);
   const groups = hotelGroups(hotels.cards);
-  const more = moreTile(hotels);
+  const more = groups.length
+    ? moreTile(hotels, hotels.comparison.search_url)
+    : undefined;
   const notice = emptyHotelNotice(hotels);
   return (
     <section className={`results-section${compact ? " is-compact" : ""}`}>
@@ -509,7 +514,9 @@ export function HotelResults({
             rel="noopener noreferrer"
           >
             <strong>{more.title} ↗</strong>
-            <span className="muted small">{more.note}</span>
+            <span className="muted small">
+              {more.note} 选好后可将酒店链接贴回对话。
+            </span>
           </a>
         )}
       </HotelStrip>
@@ -524,6 +531,7 @@ export function HotelResults({
   );
 }
 function SegmentHotelResults({
+  displayRunId,
   hotels,
   disabled,
   inactiveReason,
@@ -544,6 +552,7 @@ function SegmentHotelResults({
     selectionView,
     revision,
     now,
+    displayRunId,
   );
   const blocked = planBlockedReason({
     selection: selected,

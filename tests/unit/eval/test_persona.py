@@ -100,7 +100,8 @@ def test_multi_city_prompt_uses_segments_and_labels_unqueried_transfer_suggestio
     skill = skill_text("multi-city")
     assert "城市原文" in skill and "转场建议" in skill
     assert "未查询的车次、耗时、票价" in skill
-    assert "pace_too_sparse" in prompt and "visit_duration_range" in prompt
+    planning = skill_text("day-planning")
+    assert "pace_too_sparse" in planning and "visit_duration_range" in planning
     hotel = next(tool for tool in DEFINITIONS if tool.name == "search_hotel_offers")
     assert "segment_arrive" in hotel.description and "hotel_stays" in hotel.description
 
@@ -133,14 +134,15 @@ def test_patch_tool_explains_front_insert_order_to_avoid_reversed_days() -> None
 def test_prompt_asks_once_then_waits_for_the_user_to_select_hotels() -> None:
     prompt = travel_prompt()
     phrases = (
-        "单城市就是一个住宿段",
-        "合并选择卡",
+        "trip_ask_card",
         "请在卡片里一次确认",
         "不要在文字里问卡片已覆盖的内容",
         "绝不自动替用户选酒店",
     )
     for phrase in phrases:
         assert phrase in prompt
+    intake = skill_text("trip-intake")
+    assert "单城市就是一个住宿段" in intake and "合并到一张卡片" in intake
     skills = Path(__file__).resolve().parents[3] / "backend/tools/skills"
     comparison = (skills / "hotel-comparison.md").read_text(encoding="utf-8")
     for phrase in (

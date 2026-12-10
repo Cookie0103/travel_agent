@@ -1014,6 +1014,16 @@ export interface components {
             /** Budget Excess Percent */
             budget_excess_percent?: string | null;
         };
+        /** HotelClicks */
+        HotelClicks: {
+            /**
+             * Display Run Id
+             * Format: uuid
+             */
+            display_run_id: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+        };
         /** HotelOffer */
         HotelOffer: {
             /**
@@ -1216,6 +1226,25 @@ export interface components {
             hotel_evidence_id: string;
             hotel?: components["schemas"]["HotelCard"] | null;
         };
+        /** InterestCitation */
+        InterestCitation: {
+            /**
+             * Interest
+             * @description 本次有效的完整兴趣原文
+             */
+            interest: string;
+            /**
+             * Article Evidence Id
+             * Format: uuid
+             * @description 提及本地点的攻略证据
+             */
+            article_evidence_id: string;
+            /**
+             * Quote
+             * @description 包含适用条件的连续攻略原文，不保证实时客流
+             */
+            quote: string;
+        };
         /** ItemDiff */
         ItemDiff: {
             /**
@@ -1384,6 +1413,7 @@ export interface components {
             expected_revision?: number | null;
             /** Hotel Stays */
             hotel_stays?: components["schemas"]["HotelStay"][] | null;
+            hotel_clicks?: components["schemas"]["HotelClicks"] | null;
             selection?: components["schemas"]["ChoiceSelection"] | null;
             /** Skip Hotels */
             skip_hotels?: boolean | null;
@@ -1427,6 +1457,11 @@ export interface components {
              * @description 本项的入站路段：仅用estimate_routes返回的kind=route的evidence_id，起点须为同一天前一景点、终点须为本景点；每天首项必须省略。不要把出站路段挂到前一项，不用route_id代替evidence_id
              */
             route_evidence_id: string | null;
+            /**
+             * Interest Citations
+             * @default []
+             */
+            interest_citations: components["schemas"]["InterestCitation"][];
             /**
              * Note
              * @description 一句话简介
@@ -1492,6 +1527,11 @@ export interface components {
              * @description 本项的入站路段：仅用estimate_routes返回的kind=route的evidence_id，起点须为同一天前一景点、终点须为本景点；每天首项必须省略。不要把出站路段挂到前一项，不用route_id代替evidence_id
              */
             route_evidence_id?: string | null;
+            /**
+             * Interest Citations
+             * @default []
+             */
+            interest_citations: components["schemas"]["InterestCitation"][];
             /**
              * Note
              * @description 一句话简介
@@ -2492,6 +2532,25 @@ export interface components {
             /** @default null */
             hotel: components["schemas"]["UiHotelCard"] | null;
         };
+        /** InterestCitation */
+        UiInterestCitation: {
+            /**
+             * Interest
+             * @description 本次有效的完整兴趣原文
+             */
+            interest: string;
+            /**
+             * Article Evidence Id
+             * Format: uuid
+             * @description 提及本地点的攻略证据
+             */
+            article_evidence_id: string;
+            /**
+             * Quote
+             * @description 包含适用条件的连续攻略原文，不保证实时客流
+             */
+            quote: string;
+        };
         /** ItemDiff */
         UiItemDiff: {
             /**
@@ -2535,6 +2594,11 @@ export interface components {
              * @default null
              */
             route_evidence_id: string | null;
+            /**
+             * Interest Citations
+             * @default []
+             */
+            interest_citations: components["schemas"]["UiInterestCitation"][];
             /**
              * Note
              * @description 一句话简介
@@ -2594,6 +2658,11 @@ export interface components {
              * @default null
              */
             route_evidence_id: string | null;
+            /**
+             * Interest Citations
+             * @default []
+             */
+            interest_citations: components["schemas"]["UiInterestCitation"][];
             /**
              * Note
              * @description 一句话简介
@@ -2876,7 +2945,7 @@ export interface components {
         /** SkillUse */
         UiSkillUse: {
             /** Name */
-            name: ("hotel-comparison" | "itinerary-revision" | "multi-city" | "budget-relaxation" | "external-errors" | "repair-limit") | ("evolution-candidate" | "evolution-candidate-2" | "evolution-candidate-3");
+            name: ("hotel-comparison" | "itinerary-revision" | "multi-city" | "budget-relaxation" | "external-errors" | "repair-limit" | "trip-intake" | "day-planning" | "preference-memory" | "place-selection" | "route-estimation" | "weather-planning" | "hotel-pick" | "ota-handoff" | "budget-scope" | "hotel-room-plans" | "draft-review" | "draft-resume" | "content-reading" | "booking-hold") | ("evolution-candidate" | "evolution-candidate-2" | "evolution-candidate-3");
             /** Sha256 */
             sha256: string;
         };
@@ -2910,7 +2979,7 @@ export interface components {
              * Skill Name
              * @default null
              */
-            skill_name: ("hotel-comparison" | "itinerary-revision" | "multi-city" | "budget-relaxation" | "external-errors" | "repair-limit") | ("evolution-candidate" | "evolution-candidate-2" | "evolution-candidate-3") | null;
+            skill_name: ("hotel-comparison" | "itinerary-revision" | "multi-city" | "budget-relaxation" | "external-errors" | "repair-limit" | "trip-intake" | "day-planning" | "preference-memory" | "place-selection" | "route-estimation" | "weather-planning" | "hotel-pick" | "ota-handoff" | "budget-scope" | "hotel-room-plans" | "draft-review" | "draft-resume" | "content-reading" | "booking-hold") | ("evolution-candidate" | "evolution-candidate-2" | "evolution-candidate-3") | null;
         };
         /** @enum {string} */
         UiToolReason: "tool_call_cap" | "repair_limit" | "repeat_blocked" | "result_too_long" | "unregistered_tool" | "context_reuse" | "evidence_missing" | "offer_unknown_id" | "not_found" | "live_hold_disabled" | "plan_exists" | "patch_invalid" | "revision_stale" | "lodging_budget_conflict" | "hotel_search_location_required" | "hotel_missing_fields" | "hotel_room_preferences_missing" | "hotel_external_validation" | "hotel_external_unavailable" | "hotel_api_unconfigured" | "hotel_selection_required" | "schema" | "other" | "conversation_incomplete" | "conversation_state_unavailable" | "max_turns" | "request_limit" | "request_too_large" | "budget_limit" | "local_guard";

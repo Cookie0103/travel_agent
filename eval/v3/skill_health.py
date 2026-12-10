@@ -183,7 +183,7 @@ def report(result: Path | None) -> str:
         "",
     ]
     if inline:
-        lines.append("本次六份正文已全部内联。动态加载覆盖和触发召回不适用。")
+        lines.append("本次启用的 Skill 正文已全部内联。动态加载覆盖和触发召回不适用。")
     elif observed:
         with_skill = sum(bool(loaded) for _, loaded in observed)
         lines.append(f"至少加载一项的试验为 {with_skill}/{len(observed)}。")
@@ -196,7 +196,7 @@ def report(result: Path | None) -> str:
         "| --- | --- | --- | --- | ---: | --- | --- |",
     ]
     for name in get_args(SkillName):
-        tagged = {t.case_id: t.expected for t in TRIGGERS[name]}
+        tagged = {t.case_id: t.expected for t in TRIGGERS.get(name, ())}
         if labels:
             # v2 的结构化检查和故障只登记正机会，其他加载没有负例标签。
             tagged = {key: True for key, needed in labels.items() if name in needed}

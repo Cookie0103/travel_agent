@@ -42,6 +42,7 @@ class GuardedRuntime:
         *,
         provider: Provider | None = None,
         real_data: bool = False,
+        limit_tool_calls: bool = True,
         evaluation_fault: EvaluationFault | None = None,
         evaluation: Mapping[str, object] | None = None,
         prompt_snapshot: bool = False,
@@ -57,6 +58,7 @@ class GuardedRuntime:
         self.selection_market = selection_market
         self.private_workspace = private_workspace
         self.real_data = real_data
+        self.limit_tool_calls = limit_tool_calls
         validate_fault(
             evaluation_fault, profile="eval", database_dsn=database_dsn, world=evaluation_world
         )
@@ -113,6 +115,7 @@ class GuardedRuntime:
                 max_attempts=current().max_attempts,
                 provider=self.provider,
                 real_data=self.real_data,
+                limit_tool_calls=self.limit_tool_calls,
                 evaluation_fault=self.evaluation_fault,
                 evaluation=self.evaluation,
                 prompt_snapshot=self.prompt_snapshot,

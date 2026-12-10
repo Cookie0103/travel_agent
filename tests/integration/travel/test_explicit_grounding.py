@@ -10,7 +10,6 @@ from backend.domain.execution import RunContext
 from backend.services.travel import TravelService
 from backend.tools.contracts import ToolResult
 from backend.tools.travel import TravelToolExecutor
-from tests.integration.travel.test_travel import travel_setup as travel_setup  # noqa: F401
 from tests.integration.user_turn import start_turn
 
 pytestmark = pytest.mark.integration

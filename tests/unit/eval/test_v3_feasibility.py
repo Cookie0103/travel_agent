@@ -7,8 +7,11 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from backend.adapters.evaluation_faults import evaluation_inventory
+from backend.domain.travel_request import TravelRequest
+from eval.core.evaluation_world import phase2_world
 from eval.v3.cases import V3Case
-from eval.v3.feasibility import Finding, check_cases
+from eval.v3.feasibility import Finding, check_cases, quote
 
 ROOT = Path(__file__).resolve().parents[3]
 SEED = {
@@ -43,6 +46,38 @@ def scenario(
 
 def run(cases: Sequence[V3Case]) -> list[Finding]:
     return asyncio.run(check_cases(cases))
+
+
+def test_static_supply_includes_hotels_beyond_the_product_sample() -> None:
+    async def survey() -> None:
+        world = phase2_world()
+        city = next(c for c in world.cities if c.city == "京都")
+        async with evaluation_inventory(world) as provider:
+            supply = await quote(
+                provider, world, TravelRequest.model_validate(SEED), 0, empty=False
+            )
+        assert supply is not None
+        assert len(city.hotels) == 16
+        assert {card["hotel_id"] for card in supply.cards} == {str(h.number) for h in city.hotels}
+
+    asyncio.run(survey())
+
+
+def test_latest_display_caps_one_stay_even_when_static_supply_is_larger() -> None:
+    checks: list[dict[str, object]] = [
+        {
+            "id": f"show-{count}",
+            "type": "hotel",
+            "scope": "shown",
+            "turn": "latest",
+            "min_offers": count,
+        }
+        for count in (10, 11)
+    ]
+    assert run([scenario("large-pool", checks)]) == [
+        Finding("large-pool", "show-10", True),
+        Finding("large-pool", "show-11", False),
+    ]
 
 
 def test_budget_uses_first_possible_tier_then_the_full_accepted_supply() -> None:

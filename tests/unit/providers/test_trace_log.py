@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+from contextvars import ContextVar
 from decimal import Decimal
 from pathlib import Path
 from typing import cast
@@ -119,6 +120,7 @@ def test_boot_line_reports_effective_profile_limits(
     (record,) = records(capsys.readouterr().out)
     limits = cast(dict[str, object], record["limits"])
     assert record["ev"] == "boot" and record["profile"] == (profile or "default")
+    assert limits["max_calls"] is None
     assert limits["upstream_timeout"] == upstream and limits["worker_timeout"] == worker
     assert limits["evidence_ttl_minutes"] == ttl and limits["max_validations"] == rounds
     assert limits["live_tool_timeout"] == 75 and "run_timeout" in limits
@@ -136,7 +138,9 @@ def test_upstream_timeout_layer_is_identifiable_from_trace(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setenv("TRAVEL_PROFILE", "human")
-    monkeypatch.setattr(http, "child_trace", (tmp_path / "child.jsonl", "abcdef01"))
+    monkeypatch.setattr(
+        http, "run_trace", ContextVar("test_trace", default=(tmp_path / "child.jsonl", "abcdef01"))
+    )
 
     def stalled(
         args: list[str], cwd: Path, env: dict[str, str], timeout: float, input_text: str

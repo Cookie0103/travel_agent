@@ -50,7 +50,8 @@ KEY_LABELS = {
     "wake_time": "平时起床",
     "evening_end": "晚上结束",
 }
-# 用户决定(2026-10-19)：只有这四项经确认后可成为长期偏好，之后合并选择卡不再询问；
+SCALAR_KEYS = set(KEY_LABELS) - {"interest", "avoid"}
+# 合并旅行条件卡覆盖四项单值默认；开放式兴趣另行逐条确认。
 # 住宿类型/禁烟/床型/同行/首日到达/末日离开只对本次行程有效，服务端合并确认卡永不把它们提为长期。
 LONG_TERM_ELIGIBLE: tuple[MemoryKey, ...] = ("pace", "wake_time", "evening_end", "transport")
 TRIP_ONLY_PREFERENCES = ("lodging", "smoking", "bed", "companion", "arrival", "departure")

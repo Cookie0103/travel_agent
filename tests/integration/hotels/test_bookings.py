@@ -36,7 +36,6 @@ from mock_supplier.app import create_app
 from mock_supplier.service import SupplierService
 from tests.integration.api.test_sessions import login
 from tests.integration.http_helper import serve_http
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.runner import SELECTOR_OPTIONS
 
 pytestmark = pytest.mark.integration

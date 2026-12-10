@@ -11,7 +11,6 @@ from backend.mcp.bridge import sdk_tool_name
 from backend.providers.claude_agent.application import GuardedRuntime
 from backend.providers.claude_agent.environment import worker_environment
 from backend.services.travel import TravelService
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.unit.providers.test_sdk_cli_offline import scripted_response
 
 pytestmark = pytest.mark.integration

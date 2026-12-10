@@ -30,8 +30,7 @@ from backend.services.runs import MessageInput, RunService
 from backend.services.sessions import DemoLogin, SessionService
 from backend.services.travel import TravelService
 from tests.integration.plans.test_planning import destinations, proposal
-from tests.integration.travel.test_travel import evidence
-from tests.integration.travel.test_travel import travel_setup as travel_setup
+from tests.integration.travel_helper import evidence
 from tests.support.fakes import FakeRuntime
 
 pytestmark = pytest.mark.integration

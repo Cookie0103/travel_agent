@@ -4,7 +4,6 @@ import argparse
 import asyncio
 import hashlib
 import hmac
-import json
 import os
 import time
 from datetime import UTC, datetime, timedelta
@@ -24,6 +23,7 @@ from backend.services.runs import MessageInput, RunView
 from backend.services.sessions import DemoIdentity, SessionView
 from scripts.demo.smoke_demo import request
 from scripts.dev import ROOT
+from scripts.live.report import write_probe_report
 from scripts.live.smoke_live import counters
 
 
@@ -78,7 +78,7 @@ def local_measurement(path: Path) -> tuple[int, str]:
     return attempts, charge
 
 
-def exercise() -> int:
+def collect_evidence() -> dict[str, object]:
     load_dotenv(ROOT / ".env")
     base, public, secret = cloud_configuration(os.environ)
     before = counters()
@@ -177,7 +177,7 @@ def exercise() -> int:
             time.sleep(2)
         if not any(row.get("value") == 1 for row in scores):
             raise ValueError("测试分数未读回")
-    evidence = {
+    return {
         "verification": "VERIFIED",
         "date": datetime.now(UTC).isoformat(),
         "run_id": str(run.run_id),
@@ -197,9 +197,10 @@ def exercise() -> int:
         "body_exported": False,
         "body_read": False,
     }
-    target = ROOT / "archive/phase1/docs/evidence/t6-langfuse-linkage-2026-10-13.json"
-    target.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(evidence, ensure_ascii=False))
+
+
+def exercise() -> int:
+    write_probe_report(ROOT, "langfuse-linkage", collect_evidence())
     return 0
 
 

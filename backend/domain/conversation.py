@@ -116,6 +116,11 @@ def conversation_view(
     defaults = session_defaults.view() if session_defaults else {}
     return {
         **({"defaults": defaults} if defaults else {}),
+        **(
+            {"place_interests": session_defaults.interests}
+            if session_defaults and session_defaults.interests
+            else {}
+        ),
         "pending_tasks": list(state.pending_tasks),
         "awaiting_field": state.awaiting_field if state.awaiting_field in missing else None,
         "missing_fields": missing,

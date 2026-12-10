@@ -25,7 +25,7 @@ def test_duplicate_rates_do_not_consume_slots_and_insufficient_hotels_stay_insuf
     assert hotel_rate_indices([("A", "x"), ("B", "x")], 2) == (0, 1)
 
 
-@pytest.mark.parametrize("limit", [0, 7, -1])
+@pytest.mark.parametrize("limit", [0, 16, -1])
 def test_outside_existing_limits_rejected(limit: int) -> None:
     with pytest.raises(ValueError):
         hotel_rate_indices([], limit)

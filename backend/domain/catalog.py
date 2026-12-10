@@ -184,6 +184,14 @@ def place_category(categories: list[str]) -> str:
     normalized = [category.strip().casefold() for category in categories]
     return (
         next((c for c in normalized if c in NON_SIGHTSEEING_CATEGORIES), "")
+        or next(
+            (
+                c
+                for c in normalized
+                if c in SIGHTSEEING_CATEGORIES and c not in {"attraction", "tourist_attraction"}
+            ),
+            "",
+        )
         or next((c for c in normalized if c in SIGHTSEEING_CATEGORIES), "")
         or (normalized[0] if normalized else "unknown")
     )
@@ -201,10 +209,57 @@ class ContentSearchInput(BaseModel):
 
 
 class PlaceSearchInput(ContentSearchInput):
+    recommend_count: int | None = Field(
+        default=None,
+        ge=1,
+        le=8,
+        description="本批希望推荐的景点数。按来源顺序取已识别的不同景点，保留其余候选供替换。",
+    )
     indoor: bool | None = Field(default=None, description="室内景点为 true")
 
 
-def search(rows: list[dict[str, object]], arguments: ContentSearchInput) -> list[dict[str, object]]:
+# 仅完整类别可以得到 verified。复合语义或否定不能因一个子串命中被判满足。
+CATEGORIES = {
+    "寺庙": {"temple", "buddhist_temple", "hindu_temple"},
+    "寺院": {"temple", "buddhist_temple"},
+    "庭园": {"garden"},
+    "公园": {"park", "national_park"},
+    "博物馆": {"museum"},
+    "美术馆": {"art_gallery"},
+}
+
+
+def category_match(interest: str, category: str) -> bool:
+    return category.casefold() in CATEGORIES.get(interest, {interest.casefold()})
+
+
+def rank_interests(
+    rows: list[dict[str, object]], interests: tuple[str, ...]
+) -> list[dict[str, object]]:
+    if not interests:
+        return rows
+    remaining = set(interests)
+    featured: list[dict[str, object]] = []
+    rest: list[dict[str, object]] = []
+    first_general: int | None = None
+    for row in rows:
+        category = str(row.get("category", ""))
+        matches = {value for value in interests if category_match(value, category)}
+        if matches & remaining:
+            featured.append(row)
+            remaining -= matches
+        else:
+            if not matches and first_general is None:
+                first_general = len(rest)
+            rest.append(row)
+    if featured and first_general is not None:
+        featured.append(rest.pop(first_general))
+    return featured + rest
+
+
+def search(
+    rows: list[dict[str, object]], arguments: ContentSearchInput, interests: tuple[str, ...] = ()
+) -> list[dict[str, object]]:
     query = arguments.query.casefold()
     found: list[dict[str, object]] = []
     for row in rows:
@@ -218,9 +273,16 @@ def search(rows: list[dict[str, object]], arguments: ContentSearchInput) -> list
         searchable = " ".join(
             str(row.get(k, "")) for k in ("name", "aliases", "title", "text", "tags")
         )
-        if query and query not in searchable.casefold():
+        if (
+            query
+            and query not in searchable.casefold()
+            and not (
+                isinstance(arguments, PlaceSearchInput)
+                and category_match(query, str(row.get("category", "")))
+            )
+        ):
             continue
         found.append(row)
-        if len(found) == arguments.limit:
+        if not interests and len(found) == arguments.limit:
             break
-    return found
+    return rank_interests(found, interests)[: arguments.limit]

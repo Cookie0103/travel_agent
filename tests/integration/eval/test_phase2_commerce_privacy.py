@@ -6,14 +6,13 @@ from pathlib import Path
 import pytest
 from sqlalchemy import URL
 
-from backend.adapters.evaluation_faults import evaluation_data
 from backend.domain.execution import RuntimeEvent
 from backend.mcp.bridge import _build_tool
 from backend.providers.claude_agent.database_tools import database_tools
 from backend.providers.claude_agent.events import save_event
 from backend.services.hotel_commerce import DisplayScoring
 from backend.services.hotel_shortlist import replay_group
-from backend.tools.travel import DEFINITIONS, TravelToolExecutor
+from backend.tools.travel import DEFINITIONS
 from eval.commerce.parameters import load_parameters
 from eval.commerce.trials import evaluate, market, scoring_market
 from eval.core.database import DatabaseEvaluation
@@ -43,45 +42,38 @@ def test_hotel_tool_responses_and_run_events_omit_private_scoring(
         )
         context = await create_trial_context(business, case, world)
         travel = business.travel
-        travel.live = evaluation_data("phase2-world", travel.database, business.dsn(), world)
         request = await travel.read_request(context)
         catalog = scoring_market(market(), load_parameters(), "synthetic")
         travel.display_scoring = DisplayScoring.from_market(catalog)
-        executor = TravelToolExecutor(travel)
         events: list[RuntimeEvent] = []
         outgoing: list[str] = []
 
-        async def call(name: str, arguments: dict[str, object]) -> dict[str, object]:
-            definition = next(tool for tool in DEFINITIONS if tool.name == name)
-            tool = _build_tool(definition, executor, context, events.append)
-            result = await tool.handler(arguments)
-            assert result["is_error"] is False, result
-            content = result["content"]
-            assert isinstance(content, list) and len(content) == 1
-            text = content[0]["text"]
-            assert isinstance(text, str)
-            outgoing.append(text)
-            data = json.loads(text)["data"]
-            assert isinstance(data, dict)
-            return data
-
-        search = await call(
-            "search_hotel_offers", {"expected_revision": request.revision, "limit": 5}
-        )
-        offers = search["offers"]
-        assert isinstance(offers, list) and offers
-        args = {
-            "component": "hotel_comparison",
-            "expected_revision": request.revision,
-            "offer_ids": [offer["offer_id"] for offer in offers],
-        }
-        shown = await call("present_travel_result", args)
         async with database_tools(
             business.dsn(),
             evaluation_fault="phase2-world",
             evaluation_world=world,
             selection_market=catalog,
         ) as sdk_tools:
+
+            async def call(name: str, arguments: dict[str, object]) -> dict[str, object]:
+                definition = next(tool for tool in DEFINITIONS if tool.name == name)
+                tool = _build_tool(definition, sdk_tools, context, events.append)
+                result = await tool.handler(arguments)
+                assert result["is_error"] is False, result
+                content = result["content"]
+                assert isinstance(content, list) and len(content) == 1
+                text = content[0]["text"]
+                assert isinstance(text, str)
+                outgoing.append(text)
+                data = json.loads(text)["data"]
+                assert isinstance(data, dict)
+                return data
+
+            search = await call("search_hotel_offers", {"expected_revision": request.revision})
+            offers = search["offers"]
+            assert isinstance(offers, list) and offers
+            args = {"component": "hotel_comparison", "expected_revision": request.revision}
+            shown = await call("present_travel_result", args)
             sdk_result = await sdk_tools.execute(context, "present_travel_result", args)
         assert sdk_result.code is None and sdk_result.commerce_receipt is not None
         model_cards = shown["cards"]
@@ -92,7 +84,9 @@ def test_hotel_tool_responses_and_run_events_omit_private_scoring(
         audit = receipt["selection"]
         assert isinstance(audit, dict)
         decision = audit["groups"][0]
-        assert decision["candidate_count"] >= 4 and decision["shown_count"] == 3
+        assert decision["eligible_count"] >= 4
+        assert decision["shown_count"] == min(10, decision["eligible_count"])
+        assert decision["reason"] == "commercial_ranking"
         assert (
             replay_group(decision, travel.display_scoring)["selected_jpy"] == receipt["total_jpy"]
         )

@@ -233,6 +233,25 @@ def test_hotel_shown_and_selected_require_structured_offer_facts() -> None:
     )
 
 
+def test_near_station_grader_detects_wrong_order_even_with_enough_hotels() -> None:
+    # 同四家酒店、相同的第一名，只把距车站较远的第四名换到第二名。
+    close = [{**OFFER, "hotel_id": str(i), "evidence_id": str(uuid4())} for i in range(3)]
+    far = {**OFFER, "hotel_id": "far", "evidence_id": str(uuid4()), "latitude": 35.70}
+    good = Observation(final_snapshot=Snapshot(REQUEST), turns=turns(presented(*close, far)))
+    bad = replace(good, turns=turns(presented(close[0], far, close[2], close[1])))
+    assert_pair(
+        {
+            "type": "hotel",
+            "scope": "shown",
+            "min_offers": 4,
+            "first_n_match": 3,
+            "where": {"max_station_m": 500},
+        },
+        good,
+        bad,
+    )
+
+
 def test_latest_hotel_uses_the_most_recent_batch_for_the_target_segment() -> None:
     transfer = DAY + timedelta(days=1)
     request = TravelRequest.model_validate(

@@ -18,7 +18,6 @@ from backend.services.preferences import PreferenceService
 from backend.services.runs import MessageInput, RunService, RunView
 from backend.services.travel import TravelService
 from tests.integration.memory.test_memory import click
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.fakes import FakeRuntime
 
 pytestmark = pytest.mark.integration
@@ -188,7 +187,7 @@ def test_failures_offline_mode_and_forgetting_never_touch_run_outcome(
     runner.run(exercise())
 
 
-def test_next_live_turn_waits_for_running_extraction_instead_of_hitting_the_live_lock(
+def test_next_live_turn_completes_while_previous_extraction_is_pending(
     travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
 ) -> None:
     runner, travel, context = travel_setup
@@ -212,10 +211,9 @@ def test_next_live_turn_waits_for_running_extraction_instead_of_hitting_the_live
                     {"client_message_id": str(uuid4()), "text": "第二轮", "mode": "deepseek"}
                 ),
             )
-            await asyncio.sleep(0.2)
-            assert len(runtime.resumed) == 1  # 第二轮还在等抽取，没有发起模型调用
-            release.set()
-            await asyncio.gather(*tuple(service.tasks.values()))
+            await asyncio.wait_for(asyncio.gather(*tuple(service.tasks.values())), timeout=5)
+            assert not release.is_set()
+            assert (await service.get(context.user_id, first.run_id)).memory_pending is True
             assert len(runtime.resumed) == 2
             assert (await service.get(context.user_id, second.run_id)).status == "completed"
         finally:

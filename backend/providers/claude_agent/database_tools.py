@@ -37,7 +37,7 @@ NEXT_STEPS: dict[Task, str] = {
     ),
     "hotel_comparison": (
         "酒店比较：search_hotel_offers查询报价 -> "
-        "present_travel_result(component=hotel_comparison, expected_revision, offer_ids)展示"
+        "present_travel_result(component=hotel_comparison, expected_revision)展示每段推荐"
     ),
 }
 
@@ -64,6 +64,7 @@ class DatabaseTools:
         supplier_url: str | None = None,
         *,
         real_data: bool = False,
+        limit_tool_calls: bool = True,
         evaluation_fault: EvaluationFault | None = None,
         evaluation_world: EvaluationWorld | None = None,
         selection_market: ScoringMarket | None = None,
@@ -86,7 +87,7 @@ class DatabaseTools:
         )
         self.executor = TravelToolExecutor(
             self.travel,
-            max_calls=current().max_calls,
+            max_calls=current().max_calls if limit_tool_calls else None,
             max_validations=current().max_validations,
         )
         self.executor.bookings.supplier = SupplierClient(supplier_url)
@@ -137,7 +138,7 @@ class DatabaseTools:
                         if remaining
                         else "用户还没为每个住宿段选定酒店（单城市就是一段）。"
                         "未展示候选就先逐段search_hotel_offers再"
-                        "present_travel_result展示全部候选，然后停下：用户可点页面按钮选、在聊天里贴乐天链接/说酒店名"
+                        "present_travel_result展示推荐，然后停下：用户可点页面按钮选、在聊天里贴乐天链接/说酒店名"
                         "（你调用select_hotel_from_chat），或点“先不选酒店，先排行程”。不要自动选酒店，不要估算路线或暂存。"
                     ),
                     detail=("hotel_selection_required",),
@@ -166,6 +167,9 @@ class DatabaseTools:
         if not include_preferences:
             # 不修改持久偏好/条件或历史墓碑；只隔离本次上下文的当前长期偏好值。
             state.pop("preferences")
+            dialogue = state.get("conversation")
+            if isinstance(dialogue, dict):
+                dialogue.pop("place_interests", None)
             state.pop("memory", None)
             state.pop("profile_summary", None)
         return state_prefix(state), request["revision"], preferences["revision"]
@@ -178,7 +182,7 @@ class DatabaseTools:
                 if self.executor.max_calls is not None
                 else "\n本轮没有工具次数上限；不要重复已拒绝的相同调用，出错需定位后修正。"
             )
-            + "找到相关结果后不要重复搜索，保留调用次数完成用户要求的校验/暂存/展示。"
+            + "找到够用的结果就完成用户要求的校验、暂存和展示。"
             "目录详情使用place_id/article_id，行程与路线使用evidence_id，不互换。"
             + (
                 "\n本次评测仅首次校验，不允许反馈后修复；暂存和用户确认仍须校验。"
@@ -210,11 +214,11 @@ class DatabaseTools:
             multi = isinstance(shown_request, dict) and bool(shown_request.get("segments"))
             return (
                 (
-                    "请先逐住宿段调用search_hotel_offers(limit=3, segment_arrive)，"
+                    "请先逐住宿段调用search_hotel_offers(segment_arrive=该段入住日)，"
                     if multi
-                    else "请先调用search_hotel_offers(limit=5)，"
+                    else "请先调用search_hotel_offers，"
                 )
-                + "再present_travel_result展示全部候选，然后停下等待用户选酒店"
+                + "再present_travel_result展示每段推荐，省略offer_ids，然后等待用户选酒店"
                 "（页面按钮、聊天里贴乐天链接/酒店名，或先不选酒店先排行程）；不要自动选酒店。"
             )
         steps = [NEXT_STEPS[task] for task in ready if task in NEXT_STEPS]
@@ -238,6 +242,7 @@ async def database_tools(
     supplier_url: str | None = None,
     *,
     real_data: bool = False,
+    limit_tool_calls: bool = True,
     evaluation_fault: EvaluationFault | None = None,
     evaluation_world: EvaluationWorld | None = None,
     selection_market: ScoringMarket | None = None,
@@ -252,6 +257,7 @@ async def database_tools(
             database,
             supplier_url,
             real_data=real_data,
+            limit_tool_calls=limit_tool_calls,
             evaluation_fault=evaluation_fault,
             evaluation_world=evaluation_world,
             selection_market=selection_market,

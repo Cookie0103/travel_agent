@@ -438,6 +438,7 @@ function TurnCards({
         <HotelResults
           key={`${run.run_id}:${workspace.request?.revision}`}
           hotels={hotels}
+          displayRunId={run.run_id}
           disabled={disabled}
           inactiveReason={inactiveHotelReason({
             latest: hotelLive,

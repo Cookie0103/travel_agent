@@ -5,7 +5,6 @@ import os
 import subprocess
 import time
 from collections.abc import Mapping
-from functools import partial
 from pathlib import Path
 from threading import Event
 from typing import get_args
@@ -128,6 +127,7 @@ def run_live(
     evaluation_variant: EvaluationVariant = "full",
     provider: Provider | None = None,
     real_data: bool = False,
+    limit_tool_calls: bool = True,
     evaluation_fault: EvaluationFault | None = None,
     evaluation: Mapping[str, object] | None = None,
     trace_id: str | None = None,
@@ -233,14 +233,25 @@ def run_live(
     budget.check_authorization()
     cli = find_cli(os.environ)
     paid_stage = active_paid_stage.get() if phase2 and not local_evaluation else None
-    with exclusive(budget.path.parent / "active.lock"):
+    # 线上记忆抽取与用户对话使用独立槽位；评测维持原串行运行契约。
+    slot = (
+        "memory.lock" if persona_judge and judge_kind == "memory" and not phase2 else "active.lock"
+    )
+
+    def forward(body: bytes) -> tuple[int, bytes]:
+        token = upstream.run_trace.set((trace_path, run[:8]))
+        try:
+            return forward_messages(settings.provider, settings.api_key, body)
+        finally:
+            upstream.run_trace.reset(token)
+
+    with exclusive(budget.path.parent / slot):
         if event_path.exists():
             raise ProbeError("conflict", "此run已有执行记录，不能自动重复付费执行")
-        _, before_charge = budget.totals()
         guard = Guard(
             settings,
             budget,
-            partial(forward_messages, settings.provider, settings.api_key),
+            forward,
             allowed_tools=frozenset(sdk_tool_name(d.name) for d in definitions),
             max_attempts=max_attempts,
         )
@@ -255,7 +266,6 @@ def run_live(
         ):
             guard.feedback_receipts = FeedbackReceipts(hints)
         guard.run = run[:8]
-        upstream.child_trace = (trace_path, run[:8])  # 每个run开始时覆盖；独占锁保证一次一个
         if persona_judge:
             guard.temperature = 0
         with serve(guard) as endpoint:
@@ -291,6 +301,7 @@ def run_live(
                     "v3_skill_evaluation": v3_evaluation,
                     "skill_config": skill_config.model_dump(mode="json") if skill_config else {},
                     "real_data": real_data,
+                    "limit_tool_calls": limit_tool_calls,
                     "evaluation_fault": evaluation_fault,
                     "selection_market": selection_market.model_dump(mode="json")
                     if selection_market
@@ -318,7 +329,7 @@ def run_live(
                 guard_failures=guard.failures,
                 cache_hit_rate=cache_usage["cache_hit_rate"] if cache_usage else None,
             )
-        count, charge = budget.totals()
+        count, charge, run_charge = budget.accounting()
         report.update(
             evaluation=dict(evaluation or {}),
             http_attempts=guard.attempts,
@@ -330,16 +341,14 @@ def run_live(
             grant_attempts=count,
             currency=settings.currency,
             grant_accounted=str(charge),
-            run_accounted=str(charge - before_charge),
+            run_accounted=str(run_charge),
             guard_failures=guard.failures,
             guard_failure_details=guard.failure_details,
         )
         if trace_id is not None:
             report["trace_id"] = trace_id
         if settings.currency == "CNY":
-            report.update(
-                grant_accounted_cny=str(charge), run_accounted_cny=str(charge - before_charge)
-            )
+            report.update(grant_accounted_cny=str(charge), run_accounted_cny=str(run_charge))
         if guard.failures:
             if persona_judge and paid_stage is not None and guard.http_requests:
                 last_request = guard.http_requests[-1]

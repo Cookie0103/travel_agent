@@ -1,7 +1,6 @@
 """prompt快照：三道门缺一不落盘，内容只写入worker工作目录文件。"""
 
 from pathlib import Path
-from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -65,6 +64,7 @@ def test_guarded_runtime_default_is_off_and_run_service_never_enables_it() -> No
     import inspect
 
     from backend.agent.fixture_runtime import FixtureRuntime
+    from backend.persistence.database import Database
     from backend.providers.claude_agent.application import GuardedRuntime
     from backend.services.runs import RunService
     from backend.tools.travel import TravelToolExecutor
@@ -74,9 +74,7 @@ def test_guarded_runtime_default_is_off_and_run_service_never_enables_it() -> No
         is False
     )
     assert "prompt_snapshot" not in inspect.getsource(RunService)
-    service = RunService.__new__(RunService)
-    service.runtime_factory = None
-    service.database = SimpleNamespace(engine=SimpleNamespace(url=make_url(EVAL_DSN)))  # type: ignore[assignment]
+    service = RunService(Database(make_url(EVAL_DSN).set(drivername="postgresql+psycopg")))
     runtime = service._runtime("deepseek", TravelToolExecutor.__new__(TravelToolExecutor))
     assert isinstance(runtime, GuardedRuntime) and runtime.prompt_snapshot is False
     assert isinstance(

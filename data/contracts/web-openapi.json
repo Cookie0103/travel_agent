@@ -3285,6 +3285,31 @@
         ],
         "title": "HotelCard"
       },
+      "HotelClicks": {
+        "properties": {
+          "display_run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Display Run Id"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Evidence Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display_run_id",
+          "evidence_ids"
+        ],
+        "title": "HotelClicks"
+      },
       "HotelOffer": {
         "properties": {
           "offer_id": {
@@ -3765,6 +3790,38 @@
           "hotel_evidence_id"
         ],
         "title": "HotelStayView"
+      },
+      "InterestCitation": {
+        "properties": {
+          "interest": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Interest",
+            "description": "本次有效的完整兴趣原文"
+          },
+          "article_evidence_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Article Evidence Id",
+            "description": "提及本地点的攻略证据"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 4,
+            "title": "Quote",
+            "description": "包含适用条件的连续攻略原文，不保证实时客流"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "interest",
+          "article_evidence_id",
+          "quote"
+        ],
+        "title": "InterestCitation"
       },
       "ItemDiff": {
         "properties": {
@@ -4302,6 +4359,16 @@
             ],
             "title": "Hotel Stays"
           },
+          "hotel_clicks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HotelClicks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "selection": {
             "anyOf": [
               {
@@ -4403,6 +4470,15 @@
             ],
             "title": "Route Evidence Id",
             "description": "本项的入站路段：仅用estimate_routes返回的kind=route的evidence_id，起点须为同一天前一景点、终点须为本景点；每天首项必须省略。不要把出站路段挂到前一项，不用route_id代替evidence_id"
+          },
+          "interest_citations": {
+            "items": {
+              "$ref": "#/components/schemas/InterestCitation"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Interest Citations",
+            "default": []
           },
           "note": {
             "anyOf": [
@@ -4558,6 +4634,15 @@
             ],
             "title": "Route Evidence Id",
             "description": "本项的入站路段：仅用estimate_routes返回的kind=route的evidence_id，起点须为同一天前一景点、终点须为本景点；每天首项必须省略。不要把出站路段挂到前一项，不用route_id代替evidence_id"
+          },
+          "interest_citations": {
+            "items": {
+              "$ref": "#/components/schemas/InterestCitation"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Interest Citations",
+            "default": []
           },
           "note": {
             "anyOf": [
@@ -7349,6 +7434,38 @@
         "title": "HotelStayView",
         "type": "object"
       },
+      "UiInterestCitation": {
+        "additionalProperties": false,
+        "properties": {
+          "interest": {
+            "description": "本次有效的完整兴趣原文",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Interest",
+            "type": "string"
+          },
+          "article_evidence_id": {
+            "description": "提及本地点的攻略证据",
+            "format": "uuid",
+            "title": "Article Evidence Id",
+            "type": "string"
+          },
+          "quote": {
+            "description": "包含适用条件的连续攻略原文，不保证实时客流",
+            "maxLength": 160,
+            "minLength": 4,
+            "title": "Quote",
+            "type": "string"
+          }
+        },
+        "required": [
+          "interest",
+          "article_evidence_id",
+          "quote"
+        ],
+        "title": "InterestCitation",
+        "type": "object"
+      },
       "UiItemDiff": {
         "additionalProperties": false,
         "properties": {
@@ -7430,6 +7547,15 @@
             "default": null,
             "description": "本项的入站路段：仅用estimate_routes返回的kind=route的evidence_id，起点须为同一天前一景点、终点须为本景点；每天首项必须省略。不要把出站路段挂到前一项，不用route_id代替evidence_id",
             "title": "Route Evidence Id"
+          },
+          "interest_citations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UiInterestCitation"
+            },
+            "maxItems": 3,
+            "title": "Interest Citations",
+            "type": "array"
           },
           "note": {
             "anyOf": [
@@ -7549,6 +7675,15 @@
             "default": null,
             "description": "本项的入站路段：仅用estimate_routes返回的kind=route的evidence_id，起点须为同一天前一景点、终点须为本景点；每天首项必须省略。不要把出站路段挂到前一项，不用route_id代替evidence_id",
             "title": "Route Evidence Id"
+          },
+          "interest_citations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UiInterestCitation"
+            },
+            "maxItems": 3,
+            "title": "Interest Citations",
+            "type": "array"
           },
           "note": {
             "anyOf": [
@@ -8287,7 +8422,21 @@
                   "multi-city",
                   "budget-relaxation",
                   "external-errors",
-                  "repair-limit"
+                  "repair-limit",
+                  "trip-intake",
+                  "day-planning",
+                  "preference-memory",
+                  "place-selection",
+                  "route-estimation",
+                  "weather-planning",
+                  "hotel-pick",
+                  "ota-handoff",
+                  "budget-scope",
+                  "hotel-room-plans",
+                  "draft-review",
+                  "draft-resume",
+                  "content-reading",
+                  "booking-hold"
                 ],
                 "type": "string"
               },
@@ -8409,7 +8558,21 @@
                   "multi-city",
                   "budget-relaxation",
                   "external-errors",
-                  "repair-limit"
+                  "repair-limit",
+                  "trip-intake",
+                  "day-planning",
+                  "preference-memory",
+                  "place-selection",
+                  "route-estimation",
+                  "weather-planning",
+                  "hotel-pick",
+                  "ota-handoff",
+                  "budget-scope",
+                  "hotel-room-plans",
+                  "draft-review",
+                  "draft-resume",
+                  "content-reading",
+                  "booking-hold"
                 ],
                 "type": "string"
               },

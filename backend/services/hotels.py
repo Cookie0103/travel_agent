@@ -24,9 +24,11 @@ from backend.domain.hotel_recovery import (
     nightly_price,
     nightly_upper,
 )
-from backend.domain.hotel_selection import hotel_rate_indices
+from backend.domain.hotel_requirements import quote_meets_requirements
+from backend.domain.hotel_selection import HOTEL_CANDIDATE_LIMIT, hotel_rate_indices
 from backend.domain.hotels import HotelOffer, compare, quote
 from backend.domain.itinerary import HotelStay
+from backend.domain.rakuten_links import RAKUTEN_SEARCH_URL
 from backend.domain.room_preferences import room_assessment, room_order, room_preferences_question
 from backend.domain.travel_request import (
     TravelRequest,
@@ -89,7 +91,7 @@ class HotelService:
         context: RunContext,
         revision: int,
         hotel_id: str | None = None,
-        limit: int = 5,
+        limit: int = HOTEL_CANDIDATE_LIMIT,
         *,
         segment_arrive: date | None = None,
     ) -> tuple[EvidenceRecord, ...]:
@@ -120,7 +122,7 @@ class HotelService:
         context: RunContext,
         revision: int,
         hotel_id: str | None = None,
-        limit: int = 5,
+        limit: int = HOTEL_CANDIDATE_LIMIT,
         *,
         segment_arrive: date | None = None,
     ) -> tuple[tuple[EvidenceRecord, ...], HotelSearchDiagnostics, ChoiceCard | None]:
@@ -183,7 +185,12 @@ class HotelService:
             assert request.city
             try:
                 point = await live.google.geocode(request.hotel_search_location or request.city)
-                if diagnosis is not None and nightly_upper(original) is not None:
+                if diagnosis is not None:
+                    rescue_segments = (
+                        sum(s.depart > s.arrive for s in trip_segments(original))
+                        if nightly_upper(original) is not None
+                        else 0
+                    )
                     offers = await live.rakuten.search_diagnosed(
                         request,
                         point,
@@ -193,9 +200,7 @@ class HotelService:
                         budget_nights=budget_nights,
                         diagnosis=diagnosis,
                         budget_request=original,
-                        rescue_segments=len(
-                            [s for s in trip_segments(original) if s.depart > s.arrive]
-                        ),
+                        rescue_segments=rescue_segments,
                     )
                 else:
                     offers = await live.rakuten.search(
@@ -206,8 +211,6 @@ class HotelService:
                         limit=limit,
                         budget_nights=budget_nights,
                     )
-                    if diagnosis is not None:
-                        evaluate(offers, original, diagnosis, limit=limit)
             except ExternalDataError as error:
                 raise ServiceError(
                     422 if external_code(error.info) == "validation" else 503,
@@ -287,13 +290,30 @@ class HotelService:
                 for o in offers
                 if not room_assessment(o.room_type, request).room_preference_mismatch
             )
+            qualification = {
+                o.offer_id: quote_meets_requirements(
+                    request, o.room_type, o.breakfast, o.refundable
+                )
+                for o in offers
+            }
+            if not hotel_id:
+                offers = tuple(
+                    sorted(
+                        (o for o in offers if qualification[o.offer_id] is not False),
+                        key=lambda o: (qualification[o.offer_id] is None, o.total is None),
+                    )
+                )
             if nightly_upper(original) is not None:
                 diagnosis.steps.append("price_sorted_fixture")
                 best: dict[str, HotelOffer] = {}
                 for offer in offers:
                     old = best.get(offer.hotel_id)
-                    if old is None or (nightly_price(offer) or Decimal("Infinity")) < (
-                        nightly_price(old) or Decimal("Infinity")
+                    if old is None or (
+                        qualification[offer.offer_id] is None,
+                        nightly_price(offer) or Decimal("Infinity"),
+                    ) < (
+                        qualification[old.offer_id] is None,
+                        nightly_price(old) or Decimal("Infinity"),
                     ):
                         best[offer.hotel_id] = offer
                 offers = tuple(best.values())
@@ -351,10 +371,9 @@ class HotelService:
         ids: tuple[UUID, ...],
         *,
         receipt: dict[str, object] | None = None,
+        full_pool_dates: frozenset[date] | None = None,
     ) -> dict[str, object]:
         request = await self._request(context, revision)
-        if not request.segments and len(ids) > 6:
-            raise ServiceError(422, "validation", "单城市酒店展示最多6个报价")
         known = await self.known_quotes(context, ids)
         records = await self.travel.resolve_evidence(
             context, tuple(record.evidence_id for record in known)
@@ -393,22 +412,21 @@ class HotelService:
             scoring = None
         audit = selection_diagnostic(scoring.registry.version if scoring else None)
         presented = ordered_presentation(
-            cards(records, request), request, priority, texts, scoring, audit
+            cards(records, request), request, priority, texts, scoring, audit, full_pool_dates
         )
         by_id = {str(record.evidence_id): record for record in records}
-        records = tuple(by_id[str(card["evidence_id"])] for card in presented)
-        offers = tuple(HotelOffer.model_validate(record.value) for record in records)
+        displayed = tuple(by_id[str(card["evidence_id"])] for card in presented)
         public: dict[str, object] = {
             "component": "hotel_comparison",
             "cards": presented,
             **search_summary(records),
             **(
-                {"segments": segment_presentations(records, request)}
+                {"segments": segment_presentations(displayed, request, candidates=records)}
                 if lodging_segments(request)
                 else {}
             ),
             "comparison": {
-                **compare(offers, datetime.now(UTC)),
+                **compare_displayed(displayed),
                 "budget_relation": lodging_budget_relation(request).model_dump(mode="json"),
                 "room_preferences_question": room_preferences_question(request),
             },
@@ -456,6 +474,23 @@ def search_summary(records: tuple[EvidenceRecord, ...]) -> dict[str, object]:
             if details.search_diagnostics
             else {}
         ),
+    }
+
+
+def compare_displayed(records: tuple[EvidenceRecord, ...]) -> dict[str, object]:
+    if records:
+        return {
+            **compare(
+                tuple(HotelOffer.model_validate(r.value) for r in records), datetime.now(UTC)
+            ),
+            "search_url": RAKUTEN_SEARCH_URL,
+        }
+    return {
+        "comparable": False,
+        "reasons": ["本段没有符合当前条件的可展示报价"],
+        "search_url": RAKUTEN_SEARCH_URL,
+        "lowest_offer_ids": [],
+        "scope": "本段暂无可比较报价",
     }
 
 
@@ -508,6 +543,7 @@ def ordered_presentation(
     texts: list[str],
     scoring: DisplayScoring | None,
     audit: dict[str, object],
+    full_pool_dates: frozenset[date] | None = None,
 ) -> list[dict[str, object]]:
     # 每个住宿段独立比较。相同酒店的不同套餐仍可选择。
     groups: dict[tuple[object, ...], list[dict[str, object]]] = {}
@@ -546,6 +582,8 @@ def ordered_presentation(
             texts,
             scoring,
             segment=stays.index(matching) if matching in stays and matching is not None else 0,
+            limited_search=full_pool_dates is not None
+            and (matching is None or matching.arrive not in full_pool_dates),
         )
         audits = audit["groups"]
         assert isinstance(audits, list)
@@ -565,7 +603,10 @@ def budget_excess(offer: HotelOffer, request: TravelRequest | None) -> dict[str,
 
 
 def segment_presentations(
-    records: tuple[EvidenceRecord, ...], request: TravelRequest
+    records: tuple[EvidenceRecord, ...],
+    request: TravelRequest,
+    *,
+    candidates: tuple[EvidenceRecord, ...] | None = None,
 ) -> list[dict[str, object]]:
     """保留所有住宿段（含无报价的段）；卡片只存一份，比较与乐天入口按段补齐。"""
     groups = []
@@ -573,10 +614,12 @@ def segment_presentations(
         if segment.depart == segment.arrive:
             continue
         scoped = segment_request(request, segment)
-        found = tuple(
-            record
-            for record in records
-            if record.conditions == evidence_conditions(scoped, "hotel_offer")
+        conditions = evidence_conditions(scoped, "hotel_offer")
+        found = tuple(r for r in records if r.conditions == conditions)
+        searched = (
+            found
+            if candidates is None
+            else tuple(r for r in candidates if r.conditions == conditions)
         )
         groups.append(
             {
@@ -584,21 +627,9 @@ def segment_presentations(
                 "check_in": segment.arrive.isoformat(),
                 "check_out": segment.depart.isoformat(),
                 "evidence_ids": [str(record.evidence_id) for record in found],
-                **search_summary(found),
+                **search_summary(searched),
                 "comparison": {
-                    **(
-                        compare(
-                            tuple(HotelOffer.model_validate(record.value) for record in found),
-                            datetime.now(UTC),
-                        )
-                        if found
-                        else {
-                            "comparable": False,
-                            "reasons": ["本段尚无酒店候选，请查询后再选择"],
-                            "lowest_offer_ids": [],
-                            "scope": "本段暂无可比较报价",
-                        }
-                    ),
+                    **compare_displayed(found),
                     "budget_relation": lodging_budget_relation(request).model_dump(mode="json"),
                     "room_preferences_question": room_preferences_question(scoped),
                 },

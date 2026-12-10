@@ -29,13 +29,14 @@ from backend.domain.execution import (
     upstream_error_text,
 )
 from backend.domain.external_data import external_explanation
+from backend.domain.hotel_flow import HotelClicks
 from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import tokyo_today
 from backend.persistence import runs, sessions
 from backend.persistence import travel as requests
 from backend.persistence.database import Database
 from backend.persistence.models import ChoiceCardRow, TaskRunRow
-from backend.profile import current, profile_name
+from backend.profile import DEFAULT, current, profile_name
 from backend.providers.claude_agent.application import GuardedRuntime
 from backend.services.choices import ChoiceService, owned_card, selected_option, selection_prompt
 from backend.services.common import ServiceError, database_error_details, transaction
@@ -52,7 +53,6 @@ from backend.trace_log import trace
 LOGGER = logging.getLogger(__name__)
 RUN_TIMEOUT: float | None = None  # 测试可覆盖；默认取 profile
 EXTRACTIONS_KEPT = 64
-EXTRACTION_WAIT = 90.0  # 新的真实模型轮次最多等后台记忆抽取这么久(秒)
 
 
 class MessageInput(BaseModel):
@@ -62,12 +62,20 @@ class MessageInput(BaseModel):
     mode: Literal["offline", "deepseek", "claude"] = "offline"
     expected_revision: int | None = Field(default=None, strict=True, ge=0)
     hotel_stays: tuple[HotelStay, ...] | None = Field(default=None, min_length=1, max_length=6)
+    hotel_clicks: HotelClicks | None = None
     selection: ChoiceSelection | None = None
     # 用户选择“先不选酒店，先排行程”：服务端记录当前住宿段集合已跳过，解除选酒店闸门。
     skip_hotels: bool | None = Field(default=None, strict=True)
 
     @model_validator(mode="after")
     def valid_selection(self) -> "MessageInput":
+        if self.hotel_clicks is not None and (
+            not self.hotel_stays
+            or not set(self.hotel_clicks.evidence_ids).issubset(
+                stay.hotel_evidence_id for stay in self.hotel_stays
+            )
+        ):
+            raise ValueError("酒店点击必须属于本次提交的住宿选择")
         if self.hotel_stays is not None and self.selection is not None:
             raise ValueError("酒店选择与选择卡不得混填")
         if self.skip_hotels and (self.hotel_stays is not None or self.selection is not None):
@@ -148,6 +156,7 @@ class RunService:
         database: Database,
         *,
         live_enabled: bool = False,
+        limit_tool_calls: bool = False,
         runtime_factory: Callable[[ToolExecutor], Runtime] | None = None,
         trace_directory: Path | None = None,
         trace_cloud: bool = False,
@@ -156,6 +165,7 @@ class RunService:
         travel_today: Callable[[], date] = tokyo_today,
     ) -> None:
         self.database, self.live_enabled = database, live_enabled
+        self.limit_tool_calls = limit_tool_calls
         self.memory_extractor = memory_extractor
         self.travel_today = travel_today
         self.runtime_factory = runtime_factory
@@ -172,6 +182,7 @@ class RunService:
         # 异步记忆抽取：按run跟踪，同会话串行，避免两轮抽取交错提议。
         self.extractions: dict[UUID, asyncio.Task[Extraction]] = {}
         self.extraction_pending: set[UUID] = set()
+        self.extraction_slot = asyncio.Semaphore(1)
         self.extraction_locks: dict[UUID, asyncio.Lock] = {}
 
     async def _settle(self, db: AsyncSession, context: RunContext) -> None:
@@ -299,6 +310,7 @@ class RunService:
                     message.hotel_stays,
                     "button",
                     row.id,
+                    clicks=message.hotel_clicks,
                 )
             result = view(row)
         context = RunContext(user_id, session_id, result.run_id)
@@ -330,13 +342,6 @@ class RunService:
             return None
         return await asyncio.shield(task)
 
-    async def _wait_extractions(self) -> None:
-        """真实模型调用共用一把进程互斥锁(live.exclusive，非阻塞)：新轮次先等进行中的
-        记忆抽取结束，避免用户下一轮因锁被占而直接失败；抽取有worker时限，这里再设上限。"""
-        running = [task for task in self.extractions.values() if not task.done()]
-        if running:
-            await asyncio.wait([asyncio.shield(task) for task in running], timeout=EXTRACTION_WAIT)
-
     def _start_extraction(self, context: RunContext) -> None:
         assert self.memory_extractor is not None
         task = asyncio.create_task(self._extract(context, self.memory_extractor))
@@ -354,7 +359,7 @@ class RunService:
         """失败只记日志：记忆抽取不能改变本轮终态或阻塞下一轮。"""
         lock = self.extraction_locks.setdefault(context.session_id, asyncio.Lock())
         try:
-            async with lock:
+            async with lock, self.extraction_slot:
                 result = await extractor.extract(context)
                 if result.events:
                     async with transaction(self.database) as db:
@@ -419,6 +424,7 @@ class RunService:
             self.database.engine.url.render_as_string(hide_password=False),
             provider="anthropic" if mode == "claude" else "deepseek",
             real_data=True,
+            limit_tool_calls=self.limit_tool_calls,
         )
 
     async def _persist_events(
@@ -501,12 +507,11 @@ class RunService:
                 )
 
         try:
-            if message.mode != "offline":
-                await self._wait_extractions()
             executor = TravelToolExecutor(
                 TravelService(
                     self.database, today=self.travel_today, display_scoring=self.display_scoring
-                )
+                ),
+                max_calls=DEFAULT.max_calls if self.limit_tool_calls else None,
             )
             runtime = self._runtime(message.mode, executor)
             identity = runtime.identity

@@ -46,9 +46,11 @@ from backend.services.common import ServiceError, transaction
 from backend.services.hotels import cards as hotel_cards
 from backend.services.planning import (
     PlanningService,
+    ValidatedProposal,
     apply_selected_hotels,
     limited_edit_source,
     validate_proposal,
+    validation_conditions,
 )
 from backend.services.travel import (
     TravelService,
@@ -90,9 +92,12 @@ class PlanService:
         arguments: StageInput,
         *,
         before_validate: Callable[[ItineraryProposal], None] | None = None,
+        on_validated: Callable[[ValidatedProposal], None] | None = None,
     ) -> PlanDraft:
         """硬冲突不拒绝暂存：先本地修复，修复后（或修不动时）仍暂存并标明未解决冲突。"""
-        draft, final = await self._stage(context, arguments, before_validate)
+        draft, final = await self._stage(
+            context, arguments, before_validate, on_validated=on_validated
+        )
         if final:
             return draft
         try:
@@ -101,7 +106,11 @@ class PlanService:
             fixed = None  # 修复是尽力而为；失败时照常交付未修复草稿
         return (
             await self._stage(
-                context, arguments, None, fixed or Repair(draft.content, draft.validation)
+                context,
+                arguments,
+                None,
+                fixed or Repair(draft.content, draft.validation),
+                on_validated=on_validated,
             )
         )[0]
 
@@ -175,6 +184,8 @@ class PlanService:
         arguments: StageInput,
         before_validate: Callable[[ItineraryProposal], None] | None,
         fixed: Repair | None = None,
+        *,
+        on_validated: Callable[[ValidatedProposal], None] | None = None,
     ) -> tuple[PlanDraft, bool]:
         """返回(草稿, 是否已落库)；首轮遇硬冲突先不落库，留给事务外的路线重建与修复。"""
         async with transaction(self.travel.database) as db:
@@ -213,7 +224,9 @@ class PlanService:
                         "conflict",
                         "缓存草稿未包含本轮选择，请明确带上selected_hotel_stays重新暂存",
                     )
-                report = await validate_proposal(db, context, request, proposal, self.travel.live)
+                report = await validate_proposal(
+                    db, context, request, proposal, self.travel.live, on_validated=on_validated
+                )
                 return saved.model_copy(update={"validation": report}), True
             # 缓存草稿已过期：按同样参数重新生成新草稿(旧草稿保持过期)；若证据也过期，
             # 下面的校验会以evidence_stale与重新查询指引拒绝。
@@ -260,7 +273,9 @@ class PlanService:
             proposal = chosen
             if before_validate is not None:
                 before_validate(proposal)
-            report = await validate_proposal(db, context, request, proposal, self.travel.live)
+            report = await validate_proposal(
+                db, context, request, proposal, self.travel.live, on_validated=on_validated
+            )
             draft = PlanDraft(
                 plan_id=row.id if row else uuid4(),
                 base_version=row.current_version if row else 0,
@@ -382,9 +397,10 @@ class PlanService:
             saved = await plans.version(db, row)
             if saved is None:
                 raise ServiceError(404, "blocked", "尚无正式保存的行程")
-            return await content_view(
-                db,
-                context,
+            evidence, stale = await view_evidence(
+                db, context, request, saved.content.proposal(request.revision), self.travel.live
+            )
+            return content_view(
                 request,
                 saved.content,
                 {
@@ -392,11 +408,17 @@ class PlanService:
                     "validation": saved.validation.feedback(),
                     "historical": True,
                 },
-                self.travel.live,
+                evidence,
+                stale,
             )
 
     async def get_draft(
-        self, user_id: UUID, draft_id: UUID, *, session_id: UUID | None = None
+        self,
+        user_id: UUID,
+        draft_id: UUID,
+        *,
+        session_id: UUID | None = None,
+        validated: ValidatedProposal | None = None,
     ) -> dict[str, object]:
         async with transaction(self.travel.database) as db:
             row = await plans.draft(db, user_id, draft_id)
@@ -404,13 +426,21 @@ class PlanService:
                 raise ServiceError(404, "blocked", "草稿不存在")
             if session_id is not None and row.session_id != session_id:
                 raise ServiceError(404, "blocked", "草稿不属于当前会话")
-            draft = PlanDraft.model_validate(row.payload)
-            context = RunContext(user_id, row.session_id)
-            request = request_from_row(await requests.read_request(db, context))
+            context = validated.context if validated else RunContext(user_id, row.session_id)
+            if validated and (context.user_id != user_id or context.session_id != session_id):
+                raise ServiceError(404, "blocked", "草稿不属于当前会话")
+            # 自动展示若复检出新报告，需要与确认保存串行更新同一草稿。
+            read = requests.owned_request if validated is not None else requests.read_request
+            request = request_from_row(await read(db, context))
             await db.refresh(row)
+            draft = PlanDraft.model_validate(row.payload)
             report = draft.validation
             parent = await plans.for_session(db, context)
-            version_changed = parent is None or parent.current_version != draft.base_version
+            version_changed = (
+                parent is None
+                or parent.id != draft.plan_id
+                or parent.current_version != draft.base_version
+            )
             if session_id is not None:
                 if row.confirmed_version is not None or datetime.now(UTC) >= draft.expires_at:
                     raise ServiceError(
@@ -421,22 +451,55 @@ class PlanService:
                     raise ServiceError(
                         409, "conflict", "草稿基于旧正式版本，请重新生成patch", VERSION_CHANGED
                     )
-                report = await validate_proposal(
-                    db,
-                    context,
-                    request,
-                    draft.content.proposal(request.revision),
-                    self.travel.live,
+            proposal = draft.content.proposal(request.revision)
+            if session_id is None:
+                evidence, stale = await view_evidence(
+                    db, context, request, proposal, self.travel.live
                 )
+                displayed_at = datetime.now(UTC)
+            else:
+                current = await self._presentation_validation(
+                    db, context, request, proposal, validated
+                )
+                displayed_at = datetime.now(UTC)
+                if displayed_at >= min(draft.expires_at, current.valid_until):
+                    raise ServiceError(409, "conflict", "草稿、证据或报价已过期，请刷新后重新展示")
+                report, evidence, stale = current.report, current.records, []
+                if validated is not None:
+                    persisted = report.model_dump(mode="json")
+                    if row.payload["validation"] != persisted:
+                        row.payload = {**row.payload, "validation": persisted}
             data = {
                 **draft.model_dump(mode="json", exclude={"content", "validation"}),
                 "validation": report.feedback(),
                 "status": "confirmed" if row.confirmed_version else "staged",
-                "expired": datetime.now(UTC) >= draft.expires_at,
+                "expired": displayed_at >= draft.expires_at,
                 "conditions_changed": request.revision != draft.request_revision,
                 "version_changed": version_changed,
             }
-            return await content_view(db, context, request, draft.content, data, self.travel.live)
+            return content_view(request, draft.content, data, evidence, stale)
+
+    async def _presentation_validation(
+        self,
+        db: AsyncSession,
+        context: RunContext,
+        request: TravelRequest,
+        proposal: ItineraryProposal,
+        staged: ValidatedProposal | None,
+    ) -> ValidatedProposal:
+        live = self.travel.live
+        if staged and not staged.limited_edit and staged.proposal == proposal:
+            evidence, stale = await view_evidence(db, context, request, proposal, live)
+            if (
+                not stale
+                and evidence == staged.records
+                and await validation_conditions(db, context, request, live) == staged.conditions
+                and datetime.now(UTC) < staged.valid_until
+            ):
+                return staged
+        checked: list[ValidatedProposal] = []
+        await validate_proposal(db, context, request, proposal, live, on_validated=checked.append)
+        return checked[0]
 
     async def locks(self, user_id: UUID, plan_id: UUID, arguments: LockInput) -> SavedPlan:
         async with transaction(self.travel.database) as db:
@@ -478,31 +541,41 @@ class PlanService:
             return saved
 
 
-async def content_view(
+async def view_evidence(
     db: AsyncSession,
     context: RunContext,
     request: TravelRequest,
-    content: PlanContent,
-    data: dict[str, object],
-    live: LiveData | None = None,
-) -> dict[str, object]:
-    """历史内容可以读取；过期或旧条件引用显式标记，不能伪装成当前事实。"""
-    rows = await requests.find_evidence(
-        db, context, content.proposal(request.revision).evidence_ids()
-    )
-    records = await hydrate_records(tuple(requests.evidence_from_row(row) for row in rows), live)
+    proposal: ItineraryProposal,
+    live: LiveData | None,
+) -> tuple[dict[UUID, EvidenceRecord], list[str]]:
+    ids = proposal.evidence_ids()
+    rows = await requests.find_evidence(db, context, ids)
+    raw = tuple(requests.evidence_from_row(row) for row in rows)
+    records = await hydrate_records(raw, live)
     evidence = {record.evidence_id: record for record in records}
+    now = datetime.now(UTC)
     stale = [
         str(row.id)
-        for row in rows
-        if row.invalidated or not evidence[row.id].applicable(request, datetime.now(UTC))
+        for row, stored in zip(rows, raw, strict=True)
+        if row.invalidated
+        or not stored.applicable(request, now)
+        or not evidence[row.id].applicable(request, now)
     ]
-    stale.extend(
-        str(id) for id in content.proposal(request.revision).evidence_ids() if id not in evidence
-    )
+    stale.extend(str(id) for id in ids if id not in evidence)
+    return evidence, stale
+
+
+def content_view(
+    request: TravelRequest,
+    content: PlanContent,
+    data: dict[str, object],
+    evidence: dict[UUID, EvidenceRecord],
+    stale: list[str],
+) -> dict[str, object]:
+    """历史内容可以读取；过期或旧条件引用显式标记，不能伪装成当前事实。"""
     historic_cities = {
         str(record.value["city"])
-        for record in records
+        for record in evidence.values()
         if record.kind == "place"
         and isinstance(record.value, dict)
         and isinstance(record.value.get("city"), str)

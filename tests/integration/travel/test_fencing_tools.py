@@ -15,7 +15,6 @@ from backend.services.travel import TravelService
 from backend.tools.fencing import SERVER_TEXT_KEYS, fence_payload
 from backend.tools.travel import TravelToolExecutor
 from tests.integration.plans.test_planning import destinations, proposal
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 
@@ -30,7 +29,7 @@ PLAIN_OK = frozenset(
     | {"confidence", "known_cost", "estimated_cost", "subject", "op", "start", "end", "total"}
     | {"base_amount", "tax_amount", "fee_amount", "quoted_at", "cause", "choice_card"}
     | {"lodging", "smoking", "bed", "start_date", "end_date", "lowest_offer_ids", "component"}
-    | {"skipped_fields", "changed_fields"}
+    | {"skipped_fields", "changed_fields", "search_url"}  # 仅服务端固定的乐天入口免围栏
     | {"check_in", "check_out", "evidence_ids"}  # 单城市展示也带segments：ISO日期与UUID，已评审
     | SERVER_TEXT_KEYS
 )
