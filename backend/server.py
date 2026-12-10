@@ -44,7 +44,6 @@ def log_boot() -> None:
             **{
                 key: getattr(limits, key)
                 for key in (
-                    "max_calls",
                     "max_turns",
                     "max_attempts",
                     "upstream_timeout",
@@ -54,6 +53,7 @@ def log_boot() -> None:
                     "max_validations",
                 )
             },
+            "max_calls": None,  # 普通用户入口不按每轮旅行工具调用总数截断。
             "run_timeout": runs.RUN_TIMEOUT or limits.run_timeout,
             "live_tool_timeout": LIVE_TOOL_TIMEOUT,
             "run_caps": dict(limits.run_caps),

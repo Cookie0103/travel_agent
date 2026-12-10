@@ -127,6 +127,7 @@ def run_live(
     evaluation_variant: EvaluationVariant = "full",
     provider: Provider | None = None,
     real_data: bool = False,
+    limit_tool_calls: bool = True,
     evaluation_fault: EvaluationFault | None = None,
     evaluation: Mapping[str, object] | None = None,
     trace_id: str | None = None,
@@ -300,6 +301,7 @@ def run_live(
                     "v3_skill_evaluation": v3_evaluation,
                     "skill_config": skill_config.model_dump(mode="json") if skill_config else {},
                     "real_data": real_data,
+                    "limit_tool_calls": limit_tool_calls,
                     "evaluation_fault": evaluation_fault,
                     "selection_market": selection_market.model_dump(mode="json")
                     if selection_market

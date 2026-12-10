@@ -1,6 +1,8 @@
 # 后端代码
 
-这里是整个旅行规划后端：FastAPI 接口、业务规则、工具契约、Claude Agent SDK 适配、外部数据适配和 PostgreSQL 持久化。默认离线（fixture 运行时，不联网、不花钱）；真实模型需显式 `--live` 并通过费用守卫。`--relaxed` 只放宽次数与超时（见 `backend/profile.py`），每日15 CNY上限不变；人工手测另有 `TRAVEL_PROFILE=human`（default/relaxed/human；HUMAN无每日CNY上限，以API账户余额为实际止损，上游HTTP错误如402显示在对话；default/relaxed仍为每日15 CNY，要恢复上限设 `TRAVEL_PROFILE=relaxed`）。HUMAN在生产人工页面不限制单轮模型、工具、供应商查询和校验修复次数，证据有效期30分钟（default/relaxed 为15分钟/4轮）；CLI/评测入口仍保留显式限次。酒店报价不再绑定请求revision（见 `backend/profile.py`）。
+后端包括 FastAPI 接口、旅行业务、Claude Agent SDK 工具和 PostgreSQL 持久化。默认离线。真实模型需显式 `--live` 并通过费用守卫。
+
+用户对话在每个档位均可按任务需要继续调用旅行工具。开发和评测可按档位限制每轮工具总次数。模型请求、整轮超时、供应商配额和行程校验分别受 [执行档位](profile.py) 管理。default/relaxed 默认每日 15 CNY，`--relaxed` 放宽开发次数和超时。human 档记录费用但不设每日 CNY 上限，单轮最多 24 次上游模型请求，行程首次校验加最多三轮修复。酒店报价和路线估算在 human 档有效 30 分钟，在 default/relaxed 档有效 15 分钟。报价按相关住宿条件判定是否适用。
 
 | 子目录 | 负责什么 |
 | --- | --- |

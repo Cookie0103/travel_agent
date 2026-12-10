@@ -120,6 +120,7 @@ def test_boot_line_reports_effective_profile_limits(
     (record,) = records(capsys.readouterr().out)
     limits = cast(dict[str, object], record["limits"])
     assert record["ev"] == "boot" and record["profile"] == (profile or "default")
+    assert limits["max_calls"] is None
     assert limits["upstream_timeout"] == upstream and limits["worker_timeout"] == worker
     assert limits["evidence_ttl_minutes"] == ttl and limits["max_validations"] == rounds
     assert limits["live_tool_timeout"] == 75 and "run_timeout" in limits

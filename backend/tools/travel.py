@@ -754,7 +754,7 @@ class TravelToolExecutor:
     def _admit(
         self, context: RunContext, name: str, arguments: dict[str, object]
     ) -> ToolDefinition | ToolResult:
-        """同步准入：通过时预占一次调用额度，持锁调用即可保证并发下计数不超限。"""
+        """持锁核对执行归属和被拒调用，登记本次调用。开发配置可额外限制总次数。"""
         definitions = live_definitions(DEFINITIONS) if self.travel.live else DEFINITIONS
         definition = next((d for d in definitions if d.name == name), None)
         if definition is None or (

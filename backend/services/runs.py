@@ -36,7 +36,7 @@ from backend.persistence import runs, sessions
 from backend.persistence import travel as requests
 from backend.persistence.database import Database
 from backend.persistence.models import ChoiceCardRow, TaskRunRow
-from backend.profile import current, profile_name
+from backend.profile import DEFAULT, current, profile_name
 from backend.providers.claude_agent.application import GuardedRuntime
 from backend.services.choices import ChoiceService, owned_card, selected_option, selection_prompt
 from backend.services.common import ServiceError, database_error_details, transaction
@@ -156,6 +156,7 @@ class RunService:
         database: Database,
         *,
         live_enabled: bool = False,
+        limit_tool_calls: bool = False,
         runtime_factory: Callable[[ToolExecutor], Runtime] | None = None,
         trace_directory: Path | None = None,
         trace_cloud: bool = False,
@@ -164,6 +165,7 @@ class RunService:
         travel_today: Callable[[], date] = tokyo_today,
     ) -> None:
         self.database, self.live_enabled = database, live_enabled
+        self.limit_tool_calls = limit_tool_calls
         self.memory_extractor = memory_extractor
         self.travel_today = travel_today
         self.runtime_factory = runtime_factory
@@ -422,6 +424,7 @@ class RunService:
             self.database.engine.url.render_as_string(hide_password=False),
             provider="anthropic" if mode == "claude" else "deepseek",
             real_data=True,
+            limit_tool_calls=self.limit_tool_calls,
         )
 
     async def _persist_events(
@@ -507,7 +510,8 @@ class RunService:
             executor = TravelToolExecutor(
                 TravelService(
                     self.database, today=self.travel_today, display_scoring=self.display_scoring
-                )
+                ),
+                max_calls=DEFAULT.max_calls if self.limit_tool_calls else None,
             )
             runtime = self._runtime(message.mode, executor)
             identity = runtime.identity

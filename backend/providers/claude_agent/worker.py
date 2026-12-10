@@ -198,6 +198,7 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             dsn,
             supplier_url if isinstance(supplier_url, str) else None,
             real_data=real_data,
+            limit_tool_calls=payload.get("limit_tool_calls") is not False,
             evaluation_fault=evaluation_fault,
             evaluation_world=world,
             selection_market=selection_market,
@@ -334,7 +335,10 @@ async def run_prompts(
                 # 每个用户轮次重新注入事实并建立独立工具限额；SDK负责旧消息和压缩。
                 # 事实只换用户消息前置块，system不随轮次变化。
                 executor = DatabaseTools(
-                    executor.loop, executor.travel.database, executor.supplier_url
+                    executor.loop,
+                    executor.travel.database,
+                    executor.supplier_url,
+                    limit_tool_calls=(payload or {}).get("limit_tool_calls") is not False,
                 )
                 system = (
                     travel_prompt(repair_rounds(executor.executor.max_validations))

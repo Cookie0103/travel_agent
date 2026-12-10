@@ -8,6 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import URL
 
 from backend.domain.execution import (
     RunContext,
@@ -19,10 +20,13 @@ from backend.domain.execution import (
     upstream_error_text,
 )
 from backend.limits import ProbeError, Settings
+from backend.persistence.database import Database
 from backend.providers.claude_agent import application, live
 from backend.providers.claude_agent.budget import Budget
 from backend.providers.claude_agent.events import save_event
 from backend.providers.claude_agent.guard import Forward, Guard
+from backend.services.runs import RunService
+from backend.tools.search import SearchExecutor
 
 
 @pytest.mark.parametrize(
@@ -63,6 +67,8 @@ def test_parent_failure_never_publishes_worker_completed(
         return created
 
     def worker(*args: object, **kwargs: object) -> dict[str, object]:
+        payload = kwargs["payload"]
+        assert isinstance(payload, dict) and payload["limit_tool_calls"] is False
         directory = (
             tmp_path / ".cache" / "sessions" / str(context.user_id) / str(context.session_id)
         )
@@ -106,7 +112,9 @@ def test_parent_failure_never_publishes_worker_completed(
     monkeypatch.setattr(live, "invoke_worker", worker)
     monkeypatch.setattr(live, "Guard", guard)
     monkeypatch.setattr(live, "trace_report", lambda *a, **k: None)
-    report = live.run_live("offline", context, tmp_path, emit=emitted.append)
+    report = live.run_live(
+        "offline", context, tmp_path, emit=emitted.append, limit_tool_calls=False
+    )
     assert report["status"] == "error" and len(emitted) == 1
     assert emitted[0].kind == (
         "cancelled" if failure in {"cancelled", "cancelled_timeout"} else "failed"
@@ -269,13 +277,14 @@ def test_cancelled_application_retains_settled_usage_after_cleanup(
 
 
 def test_application_business_limit_and_compaction_event_reach_parent(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     context = RunContext(uuid4())
     forwarded: list[RuntimeEvent] = []
 
     def operation(*args: object, **kwargs: object) -> dict[str, object]:
         assert kwargs["max_attempts"] == 12
+        assert kwargs["limit_tool_calls"] is False
         emit = kwargs["emit"]
         assert callable(emit)
         for kind in ("started", "context_compacted", "completed"):
@@ -292,8 +301,10 @@ def test_application_business_limit_and_compaction_event_reach_parent(
     monkeypatch.setattr(application, "run_live", operation)
 
     async def exercise() -> None:
-        runtime = application.GuardedRuntime(tmp_path, "offline-dsn")
+        db = Database(URL.create("postgresql+psycopg", database="offline"))
+        runtime = RunService(db)._runtime("live", SearchExecutor())
         result = await runtime.execute(context, "test", None, forwarded.append, asyncio.Event())
+        await db.close()
         assert result.code is None
         await asyncio.sleep(0)
         assert [e.kind for e in forwarded] == ["context_compacted"]
