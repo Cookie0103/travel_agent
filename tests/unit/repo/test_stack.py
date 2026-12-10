@@ -1,11 +1,19 @@
 """独立演示配置复用且不覆盖损坏/已有凭据；不调用Docker或模型。"""
 
+import runpy
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
 from scripts.demo import stack
 from scripts.demo.stack import main, settings
+
+
+def test_legacy_bootstrap_command_uses_the_current_initializer() -> None:
+    with patch("scripts.demo.bootstrap_demo.main") as initialize:
+        runpy.run_module("scripts.bootstrap_demo", run_name="__main__")
+    initialize.assert_called_once_with()
 
 
 def test_generated_demo_password_is_reused_without_reading_user_env(tmp_path: Path) -> None:

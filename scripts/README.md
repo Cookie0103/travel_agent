@@ -34,6 +34,8 @@ uv run python -m scripts.demo.smoke_demo           # 需先 dev.py stack-up
 uv run python -m scripts.live.smoke_live --execute --city 大阪
 ```
 
+生产 API 的启动配置使用 `python -m scripts.demo.bootstrap_demo`。旧部署快照记录的 `python -m scripts.bootstrap_demo` 也会调用同一个初始化入口。
+
 子目录里的脚本一律用 `python -m scripts.<组>.<名>` 运行。环境阻塞（例如 Docker 没启动）由 dev.py 自动写入 docs/blocked/environment.md。
 
 乐天排序和 Langfuse 联验探针生成报告时，各自新建一个本机运行目录。报告分别保存在 `.cache/live-probes/hotel-sort-<运行标识>/report.json` 和 `.cache/live-probes/langfuse-linkage-<运行标识>/report.json`。标准输出提供单行 JSON，标准错误输出报告的完整路径。
