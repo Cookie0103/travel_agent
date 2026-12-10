@@ -13,7 +13,6 @@ from backend.services.common import ServiceError
 from backend.services.hotels import HotelService
 from backend.tools.travel import TravelToolExecutor
 from tests.integration.plans.test_planning import destinations
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 

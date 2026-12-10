@@ -27,7 +27,6 @@ from backend.tools.travel import TravelToolExecutor
 from data.import_catalog import load_snapshot
 from scripts.demo.smoke_demo import assert_kyoto_hotel_comparison
 from tests.integration.api.test_sessions import login
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.runner import SELECTOR_OPTIONS
 from tests.unit.domain.test_itinerary import record
 

@@ -1,7 +1,7 @@
 # AGENTS.md — 项目地图与执行入口
 
 当前模式：**长程自主开发**（用户 2026-10-03 明确授权，替代逐任务人工关卡）。
-当前阶段：**第二阶段**（2026-11-27 起）：规则关卡、商业期望分、Skill 分层、自进化、新评测集。第一阶段（可运行、可评测的 Travel Agent）已归档到 [archive/phase1/](archive/phase1/README.md)。
+评测与自进化实验于 2026-12-01 收尾。产品改进、三版候选结果和证据边界见[最终复盘](docs/phase2/final-results.md)。第二阶段的设计与记录保存在 [docs/phase2/](docs/phase2/README.md)，第一阶段材料在[归档](archive/phase1/README.md)。
 
 ## 项目长期方法约定（用户 2026-10-21）
 
@@ -21,7 +21,7 @@
 ## 目录约定（2026-11-27 整理）
 
 - `docs/phase2/` 放本阶段的设计、计划、证据、操作记录、面试案例；`docs/handbook/` 放跨阶段沿用的规则、长期设计和 ADR；`archive/` 只迁入不改写。
-- `eval/` 按职责分子包（core、grading、judging、simulator、v1v2、v3），题库数据在 `eval/cases/`；新代码进对应子包或新建子包，不放回 `eval/` 根目录。见 [eval/README](eval/README.md)。
+- 评测代码按职责放入 [eval/](eval/README.md) 的子包，题库数据放在 `eval/cases/`。新增代码按目录地图就近放置。
 - `tests/unit/<层>/` 与被测代码的层对应，`tests/integration/<领域>/` 按业务领域分，公用替身在 `tests/support/`。见 [tests/README](tests/README.md)。
 - `scripts/dev.py` 是唯一开发入口；其余脚本在 `devtools/`、`demo/`、`live/`。见 [scripts/README](scripts/README.md)。
 

@@ -33,7 +33,6 @@ from eval.core.database import (
 from eval.v1v2.run import run_cases
 from tests.integration.sdk.test_sdk_hotels import hotel_response
 from tests.integration.sdk_helper import run_database_worker
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.cli import requires_claude_cli
 
 pytestmark = pytest.mark.integration

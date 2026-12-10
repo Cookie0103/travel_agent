@@ -1,6 +1,9 @@
 """规划用例：解析本人当前证据、发布估算路段、调用纯校验器；不实现模型修复循环。"""
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,12 +22,14 @@ from backend.domain.itinerary import (
 from backend.domain.itinerary_revision import edit_scope_check, limited_edit_target
 from backend.domain.plans import DRAFT_TTL, PlanDraft
 from backend.domain.schedule_rules import required_places
+from backend.domain.session_preferences import SessionDefaults
 from backend.domain.travel_request import TravelRequest, same_city, trip_segments
 from backend.domain.validator import (
     HOTEL_CONDITIONS_REASON,
     HOTEL_EXPIRED_REASON,
     validate_itinerary,
 )
+from backend.domain.weather_rules import RainForecast
 from backend.persistence import memory, plans, runs
 from backend.persistence import travel as requests
 from backend.persistence.catalog import load_catalog
@@ -249,12 +254,50 @@ async def _place_catalog(
     )
 
 
+@dataclass(frozen=True)
+class ValidationConditions:
+    defaults: SessionDefaults
+    place_catalog: tuple[tuple[str, ...], ...]
+    weather: RainForecast | None
+
+
+async def validation_conditions(
+    db: AsyncSession, context: RunContext, request: TravelRequest, live: LiveData | None
+) -> ValidationConditions:
+    return ValidationConditions(
+        await memory.session_defaults(db, context.user_id, context.session_id, request),
+        await _place_catalog(db, request, live),
+        await cached_rain(
+            db,
+            request,
+            datetime.now(UTC),
+            live.evaluation_today,
+            evaluation_calendar=live.evaluation_weather_calendar,
+        )
+        if live is not None
+        else None,
+    )
+
+
+@dataclass(frozen=True)
+class ValidatedProposal:
+    context: RunContext
+    proposal: ItineraryProposal
+    records: dict[UUID, EvidenceRecord]
+    conditions: ValidationConditions
+    valid_until: datetime
+    limited_edit: bool
+    report: ValidationReport
+
+
 async def validate_proposal(
     db: AsyncSession,
     context: RunContext,
     request: TravelRequest,
     proposal: ItineraryProposal,
     live: LiveData | None = None,
+    *,
+    on_validated: Callable[[ValidatedProposal], None] | None = None,
 ) -> ValidationReport:
     require_revision(request, proposal.expected_revision)
     ids = proposal.evidence_ids()
@@ -266,33 +309,46 @@ async def validate_proposal(
     records = tuple(resolved)
     records = await hydrate_records(records, live)
     try:
-        defaults = await memory.session_defaults(db, context.user_id, context.session_id, request)
+        conditions = await validation_conditions(db, context, request, live)
         report = validate_itinerary(
-            defaults.schedule(request),
+            conditions.defaults.schedule(request),
             proposal,
             records,
             datetime.now(UTC),
-            transport_default=defaults.transport,
-            place_catalog=await _place_catalog(db, request, live),
-            weather=await cached_rain(
-                db,
-                request,
-                now,
-                live.evaluation_today,
-                evaluation_calendar=live.evaluation_weather_calendar,
-            )
-            if live is not None
-            else None,
+            transport_default=conditions.defaults.transport,
+            place_catalog=conditions.place_catalog,
+            weather=conditions.weather,
         )
         check = await _revision_check(db, context, request, proposal, records)
-        if check is None:
-            return report
-        status = report.status
-        if check.status == "conflict":
-            status = "conflict"
-        elif check.status == "unknown" and status == "complete":
-            status = "partial"
-        return report.model_copy(update={"status": status, "checks": (*report.checks, check)})
+        if check is not None:
+            status = report.status
+            if check.status == "conflict":
+                status = "conflict"
+            elif check.status == "unknown" and status == "complete":
+                status = "partial"
+            report = report.model_copy(update={"status": status, "checks": (*report.checks, check)})
+        if on_validated is not None:
+            # 局部改程依赖历史基线，展示时沿原 run 复核。报价可早于证据本身过期。
+            deadlines = [record.valid_until for record in (*resolved, *records)]
+            deadlines.extend(
+                HotelOffer.model_validate(record.value).expires_at
+                for record in records
+                if report.status != "conflict"
+                and record.kind == "hotel_offer"
+                and record.status == "verified"
+            )
+            on_validated(
+                ValidatedProposal(
+                    context,
+                    proposal,
+                    {r.evidence_id: r for r in records},
+                    conditions,
+                    min(deadlines),
+                    check is not None,
+                    report,
+                )
+            )
+        return report
     except ValueError as error:
         # 校验器的ValueError是固定中文文案(无插值)，可整体作reason；pydantic错误含输入值，只记类名。
         reason = str(error) if type(error) is ValueError else "evidence_model_invalid"

@@ -1,13 +1,18 @@
-# 未完成原因汇总
+# 阻塞与验收缺项
 
-只记录导致工作不能继续或不能验收的问题，不为每次命令另建报告。
-正常进展看 [任务说明](../../archive/phase1/docs/archive/review/M0.1.md)；一整批结果看 [批次总结](../../archive/phase1/docs/archive/review/batch)。
+查任务状态、最近一次恢复和第二阶段的验收决定，请看[开发计划](../phase2/plans/2026-11-27-judge-evolution.md)。本页按尚缺的证据和已有处理记录索引。
 
-| 记录 | 问题 | 当前状态 |
-| --- | --- | --- |
-| [2026-10-03 M0.2](../../archive/phase1/docs/archive/blocked/2026-10-03-m02-live.md) | 自动审批未认可真实调用授权 | 用户明确授权后已解除，最小往返通过；完整协议矩阵仍有未验证项 |
-| [2026-10-02 M0.1](../../archive/phase1/docs/archive/blocked/2026-10-02-m0-core.md) | 测试替代对象的写法、格式化工具范围 | 2026-10-03 已修复；check 与 37 个测试通过，原记录保留 |
-| [本机环境](environment.md) | 2026-10-21 Docker/PG 不可用，正常提交钩子另有既有测试失败 | 方法约定已本地保存，commit/push 待恢复 |
+## 尚缺外部输入的验收
 
-今后批次阻塞按 `<日期>-<主题>.md` 保存；开发命令遇到 Docker 等环境问题，会自动创建或追加 `environment.md`，相同原因不重复写。
-旧日志提到的根目录 `BLOCKED.md` 已搬到这里，旧命令原文保留以便追溯。
+[第一阶段角色校准](persona-calibration.md)记录了模型侧评分。真人配对为 0，仍缺最终角色选择和至少 20 条真人评分，因此无法得出人与模型的评分一致率。该项独立于已收尾的自进化实验。
+
+## 环境与历史排障
+
+| 入口 | 能查到什么 |
+| --- | --- |
+| [本机环境](environment.md) | 各机器在记录当时的 Docker、PostgreSQL、提交钩子故障与恢复经过。排查当前机器先运行 `uv run python scripts/dev.py doctor`。 |
+| [Langfuse Cloud 接入](langfuse.md) | 从缺少配置，到 2026-10-04 验证上传、读回和页面展示的经过。 |
+| [2026-10-03 M0.2](../../archive/phase1/docs/archive/blocked/2026-10-03-m02-live.md) | 真实调用授权如何解除，最小往返验证到哪一步。 |
+| [2026-10-02 M0.1](../../archive/phase1/docs/archive/blocked/2026-10-02-m0-core.md) | 测试替身和格式化范围的故障与修复。 |
+
+开发命令遇到 Docker 等环境问题会自动写入 `environment.md`。其他有待恢复的阻塞按 `<日期>-<主题>.md` 保存，关联任务状态写回开发计划。第一阶段旧记录里引用的根目录 `BLOCKED.md` 已迁入本目录。

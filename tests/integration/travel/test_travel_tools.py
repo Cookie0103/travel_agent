@@ -9,13 +9,13 @@ import pytest
 
 from backend.domain.execution import RunContext
 from backend.domain.tool_facts import SkillName
+from backend.domain.travel_request import RequestPatch
 from backend.persistence.catalog import import_catalog
 from backend.services.common import transaction
 from backend.services.travel import TravelService
 from backend.tools.skill_config import SkillConfig
 from backend.tools.travel import DEFINITIONS, SCHEMAS, SKILL_TOPICS, TravelToolExecutor
 from data.import_catalog import load_snapshot
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
 
 pytestmark = pytest.mark.integration
@@ -75,6 +75,58 @@ def test_every_listed_skill_can_be_read_and_is_deduplicated(
     runner.run(exercise())
 
 
+def test_wiki_then_confirmed_city_reuses_request_and_queries_only_that_city(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+) -> None:
+    runner, service, context = travel_setup
+
+    async def exercise() -> None:
+        async with transaction(service.database) as db:
+            await import_catalog(db, load_snapshot())
+        initial = await service.read_request(context)
+        await service.patch_request(
+            context, RequestPatch(expected_revision=initial.revision, clear=("city",))
+        )
+        before = await service.read_request(context)
+        assert before.city is None
+        ask = await start_turn(service, context, "这次考虑去关西地区。")
+        wiki = await TravelToolExecutor(service).execute(
+            ask, "search_region_cities", {"region": "关西地区"}
+        )
+        assert wiki.code is None and wiki.data_mode == "snapshot" and not wiki.evidence_ids
+        assert "京都府" in str(wiki.data["page"]) and await service.read_request(ask) == before
+
+        chosen = await start_turn(service, context, "我选京都，其他条件照旧。")
+        tools = TravelToolExecutor(service)
+        update = await tools.execute(
+            chosen,
+            "update_travel_request",
+            {
+                "expected_revision": before.revision,
+                "set": {"city": "京都"},
+                "explicit_fields": ["city"],
+            },
+        )
+        assert update.code is None
+        after = await service.read_request(chosen)
+        assert (after.city, after.adults, after.start_date, after.end_date) == (
+            "京都",
+            before.adults,
+            before.start_date,
+            before.end_date,
+        )
+        result = await tools.execute(
+            chosen, "search_places", {"city": after.city, "limit": 8, "recommend_count": 2}
+        )
+        assert result.code is None and result.evidence_ids
+        places = result.data["places"]
+        ranks = result.data["recommended_ranks"]
+        assert isinstance(places, list) and isinstance(ranks, list) and len(ranks) == 2
+        assert all(places[rank - 1]["city"] == "京都" for rank in ranks)
+
+    runner.run(exercise())
+
+
 def test_tool_arguments_and_registry_cannot_grant_write_permissions(
     travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
 ) -> None:
@@ -122,12 +174,31 @@ def test_maximum_catalog_search_is_bounded_and_details_remain_complete(
             ("search_content", "", "articles", "get_article", "article_id"),
         ):
             result = await executor.execute(
-                context, name, {"city": "京都", "query": query, "limit": 8}
+                context,
+                name,
+                {
+                    "city": "京都",
+                    "query": query,
+                    "limit": 8,
+                    **({"recommend_count": 2} if name == "search_places" else {}),
+                },
             )
             assert result.code is None and not result.empty
             rows = result.data[collection]
             assert isinstance(rows, list) and len(rows) == 8
             assert len(result.evidence_ids) == 8
+            if name == "search_places":
+                assert result.data.get("nearby_pairs")
+                # 固定京都快照中第1、3项为未知类别，第4项是 information。
+                assert [row["category"] for row in rows[:5]] == [
+                    "unknown",
+                    "museum",
+                    "unknown",
+                    "information",
+                    "boundary_stone",
+                ]
+                assert result.data["recommended_ranks"] == [2, 5]
+                assert all("latitude" in row and "longitude" in row for row in rows)
             assert all(row["source"]["source_ref"] and row["evidence_id"] for row in rows)
             assert all("field_sources" not in row for row in rows)
             mistaken = await executor.execute(

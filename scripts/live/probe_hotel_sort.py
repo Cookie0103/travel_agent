@@ -2,7 +2,6 @@
 
 import argparse
 import asyncio
-import json
 import os
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
@@ -17,6 +16,7 @@ from backend.domain.external_data import ExternalDataError, GeoPoint
 from backend.domain.travel_request import TravelRequest
 from backend.persistence.database import Database, configuration, database_url
 from scripts.dev import ROOT
+from scripts.live.report import write_probe_report
 
 KYOTO = GeoPoint(name="京都", latitude=35.0116, longitude=135.7681)
 
@@ -108,9 +108,7 @@ async def exercise() -> int:
     report["sorting_basis"] = (
         "官方定义价格升序；上述顺序只验证本次样本，不推断所有日期/混合单位的保证。"
     )
-    target = ROOT / "archive/phase1/docs/evidence/t4-rakuten-sort-2026-10-13.json"
-    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=False))
+    write_probe_report(ROOT, "hotel-sort", report)
     return 0 if len(results) == 2 else 1
 
 

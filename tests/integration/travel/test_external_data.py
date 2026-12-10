@@ -25,11 +25,11 @@ from backend.services.common import ServiceError, transaction
 from backend.services.plans import PlanService
 from backend.services.travel import TravelService
 from backend.tools.search import PlaceSearchInput
+from backend.tools.travel import catalog_result
 from data.import_catalog import load_snapshot
 from eval.core.database import DatabaseEvaluation
 from tests.integration.eval.test_eval_v3_smoke import in_eval_db
 from tests.integration.plans.test_plans import initial_draft
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.unit.adapters.test_external_data import sample
 from tests.unit.domain.test_hotels import request as hotel_request
 
@@ -275,6 +275,42 @@ def test_places_normal_response_persists_only_ids_and_coordinates(
             resolved = await travel.resolve_evidence(context, (result.evidence[0].evidence_id,))
             assert resolved[0].value == result.evidence[0].value
             assert usage.used == {"geocode": 1, "places": 1}
+
+    runner.run(exercise())
+
+
+def test_google_category_is_filtered_before_recommending_and_publishing(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+) -> None:
+    runner, travel, context = travel_setup
+    places = [
+        {
+            "id": name,
+            "displayName": {"text": name},
+            "location": {"latitude": 35, "longitude": 135},
+            "types": ["tourist_attraction", kind],
+        }
+        for name, kind in [("temple", "temple"), ("museum-a", "museum"), ("museum-b", "museum")]
+    ]
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        count = json.loads(request.content)["pageSize"]
+        return httpx.Response(200, json={"places": places[:count]})
+
+    async def exercise() -> None:
+        async with transaction(travel.database) as db:
+            await import_catalog(db, load_snapshot())
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+            usage = ApiUsage(travel.database, {})
+            google = GoogleMaps("test", http, usage)
+            google.points["京都"] = GeoPoint(name="京都", latitude=35, longitude=135)
+            travel.live = LiveData(google, None, usage, http, {})
+            args = PlaceSearchInput(city="京都", category="museum", limit=2, recommend_count=2)
+            result = await CatalogService(travel).query(context, args)
+            suggested = catalog_result(result, summary=True, recommend_count=args.recommend_count)
+            assert suggested.data["recommended_ranks"] == [1, 2]
+            assert [r.entity_id for r in result.evidence] == ["gplace:museum-a", "gplace:museum-b"]
+            assert [r["place_id"] for r in result.rows] == [r.entity_id for r in result.evidence]
 
     runner.run(exercise())
 

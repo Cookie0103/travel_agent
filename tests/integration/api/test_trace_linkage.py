@@ -11,7 +11,6 @@ from backend.domain.execution import RunContext
 from backend.persistence.models import TaskRunRow
 from backend.services.runs import MessageInput, RunService
 from backend.services.travel import TravelService
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 

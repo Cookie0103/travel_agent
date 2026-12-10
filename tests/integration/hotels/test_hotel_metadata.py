@@ -18,7 +18,6 @@ from backend.services.travel import TravelService
 from tests.fixtures.legacy_hotel_display_v1 import HotelDisplayDetails as LegacyDetails
 from tests.fixtures.legacy_hotel_offer_v1 import HotelOffer as LegacyOffer
 from tests.integration.plans.test_planning import destinations, proposal
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 METADATA = {

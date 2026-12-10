@@ -9,7 +9,6 @@ from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from eval.core.cases import Case
 from eval.grading.diagnostics import ArgumentFact
 from eval.grading.metrics import tool_call_accuracy
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
 
 

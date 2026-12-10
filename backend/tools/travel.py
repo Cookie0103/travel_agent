@@ -46,7 +46,7 @@ from backend.services.common import ServiceError
 from backend.services.draft_feedback import STATE_TOOLS, observe_feedback
 from backend.services.hotel_selection import HotelSelectionService
 from backend.services.hotels import HotelService, cards
-from backend.services.planning import PlanningService
+from backend.services.planning import PlanningService, ValidatedProposal
 from backend.services.plans import PlanInput, PlanService
 from backend.services.travel import TravelService, require_revision
 from backend.tools.contracts import (
@@ -60,10 +60,12 @@ from backend.tools.contracts import (
     validation_paths,
     with_repair_rounds,
 )
+from backend.tools.execution import AUTO_PRESENTATION
 from backend.tools.fencing import fence
 from backend.tools.grounding import grounded_fields
+from backend.tools.region_wiki import RegionSearchInput, region_result
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
-from backend.tools.search import ContentSearchInput, PlaceSearchInput
+from backend.tools.search import ContentSearchInput, PlaceSearchInput, place_suggestions
 from backend.tools.skill_config import SkillConfig
 
 
@@ -313,6 +315,7 @@ DEFINITIONS = (
 SCHEMAS: dict[str, type[BaseModel]] = {
     "get_weather_forecast": WeatherInput,
     "search_places": PlaceSearchInput,
+    "search_region_cities": RegionSearchInput,
     "search_content": ContentSearchInput,
     "get_article": EntityInput,
     "get_place_facts": EntityInput,
@@ -976,10 +979,12 @@ class TravelToolExecutor:
                 and self.best[0].expected_revision == parsed.change.proposal.expected_revision
             ):  # 修复次数已用完：暂存目前冲突最少的候选，而不是被拒后无草稿
                 parsed = StageInput(change=InitialStage(kind="initial", proposal=self.best[0]))
+            validations: list[ValidatedProposal] = []
             draft = await self.plans.stage(
                 context,
                 parsed,
                 before_validate=lambda proposal: self._take_validation(proposal, staging=True),
+                on_validated=validations.append,
             )
             self._remember(draft.content.proposal(draft.request_revision), draft.validation)
             data = draft.summary()
@@ -997,7 +1002,11 @@ class TravelToolExecutor:
                     }
             if self.feedback_hints is not None or self.skill_config.record_reflection:
                 self.feedback_staged = draft
-            return ToolResult(data, detail=report_detail(draft.validation))
+            return ToolResult(
+                data,
+                detail=report_detail(draft.validation),
+                staged_validation=validations[-1] if validations else None,
+            )
         if isinstance(parsed, PlanInput):
             data = await self.plans.get(
                 context.user_id, parsed.plan_id, session_id=context.session_id
@@ -1007,11 +1016,23 @@ class TravelToolExecutor:
             return bounded_plan(ToolResult(data))
         if isinstance(parsed, PresentationInput) and parsed.component == "itinerary":
             assert parsed.draft_id is not None
+            automatic = AUTO_PRESENTATION.get()
+            if automatic and automatic[:2] != (context, str(parsed.draft_id)):
+                automatic = None
             data = await self.plans.get_draft(
-                context.user_id, parsed.draft_id, session_id=context.session_id
+                context.user_id,
+                parsed.draft_id,
+                session_id=context.session_id,
+                validated=automatic[2].staged_validation if automatic else None,
             )
             validation = data.get("validation")
             unresolved = isinstance(validation, dict) and validation.get("status") == "conflict"
+            if automatic and unresolved:
+                return ToolResult(
+                    {"validation": validation},
+                    code="conflict",
+                    suggestion="草稿复检发现硬冲突，请按最新报告修正后再展示",
+                )
             return bounded_plan(
                 ToolResult(
                     data,
@@ -1119,6 +1140,9 @@ class TravelToolExecutor:
                     "instructions": text,
                 }
             )
+        if isinstance(parsed, RegionSearchInput):
+            await self.travel.read_request(context)
+            return region_result(parsed)
         if isinstance(parsed, ContentSearchInput):
             result = await self.catalog.query(context, parsed)
         else:
@@ -1126,7 +1150,13 @@ class TravelToolExecutor:
                 raise ServiceError(422, "validation", "检查工具参数")
             collection = "places" if name == "get_place_facts" else "articles"
             result = await self.catalog.get(context, collection, parsed.entity_id)
-        return catalog_result(result, summary=isinstance(parsed, ContentSearchInput))
+        return catalog_result(
+            result,
+            summary=isinstance(parsed, ContentSearchInput),
+            recommend_count=parsed.recommend_count
+            if isinstance(parsed, PlaceSearchInput)
+            else None,
+        )
 
     @property
     def repairs_exhausted(self) -> bool:
@@ -1267,7 +1297,9 @@ class TravelToolExecutor:
         )
 
 
-def catalog_result(result: CatalogResult, *, summary: bool = False) -> ToolResult:
+def catalog_result(
+    result: CatalogResult, *, summary: bool = False, recommend_count: int | None = None
+) -> ToolResult:
     rows = [
         {
             **(catalog_summary(row) if summary else row),
@@ -1276,7 +1308,7 @@ def catalog_result(result: CatalogResult, *, summary: bool = False) -> ToolResul
         }
         for row, record in zip(result.rows, result.evidence, strict=True)
     ]
-    return ToolResult(
+    payload = ToolResult(
         {result.collection: rows},
         empty=not rows,
         data_mode="synthetic"
@@ -1293,6 +1325,12 @@ def catalog_result(result: CatalogResult, *, summary: bool = False) -> ToolResul
             if any(e.data_mode == "live" for e in result.evidence)
             else ("历史快照非实时事实；缺失字段未知；证据可追溯不等于信息已实时核实",)
         ),
+    )
+
+    return (
+        place_suggestions(payload, rows, recommend_count)
+        if summary and result.collection == "places"
+        else payload
     )
 
 

@@ -24,7 +24,6 @@ from backend.services.hotels import HotelService, cards
 from backend.services.runs import MessageInput, RunService
 from backend.services.travel import TravelService
 from backend.tools.travel import TravelToolExecutor
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.unit.adapters.test_external_data import sample
 from tests.unit.domain.test_hotel_recovery import budget_request
 

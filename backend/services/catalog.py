@@ -74,11 +74,16 @@ class CatalogService:
                 places = await google.search_places(
                     arguments.city,
                     arguments.query,
-                    8 if interests or arguments.indoor is not None else arguments.limit,
+                    8
+                    if interests or arguments.category or arguments.indoor is not None
+                    else arguments.limit,
                 )
-                if arguments.indoor is not None:
-                    places = tuple(place for place in places if place.indoor == arguments.indoor)
-                rows = [place.model_dump(mode="json") for place in places]
+                rows = [
+                    place.model_dump(mode="json")
+                    for place in places
+                    if (not arguments.category or place.category == arguments.category)
+                    and (arguments.indoor is None or place.indoor == arguments.indoor)
+                ]
                 rows = rank_interests(rows, interests)[: arguments.limit]
                 result = await self._publish(context, current, collection, rows)
                 point = google.points.get(arguments.city)

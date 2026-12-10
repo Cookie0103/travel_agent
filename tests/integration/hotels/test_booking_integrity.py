@@ -30,7 +30,6 @@ from backend.services.hotels import HotelService
 from backend.services.travel import TravelService
 from mock_supplier.service import SupplierService
 from tests.integration.hotels.test_bookings import select_offer
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 

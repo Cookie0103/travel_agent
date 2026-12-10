@@ -209,6 +209,12 @@ class ContentSearchInput(BaseModel):
 
 
 class PlaceSearchInput(ContentSearchInput):
+    recommend_count: int | None = Field(
+        default=None,
+        ge=1,
+        le=8,
+        description="本批希望推荐的景点数。按来源顺序取已识别的不同景点，保留其余候选供替换。",
+    )
     indoor: bool | None = Field(default=None, description="室内景点为 true")
 
 

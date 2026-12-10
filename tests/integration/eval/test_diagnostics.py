@@ -34,7 +34,6 @@ from eval.grading.diagnostics import (
 from mock_supplier.app import create_app
 from tests.integration.hotels.test_bookings import select_offer
 from tests.integration.http_helper import serve_http
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
 
 pytestmark = pytest.mark.integration

@@ -17,7 +17,6 @@ from backend.services.runs import MessageInput, RunService
 from backend.services.travel import RunContext, TravelService
 from tests.integration.sdk.test_sdk_recovery import sdk_id
 from tests.integration.sdk_helper import run_database_worker, server_state
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.support.cli import requires_claude_cli
 from tests.support.fakes import FakeRuntime
 from tests.unit.providers.test_sdk_cli_offline import scripted_response

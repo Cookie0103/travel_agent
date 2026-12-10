@@ -35,7 +35,6 @@ from tests.integration.travel.test_ask_and_select import (
     run_of,
     submit_message,
 )
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 

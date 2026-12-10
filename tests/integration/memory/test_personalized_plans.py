@@ -16,7 +16,6 @@ from backend.services.sessions import DemoLogin, SessionService
 from backend.services.travel import TravelService
 from tests.integration.memory.test_memory import click, proposal
 from tests.integration.memory.test_memory_extractor import ScriptedCall, service_for, turn
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.unit.domain.test_itinerary import place
 
 

@@ -19,7 +19,6 @@ from backend.services.hotels import HotelService
 from backend.services.travel import TravelService
 from backend.services.views import HotelPresentation
 from backend.tools.travel import TravelToolExecutor
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.integration.user_turn import start_turn
 from tests.unit.adapters.test_external_data import _CountingUsage
 

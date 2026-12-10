@@ -18,7 +18,6 @@ from backend.services.hotels import HotelService
 from backend.services.travel import TravelService
 from mock_supplier.service import SupplierService
 from tests.fixtures.legacy_hotel_offer_v1 import HotelOffer as LegacyOffer
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 from tests.unit.domain.test_hotel_links import URLS
 
 pytestmark = pytest.mark.integration

@@ -12,7 +12,6 @@ from backend.services.common import ServiceError, transaction
 from backend.services.hotels import HotelService
 from backend.services.travel import TravelService
 from tests.fixtures.legacy_travel_request_v1 import TravelRequest as LegacyRequest
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 

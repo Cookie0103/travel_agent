@@ -3,6 +3,7 @@
 import json
 import re
 import time
+from contextvars import ContextVar
 from dataclasses import replace
 from typing import Literal
 from uuid import UUID, uuid4
@@ -16,7 +17,7 @@ from backend.domain.hotel_recovery import HotelSearchDiagnostics
 from backend.domain.rakuten_links import RAKUTEN_SEARCH_URL
 from backend.domain.tool_facts import argument_facts
 from backend.domain.travel_request import HOTEL_FIELD_LABELS
-from backend.tools.contracts import ToolDefinition, ToolExecutor, ToolResult
+from backend.tools.contracts import COMMITTED_NOTE, ToolDefinition, ToolExecutor, ToolResult
 from backend.trace_log import trace
 
 _CALLS: dict[UUID, int] = {}  # 仅用于TRACE的调用序号，按run计数
@@ -31,6 +32,10 @@ def _chars(result: ToolResult) -> int:
 
 # 本运行已由服务端自动展示的草稿；模型随后重复调用展示工具时不再发第二张行程卡。
 _AUTO_SHOWN: dict[UUID, set[str]] = {}
+# 仅在服务端发起的这一次展示调用中有效，不进入 MCP 工具参数或模型上下文。
+AUTO_PRESENTATION: ContextVar[tuple[RunContext, str, ToolResult] | None] = ContextVar(
+    "auto_presentation", default=None
+)
 
 
 def stage_result(result: ToolResult) -> BusinessResult | None:
@@ -286,7 +291,14 @@ async def execute_observed(
             )
         )
     shown = await auto_present(executor, context, safe_name, result)
-    if shown is not None:
+    if shown is not None and isinstance(updated := shown.data.get("validation"), dict):
+        feedback = {"status": updated["status"]} if COMMITTED_NOTE in result.warnings else updated
+        result = replace(result, data={**result.data, "validation": feedback})
+    if shown is not None and shown.code is not None:
+        result = replace(
+            result, data={**result.data, "presentation_issue": shown.suggestion or shown.code}
+        )
+    elif shown is not None:
         if len(_AUTO_SHOWN) > 256:
             _AUTO_SHOWN.clear()
         _AUTO_SHOWN.setdefault(context.run_id, set()).add(str(result.data["draft_id"]))
@@ -338,9 +350,14 @@ async def auto_present(
         or not isinstance(report, dict)
         or report.get("status") == "conflict"
         or not isinstance(draft_id, str)
+        or (staged.staged_validation is not None and staged.staged_validation.context != context)
     ):
         return None
-    shown = await executor.execute(
-        context, "present_travel_result", {"component": "itinerary", "draft_id": draft_id}
-    )
-    return shown if shown.code is None else None
+    token = AUTO_PRESENTATION.set((context, draft_id, staged))
+    try:
+        shown = await executor.execute(
+            context, "present_travel_result", {"component": "itinerary", "draft_id": draft_id}
+        )
+    finally:
+        AUTO_PRESENTATION.reset(token)
+    return shown

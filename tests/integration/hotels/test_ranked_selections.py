@@ -28,7 +28,6 @@ from tests.integration.hotels.test_segment_hotel_selection import (
     three_city_quotes,
 )
 from tests.integration.travel.test_conversation_state import create_run, finish
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 REPORT = Path(__file__).resolve().parents[3] / "eval/commerce/ranked_hotel_selections.sql"

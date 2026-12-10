@@ -15,7 +15,6 @@ from backend.services.travel import TravelService
 from backend.tools.fencing import SERVER_TEXT_KEYS, fence_payload
 from backend.tools.travel import TravelToolExecutor
 from tests.integration.plans.test_planning import destinations, proposal
-from tests.integration.travel.test_travel import travel_setup as travel_setup
 
 pytestmark = pytest.mark.integration
 
