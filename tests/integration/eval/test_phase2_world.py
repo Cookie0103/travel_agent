@@ -292,6 +292,7 @@ def test_eval_date_reaches_service_weather_and_actual_sdk_request(
     def local_model(provider: str, key: str, body: bytes) -> tuple[int, bytes]:
         assert (provider, key) == ("deepseek", "offline-only")
         request = json.loads(body)
+        assert request["max_tokens"] == 393_216
         sdk_requests.append(request)
         # 借用测试消息格式回复一条终止文本，无实际模型、工具请求或外部 API。
         request = {**request, "messages": [{"content": [{"type": "tool_result", "content": "ok"}]}]}

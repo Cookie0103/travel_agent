@@ -13,6 +13,11 @@ LOCAL_HOST = "127.0.0.1"
 LOCAL_PORT = 11528
 
 
+def response_buffer_bytes(output_tokens: int) -> int:
+    """为输出预留流式 JSON 帧开销；控制异常响应占用，不用字节数代替 token 配额。"""
+    return 1_048_576 + 512 * output_tokens
+
+
 class ProbeError(RuntimeError):
     """仅携带预先定义的安全说明，不转发 SDK 原始异常。"""
 
@@ -54,6 +59,7 @@ class Price:
 
     input_per_million: Decimal
     output_per_million: Decimal
+    output_limit: int
     input_limit: int = 1_048_576
     cache_write_multiplier: Decimal = Decimal(1)
     currency: Currency = "CNY"
@@ -78,16 +84,22 @@ class Price:
 def price_for(model: str) -> Price:
     """拒绝未知/映射模型名，避免换模型后仍套用原来的单价。"""
     prices = {
-        LOCAL_MODEL: Price(Decimal(0), Decimal(0), 32_768),
+        LOCAL_MODEL: Price(Decimal(0), Decimal(0), 32_768, 32_768),
         # 2026-11-28 DeepSeek 官方人民币高峰价，保守覆盖空闲时段（半价）。
         # https://api-docs.deepseek.com/zh-cn/quick_start/pricing/
-        "deepseek-flash": Price(Decimal("2"), Decimal("8"), cache_read_per_million=Decimal("0.04")),
-        "deepseek-v4-pro": Price(
-            Decimal("9"), Decimal("27"), cache_read_per_million=Decimal("0.30")
+        "deepseek-flash": Price(
+            Decimal("2"), Decimal("8"), 393_216, cache_read_per_million=Decimal("0.04")
         ),
-        "claude-haiku-4-5-20251001": Price(Decimal("1"), Decimal("5"), 200_000, Decimal(2), "USD"),
+        "deepseek-v4-pro": Price(
+            Decimal("9"), Decimal("27"), 393_216, cache_read_per_million=Decimal("0.30")
+        ),
+        "claude-haiku-4-5-20251001": Price(
+            Decimal("1"), Decimal("5"), 64_000, 200_000, Decimal(2), "USD"
+        ),
         # 2026-10-14：高于100k输入的最高档；网关折扣不作为费用保护依据。
-        "claude-haiku-5-5": Price(Decimal("0.50"), Decimal("2.50"), 1_000_000, Decimal(2), "USD"),
+        "claude-haiku-5-5": Price(
+            Decimal("0.50"), Decimal("2.50"), 128_000, 1_000_000, Decimal(2), "USD"
+        ),
     }
     if model not in prices:
         raise ProbeError("validation", "DEEPSEEK_MODEL/ANTHROPIC_MODEL缺失或未配置对应计价规则")

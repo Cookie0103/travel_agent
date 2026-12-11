@@ -20,6 +20,7 @@ from claude_agent_sdk.types import HookContext, HookEvent, HookInput, HookJSONOu
 
 from backend.agent.runtime import EventSink
 from backend.domain.execution import RunContext, RuntimeEvent, RuntimeIdentity, RuntimeOutcome
+from backend.limits import price_for, response_buffer_bytes
 from backend.mcp.bridge import build_server, sdk_tool_name
 from backend.tools.contracts import ToolDefinition, ToolExecutor
 from backend.tools.workflow import OrderedTools, WorkflowName, workflow_guidance
@@ -233,6 +234,7 @@ class ClaudeRuntime:
             cli_path=self.config.cli,
             cwd=self.config.directory,
             model=self.identity.model,
+            max_buffer_size=response_buffer_bytes(price_for(self.identity.model).output_limit),
             system_prompt=self.config.system_prompt
             + (workflow_guidance(self.config.workflow) if self.config.workflow else ""),
             tools=[],

@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -11,14 +12,22 @@ import time
 from contextvars import ContextVar
 from pathlib import Path
 
-from backend.limits import LOCAL_HOST, LOCAL_PORT, ProbeError, Provider, StallError
+from backend.limits import (
+    LOCAL_HOST,
+    LOCAL_PORT,
+    ProbeError,
+    Provider,
+    StallError,
+    response_buffer_bytes,
+)
 from backend.profile import LOCAL_EVAL_PROFILE_ENV, current
 from backend.providers.claude_agent.process import progress_hook, run_process, spawn_hook
 from backend.providers.claude_agent.response import message_stopped
 from backend.providers.claude_agent.settings import anthropic_host
 from backend.trace_log import FILE_ENV, RUN_ENV, trace
 
-MAX_RESPONSE_BYTES = 1_048_576
+MAX_ERROR_BYTES = 1_048_576
+_FRAME_END = re.compile(rb"\r?\n\r?\n")
 
 
 run_trace: ContextVar[tuple[Path, str] | None] = ContextVar("upstream_run_trace", default=None)
@@ -245,13 +254,13 @@ def _direct_request(
         response = connection.getresponse()
         phase = "body"
         trace("model_req_first_byte", ms=since(), http_status=response.status)
-        content = (
-            _read_sse(response, started)
-            if response.status == 200
-            else response.read(MAX_RESPONSE_BYTES + 1)
-        )
-        if len(content) > MAX_RESPONSE_BYTES:
-            raise ProbeError("provider_error", "上游响应超过实验上限")
+        if response.status == 200:
+            limit = response_buffer_bytes(json.loads(body)["max_tokens"])
+            content = _read_sse(response, started, limit=limit)
+        else:
+            content = response.read(MAX_ERROR_BYTES + 1)
+            if len(content) > MAX_ERROR_BYTES:
+                raise ProbeError("provider_error", "上游错误响应过大")
         trace("model_req_body_done", ms=since(), resp_bytes=len(content))
         return response.status, content
     except BaseException as error:
@@ -261,24 +270,27 @@ def _direct_request(
         connection.close()
 
 
-def _read_sse(response: http.client.HTTPResponse, started: float | None = None) -> bytes:
+def _read_sse(
+    response: http.client.HTTPResponse, started: float | None = None, *, limit: int
+) -> bytes:
     """message_stop已到即可关连接，避免完整响应继续等HTTP EOF。"""
     content = bytearray()
-    pending = b""
+    frame_start = scan = 0
     while True:
-        chunk = response.read1(min(65536, MAX_RESPONSE_BYTES + 1 - len(content)))
+        chunk = response.read1(min(65536, limit + 1 - len(content)))
         if not chunk:
             return bytes(content)
         if started is not None and not content:
             trace("model_req_first_chunk", ms=round((time.monotonic() - started) * 1000))
         content.extend(chunk)
-        if len(content) > MAX_RESPONSE_BYTES:
+        if len(content) > limit:
             raise ProbeError("provider_error", "上游响应超过实验上限")
-        pending = (pending + chunk).replace(b"\r\n", b"\n")
-        while b"\n\n" in pending:
-            frame, _, pending = pending.partition(b"\n\n")
-            if message_stopped(frame):
+        while boundary := _FRAME_END.search(content, scan):
+            if message_stopped(bytes(content[frame_start : boundary.start()])):
                 return bytes(content)
+            frame_start = scan = boundary.end()
+        # 分隔符最长四字节，跨块时仅需回看三个字节。
+        scan = max(frame_start, len(content) - 3)
 
 
 def main() -> None:

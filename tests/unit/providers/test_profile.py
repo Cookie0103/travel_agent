@@ -22,7 +22,6 @@ def test_default_keeps_call_caps_with_bounded_planning_deadlines() -> None:
     assert current({}) is DEFAULT and current({"TRAVEL_PROFILE": "other"}) is DEFAULT
     assert (DEFAULT.max_calls, DEFAULT.max_turns, DEFAULT.max_attempts) == (16, 12, 12)
     assert (DEFAULT.worker_timeout, DEFAULT.process_timeout, DEFAULT.run_timeout) == (210, 220, 240)
-    assert DEFAULT.max_output == 2048
     assert dict(DEFAULT.run_caps) == {
         "geocode": 2, "places": 3, "routes": 30, "rakuten": 8, "weather": 2,
     }  # fmt: skip
@@ -69,7 +68,9 @@ def test_a7_long_is_local_opt_in_and_only_extends_deadlines(tmp_path: Path) -> N
         process_timeout=910,
         run_timeout=920,
     )
-    env = worker_environment(source, tmp_path, Path.cwd(), "http://127.0.0.1:1", "t", "m")
+    env = worker_environment(
+        source, tmp_path, Path.cwd(), "http://127.0.0.1:1", "t", "deepseek-flash"
+    )
     assert current(env) is A7_LONG
     sdk_timeout = int(env["API_TIMEOUT_MS"]) / 1000
     assert 600 < A7_LONG.upstream_timeout < sdk_timeout < 900
@@ -85,20 +86,20 @@ def test_external_caps_follow_profile_and_explicit_env_wins() -> None:
 
 def test_worker_environment_forwards_profile(tmp_path: Path) -> None:
     def build(source: dict[str, str]) -> dict[str, str]:
-        return worker_environment(source, tmp_path, tmp_path, "http://x", "t", "m")
+        return worker_environment(source, tmp_path, tmp_path, "http://x", "t", "deepseek-flash")
 
     env = build({"TRAVEL_PROFILE": "relaxed"})
-    assert env["TRAVEL_PROFILE"] == "relaxed" and env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "4096"
+    assert env["TRAVEL_PROFILE"] == "relaxed"
     default = build({})
-    assert "TRAVEL_PROFILE" not in default and default["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "2048"
+    assert "TRAVEL_PROFILE" not in default
+    assert "CLAUDE_CODE_MAX_OUTPUT_TOKENS" not in default
+    assert "CLAUDE_CODE_MAX_OUTPUT_TOKENS" not in env
 
 
 def test_human_profile_numbers_order_and_forwarding(tmp_path: Path) -> None:
     assert current({"TRAVEL_PROFILE": "human"}) is HUMAN
     assert current({"TRAVEL_PROFILE": "Human "}) is DEFAULT
-    assert (HUMAN.max_calls, HUMAN.max_turns, HUMAN.max_attempts, HUMAN.max_output) == (
-        None, None, 24, 8192,
-    )  # fmt: skip
+    assert (HUMAN.max_calls, HUMAN.max_turns, HUMAN.max_attempts) == (None, None, 24)
     assert dict(HUMAN.run_caps) == {
         "geocode": None, "places": None, "routes": None, "rakuten": None, "weather": None,
     }  # fmt: skip
@@ -108,7 +109,7 @@ def test_human_profile_numbers_order_and_forwarding(tmp_path: Path) -> None:
     env = worker_environment(
         {"TRAVEL_PROFILE": "human"}, tmp_path, Path.cwd(), "http://x", "t", "m"
     )
-    assert env["TRAVEL_PROFILE"] == "human" and env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "8192"
+    assert env["TRAVEL_PROFILE"] == "human" and "CLAUDE_CODE_MAX_OUTPUT_TOKENS" not in env
     api = int(env["API_TIMEOUT_MS"]) / 1000
     assert HUMAN.upstream_timeout < api < HUMAN.worker_timeout
     assert HUMAN.worker_timeout < HUMAN.process_timeout < HUMAN.run_timeout
@@ -123,4 +124,4 @@ def test_human_keeps_tools_unlimited_but_bounds_model_and_repairs() -> None:
         4,
     )
     assert all(cap is None for cap in HUMAN.run_caps.values())
-    assert HUMAN.run_timeout == 900 and HUMAN.max_output == 8192
+    assert HUMAN.run_timeout == 900

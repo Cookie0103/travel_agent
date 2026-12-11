@@ -90,7 +90,6 @@ def worker_environment(
             "ANTHROPIC_DEFAULT_OPUS_MODEL": model,
             "ANTHROPIC_SMALL_FAST_MODEL": model,
             "CLAUDE_CODE_MAX_RETRIES": "0",
-            "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(current(source).max_output),
             "MAX_THINKING_TOKENS": "0",
             "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
             "DISABLE_AUTOUPDATER": "1",

@@ -123,7 +123,8 @@ def test_api_actual_sdk_usage_reaches_committed_trace_and_otlp(
     monkeypatch.setattr(
         live,
         "load_runtime_settings",
-        lambda env: Settings("offline-only", "deepseek-flash", Decimal(5), Decimal(0)),
+        # 失败 HTTP 保留预占，重试会按模型输出容量另预占一次。
+        lambda env: Settings("offline-only", "deepseek-flash", Decimal(10), Decimal(0)),
     )
     guards: list[Guard] = []
 
@@ -179,6 +180,7 @@ def test_api_actual_sdk_usage_reaches_committed_trace_and_otlp(
         nonlocal calls
         assert provider == "deepseek"
         assert key == "offline-only"
+        assert json.loads(body)["max_tokens"] == 393_216
         calls += 1
         return (
             (503, b"synthetic-private-upstream-error")

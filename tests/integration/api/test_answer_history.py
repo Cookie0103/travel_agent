@@ -255,7 +255,7 @@ def test_export_history_is_owner_scoped_and_read_only(
     assert "其他用户" not in output.read_text(encoding="utf-8")
 
 
-def test_final_answer_scrubs_ids_and_truncates_utf8_without_losing_finish(
+def test_final_answer_scrubs_ids_and_preserves_full_utf8_text(
     travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -273,9 +273,8 @@ def test_final_answer_scrubs_ids_and_truncates_utf8_without_losing_finish(
         result = page.items[0]
         assert result.status == "completed" and result.error_code is None
         assert internal not in result.answer
-        assert result.answer.startswith("酒店 旅行")
-        assert len(result.answer.encode("utf-8")) <= 32768
-        assert getattr(result, "answer_truncated", False)
+        assert result.answer == "酒店 " + "旅行" * 20000
+        assert not result.answer_truncated
         await service.close()
 
     runner.run(exercise())

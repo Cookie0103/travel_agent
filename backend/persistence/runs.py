@@ -220,15 +220,10 @@ async def finish(db: AsyncSession, context: RunContext, outcome: RuntimeOutcome)
         return
     if row.status == "cancelling":
         outcome = RuntimeOutcome(text=outcome.text, code="cancelled", reason="cancelled")
-    encoded = outcome.text.encode("utf-8")
-    truncated = len(encoded) > 32768
-    if truncated:
-        outcome = replace(outcome, text=encoded[:32768].decode("utf-8", errors="ignore"))
     references = await answer_references(db, context)
     event = replace(
         terminal_event(context, outcome),
         evidence_ids=tuple(str(ref) for ref in references),
-        answer_truncated=truncated,
     )
     # 不变量：取消与完成竞争通过同一行锁裁决，终态和终态事件在一个事务提交。
     row.status = event.kind

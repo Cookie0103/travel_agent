@@ -114,6 +114,7 @@ def test_api_runtime_completes_six_http_hotel_flow_with_real_sdk_and_pg(
 
     runner.run(exercise())
     assert len(requests) == 6
+    assert all(req["max_tokens"] == 393_216 for req in requests)
     assert [e.tool_name for e in events if e.kind == "tool_finished"] == [
         "load_skill",
         "search_hotel_offers",

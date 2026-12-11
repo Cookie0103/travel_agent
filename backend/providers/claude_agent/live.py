@@ -265,6 +265,7 @@ def run_live(
             and (hints := skill_config.feedback_hints()) is not None
         ):
             guard.feedback_receipts = FeedbackReceipts(hints)
+        guard.model_output = True
         guard.run = run[:8]
         if persona_judge:
             guard.temperature = 0

@@ -1,6 +1,7 @@
 """R17：完整SSE终态不等HTTP断开；不完整/超限仍保留预算。"""
 
 import io
+import json
 from decimal import Decimal
 from http.client import HTTPResponse
 from pathlib import Path
@@ -9,13 +10,14 @@ from typing import cast
 
 import pytest
 
-from backend.limits import ProbeError, Settings
+from backend.limits import ProbeError, Settings, response_buffer_bytes
 from backend.providers.claude_agent import http
 from backend.providers.claude_agent.budget import Budget
 from backend.providers.claude_agent.guard import Guard
-from backend.providers.claude_agent.request import validate_request
+from backend.providers.claude_agent.request import TOOL_NAME, validate_request
 from backend.providers.claude_agent.response import summarize
 from tests.support.model_bodies import request_body, response_body
+from tests.unit.providers.test_sdk_cli_offline import scripted_response
 
 
 class OpenStream(io.BytesIO):
@@ -49,7 +51,7 @@ def test_complete_stream_closes_at_terminal_without_waiting_for_http_eof(
 ) -> None:
     content = response_body().replace(b"\n", newline)
     stream = response([content[i : i + split] for i in range(0, len(content), split)])
-    result = http._read_sse(stream)
+    result = http._read_sse(stream, limit=len(content))
     assert result == content
     assert (
         summarize(result, validate_request(request_body(), "deepseek-flash"), "deepseek-flash")[
@@ -61,13 +63,13 @@ def test_complete_stream_closes_at_terminal_without_waiting_for_http_eof(
 
 def test_old_full_body_read_waits_even_after_complete_sse() -> None:
     with pytest.raises(TimeoutError):
-        response([response_body()]).read(http.MAX_RESPONSE_BYTES + 1)
+        response([response_body()]).read()
 
 
 def test_terminal_word_in_text_does_not_end_the_stream() -> None:
     content = b'data: {"type":"content_block_delta","delta":{"text":"message_stop"}}\n\n'
     with pytest.raises(TimeoutError):
-        http._read_sse(response([content]))
+        http._read_sse(response([content]), limit=65536)
 
 
 @pytest.mark.parametrize(
@@ -85,7 +87,7 @@ def test_invalid_complete_stream_does_not_refund_or_retry(tmp_path: Path, conten
     def forward(body: bytes) -> tuple[int, bytes]:
         nonlocal calls
         calls += 1
-        return 200, http._read_sse(response([content]))
+        return 200, http._read_sse(response([content]), limit=65536)
 
     guard = Guard(Settings("offline", "deepseek-flash", Decimal(5), Decimal(0)), budget, forward)
     for _ in range(2):
@@ -96,9 +98,24 @@ def test_invalid_complete_stream_does_not_refund_or_retry(tmp_path: Path, conten
 
 def test_partial_terminal_frame_still_waits_and_times_out() -> None:
     with pytest.raises(TimeoutError):
-        http._read_sse(response([response_body().removesuffix(b"\n\n")]))
+        http._read_sse(response([response_body().removesuffix(b"\n\n")]), limit=65536)
 
 
 def test_stream_size_cap_is_checked_before_looking_for_terminal() -> None:
     with pytest.raises(ProbeError, match="超过"):
-        http._read_sse(response([b"x" * (http.MAX_RESPONSE_BYTES + 1)]))
+        http._read_sse(response([b"x" * 65537]), limit=65536)
+
+
+def test_valid_sse_can_exceed_the_old_one_mib_limit() -> None:
+    request = validate_request(request_body(), "deepseek-flash", model_output=True)
+    _, content = scripted_response(
+        request.body, tool_calls=((TOOL_NAME, {"text": "京都" * 90_000}),)
+    )
+    frames = [json.loads(line[5:]) for line in content.splitlines() if line.startswith(b"data:")]
+    frames[-2]["usage"]["output_tokens"] = 90_000
+    content = b"".join(b"data: " + json.dumps(frame).encode() + b"\n\n" for frame in frames)
+    assert len(content) > 1_048_576
+    actual = http._read_sse(response([content]), limit=response_buffer_bytes(request.max_output))
+    assert actual == content
+    usage = summarize(actual, request, "deepseek-flash")
+    assert usage["output_tokens"] == 90_000 and usage["tool_names"] == [TOOL_NAME]

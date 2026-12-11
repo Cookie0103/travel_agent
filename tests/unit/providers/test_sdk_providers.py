@@ -219,6 +219,7 @@ def test_https_transport_only_uses_fixed_host_path_and_auth(
 ) -> None:
     monkeypatch.setenv("TRAVEL_PROFILE", profile)
     calls: list[object] = []
+    request_body = b'{"max_tokens":1024}'
 
     class Response:
         status = 200
@@ -236,7 +237,7 @@ def test_https_transport_only_uses_fixed_host_path_and_auth(
             assert (hostname, timeout) == (host, socket_timeout)
 
         def request(self, method: str, url: str, body: bytes, headers: dict[str, str]) -> None:
-            assert (method, url, body) == ("POST", path, b"{}")
+            assert (method, url, body) == ("POST", path, request_body)
             assert headers == {
                 **auth,
                 "Content-Type": "application/json",
@@ -253,7 +254,9 @@ def test_https_transport_only_uses_fixed_host_path_and_auth(
     monkeypatch.setattr(
         "backend.providers.claude_agent.http.http.client.HTTPSConnection", Connection
     )
-    assert _direct_request("synthetic", b"{}", TypeAdapter(Provider).validate_python(provider)) == (
+    assert _direct_request(
+        "synthetic", request_body, TypeAdapter(Provider).validate_python(provider)
+    ) == (
         200,
         b"synthetic response",
     )

@@ -277,7 +277,8 @@ def test_child_phase_events_are_emitted_in_order(
 ) -> None:
     trace_file = tmp_path / "trace.jsonl"
     monkeypatch.setenv(FILE_ENV, str(trace_file))
-    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"key": "k", "body": "{}"})))
+    payload = {"key": "k", "body": json.dumps({"max_tokens": 1024})}
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
     conn = HTTPSConnection
 
     def connect(self: HTTPSConnection) -> None:

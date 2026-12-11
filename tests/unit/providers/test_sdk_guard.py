@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from backend.limits import ProbeError, Settings, price_for
+from backend.limits import LOCAL_MODEL, ProbeError, Settings, price_for
 from backend.providers.claude_agent.budget import Budget
 from backend.providers.claude_agent.guard import Guard, serve
 from backend.providers.claude_agent.request import TOOL_NAME, validate_request
@@ -21,7 +21,8 @@ from tests.unit.providers.test_sdk_cli_offline import scripted_response
     "changes",
     [
         {"model": "claude-sonnet-5"},
-        {"max_tokens": 100000},
+        {"max_tokens": 393217},
+        {"max_tokens": 0},
         {"max_tokens": True},
         {"stream": False},
         {"tools": [{"name": "Bash"}]},
@@ -35,6 +36,24 @@ def test_guard_rejects_unbudgetable_request(changes: dict[str, object]) -> None:
         validate_request(request_body(**changes), "deepseek-flash")
 
 
+@pytest.mark.parametrize(
+    ("model", "maximum"),
+    [
+        ("deepseek-flash", 393_216),
+        ("deepseek-v4-pro", 393_216),
+        ("claude-haiku-4-5-20251001", 64_000),
+        ("claude-haiku-5-5", 128_000),
+        (LOCAL_MODEL, 32_768),
+    ],
+)
+def test_sdk_output_budget_uses_model_capacity_on_wire_and_in_reservation(
+    model: str, maximum: int
+) -> None:
+    request = validate_request(request_body(model=model, max_tokens=8192), model, model_output=True)
+    assert request.max_output == json.loads(request.body)["max_tokens"] == maximum
+    assert request.charge >= price_for(model).usage_upper(0, maximum)
+
+
 def test_explicit_travel_tool_set_cannot_include_builtin_or_duplicate() -> None:
     names = frozenset({"mcp__travel__search_places", "mcp__travel__search_content"})
     valid = [{"name": name, "input_schema": {"type": "object"}} for name in names]
@@ -42,6 +61,18 @@ def test_explicit_travel_tool_set_cannot_include_builtin_or_duplicate() -> None:
     for invalid in ([valid[0], valid[0]], [valid[0], {"name": "Bash"}], [*valid, {"name": "Bash"}]):
         with pytest.raises(ProbeError):
             validate_request(request_body(tools=invalid), "deepseek-flash", names)
+
+
+def test_native_output_budget_is_checked_before_network(tmp_path: Path) -> None:
+    budget = Budget(tmp_path / "ledger", tmp_path / "old", Decimal(1))
+    guard = Guard(
+        Settings("offline", "deepseek-flash", Decimal(1), Decimal(0)),
+        budget,
+        lambda _: pytest.fail("insufficient budget must stop before forwarding"),
+        model_output=True,
+    )
+    assert guard.accept("/v1/messages", "Bearer " + guard.token, request_body())[0] == 400
+    assert guard.stop_reason == "budget_limit" and budget.totals()[0] == 0
 
 
 def test_network_failure_keeps_reservation_and_prevents_sdk_retry(tmp_path: Path) -> None:

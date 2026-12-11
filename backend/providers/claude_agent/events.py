@@ -1,5 +1,6 @@
 """受控SDK进程的私有事件日志；父进程逐行读取以持久化UI进度，不重跑工具。"""
 
+from dataclasses import replace
 from pathlib import Path
 
 from pydantic import TypeAdapter
@@ -46,5 +47,12 @@ class EventReader:
 
 def save_event(path: Path, event: RuntimeEvent) -> None:
     with path.open("a", encoding="utf-8", newline="\n") as stream:
-        stream.write(EVENT.dump_json(event).decode("utf-8") + "\n")
+        # JSON 转义一个字符最多六字节。长文本分行传递，事件读取仍可有界。
+        if event.kind == "text" and len(event.text) > EVENT_LIMIT // 8:
+            step = EVENT_LIMIT // 8
+            for start in range(0, len(event.text), step):
+                part = replace(event, text=event.text[start : start + step])
+                stream.write(EVENT.dump_json(part).decode("utf-8") + "\n")
+        else:
+            stream.write(EVENT.dump_json(event).decode("utf-8") + "\n")
         stream.flush()

@@ -1,8 +1,9 @@
 """解析完整 SSE 的费用摘要，缺最终 usage 或重复终止时拒绝退款。"""
 
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from datetime import datetime
+from io import BytesIO
 
 from backend.limits import LOCAL_MODEL, Currency, ProbeError, price_for, settlement_price
 from backend.providers.claude_agent.request import Request
@@ -26,20 +27,14 @@ def summarize(
 ) -> dict[str, object]:
     try:
         events = _events(content)
-        kinds = [e.get("type") for e in events]
-        if (
-            kinds.count("message_start") != 1
-            or kinds.count("message_stop") != 1
-            or kinds.count("message_delta") != 1
-            or kinds[0] != "message_start"
-            or kinds[-1] != "message_stop"
-            or kinds[-2] != "message_delta"
-            or "error" in kinds
-        ):
+        first = next(events)
+        if first.get("type") != "message_start":
             raise ValueError
-        tools = _check_blocks(events[1:-2])
-        start = events[0]["message"]
-        end = next(e for e in events if e.get("type") == "message_delta")
+        kinds = {"message_start", "message_delta", "message_stop"}
+        tools, end = _check_blocks(events, kinds)
+        if next(events).get("type") != "message_stop" or next(events, None) is not None:
+            raise ValueError
+        start = first["message"]
         if not isinstance(start, dict) or start.get("model") != model:
             raise ValueError
         delta = end.get("delta")
@@ -78,7 +73,7 @@ def summarize(
         "model": model,
         "stop_reason": delta["stop_reason"],
         "tool_names": sorted(tools),
-        "events": sorted({str(k) for k in kinds}),
+        "events": sorted(kinds),
         **tokens,
         "currency": currency,
         "usage_cost_upper": str(estimate),
@@ -118,17 +113,17 @@ def cache_totals(rows: Iterable[object]) -> dict[str, object] | None:
     return totals
 
 
-def _events(content: bytes) -> list[dict[str, object]]:
-    events: list[dict[str, object]] = []
-    for line in content.decode("utf-8").splitlines():
+def _events(content: bytes) -> Iterator[dict[str, object]]:
+    # 每个 token 都可能独占一个 delta 帧；校验后即可释放该帧。
+    for raw_line in BytesIO(content):
+        line = raw_line.decode("utf-8")
         if not line.startswith("data:"):
             continue
         event: object = json.loads(line[5:])
         if not isinstance(event, dict):
             raise ValueError
         if event.get("type") != "ping":
-            events.append({str(k): v for k, v in event.items()})
-    return events
+            yield event
 
 
 def travel_call_ids(content: bytes) -> set[str]:
@@ -177,12 +172,16 @@ def _tokens(
     return result
 
 
-def _check_blocks(events: list[dict[str, object]]) -> set[str]:
+def _check_blocks(
+    events: Iterator[dict[str, object]], kinds: set[str]
+) -> tuple[set[str], dict[str, object]]:
     opened: set[int] = set()
     seen: set[int] = set()
     tools: set[str] = set()
     for event in events:
         kind, index = event.get("type"), event.get("index")
+        if kind == "message_delta" and not opened:
+            return tools, event
         if type(index) is not int or index < 0:
             raise ValueError
         if kind == "content_block_start" and index not in seen:
@@ -200,6 +199,5 @@ def _check_blocks(events: list[dict[str, object]]) -> set[str]:
             opened.remove(index)
         else:
             raise ValueError
-    if opened:
-        raise ValueError
-    return tools
+        kinds.add(str(kind))
+    raise ValueError

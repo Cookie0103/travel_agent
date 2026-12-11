@@ -54,6 +54,9 @@ def test_large_hotel_panel_reaches_page_with_original_order_and_receipt(tmp_path
     EventReader(path, ctx, received.append).drain()
     assert received == [event]
     text_path = tmp_path / "oversized-text"
-    save_event(text_path, RuntimeEvent(ctx, "text", text="x" * 70_000))
-    with pytest.raises(ValueError, match="长度上限"):
-        EventReader(text_path, ctx, received.append).drain()
+    text = "旅行🧳\n" * 70_000
+    save_event(text_path, RuntimeEvent(ctx, "text", text=text))
+    parts: list[RuntimeEvent] = []
+    EventReader(text_path, ctx, parts.append).drain()
+    assert all(part.kind == "text" and part.context == ctx for part in parts)
+    assert "".join(part.text for part in parts) == text

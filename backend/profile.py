@@ -14,7 +14,6 @@ class Limits:
     worker_timeout: float
     process_timeout: float
     run_timeout: float
-    max_output: int
     run_caps: Mapping[str, int | None]  # 每个run的外部API次数
     daily_defaults: Mapping[str, int]  # 环境变量未设置时的每日上限
     first_byte_timeout: float = 0.0  # 秒；0=关闭。仅在尚无任何响应头时触发
@@ -30,17 +29,17 @@ class Limits:
 
 
 DEFAULT = Limits(
-    16, 12, 12, 90, 210, 220, 240.0, 2048,
+    16, 12, 12, 90, 210, 220, 240.0,
     {"geocode": 2, "places": 3, "routes": 30, "rakuten": 8, "weather": 2},
     {"geocode": 50, "places": 25, "routes": 150, "rakuten": 150, "weather": 200},
 )  # fmt: skip
 RELAXED = Limits(
-    40, 30, 30, 120, 280, 290, 300.0, 4096,
+    40, 30, 30, 120, 280, 290, 300.0,
     {"geocode": 5, "places": 15, "routes": 40, "rakuten": 20, "weather": 5},
     {"geocode": 100, "places": 150, "routes": 400, "rakuten": 300, "weather": 300},
 )  # fmt: skip
 HUMAN = Limits(
-    None, None, 24, 120, 840, 850, 900.0, 8192,
+    None, None, 24, 120, 840, 850, 900.0,
     {"geocode": None, "places": None, "routes": None, "rakuten": None, "weather": None},
     {"geocode": 100, "places": 300, "routes": 600, "rakuten": 300, "weather": 300},
     first_byte_timeout=25.0, upstream_retries=2, daily_cny_cap=False,

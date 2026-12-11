@@ -8,7 +8,6 @@ from decimal import Decimal
 from typing import Literal
 
 from backend.limits import LOCAL_MODEL, ProbeError, price_for
-from backend.profile import current
 
 MAX_BYTES = 128 * 1024
 DEEPSEEK_MAX_BYTES = 512 * 1024
@@ -50,6 +49,7 @@ def validate_request(
     *,
     temperature: Literal[0] | None = None,
     evaluation_today: date | None = None,
+    model_output: bool = False,
 ) -> Request:
     limit = request_byte_limit(model)
     if len(body) > limit:
@@ -80,8 +80,15 @@ def validate_request(
     if set(raw) - allowed:
         raise ProbeError("blocked", "SDK 请求含尚未验证的协议功能")
     output = raw.get("max_tokens")
-    if type(output) is not int or not 1 <= output <= current().max_output:
-        raise ProbeError("blocked", "SDK 输出超过接入实验上限")
+    price = price_for(model)
+    if type(output) is not int or output < 1:
+        raise ProbeError("blocked", "SDK 请求需要正整数 max_tokens")
+    if model_output:
+        # Messages 必须指定 max_tokens。CLI 对第三方模型的默认值不代表其能力。
+        output = price.output_limit
+        raw["max_tokens"] = output
+    elif output > price.output_limit:
+        raise ProbeError("blocked", "请求的输出长度超过模型能力")
     if raw.get("stream") is not True:
         raise ProbeError("validation", "接入实验仅接受流式 Messages")
     tools = raw.get("tools", [])
@@ -125,7 +132,8 @@ def validate_request(
             else:
                 raw.pop("output_config", None)
     if (
-        temperature is not None
+        model_output
+        or temperature is not None
         or evaluation_today is not None
         or model.startswith("deepseek-")
         or model in {LOCAL_MODEL, "claude-haiku-5-5"}
@@ -133,7 +141,6 @@ def validate_request(
         body = json.dumps(raw, ensure_ascii=False).encode("utf-8")
         if len(body) > limit:
             raise RequestTooLarge(len(body), limit, "normalized")
-    price = price_for(model)
     # 不变量：预占=该请求可能的最大费用（输入token<=字节上界，按最高输入价即
     # 未命中价*缓存写倍数；输出<=max_tokens）。无结算的尝试仍按此全额计费。
     # 单价只有一档未命中价（缓存读更便宜），故以其为最高价。

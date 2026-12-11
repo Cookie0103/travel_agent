@@ -55,6 +55,7 @@ class Guard:
     last_http_retries: int = 0
     paid_stage: PaidStage | None = None
     evaluation_today: date | None = None
+    model_output: bool = False
 
     feedback_receipts: FeedbackReceipts | None = None
 
@@ -85,6 +86,7 @@ class Guard:
                 self.allowed_tools,
                 temperature=self.temperature,
                 evaluation_today=self.evaluation_today,
+                model_output=self.model_output,
             )
             retries = 0
             http_retried = False
