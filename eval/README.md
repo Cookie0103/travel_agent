@@ -45,6 +45,8 @@ v3 注意：
 
 ## 自进化候选
 
+运行 `uv run python scripts/dev.py eval-walk-replay` 依次生成两个隔离的步行换馆策略与对照结果。V2 只选择先查哪段。V3 仅在明确授权可互换时选择先试哪家，V2 的验证数据只进入 V3 开发，不进入新验收。详见[审核页](../docs/phase2/evolution/walk-choice/README.md)。旧的时隙策略继续用 `eval-edit-replay` 复现。
+
 - 第一版用 `dev eval-evolve first --baseline RUN --proposal PROPOSAL.json --output .cache/phase2/evolution-round-1`。提案包含 `skill`、`markdown`、`trigger`、`self_assessment`。获授权的反思可显式用 `--use-codex`，它从反思组读取投影后的对话和 Skill。
 - 第二版用 `dev eval-evolve guarded --reflection-run REFLECTION --baseline VALIDATION --edit EDIT.json --output .cache/phase2/evolution-guarded-1`。编辑包含 `skill`、`old`、`new`。新增 Skill 的触发条件、三个触发用例与无法复用现有 Skill 的原因见 `GuardedEdit`。
 - 两个命令沿用基线的题目、种子、重复次数和本机运行方式。需要复用已有成对数据时传 `--candidate-run RUN`，命令校验评测清单与实际候选内容。原始数据、候选和审核页留在指定的本机输出目录。提请用户审核的页面见[自进化候选审核](../docs/phase2/evolution/README.md)。

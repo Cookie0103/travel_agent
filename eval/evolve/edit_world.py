@@ -17,8 +17,8 @@ from backend.domain.plans import (
     UpdateItem,
     apply_draft_edit,
 )
-from backend.domain.travel_request import TravelRequest
-from backend.domain.validator import route_checks
+from backend.domain.travel_request import Transport, TravelRequest
+from backend.domain.validator import validate_itinerary
 
 
 @dataclass(frozen=True)
@@ -84,7 +84,11 @@ def venue(scene: Scenario, ref: UUID, now: datetime) -> Place:
         field_sources={},
         category="museum" if museum else "park" if ref.int == 2 else "station",
         indoor=museum,
-        opening_hours="13:00-17:00" if museum and scene.fault == "closed" else "09:00-17:00",
+        opening_hours="24/7"
+        if ref.int in (1, 3)
+        else "13:00-17:00"
+        if museum and scene.fault == "closed"
+        else "09:00-17:00",
         source=Source(
             provider="synthetic",
             source_ref="offline",
@@ -98,7 +102,13 @@ def venue(scene: Scenario, ref: UUID, now: datetime) -> Place:
     )
 
 
-def verify(scene: Scenario, before: PlanContent, candidate: int, observed: dict[int, int]) -> bool:
+def verify(
+    scene: Scenario,
+    before: PlanContent,
+    candidate: int,
+    observed: dict[int, int],
+    transport: Transport = "transit",
+) -> bool:
     """只使用已付出查询代价的结果，实际应用差量并执行产品范围及路线检查。"""
     target = before.items[1]
     now = target.start - timedelta(days=1)
@@ -108,7 +118,7 @@ def verify(scene: Scenario, before: PlanContent, candidate: int, observed: dict[
         start_date=target.start.date(),
         end_date=target.end.date(),
         revision=1,
-        transport="transit",
+        transport=transport,
     )
     change = DraftEditStage(
         kind="draft_edit",
@@ -156,20 +166,21 @@ def verify(scene: Scenario, before: PlanContent, candidate: int, observed: dict[
                 route_id=key,
                 from_place_id=places[left.place_evidence_id].place_id,
                 to_place_id=places[right.place_evidence_id].place_id,
-                transport="transit",
+                transport=transport,
                 departure=left.end,
                 minutes=observed[direction],
                 confidence="estimate",
             ),
         )
-    checks = tuple(
-        c for i in (1, 2) for c in route_checks(request, result, i, facts, request.transport)
+    report = validate_itinerary(
+        request, result, tuple(facts[k] for k in result.evidence_ids()), now
     )
+    checks = report.checks
     goal = edit_goal("只把第一天上午换成室内博物馆，其他都别动")
     assert goal is not None
     checked = check_edit_goal(goal, request, before.proposal(1), result, places, checks)
     return (
         checked.status == "verified"
-        and len(checks) == 2
-        and all(c.code == "route_estimate" for c in checks)
+        and report.status != "conflict"
+        and sum(c.code == "route_estimate" for c in checks) == 2
     )

@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "decision": "manual_review",
+  "equivalent_options": true,
+  "candidate": {
+    "max_second": 30,
+    "advantage": 20
+  },
+  "candidate_sha256": "c3591556c9d85558a5bf4b2f620bfe3e10255783a29690da4cf1d87d8718e063",
+  "development_sha256": "f920f7599a522100ae3b956c4128a372c2f845849f5f4953740111806e922a6e",
+  "input_sha256": {
+    "centre": "335f839645b400fff8bba5b38f10958782bc6c42e8731d66e5670dc4f48f850e",
+    "river": "b8443dfcca70cdb69c591d44ca585de16b0ac3dad2907097528d8853de139b6e",
+    "slope": "4de62151b2db6be6d418f59b1875eb120ec8989551869e763dbb97b7cbce4e6d",
+    "corrupt_mixed": "58f816161c7ee6d75396740de117ff0544299cb713cd88ec0bf4d2516bacf5fd"
+  },
+  "paired_at_3": {
+    "cases": 1280,
+    "trials": 1280,
+    "clusters": 1280,
+    "a_pass_all": 0.56484375,
+    "b_pass_all": 0.57890625,
+    "b_only": 18,
+    "a_only": 0,
+    "mcnemar_p": 7.62939453125e-06,
+    "pass_rate": {
+      "mean": 0.0140625,
+      "low": 0.0078125,
+      "high": 0.02109375
+    },
+    "score": {
+      "mean": -0.0375,
+      "low": -0.0484375,
+      "high": -0.02734375
+    }
+  }
+}

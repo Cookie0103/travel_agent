@@ -8,6 +8,7 @@ from math import ceil
 from uuid import UUID
 
 from backend.domain.regional_rules import place_opening_state
+from backend.domain.travel_request import Transport
 from eval.evolve.edit_world import Scenario, generate, original, venue, verify
 
 # None 固定查来程。整数阈值只读取已知时刻表，当来程比去程多出这些分钟时先查去程。
@@ -24,21 +25,34 @@ class Result:
 
 
 def replay(scene: Scenario, policy: Policy, budget: int) -> Result:
+    reverse = policy is not None and scene.gaps[0] - scene.gaps[1] >= policy
+    return ordered_replay(scene, (reverse,) * len(scene.legs), budget)
+
+
+def ordered_replay(
+    scene: Scenario,
+    reverse: tuple[bool, ...],
+    budget: int,
+    transport: Transport = "transit",
+    *,
+    swap: bool = False,
+) -> Result:
+    """顺序已经冻结再进入工具世界，不能将未查询的路段返回给决策器。"""
     content = original(scene)
     target = content.items[1]
     if target.locked:
         return Result("abstained", 0, ("locked",))
-    reverse = policy is not None and scene.gaps[0] - scene.gaps[1] >= policy
     events = []
     count = 0
-    for i in range(len(scene.legs)):
+    indices = range(len(scene.legs))
+    for i in reversed(indices) if swap else indices:
         place = venue(scene, UUID(int=4 + i), target.start)
         state = place_opening_state(place, target.start, target.end)
         if state != "open":
             events.append(f"{i}/{state}")
             continue
         observations = {}
-        for direction in (1, 0) if reverse else (0, 1):
+        for direction in (1, 0) if reverse[i] else (0, 1):
             if count >= budget:
                 return Result("unresolved", count, (*events, "exhausted"))
             count += 1
@@ -55,7 +69,7 @@ def replay(scene: Scenario, policy: Policy, budget: int) -> Result:
                 break
             observations[direction] = minutes
         else:
-            if verify(scene, content, i, observations):
+            if verify(scene, content, i, observations, transport):
                 return Result("edited", count, tuple(events))
             events.append(f"{i}/rejected")
     return Result("abstained", count, tuple(events))
