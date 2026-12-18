@@ -106,7 +106,17 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
         return {"status": "error", "code": "validation"}
     try:
         skills = SkillConfig.model_validate(payload.get("skill_config", {}))
-        skills.authorize(evaluation=v3_skills, dsn=dsn if isinstance(dsn, str) else "")
+        pause_trial = (
+            payload.get("v3_pause_trial") is True
+            and payload.get("real_data") is True
+            and not persona_judge
+            and workflow is None
+            and payload.get("evaluation_variant") == "full"
+            and skills.only_pause()
+        )
+        skills.authorize(
+            evaluation=v3_skills or pause_trial, dsn=dsn if isinstance(dsn, str) else ""
+        )
         judge_kind: JudgeKind = TypeAdapter(JudgeKind).validate_python(
             payload.get("judge_kind", "persona")
         )
@@ -204,7 +214,7 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             evaluation_world=world,
             selection_market=selection_market,
         ) as executor:
-            executor.executor.configure_skills(skills, evaluation=v3_skills)
+            executor.executor.configure_skills(skills, evaluation=v3_skills or pause_trial)
             if variant == "no_repairs":
                 executor.executor.max_validations = 1
             include_preferences = variant not in {"no_preferences", "baseline_b2"}
@@ -213,6 +223,10 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             )
             rounds = executor.executor.max_validations
             definitions = skill_definitions(repair_definitions(definitions, rounds), skills)
+            if skills.allow_turn_pause:
+                executor.enable_consultation(
+                    context, after_update=skills.pause_after_update, reminder=skills.pause_reminder
+                )
             system = skill_placement_prompt(skills, rounds) + calendar + executor.guidance()
             if skills.variant == "no_skills":
                 system = "\n".join(

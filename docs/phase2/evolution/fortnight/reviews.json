@@ -1,0 +1,35 @@
+{
+  "fingerprint": "e9ae236842c4da2482ab57d03e960955e2f986b8406f84532587338e1364a5f7",
+  "results": {
+    "ft-z01-1": {
+      "B": "unsupported"
+    },
+    "ft-z01-2": {
+      "B": "wrong_count"
+    },
+    "ft-z02-1": {
+      "B": "unsupported"
+    },
+    "ft-z02-2": {
+      "B": "verified"
+    },
+    "ft-z03-1": {
+      "B": "verified"
+    },
+    "ft-z03-2": {
+      "B": "unsupported"
+    },
+    "ft-p02-1": {
+      "T": "wrong_city"
+    },
+    "ft-p02-2": {
+      "B": "missing"
+    },
+    "ft-r01-1": {
+      "B": "verified"
+    },
+    "ft-r02-1": {
+      "B": "verified"
+    }
+  }
+}

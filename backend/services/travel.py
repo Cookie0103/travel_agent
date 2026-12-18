@@ -600,9 +600,17 @@ class TravelService:
         except RequestLimitError as error:
             raise ServiceError(422, "validation", str(error), "request_limit") from None
         except ValidationError:
-            raise ServiceError(
-                422, "validation", "合并后的旅行条件无效", "request_merge_invalid"
-            ) from None
+            message = "合并后的旅行条件无效"
+            if (
+                current.segments
+                and {"start_date", "end_date"} & accepted.set_fields.model_fields_set
+            ):
+                message = (
+                    "多城行程的起止日须与首末段一致。若用户已授权改期，"
+                    "请按原顺序提交连续的完整 segments，只改获准的日期，保留其他地点和条件。"
+                    "若手填字段缺少明确依据，请说明未更新，勿重复提交。"
+                )
+            raise ServiceError(422, "validation", message, "request_merge_invalid") from None
         if changed:
             await travel.update_request(
                 db, row, updated, invalidated_kinds(changed), context.run_id

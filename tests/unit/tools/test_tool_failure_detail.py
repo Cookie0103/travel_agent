@@ -321,3 +321,96 @@ def test_executor_remembers_the_fewest_conflict_candidate() -> None:
     assert tools.best is not None and tools.best[0] == better
     tools._remember(worse, report_with("verified", "unknown"))
     assert tools.best[0] == worse
+
+
+def test_repeated_mixed_itinerary_card_does_not_consume_another_attempt() -> None:
+    guard = executor()
+    ctx = RunContext(uuid4())
+    invalid: dict[str, object] = dict(
+        component="itinerary", draft_id=str(uuid4()), expected_revision=3
+    )
+    first = asyncio.run(guard.execute(ctx, "present_travel_result", invalid))
+    assert first.code == "validation" and "删除 expected_revision" in first.suggestion
+    assert "draft_id" in first.suggestion
+    calls = guard.calls
+    again = asyncio.run(guard.execute(ctx, "present_travel_result", invalid))
+    assert again.detail[:2] == ("repeat_blocked", "schema")
+    assert guard.calls == calls and guard.stopping_error
+    changed = invalid.copy()
+    changed.pop("expected_revision")
+    assert not isinstance(guard._admit(ctx, "present_travel_result", changed), ToolResult)
+
+
+def test_rejected_date_patch_does_not_block_corrected_segments() -> None:
+    guard = executor()
+    ctx = RunContext(uuid4())
+    args: dict[str, object] = {"expected_revision": 1, "set": {"end_date": "2027-02-18"}}
+    name = "update_travel_request"
+    assert not isinstance(guard._admit(ctx, name, args), ToolResult)
+    guard._settle(
+        name,
+        args,
+        ToolResult({}, code="validation", detail=("service:422", "request_merge_invalid")),
+    )
+    repeated = guard._admit(ctx, name, args)
+    assert isinstance(repeated, ToolResult) and repeated.code == "blocked"
+    from backend.domain.travel_request import ConversationRequestPatch
+
+    corrected: dict[str, object] = {
+        "expected_revision": 1,
+        "set": {
+            "segments": [
+                {"city": "京都", "arrive": "2027-02-07", "depart": "2027-02-14"},
+                {"city": "大阪", "arrive": "2027-02-14", "depart": "2027-02-18"},
+            ]
+        },
+    }
+    ConversationRequestPatch.model_validate(corrected)
+    assert repeated.detail == ("repeat_blocked", "request_merge_invalid")
+    assert not isinstance(guard._admit(ctx, name, corrected), ToolResult)
+
+
+def test_post_dispatch_validation_error_is_not_a_retryable_request_schema_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from backend.domain.travel_request import TravelRequest
+
+    async def bad_context(*_: object) -> ToolResult:
+        TravelRequest.model_validate({"rooms": -1})
+        pytest.fail("应当拒绝非法房间数")
+
+    guard = executor()
+    monkeypatch.setattr(guard, "_dispatch", bad_context)
+    result = asyncio.run(
+        guard.execute(
+            RunContext(uuid4()),
+            "update_travel_request",
+            {"expected_revision": 1, "set": {"end_date": "2027-02-18"}},
+        )
+    )
+    assert result.code == "unavailable" and "schema" not in result.detail
+
+
+@pytest.mark.parametrize("empty", [True, False])
+def test_fallback_after_places_quota_is_snapshot_and_not_live(empty: bool) -> None:
+    from types import SimpleNamespace
+
+    from backend.domain.external_data import ExternalAttempt
+
+    service = cast(
+        TravelService, SimpleNamespace(live=SimpleNamespace(data_mode="live"), database=None)
+    )
+    tools = TravelToolExecutor(service)
+    quota = ExternalAttempt(kind="quota_exhausted", cap_scope="daily", attempts=0)
+    snapshot = ToolResult({"places": []}, empty=empty, data_mode="snapshot", external=quota)
+    result = tools._settle("search_places", {"city": "京都"}, snapshot)
+    assert result.code is None and result.data_mode == "snapshot"
+    assert result.external == quota
+    assert any("历史快照" in warning for warning in result.warnings)
+    actual = ToolResult(
+        {"places": []},
+        empty=True,
+        data_mode="snapshot",
+        external=ExternalAttempt(status=200, attempts=1),
+    )
+    assert tools._settle("search_places", {"city": "京都"}, actual).data_mode == "live"

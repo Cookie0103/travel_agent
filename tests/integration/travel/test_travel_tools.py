@@ -309,3 +309,42 @@ def test_human_tools_and_routes_exceed_old_run_limits(
         assert usage.daily["routes"] == 600
 
     runner.run(exercise())
+
+
+def test_exhausted_places_distinguishes_absent_snapshot_from_missed_keyword(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from backend.domain.catalog import PlaceSearchInput
+    from backend.domain.external_data import ExternalAttempt, ExternalDataError
+    from backend.services.catalog import CatalogService
+
+    runner, service, context = travel_setup
+    calls = 0
+
+    async def refuse(*_: object) -> None:
+        nonlocal calls
+        calls += 1
+        raise ExternalDataError(
+            "额度耗尽", info=ExternalAttempt(kind="quota_exhausted", cap_scope="daily")
+        )
+
+    async def exercise() -> None:
+        async with transaction(service.database) as db:
+            await import_catalog(db, load_snapshot())
+        monkeypatch.setattr(
+            service, "live", SimpleNamespace(google=SimpleNamespace(search_places=refuse))
+        )
+        catalog = CatalogService(service)
+        args = PlaceSearchInput(city="京都", query="无匹配关键词")
+        missed = await catalog.query(context, args)
+        assert not missed.evidence and not missed.rows
+        assert "省略关键词" in missed.warnings[-1]
+        absent = await catalog.query(context, args.model_copy(update={"category": "无该类别"}))
+        assert not absent.evidence and not absent.rows
+        assert "换关键词" in absent.warnings[-1]
+        assert calls == 2
+
+    runner.run(exercise())

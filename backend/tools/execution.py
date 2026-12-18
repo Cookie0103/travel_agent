@@ -231,7 +231,9 @@ async def execute_observed(
                 presentation={"status": "ok", "data": {"component": "choice", **new_card}},
             )
         )
-    if safe_name == "search_hotel_offers" and result.code is None:
+    # 单晚预览没有可选卡，错误或空结果也不覆盖页面已有的整段酒店列表。
+    preview = safe_name == "search_hotel_offers" and arguments.get("preview_night") is not None
+    if safe_name == "search_hotel_offers" and not preview and result.code is None:
         budget_choice = result.data.get("choice")
         if isinstance(budget_choice, dict):
             emit(
@@ -282,6 +284,7 @@ async def execute_observed(
         and (
             (
                 safe_name in {"search_hotel_offers", "refresh_hotel_offer"}
+                and not preview
                 and (result.empty or result.code is not None)
             )
             or (

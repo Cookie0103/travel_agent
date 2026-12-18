@@ -57,6 +57,14 @@ def state_prefix(state: dict[str, object]) -> str:
 
 
 class DatabaseTools:
+    _consultation: RunContext | None = None
+    _touched: RunContext | None = None
+    _pause_run: RunContext | None = None
+    _after_update: bool = False
+    _reminder: str | None = None
+    _business_calls: int = 0
+    _preview_run: RunContext | None = None
+
     def __init__(
         self,
         loop: asyncio.AbstractEventLoop,
@@ -98,6 +106,47 @@ class DatabaseTools:
         )
         self.executor.bookings.supplier = SupplierClient(supplier_url)
 
+    async def _pause(self, context: RunContext, arguments: dict[str, object]) -> ToolResult:
+        quote = arguments.get("quote")
+        if self._pause_run != context or self._touched == context:
+            return ToolResult(
+                {}, code="blocked", suggestion="仅在本轮执行其他业务操作前可暂停待办。"
+            )
+        current = await asyncio.wrap_future(
+            asyncio.run_coroutine_threadsafe(self.travel.trusted_user_text(context), self.loop)
+        )
+        if (
+            set(arguments) != {"quote"}
+            or not isinstance(quote, str)
+            or len(quote.strip()) < 2
+            or len(quote) > 60
+            or quote not in current
+        ):
+            return ToolResult({}, code="validation", suggestion="必须逐字引用用户本轮原话。")
+        state = await asyncio.wrap_future(
+            asyncio.run_coroutine_threadsafe(self.travel.business_context(context), self.loop)
+        )
+        previous = state["conversation"]
+        if (
+            self._touched == context
+            or not isinstance(previous, dict)
+            or not previous.get("pending_tasks")
+            or not previous.get("goal_prompt")
+        ):
+            return ToolResult({}, code="blocked", suggestion="本轮没有可暂停的历史待办。")
+        self._consultation = context
+        return ToolResult(
+            {"read_only": True, "pending_preserved": True},
+            suggestion="仅根据已知资料回答本轮咨询。",
+        )
+
+    def enable_consultation(
+        self, context: RunContext, *, after_update: bool = False, reminder: str | None = None
+    ) -> None:
+        self._pause_run = context
+        self._after_update = after_update
+        self._reminder = reminder
+
     async def checkpoint_allowed(self, context: RunContext, source_run_id: UUID) -> bool:
         return await asyncio.wrap_future(
             asyncio.run_coroutine_threadsafe(
@@ -109,6 +158,21 @@ class DatabaseTools:
     async def execute(
         self, context: RunContext, name: str, arguments: dict[str, object]
     ) -> ToolResult:
+        if name == "pause_for_consultation":
+            return await self._pause(context, arguments)
+        if self._pause_run == context and name != "load_skill":
+            self._business_calls += 1
+            self._touched = context
+        if self._consultation == context and name != "load_skill":
+            return ToolResult(
+                {},
+                code="blocked",
+                suggestion="本轮只用已知信息答复，历史任务保留至下一轮。不得查询、修改或替用户做决定。",
+            )
+        if name == "search_hotel_offers":
+            self._preview_run = context if arguments.get("preview_night") is not None else None
+        elif name in {"update_conversation_state", *PLANNING_TOOLS}:
+            self._preview_run = None
         if name in {"search_hotel_offers", *PLANNING_TOOLS}:
             # 酒店偏好会影响搜索：合并选择卡未答时，搜索和规划都先不执行(卡由服务端代发)。
             card, created = await asyncio.wrap_future(
@@ -154,11 +218,26 @@ class DatabaseTools:
                         self.executor.feedback(context, name, blocked), self.loop
                     )
                 )
-        return await asyncio.wrap_future(
+        result = await asyncio.wrap_future(
             asyncio.run_coroutine_threadsafe(
                 self.executor.execute(context, name, arguments), self.loop
             )
         )
+        if self._pause_run == context and self._after_update and name == "update_travel_request":
+            # 参数解析与合并校验失败未写入。更正成功前仍不可暂停，部分更新也不解锁。
+            if (
+                result.code == "validation"
+                or (result.code == "blocked" and "repeat_blocked" in result.detail)
+            ) and ("schema" in result.detail or "request_merge_invalid" in result.detail):
+                self._business_calls -= 1
+            elif (
+                self._business_calls == 1
+                and result.code is None
+                and result.data.get("changed_fields")
+                and not result.data.get("skipped_fields")
+            ):
+                self._touched = None
+        return result
 
     async def context_snapshot(
         self, context: RunContext, *, include_preferences: bool = True
@@ -178,6 +257,8 @@ class DatabaseTools:
                 dialogue.pop("place_interests", None)
             state.pop("memory", None)
             state.pop("profile_summary", None)
+        if self._consultation == context:
+            state["turn_scope"] = "本轮只用已知信息答复，不执行历史待办，不查新数据，不做任何更改。"
         return state_prefix(state), request["revision"], preferences["revision"]
 
     def guidance(self) -> str:
@@ -199,6 +280,8 @@ class DatabaseTools:
         )
 
     async def continuation_reason(self, context: RunContext, attempt: int) -> str | None:
+        if self._consultation == context:
+            return None
         if self.executor.stopping_error or (
             self.executor.max_calls is not None and self.executor.calls >= self.executor.max_calls
         ):
@@ -215,7 +298,18 @@ class DatabaseTools:
             return None
         if state.get("awaiting_hotel_selection") or state.get("awaiting_travel_details"):
             return None
+        # 单晚预览成功或失败都不授权整段重查。历史待办留到下一轮。
+        if self._preview_run == context:
+            return None
         if state.get("requires_hotel_selection"):
+            if (
+                attempt == 1
+                and self._pause_run == context
+                and self._reminder
+                and self._touched != context
+                and dialogue.get("goal_prompt")
+            ):
+                return self._reminder
             shown_request = state["request"]
             multi = isinstance(shown_request, dict) and bool(shown_request.get("segments"))
             return (

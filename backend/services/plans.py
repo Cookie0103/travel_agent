@@ -106,7 +106,14 @@ async def _edit_base(
     draft = PlanDraft.model_validate(baseline.payload)
     if draft.expires_at <= datetime.now(UTC):
         raise ServiceError(409, "conflict", "原稿已过期，请先刷新。", "draft_expired")
-    require_revision(request, draft.request_revision)
+    if request.revision != draft.request_revision:
+        raise ServiceError(
+            409,
+            "conflict",
+            "旅行条件已变化，原草稿不能再局部编辑。停止重试，不要猜测版本或展示原草稿。"
+            "请告知尚未修改，先确认用户是否允许按最新条件重排。",
+            "revision_stale",
+        )
     return draft
 
 

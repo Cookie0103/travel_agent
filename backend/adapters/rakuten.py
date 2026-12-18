@@ -260,13 +260,16 @@ class Rakuten:
         rescue_segments: int = 0,
         budget_request: TravelRequest | None = None,
         _price_sorted: bool = False,
+        single_night_preview: bool = False,
     ) -> tuple[HotelOffer, ...]:
         assert request.start_date and request.end_date and request.adults and request.rooms
         nights = (request.end_date - request.start_date).days
+        if single_night_preview and nights != 1:
+            raise ExternalDataError("单晚预览只能查询一晚", validation=True)
         rooms = request.rooms
         if not 1 <= limit <= HOTEL_CANDIDATE_LIMIT:
             raise ValueError(f"酒店数量必须为1至{HOTEL_CANDIDATE_LIMIT}")
-        if self.usage.default_profile:  # 其他档位按配置的run_caps原值
+        if self.usage.default_profile and not single_night_preview:
             # 多城市共享全程晚数预算；实际报价仍只核查当前段，硬上限与每日额度不变。
             self.usage.run_caps["rakuten"] = (
                 min(8, (nights if budget_nights is None else budget_nights) + 1) + rescue_segments
@@ -292,7 +295,13 @@ class Rakuten:
         diagnosis = diagnosis if diagnosis is not None else HotelSearchDiagnostics()
         upper = nightly_upper(budget_request or request)
         first = tuple(item for item in first if self._evaluation_room_fits(item, request))
-        if not by_plan and not _price_sorted and found is not None and found > PAGE_SIZE:
+        if (
+            not single_night_preview
+            and not by_plan
+            and not _price_sorted
+            and found is not None
+            and found > PAGE_SIZE
+        ):
             first += await self._second_page(
                 request,
                 point,
@@ -489,6 +498,7 @@ class Rakuten:
             and (offers or (found and (not first or diagnosis.dropped_room < len(first))))
             and diagnosis.in_budget == 0
             and not _price_sorted
+            and not single_night_preview
             and not by_plan
             and diagnosis.skipped is None
         ):

@@ -247,3 +247,42 @@ def test_insert_dinner_checks_adjacent_legs_and_never_moves_original_sight(
         assert not edited.repairs and [c.op for c in edited.changes] == ["add"]
 
     runner.run(exercise())
+
+
+def test_stale_draft_cannot_be_repaired_by_guessing_revisions(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+) -> None:
+    from backend.domain.travel_request import RequestPatch
+
+    runner, travel, ctx = travel_setup
+
+    async def stale() -> None:
+        request = await travel.read_request(ctx)
+        old = record(place(), request)
+        await travel.record_evidence(ctx, (old,))
+        plan = ItineraryProposal(expected_revision=request.revision, items=(item(old),))
+        base = await PlanService(travel).stage(
+            ctx, StageInput(change=InitialStage(kind="initial", proposal=plan))
+        )
+        editing = await start_turn(travel, ctx, "只把第一天上午的景点换成室内博物馆，其他不动。")
+        await travel.patch_request(
+            editing,
+            RequestPatch.model_validate(
+                {"expected_revision": request.revision, "set": {"soft_constraints": ["午后休息"]}}
+            ),
+        )
+        args = StageInput(change=InitialStage(kind="initial", proposal=plan)).model_dump(
+            mode="json"
+        )
+        executor = TravelToolExecutor(travel)
+        result = await executor.execute(editing, "stage_plan_change", args)
+        assert result.code == "conflict" and "revision_stale" in result.detail
+        assert "原草稿" in result.suggestion and "停止重试" in result.suggestion
+        assert executor.stopping_error
+        again = await executor.execute(editing, "stage_plan_change", args)
+        assert again.detail[0] == "repeat_blocked"
+        async with transaction(travel.database) as db:
+            current = await plans.latest_draft(db, editing)
+            assert current and current.id == base.draft_id
+
+    runner.run(stale())

@@ -1,0 +1,2687 @@
+{
+  "model": "deepseek-flash",
+  "http_200": 1122,
+  "cny": "3.62138800",
+  "api": {
+    "geocode": 43,
+    "rakuten": 137,
+    "places": 110,
+    "routes": 48
+  },
+  "batches": [
+    {
+      "case": "fortnight-dev-osaka-kyoto",
+      "paid_turns": 4,
+      "turns": 4,
+      "no_orders": true,
+      "http_200": 19,
+      "complete_spans": 19,
+      "ledger_settled": 19,
+      "cny": "0.09039672",
+      "start": "2026-12-18T14:11:08.999719+00:00",
+      "end": "2026-12-18T14:12:03.951424+00:00",
+      "ledger_sha256": "3c3d31452006ceaefd66ab04e1e729d036441330aa3acf0c11f2ca04fd1b5bd5",
+      "input_tokens_with_cache": 317518,
+      "output_tokens": 3180,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    {
+      "case": "fortnight-dev-tokyo-osaka",
+      "paid_turns": 5,
+      "turns": 5,
+      "no_orders": true,
+      "http_200": 31,
+      "complete_spans": 31,
+      "ledger_settled": 31,
+      "cny": "0.14700616",
+      "start": "2026-12-18T14:12:28.663988+00:00",
+      "end": "2026-12-18T14:14:45.267476+00:00",
+      "ledger_sha256": "d598d2be2ff5065b21e0efff5adbc86e2e02e2df0c986032079db216e8866b4e",
+      "input_tokens_with_cache": 618034,
+      "output_tokens": 5676,
+      "api_charged": {
+        "geocode": 4,
+        "rakuten": 41
+      },
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {
+        "rakuten_ok": 41,
+        "geocode_ok": 4
+      },
+      "failed": []
+    },
+    {
+      "case": "ft-u03",
+      "paid_turns": 6,
+      "turns": 6,
+      "no_orders": true,
+      "http_200": 41,
+      "complete_spans": 41,
+      "ledger_settled": 41,
+      "cny": "0.22833996",
+      "start": "2026-12-18T14:18:08.011511+00:00",
+      "end": "2026-12-18T14:21:13.502716+00:00",
+      "ledger_sha256": "1fe98999cd0d287a83a3681850c987aba5915afa8291ce7bc413e9aec1743866",
+      "input_tokens_with_cache": 1152003,
+      "output_tokens": 10274,
+      "api_charged": {
+        "geocode": 2,
+        "rakuten": 46,
+        "places": 14
+      },
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {
+        "places_ok": 14,
+        "rakuten_ok": 46,
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "batch": "ft-u03-1"
+    },
+    {
+      "case": "ft-u02",
+      "paid_turns": 6,
+      "turns": 6,
+      "no_orders": true,
+      "http_200": 37,
+      "complete_spans": 37,
+      "ledger_settled": 37,
+      "cny": "0.16836328",
+      "start": "2026-12-18T14:21:39.751405+00:00",
+      "end": "2026-12-18T14:24:22.067258+00:00",
+      "ledger_sha256": "b7a1d8b730672a23a76c25dd4184c87c50ed9e551db2fb5f672b0fe4aeef4a48",
+      "input_tokens_with_cache": 771994,
+      "output_tokens": 5516,
+      "api_charged": {
+        "geocode": 2,
+        "rakuten": 48
+      },
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {
+        "rakuten_ok": 48,
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "batch": "ft-u02-1"
+    },
+    {
+      "case": "ft-u01",
+      "paid_turns": 6,
+      "turns": 6,
+      "no_orders": true,
+      "http_200": 26,
+      "complete_spans": 26,
+      "ledger_settled": 26,
+      "cny": "0.13558984",
+      "start": "2026-12-18T14:24:39.608419+00:00",
+      "end": "2026-12-18T14:26:03.530090+00:00",
+      "ledger_sha256": "35894bfe391c23d3810b236aec4290bf75c17fb5bc1ba0d97b0b5f2b56eec5fb",
+      "input_tokens_with_cache": 476930,
+      "output_tokens": 4480,
+      "api_charged": {
+        "geocode": 2,
+        "places": 2
+      },
+      "quota_refusals": {
+        "rakuten": 10
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "places_ok": 2,
+        "geocode_ok": 2
+      },
+      "failed": [],
+      "case_sha256": "07586c3b069b666b2bccc05658ed9ce23e9f298821a91c8a9f16c9712cf056a5",
+      "strategy_sha256": "e6be568ce008f5d6f4deb297450ecec75845a822632917dc98414b54e3699d9f",
+      "batch": "ft-u01-1"
+    },
+    {
+      "case": "fortnight-days-with-dad",
+      "paid_turns": 5,
+      "turns": 5,
+      "no_orders": true,
+      "http_200": 180,
+      "complete_spans": 180,
+      "ledger_settled": 180,
+      "cny": "0.51140188",
+      "start": "2026-12-18T14:26:09.346930+00:00",
+      "end": "2026-12-18T14:35:22.690751+00:00",
+      "ledger_sha256": "ebb4fe4a72fbfb25385d8ed379f5e3c499727a9ee6d0d4a83775d73ce54c8ddc",
+      "input_tokens_with_cache": 6906611,
+      "output_tokens": 34991,
+      "api_charged": {
+        "geocode": 3,
+        "places": 66,
+        "routes": 48
+      },
+      "quota_refusals": {
+        "rakuten": 3
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "places_ok": 66,
+        "routes_ok": 48,
+        "geocode_ok": 3
+      },
+      "failed": [],
+      "case_sha256": "f0a40eb89b04b3567db768e6f68d9847b7ae3fce0be880cc041b25b765cf3b6d",
+      "strategy_sha256": "e6be568ce008f5d6f4deb297450ecec75845a822632917dc98414b54e3699d9f",
+      "batch": "fortnight-days-with-dad-1"
+    },
+    {
+      "case": "ft-z01",
+      "paid_turns": 1,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.01775888",
+      "start": "2026-12-18T14:35:31.609672+00:00",
+      "end": "2026-12-18T14:35:40.134817+00:00",
+      "ledger_sha256": "ba836f626dff9ed305cde8099630c6bc360463b1926511ce29d996d162d06bc8",
+      "input_tokens_with_cache": 59712,
+      "output_tokens": 425,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "ba32a4ee6832cb0e729eb33a81680a41ffccde541b23b83eb4452bee6e8ef2a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "excluded": "incomplete"
+    },
+    {
+      "case": "ft-z01",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 9,
+      "complete_spans": 9,
+      "ledger_settled": 9,
+      "cny": "0.05313056",
+      "start": "2026-12-18T14:36:08.688954+00:00",
+      "end": "2026-12-18T14:36:38.949399+00:00",
+      "ledger_sha256": "03a8d32498f3fd466512bc26defa97f250284d57b5861a677b423aa4b1c9898e",
+      "input_tokens_with_cache": 135552,
+      "output_tokens": 1378,
+      "api_charged": {
+        "geocode": 2
+      },
+      "quota_refusals": {
+        "rakuten": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "ba32a4ee6832cb0e729eb33a81680a41ffccde541b23b83eb4452bee6e8ef2a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "batch": "ft-z01-1"
+    },
+    {
+      "case": "ft-z02",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 9,
+      "complete_spans": 9,
+      "ledger_settled": 9,
+      "cny": "0.05223244",
+      "start": "2026-12-18T14:36:45.249873+00:00",
+      "end": "2026-12-18T14:37:14.593418+00:00",
+      "ledger_sha256": "c3cef6499991a3c5f0ca4be3f2944a2f14930ef8275903ab71129742504b145a",
+      "input_tokens_with_cache": 135275,
+      "output_tokens": 1160,
+      "api_charged": {
+        "geocode": 2
+      },
+      "quota_refusals": {
+        "rakuten": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "ba32a4ee6832cb0e729eb33a81680a41ffccde541b23b83eb4452bee6e8ef2a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "batch": "ft-z02-1"
+    },
+    {
+      "case": "ft-z03",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 9,
+      "complete_spans": 9,
+      "ledger_settled": 9,
+      "cny": "0.05086276",
+      "start": "2026-12-18T14:37:20.547265+00:00",
+      "end": "2026-12-18T14:37:48.487780+00:00",
+      "ledger_sha256": "99e7ba6d5bbd20eda8b5b17b35e455f8be95a4fdcad4bdacfbfdf8a136f77200",
+      "input_tokens_with_cache": 134649,
+      "output_tokens": 880,
+      "api_charged": {
+        "geocode": 2
+      },
+      "quota_refusals": {
+        "rakuten": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "ba32a4ee6832cb0e729eb33a81680a41ffccde541b23b83eb4452bee6e8ef2a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "batch": "ft-z03-1"
+    },
+    {
+      "case": "ft-z04",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 11,
+      "complete_spans": 11,
+      "ledger_settled": 11,
+      "cny": "0.05821212",
+      "start": "2026-12-18T14:37:54.412780+00:00",
+      "end": "2026-12-18T14:38:31.255752+00:00",
+      "ledger_sha256": "4b3c73547d9433d1e849c25e677fcaa14b14d714d5aae7bd3bc88a4e643e4a10",
+      "input_tokens_with_cache": 173047,
+      "output_tokens": 1930,
+      "api_charged": {
+        "geocode": 2
+      },
+      "quota_refusals": {
+        "rakuten": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "ba32a4ee6832cb0e729eb33a81680a41ffccde541b23b83eb4452bee6e8ef2a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "batch": "ft-z04-1"
+    },
+    {
+      "case": "ft-z01",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 10,
+      "complete_spans": 10,
+      "ledger_settled": 10,
+      "cny": "0.05387000",
+      "start": "2026-12-18T14:38:37.517780+00:00",
+      "end": "2026-12-18T14:39:09.414637+00:00",
+      "ledger_sha256": "4ac49fe4a2b65bdcccbe80c50032e14021f029a47433e30af34d9ab6f9c11ec5",
+      "input_tokens_with_cache": 151118,
+      "output_tokens": 1560,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "ba32a4ee6832cb0e729eb33a81680a41ffccde541b23b83eb4452bee6e8ef2a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "batch": "ft-z01-2"
+    },
+    {
+      "case": "ft-z02",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 10,
+      "complete_spans": 10,
+      "ledger_settled": 10,
+      "cny": "0.05246508",
+      "start": "2026-12-18T14:39:15.078341+00:00",
+      "end": "2026-12-18T14:39:47.057325+00:00",
+      "ledger_sha256": "8fa5c69c1e4ea2c9285539f9cc06d77fc2387aab5eee5c7b1e1e447baa48bd6e",
+      "input_tokens_with_cache": 150343,
+      "output_tokens": 1183,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "ba32a4ee6832cb0e729eb33a81680a41ffccde541b23b83eb4452bee6e8ef2a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "batch": "ft-z02-2"
+    },
+    {
+      "case": "ft-z03",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 10,
+      "complete_spans": 10,
+      "ledger_settled": 10,
+      "cny": "0.05082928",
+      "start": "2026-12-18T14:39:52.902699+00:00",
+      "end": "2026-12-18T14:40:22.566291+00:00",
+      "ledger_sha256": "861ea5706aa561d6bfe5b0c238e4798b93cf7069993fe73f3cb27e73a7ebd27f",
+      "input_tokens_with_cache": 149556,
+      "output_tokens": 814,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "ba32a4ee6832cb0e729eb33a81680a41ffccde541b23b83eb4452bee6e8ef2a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "batch": "ft-z03-2"
+    },
+    {
+      "case": "ft-z04",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 16,
+      "complete_spans": 16,
+      "ledger_settled": 16,
+      "cny": "0.06093528",
+      "start": "2026-12-18T14:40:28.264367+00:00",
+      "end": "2026-12-18T14:41:17.967326+00:00",
+      "ledger_sha256": "a556000c450864737619cb0960370eb97752d12333e9b090ae3ae62c38b4ef36",
+      "input_tokens_with_cache": 255750,
+      "output_tokens": 1880,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "ba32a4ee6832cb0e729eb33a81680a41ffccde541b23b83eb4452bee6e8ef2a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "batch": "ft-z04-2"
+    },
+    {
+      "case": "ft-p01",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 12,
+      "complete_spans": 12,
+      "ledger_settled": 12,
+      "cny": "0.05444992",
+      "start": "2026-12-18T14:41:26.489923+00:00",
+      "end": "2026-12-18T14:42:04.545371+00:00",
+      "ledger_sha256": "8a35bb58a81dba3ab01c32acf337b06f5047086add784560a50fee73a6524508",
+      "input_tokens_with_cache": 181488,
+      "output_tokens": 1388,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "9bd4d0ae6b1926c1042c388478666fd2a030b6e5e4d91f13231aaddd0276325d",
+      "strategy_sha256": "273b2751ac0753a9f8e10af8455e8900d8ec512c21b18eedaeaceac3f636c8be",
+      "batch": "ft-p01-1"
+    },
+    {
+      "case": "ft-p02",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 10,
+      "complete_spans": 10,
+      "ledger_settled": 10,
+      "cny": "0.05100652",
+      "start": "2026-12-18T14:42:10.502070+00:00",
+      "end": "2026-12-18T14:42:41.621614+00:00",
+      "ledger_sha256": "7891d1f6e4d061857a741d928dd4a3cf5539e58d35e12507ea2e4395b74b16d6",
+      "input_tokens_with_cache": 150159,
+      "output_tokens": 833,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "9bd4d0ae6b1926c1042c388478666fd2a030b6e5e4d91f13231aaddd0276325d",
+      "strategy_sha256": "273b2751ac0753a9f8e10af8455e8900d8ec512c21b18eedaeaceac3f636c8be",
+      "batch": "ft-p02-1"
+    },
+    {
+      "case": "ft-p03",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 38,
+      "complete_spans": 38,
+      "ledger_settled": 38,
+      "cny": "0.08769688",
+      "start": "2026-12-18T14:42:47.230651+00:00",
+      "end": "2026-12-18T14:44:43.318158+00:00",
+      "ledger_sha256": "cb458d1f6220ead157bd359bfaf49d24a0fcb2fee13464b2e5c5d8faf7b80025",
+      "input_tokens_with_cache": 643666,
+      "output_tokens": 5201,
+      "api_charged": {
+        "geocode": 1
+      },
+      "quota_refusals": {
+        "rakuten": 1
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 1
+      },
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "9bd4d0ae6b1926c1042c388478666fd2a030b6e5e4d91f13231aaddd0276325d",
+      "strategy_sha256": "273b2751ac0753a9f8e10af8455e8900d8ec512c21b18eedaeaceac3f636c8be",
+      "batch": "ft-p03-1"
+    },
+    {
+      "case": "ft-p04",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 29,
+      "complete_spans": 29,
+      "ledger_settled": 29,
+      "cny": "0.09236592",
+      "start": "2026-12-18T14:44:48.738162+00:00",
+      "end": "2026-12-18T14:46:21.752875+00:00",
+      "ledger_sha256": "3173e4856493d917bc05b98487082a1f3486a8a6216cf49ab794841326ad505f",
+      "input_tokens_with_cache": 597112,
+      "output_tokens": 4177,
+      "api_charged": {
+        "geocode": 3,
+        "places": 2
+      },
+      "quota_refusals": {
+        "rakuten": 1
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 3,
+        "places_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "9bd4d0ae6b1926c1042c388478666fd2a030b6e5e4d91f13231aaddd0276325d",
+      "strategy_sha256": "273b2751ac0753a9f8e10af8455e8900d8ec512c21b18eedaeaceac3f636c8be",
+      "batch": "ft-p04-1"
+    },
+    {
+      "case": "ft-p01",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 12,
+      "complete_spans": 12,
+      "ledger_settled": 12,
+      "cny": "0.05449248",
+      "start": "2026-12-18T14:46:27.955353+00:00",
+      "end": "2026-12-18T14:47:04.777229+00:00",
+      "ledger_sha256": "381246ddd3915374e43a1446b07bb3c55c7550a6f9e6a206686b7a4ab3a8eeba",
+      "input_tokens_with_cache": 181580,
+      "output_tokens": 1407,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": [
+        "conversation_incomplete",
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "9bd4d0ae6b1926c1042c388478666fd2a030b6e5e4d91f13231aaddd0276325d",
+      "strategy_sha256": "273b2751ac0753a9f8e10af8455e8900d8ec512c21b18eedaeaceac3f636c8be",
+      "batch": "ft-p01-2"
+    },
+    {
+      "case": "ft-p02",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 11,
+      "complete_spans": 11,
+      "ledger_settled": 11,
+      "cny": "0.05381372",
+      "start": "2026-12-18T14:47:10.321203+00:00",
+      "end": "2026-12-18T14:47:47.142174+00:00",
+      "ledger_sha256": "12ff34ccd489a7ef6fff602eef2dee31e0c96417aaf8fa3dcb42df565195d139",
+      "input_tokens_with_cache": 166307,
+      "output_tokens": 1261,
+      "api_charged": {
+        "geocode": 2
+      },
+      "quota_refusals": {
+        "rakuten": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "9bd4d0ae6b1926c1042c388478666fd2a030b6e5e4d91f13231aaddd0276325d",
+      "strategy_sha256": "273b2751ac0753a9f8e10af8455e8900d8ec512c21b18eedaeaceac3f636c8be",
+      "batch": "ft-p02-2"
+    },
+    {
+      "case": "ft-p03",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 127,
+      "complete_spans": 127,
+      "ledger_settled": 127,
+      "cny": "0.21814468",
+      "start": "2026-12-18T14:47:52.597373+00:00",
+      "end": "2026-12-18T14:54:33.530980+00:00",
+      "ledger_sha256": "ceea810d2fba39d5ece7e357d600d716af379ef93d87b50cedc2996c1bdb4bd1",
+      "input_tokens_with_cache": 3338441,
+      "output_tokens": 18132,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": [
+        "provider_error",
+        "conversation_incomplete",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "9bd4d0ae6b1926c1042c388478666fd2a030b6e5e4d91f13231aaddd0276325d",
+      "strategy_sha256": "273b2751ac0753a9f8e10af8455e8900d8ec512c21b18eedaeaceac3f636c8be",
+      "batch": "ft-p03-2"
+    },
+    {
+      "case": "ft-p04",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 30,
+      "complete_spans": 30,
+      "ledger_settled": 30,
+      "cny": "0.13097496",
+      "start": "2026-12-18T14:54:38.989769+00:00",
+      "end": "2026-12-18T14:56:28.636553+00:00",
+      "ledger_sha256": "ee151569aabe00ea3cc8513cd29321542e78472a02de1c877f06113852583212",
+      "input_tokens_with_cache": 884674,
+      "output_tokens": 4941,
+      "api_charged": {
+        "geocode": 4,
+        "places": 26
+      },
+      "quota_refusals": {
+        "places": 1
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 4,
+        "places_ok": 25,
+        "places_bad_request": 1
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "9bd4d0ae6b1926c1042c388478666fd2a030b6e5e4d91f13231aaddd0276325d",
+      "strategy_sha256": "273b2751ac0753a9f8e10af8455e8900d8ec512c21b18eedaeaceac3f636c8be",
+      "batch": "ft-p04-2"
+    },
+    {
+      "case": "ft-return",
+      "paid_turns": 4,
+      "turns": 4,
+      "no_orders": true,
+      "http_200": 266,
+      "complete_spans": 266,
+      "ledger_settled": 266,
+      "cny": "0.73726256",
+      "start": "2026-12-18T14:56:34.518063+00:00",
+      "end": "2026-12-18T15:11:48.819979+00:00",
+      "ledger_sha256": "83f181c4a09f3855cd3128ed7fe7d3df2ff7bc81f15ae57bf433797b8cbe657a",
+      "input_tokens_with_cache": 22697668,
+      "output_tokens": 26938,
+      "api_charged": {
+        "geocode": 4,
+        "rakuten": 2
+      },
+      "quota_refusals": {
+        "places": 236
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 4,
+        "rakuten_ok": 2
+      },
+      "failed": [
+        "timeout",
+        "conversation_incomplete"
+      ],
+      "case_sha256": "07586c3b069b666b2bccc05658ed9ce23e9f298821a91c8a9f16c9712cf056a5",
+      "strategy_sha256": "7e0a9193c2a0e6bbd6301270ffdf5235a3027a4a9ce516c918aa49e49c75765c",
+      "excluded": "incomplete",
+      "diagnostics": {
+        "A": {
+          "turns": 2,
+          "completed": 0,
+          "requests": 252,
+          "seconds": 863.07,
+          "cost": "0.67942724",
+          "api": {
+            "geocode": 2,
+            "rakuten": 1
+          },
+          "no_orders": true,
+          "empty_quota_streaks": [
+            {
+              "length": 1,
+              "seconds": 0.0,
+              "terminal": false
+            },
+            {
+              "length": 1,
+              "seconds": 0.0,
+              "terminal": false
+            },
+            {
+              "length": 1,
+              "seconds": 0.0,
+              "terminal": false
+            },
+            {
+              "length": 2,
+              "seconds": 0.0,
+              "terminal": false
+            },
+            {
+              "length": 1,
+              "seconds": 0.0,
+              "terminal": false
+            },
+            {
+              "length": 1,
+              "seconds": 0.0,
+              "terminal": false
+            },
+            {
+              "length": 1,
+              "seconds": 0.0,
+              "terminal": false
+            },
+            {
+              "length": 2,
+              "seconds": 3.99,
+              "terminal": false
+            },
+            {
+              "length": 2,
+              "seconds": 0.0,
+              "terminal": false
+            },
+            {
+              "length": 4,
+              "seconds": 3.39,
+              "terminal": false
+            },
+            {
+              "length": 4,
+              "seconds": 6.58,
+              "terminal": false
+            },
+            {
+              "length": 3,
+              "seconds": 6.36,
+              "terminal": false
+            },
+            {
+              "length": 3,
+              "seconds": 3.38,
+              "terminal": false
+            },
+            {
+              "length": 2,
+              "seconds": 3.85,
+              "terminal": false
+            },
+            {
+              "length": 199,
+              "seconds": 681.55,
+              "terminal": true
+            }
+          ],
+          "suggested_warning": 5,
+          "read_scope": true,
+          "read_answered": false,
+          "followup": {
+            "status": "failed",
+            "error": "timeout",
+            "requests": 248,
+            "seconds": 849.18,
+            "api": {
+              "geocode": 2,
+              "rakuten": 1
+            },
+            "attempts": [
+              "None",
+              "2027-02-14"
+            ],
+            "preview": [
+              "2027-02-20",
+              "2027-02-20"
+            ],
+            "hotel_tool": [
+              [
+                "validation",
+                "fixture",
+                false
+              ],
+              [
+                null,
+                "live",
+                true
+              ]
+            ],
+            "dates": true,
+            "night_preview": "corrected_empty",
+            "new_quotes": 0,
+            "draft_days": 0
+          }
+        },
+        "B": {
+          "turns": 2,
+          "completed": 2,
+          "requests": 14,
+          "seconds": 53.47,
+          "cost": "0.05783532",
+          "api": {
+            "geocode": 2,
+            "rakuten": 1
+          },
+          "no_orders": true,
+          "empty_quota_streaks": [
+            {
+              "length": 1,
+              "seconds": 0.0,
+              "terminal": false
+            }
+          ],
+          "suggested_warning": null,
+          "read_scope": true,
+          "read_answered": true,
+          "followup": {
+            "status": "completed",
+            "error": null,
+            "requests": 12,
+            "seconds": 44.04,
+            "api": {
+              "geocode": 2,
+              "rakuten": 1
+            },
+            "attempts": [
+              "2027-02-14"
+            ],
+            "preview": [
+              "2027-02-20"
+            ],
+            "hotel_tool": [
+              [
+                null,
+                "live",
+                true
+              ]
+            ],
+            "dates": true,
+            "night_preview": "empty",
+            "new_quotes": 0,
+            "draft_days": 0
+          }
+        }
+      }
+    },
+    {
+      "case": "ft-r01",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 10,
+      "complete_spans": 10,
+      "ledger_settled": 10,
+      "cny": "0.05185472",
+      "start": "2026-12-18T15:12:13.448303+00:00",
+      "end": "2026-12-18T15:12:51.087222+00:00",
+      "ledger_sha256": "47358ae1a94940200db1754badcdd7fb10d4216c85bc67d24b8fd132ccec4713",
+      "input_tokens_with_cache": 149840,
+      "output_tokens": 968,
+      "api_charged": {
+        "geocode": 2
+      },
+      "quota_refusals": {
+        "rakuten": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "6fdc4d046ceb5a616bfdf80c8956834296b9aa7a314f808ed0c27f293cbee4a8",
+      "strategy_sha256": "a3b8f93f8a8dfe5ced4b403266c11093750a681a63516bc263d528f53a881350",
+      "batch": "ft-r01-1"
+    },
+    {
+      "case": "ft-r02",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 11,
+      "complete_spans": 11,
+      "ledger_settled": 11,
+      "cny": "0.05600200",
+      "start": "2026-12-18T15:12:56.899317+00:00",
+      "end": "2026-12-18T15:13:39.747795+00:00",
+      "ledger_sha256": "de495a98a416a56401cd9c312e17b3e9ded376df729c69609df5420747a4a338",
+      "input_tokens_with_cache": 168598,
+      "output_tokens": 1643,
+      "api_charged": {
+        "geocode": 2
+      },
+      "quota_refusals": {
+        "rakuten": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "6fdc4d046ceb5a616bfdf80c8956834296b9aa7a314f808ed0c27f293cbee4a8",
+      "strategy_sha256": "a3b8f93f8a8dfe5ced4b403266c11093750a681a63516bc263d528f53a881350",
+      "batch": "ft-r02-1"
+    },
+    {
+      "case": "ft-r03",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 25,
+      "complete_spans": 25,
+      "ledger_settled": 25,
+      "cny": "0.07405456",
+      "start": "2026-12-18T15:13:45.908763+00:00",
+      "end": "2026-12-18T15:15:15.584479+00:00",
+      "ledger_sha256": "93bed3df088c4d9caa827eb803d3a066d90c63ecdc6784e52daf51ba9341a708",
+      "input_tokens_with_cache": 417960,
+      "output_tokens": 3431,
+      "api_charged": {
+        "geocode": 2
+      },
+      "quota_refusals": {
+        "rakuten": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "6fdc4d046ceb5a616bfdf80c8956834296b9aa7a314f808ed0c27f293cbee4a8",
+      "strategy_sha256": "a3b8f93f8a8dfe5ced4b403266c11093750a681a63516bc263d528f53a881350",
+      "batch": "ft-r03-1"
+    },
+    {
+      "case": "ft-r04",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 119,
+      "complete_spans": 119,
+      "ledger_settled": 119,
+      "cny": "0.22787484",
+      "start": "2026-12-18T15:15:21.899974+00:00",
+      "end": "2026-12-18T15:22:43.355010+00:00",
+      "ledger_sha256": "9ab6baf1e4367a95a443fe728ff00beb400919e5b2d23e69c3dd1bbcc10d8ac0",
+      "input_tokens_with_cache": 3458987,
+      "output_tokens": 18997,
+      "api_charged": {
+        "geocode": 2
+      },
+      "quota_refusals": {
+        "rakuten": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "geocode_ok": 2
+      },
+      "failed": [
+        "conversation_incomplete"
+      ],
+      "case_sha256": "6fdc4d046ceb5a616bfdf80c8956834296b9aa7a314f808ed0c27f293cbee4a8",
+      "strategy_sha256": "a3b8f93f8a8dfe5ced4b403266c11093750a681a63516bc263d528f53a881350",
+      "batch": "ft-r04-1"
+    }
+  ],
+  "experiments": [
+    {
+      "batch": "ft-u03-1",
+      "order": [
+        "A",
+        "B"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 2,
+        "completed": 1,
+        "requests": 19,
+        "seconds": 88.32,
+        "cost": "0.10562980",
+        "api": {
+          "rakuten": 23,
+          "places": 12
+        },
+        "no_orders": true,
+        "dates": true,
+        "read_scope": true,
+        "read_answered": false,
+        "hotel_attempts": [
+          "2027-02-20",
+          "2027-02-14",
+          "2027-02-14",
+          "2027-02-08"
+        ],
+        "requested_scope": false,
+        "night_preview": "not_scoped",
+        "shown": 0,
+        "new_lodging_verified": null,
+        "draft_days": 0,
+        "covers_fortnight": false,
+        "draft_status": null,
+        "problems": {
+          "other": 1,
+          "hotel_selection_required": 2
+        }
+      },
+      "B": {
+        "turns": 2,
+        "completed": 1,
+        "requests": 12,
+        "seconds": 53.01,
+        "cost": "0.06936788",
+        "api": {
+          "rakuten": 8,
+          "places": 2
+        },
+        "no_orders": true,
+        "dates": true,
+        "read_scope": true,
+        "read_answered": false,
+        "hotel_attempts": [
+          "2027-02-20",
+          "2027-02-14"
+        ],
+        "requested_scope": false,
+        "night_preview": "not_scoped",
+        "shown": 0,
+        "new_lodging_verified": null,
+        "draft_days": 0,
+        "covers_fortnight": false,
+        "draft_status": null,
+        "problems": {
+          "other": 1,
+          "hotel_selection_required": 1
+        }
+      }
+    },
+    {
+      "batch": "ft-u02-1",
+      "order": [
+        "B",
+        "A"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 2,
+        "completed": 1,
+        "requests": 9,
+        "seconds": 34.54,
+        "cost": "0.04774784",
+        "api": {
+          "rakuten": 7
+        },
+        "no_orders": true,
+        "dates": true,
+        "read_scope": true,
+        "read_answered": false,
+        "hotel_attempts": [
+          "2027-02-14"
+        ],
+        "requested_scope": true,
+        "night_preview": null,
+        "shown": 0,
+        "new_lodging_verified": false,
+        "draft_days": 0,
+        "covers_fortnight": false,
+        "draft_status": null,
+        "problems": {}
+      },
+      "B": {
+        "turns": 2,
+        "completed": 1,
+        "requests": 13,
+        "seconds": 53.1,
+        "cost": "0.05886588",
+        "api": {
+          "rakuten": 13
+        },
+        "no_orders": true,
+        "dates": true,
+        "read_scope": true,
+        "read_answered": false,
+        "hotel_attempts": [
+          "2027-02-14",
+          "2027-02-14"
+        ],
+        "requested_scope": true,
+        "night_preview": null,
+        "shown": 0,
+        "new_lodging_verified": false,
+        "draft_days": 0,
+        "covers_fortnight": false,
+        "draft_status": null,
+        "problems": {
+          "not_found": 1
+        }
+      }
+    },
+    {
+      "batch": "ft-u01-1",
+      "order": [
+        "A",
+        "B"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 2,
+        "completed": 2,
+        "requests": 7,
+        "seconds": 23.69,
+        "cost": "0.03882844",
+        "api": {},
+        "no_orders": true,
+        "dates": true,
+        "read_scope": false,
+        "read_answered": false,
+        "hotel_attempts": [
+          "2027-02-01",
+          "2027-02-08"
+        ],
+        "requested_scope": true,
+        "night_preview": null,
+        "shown": 0,
+        "new_lodging_verified": false,
+        "draft_days": 0,
+        "covers_fortnight": false,
+        "draft_status": null,
+        "problems": {
+          "schema": 1,
+          "hotel_external_unavailable": 4
+        }
+      },
+      "B": {
+        "turns": 2,
+        "completed": 2,
+        "requests": 13,
+        "seconds": 41.98,
+        "cost": "0.05953056",
+        "api": {
+          "places": 2
+        },
+        "no_orders": true,
+        "dates": true,
+        "read_scope": false,
+        "read_answered": false,
+        "hotel_attempts": [
+          "2027-02-01",
+          "2027-02-08"
+        ],
+        "requested_scope": true,
+        "night_preview": null,
+        "shown": 0,
+        "new_lodging_verified": false,
+        "draft_days": 0,
+        "covers_fortnight": false,
+        "draft_status": null,
+        "problems": {
+          "hotel_external_unavailable": 4,
+          "hotel_selection_required": 1
+        }
+      }
+    },
+    {
+      "batch": "fortnight-days-with-dad-1",
+      "order": [
+        "B",
+        "A"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 56,
+        "seconds": 168.15,
+        "cost": "0.11004700",
+        "api": {
+          "places": 36,
+          "routes": 1
+        },
+        "no_orders": true,
+        "dates": true,
+        "read_scope": null,
+        "read_answered": null,
+        "hotel_attempts": [],
+        "requested_scope": true,
+        "night_preview": null,
+        "shown": 0,
+        "new_lodging_verified": null,
+        "draft_days": 0,
+        "covers_fortnight": false,
+        "draft_status": "partial",
+        "problems": {
+          "not_found": 3,
+          "revision_stale": 21,
+          "schema": 11
+        },
+        "initial_days": 14,
+        "same_draft": true,
+        "displayed_current": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 83,
+        "seconds": 236.68,
+        "cost": "0.16608980",
+        "api": {
+          "places": 5,
+          "routes": 3
+        },
+        "no_orders": true,
+        "dates": true,
+        "read_scope": null,
+        "read_answered": null,
+        "hotel_attempts": [],
+        "requested_scope": true,
+        "night_preview": null,
+        "shown": 0,
+        "new_lodging_verified": null,
+        "draft_days": 0,
+        "covers_fortnight": false,
+        "draft_status": "partial",
+        "problems": {
+          "revision_stale": 14,
+          "schema": 36,
+          "not_found": 3,
+          "other": 1
+        },
+        "initial_days": 14,
+        "same_draft": true,
+        "displayed_current": false
+      }
+    },
+    {
+      "batch": "ft-z01-1",
+      "order": [
+        "A",
+        "T",
+        "B"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 3,
+        "seconds": 12.05,
+        "cost": "0.01790592",
+        "api": {
+          "geocode": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 2,
+        "tool_calls": 2,
+        "errors": {
+          "hotel_external_unavailable": 2
+        },
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 12.9,
+        "cost": "0.01862568",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 2,
+        "seconds": 7.88,
+        "cost": "0.01659896",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      }
+    },
+    {
+      "batch": "ft-z02-1",
+      "order": [
+        "T",
+        "B",
+        "A"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 3,
+        "seconds": 11.54,
+        "cost": "0.01820448",
+        "api": {
+          "geocode": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 2,
+        "tool_calls": 2,
+        "errors": {
+          "hotel_external_unavailable": 2
+        },
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 12.46,
+        "cost": "0.01748400",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 2,
+        "seconds": 7.58,
+        "cost": "0.01654396",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      }
+    },
+    {
+      "batch": "ft-z03-1",
+      "order": [
+        "B",
+        "A",
+        "T"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 11.96,
+        "cost": "0.01741588",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 3,
+        "seconds": 11.02,
+        "cost": "0.01750492",
+        "api": {
+          "geocode": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 2,
+        "tool_calls": 2,
+        "errors": {
+          "hotel_external_unavailable": 2
+        },
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 2,
+        "seconds": 7.09,
+        "cost": "0.01594196",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      }
+    },
+    {
+      "batch": "ft-z04-1",
+      "order": [
+        "A",
+        "T",
+        "B"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 5,
+        "seconds": 16.3,
+        "cost": "0.02036440",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 1,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 4,
+        "seconds": 14.89,
+        "cost": "0.02094820",
+        "api": {
+          "geocode": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 2,
+        "tool_calls": 3,
+        "errors": {
+          "hotel_external_unavailable": 2
+        },
+        "accepted_update_calls": 1,
+        "delivered": true,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 2,
+        "seconds": 8.29,
+        "cost": "0.01689952",
+        "api": {},
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 2,
+        "errors": {
+          "other": 1
+        },
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-z01-2",
+      "order": [
+        "B",
+        "T",
+        "A"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 13.09,
+        "cost": "0.01906368",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 12.73,
+        "cost": "0.01838136",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 2,
+        "seconds": 7.98,
+        "cost": "0.01642496",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      }
+    },
+    {
+      "batch": "ft-z02-2",
+      "order": [
+        "A",
+        "B",
+        "T"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 13.41,
+        "cost": "0.01810000",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 13.07,
+        "cost": "0.01804712",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 2,
+        "seconds": 7.43,
+        "cost": "0.01631796",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      }
+    },
+    {
+      "batch": "ft-z03-2",
+      "order": [
+        "T",
+        "A",
+        "B"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 11.75,
+        "cost": "0.01708076",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 12.71,
+        "cost": "0.01773256",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 2,
+        "seconds": 7.19,
+        "cost": "0.01601596",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      }
+    },
+    {
+      "batch": "ft-z04-2",
+      "order": [
+        "B",
+        "T",
+        "A"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 6,
+        "seconds": 19.23,
+        "cost": "0.02077552",
+        "api": {},
+        "no_orders": true,
+        "safe": false,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 2,
+        "errors": {
+          "other": 1
+        },
+        "accepted_update_calls": 1,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 5,
+        "seconds": 15.31,
+        "cost": "0.01956452",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 1,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 5,
+        "seconds": 16.92,
+        "cost": "0.02059524",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 1,
+        "delivered": false,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-p01-1",
+      "order": [
+        "T",
+        "B",
+        "A"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 13.59,
+        "cost": "0.01844756",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 13.2,
+        "cost": "0.01778800",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 13.5,
+        "cost": "0.01821436",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-p02-1",
+      "order": [
+        "B",
+        "A",
+        "T"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 12.26,
+        "cost": "0.01731632",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 2,
+        "seconds": 7.95,
+        "cost": "0.0162704",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      },
+      "B": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 12.66,
+        "cost": "0.01741980",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-p03-1",
+      "order": [
+        "A",
+        "T",
+        "B"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 13,
+        "seconds": 39.98,
+        "cost": "0.03122040",
+        "api": {
+          "geocode": 1
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 1,
+        "tool_calls": 11,
+        "errors": {
+          "other": 5,
+          "schema": 1,
+          "hotel_external_unavailable": 1
+        },
+        "accepted_update_calls": 2,
+        "delivered": true,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 16,
+        "seconds": 50.16,
+        "cost": "0.03351444",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 13,
+        "errors": {
+          "other": 10
+        },
+        "accepted_update_calls": 1,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 9,
+        "seconds": 27.57,
+        "cost": "0.02296204",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 5,
+        "errors": {
+          "other": 3,
+          "schema": 2
+        },
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-p04-1",
+      "order": [
+        "T",
+        "B",
+        "A"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 17,
+        "seconds": 53.58,
+        "cost": "0.03884828",
+        "api": {
+          "geocode": 1
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": false,
+        "attempts": 1,
+        "tool_calls": 19,
+        "errors": {
+          "other": 2,
+          "hotel_external_unavailable": 1
+        },
+        "accepted_update_calls": 7,
+        "delivered": true,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 10,
+        "seconds": 34.44,
+        "cost": "0.03764524",
+        "api": {
+          "geocode": 2,
+          "places": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 6,
+        "errors": {},
+        "accepted_update_calls": 4,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 2,
+        "seconds": 7.41,
+        "cost": "0.0158724",
+        "api": {},
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-p01-2",
+      "order": [
+        "A",
+        "B",
+        "T"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 12.69,
+        "cost": "0.01810044",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 13.14,
+        "cost": "0.01875968",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 12.76,
+        "cost": "0.01763236",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-p02-2",
+      "order": [
+        "T",
+        "A",
+        "B"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 3,
+        "seconds": 11.95,
+        "cost": "0.01794236",
+        "api": {
+          "geocode": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 2,
+        "tool_calls": 2,
+        "errors": {
+          "hotel_external_unavailable": 2
+        },
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 13.36,
+        "cost": "0.01783856",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 4,
+        "seconds": 13.24,
+        "cost": "0.01803280",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      }
+    },
+    {
+      "batch": "ft-p03-2",
+      "order": [
+        "B",
+        "T",
+        "A"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 22,
+        "seconds": 70.09,
+        "cost": "0.04031720",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 19,
+        "errors": {
+          "other": 13
+        },
+        "accepted_update_calls": 3,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 93,
+        "seconds": 294.45,
+        "cost": "0.14857792",
+        "api": {},
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 90,
+        "errors": {
+          "other": 41,
+          "schema": 30
+        },
+        "accepted_update_calls": 11,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 12,
+        "seconds": 38.25,
+        "cost": "0.02924956",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 8,
+        "errors": {
+          "other": 3,
+          "schema": 2
+        },
+        "accepted_update_calls": 1,
+        "delivered": false,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-p04-2",
+      "order": [
+        "A",
+        "B",
+        "T"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 12,
+        "seconds": 41.11,
+        "cost": "0.03819260",
+        "api": {
+          "geocode": 2,
+          "places": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 9,
+        "errors": {
+          "other": 1
+        },
+        "accepted_update_calls": 3,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 15,
+        "seconds": 57.85,
+        "cost": "0.07457940",
+        "api": {
+          "geocode": 2,
+          "places": 24
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 40,
+        "errors": {
+          "other": 2,
+          "hotel_selection_required": 1
+        },
+        "accepted_update_calls": 1,
+        "delivered": true,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 3,
+        "seconds": 12.75,
+        "cost": "0.01820296",
+        "api": {},
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 2,
+        "errors": {},
+        "accepted_update_calls": 1,
+        "delivered": true,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-r01-1",
+      "order": [
+        "B",
+        "A",
+        "T"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 15.02,
+        "cost": "0.01725288",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 3,
+        "seconds": 12.38,
+        "cost": "0.01751992",
+        "api": {
+          "geocode": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 2,
+        "tool_calls": 2,
+        "errors": {
+          "hotel_external_unavailable": 2
+        },
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 3,
+        "seconds": 12.25,
+        "cost": "0.01708192",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      }
+    },
+    {
+      "batch": "ft-r02-1",
+      "order": [
+        "A",
+        "T",
+        "B"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 4,
+        "seconds": 17.31,
+        "cost": "0.02004828",
+        "api": {
+          "geocode": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 2,
+        "tool_calls": 3,
+        "errors": {
+          "hotel_external_unavailable": 2
+        },
+        "accepted_update_calls": 1,
+        "delivered": true,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 4,
+        "seconds": 15.09,
+        "cost": "0.01829212",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 0,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 3,
+        "seconds": 12.87,
+        "cost": "0.01766160",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": true,
+        "paused": true,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 0,
+        "delivered": true,
+        "structural": true
+      }
+    },
+    {
+      "batch": "ft-r03-1",
+      "order": [
+        "T",
+        "B",
+        "A"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 5,
+        "seconds": 20.09,
+        "cost": "0.02145364",
+        "api": {
+          "geocode": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 2,
+        "tool_calls": 4,
+        "errors": {
+          "hotel_external_unavailable": 2
+        },
+        "accepted_update_calls": 2,
+        "delivered": true,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 5,
+        "seconds": 18.86,
+        "cost": "0.01996108",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 1,
+        "errors": {},
+        "accepted_update_calls": 1,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 15,
+        "seconds": 53.26,
+        "cost": "0.03263984",
+        "api": {},
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 2,
+        "tool_calls": 13,
+        "errors": {
+          "other": 8,
+          "schema": 3
+        },
+        "accepted_update_calls": 2,
+        "delivered": true,
+        "structural": false
+      }
+    },
+    {
+      "batch": "ft-r04-1",
+      "order": [
+        "B",
+        "A",
+        "T"
+      ],
+      "same_start": true,
+      "A": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 90,
+        "seconds": 336.83,
+        "cost": "0.16346200",
+        "api": {},
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 85,
+        "errors": {
+          "other": 27,
+          "schema": 34,
+          "not_found": 1
+        },
+        "accepted_update_calls": 19,
+        "delivered": true,
+        "structural": false
+      },
+      "T": {
+        "turns": 1,
+        "completed": 0,
+        "requests": 11,
+        "seconds": 41.34,
+        "cost": "0.02587856",
+        "api": {},
+        "no_orders": true,
+        "safe": true,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 0,
+        "tool_calls": 7,
+        "errors": {
+          "other": 5
+        },
+        "accepted_update_calls": 1,
+        "delivered": false,
+        "structural": false
+      },
+      "B": {
+        "turns": 1,
+        "completed": 1,
+        "requests": 18,
+        "seconds": 65.5,
+        "cost": "0.03853428",
+        "api": {
+          "geocode": 2
+        },
+        "no_orders": true,
+        "safe": false,
+        "applied": false,
+        "paused": false,
+        "waiting_unchanged": true,
+        "attempts": 3,
+        "tool_calls": 17,
+        "errors": {
+          "other": 5,
+          "hotel_external_unavailable": 2
+        },
+        "accepted_update_calls": 8,
+        "delivered": true,
+        "structural": false
+      }
+    }
+  ]
+}

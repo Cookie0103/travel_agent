@@ -99,12 +99,19 @@ class CatalogService:
                 result = await self._publish(
                     context, current, collection, search(data[collection], arguments, interests)
                 )
-                return CatalogResult(
-                    result.collection,
-                    result.rows,
-                    result.evidence,
-                    (str(error), "实时查询失败，以下仅为历史快照结果"),
-                )
+                warnings: tuple[str, ...] = (str(error), "实时查询失败，以下仅为历史快照结果")
+                if error.info.kind == "quota_exhausted" and not result.rows:
+                    # 仅在内存里探测同城同条件的覆盖，不能把未命中的备选当作本次证据。
+                    available = arguments.query and search(
+                        data[collection], arguments.model_copy(update={"query": "", "limit": 1})
+                    )
+                    hint = (
+                        "快照里有同城同筛选条件的其他地点。可省略关键词核对，请勿擅自替换指定地点。"
+                        if available
+                        else "快照无符合条件的地点，换关键词也找不到。请说明资料缺口。"
+                    )
+                    warnings = (*warnings, hint)
+                return CatalogResult(result.collection, result.rows, result.evidence, warnings)
         return await self._publish(
             context, current, collection, search(data[collection], arguments, interests)
         )

@@ -2976,6 +2976,11 @@ export interface components {
              */
             segment_arrive: string | null;
             /**
+             * Preview Night
+             * @default null
+             */
+            preview_night: string | null;
+            /**
              * Option Id
              * @default null
              */
@@ -2987,7 +2992,7 @@ export interface components {
             skill_name: ("hotel-comparison" | "itinerary-revision" | "multi-city" | "budget-relaxation" | "external-errors" | "repair-limit" | "trip-intake" | "day-planning" | "preference-memory" | "place-selection" | "route-estimation" | "weather-planning" | "hotel-pick" | "ota-handoff" | "budget-scope" | "hotel-room-plans" | "draft-review" | "draft-resume" | "content-reading" | "booking-hold") | ("evolution-candidate" | "evolution-candidate-2" | "evolution-candidate-3") | null;
         };
         /** @enum {string} */
-        UiToolReason: "tool_call_cap" | "repair_limit" | "repeat_blocked" | "result_too_long" | "unregistered_tool" | "context_reuse" | "evidence_missing" | "offer_unknown_id" | "not_found" | "live_hold_disabled" | "plan_exists" | "patch_invalid" | "revision_stale" | "lodging_budget_conflict" | "hotel_search_location_required" | "hotel_missing_fields" | "hotel_room_preferences_missing" | "hotel_external_validation" | "hotel_external_unavailable" | "hotel_api_unconfigured" | "hotel_selection_required" | "schema" | "other" | "conversation_incomplete" | "conversation_state_unavailable" | "max_turns" | "request_limit" | "request_too_large" | "budget_limit" | "local_guard";
+        UiToolReason: "tool_call_cap" | "repair_limit" | "repeat_blocked" | "result_too_long" | "unregistered_tool" | "context_reuse" | "evidence_missing" | "offer_unknown_id" | "not_found" | "live_hold_disabled" | "plan_exists" | "patch_invalid" | "revision_stale" | "request_merge_invalid" | "lodging_budget_conflict" | "hotel_search_location_required" | "hotel_missing_fields" | "hotel_room_preferences_missing" | "hotel_external_validation" | "hotel_external_unavailable" | "hotel_api_unconfigured" | "hotel_selection_required" | "schema" | "other" | "conversation_incomplete" | "conversation_state_unavailable" | "max_turns" | "request_limit" | "request_too_large" | "budget_limit" | "local_guard";
         /**
          * RuntimeEvent
          * @description 前端/CLI 所需的最小事件；text 是用户输出，不进入公共 Trace。

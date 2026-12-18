@@ -1,6 +1,6 @@
 """酒店查询/刷新/补卡用例；不可变报价保存在已有Evidence，避免重复事实表。"""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -148,6 +148,84 @@ class HotelService:
         )
         return records, diagnosis, card
 
+    async def preview_night(
+        self,
+        context: RunContext,
+        revision: int,
+        night: date,
+        *,
+        segment_arrive: date | None,
+        hotel_id: str | None,
+        limit: int,
+    ) -> dict[str, object]:
+        """单晚参考价不产生可选报价，不写证据或预算选择卡。"""
+        original = await self._request(context, revision)
+        scoped = self._segment_request(original, segment_arrive)
+        # 按设施编号查询时上游不限制地域，不能保证在本段目的地。
+        if hotel_id is not None:
+            raise ServiceError(
+                422, "validation", "单晚预览只支持本段目的地区域，不能指定酒店或确认续住。"
+            )
+        if (
+            not scoped.start_date
+            or not scoped.end_date
+            or not scoped.start_date <= night < scoped.end_date
+        ):
+            raise ServiceError(422, "validation", "预览日期须在所选住宿段内，不含退房日。")
+        checkout = night + timedelta(days=1)
+        request = scoped.model_copy(update={"start_date": night, "end_date": checkout})
+        records = await self._fetch_quotes(
+            request,
+            original,
+            hotel_id=None,
+            rate_id=None,
+            limit=limit,
+            diagnosis=HotelSearchDiagnostics(),
+            single_night_preview=True,
+        )
+        # 网络等待中若条件发生变化，不能把旧范围的参考价当作新结果。
+        require_revision(await self.travel.read_request(context), revision)
+        now = datetime.now(UTC)
+        quotes = []
+        for record in records:
+            offer = HotelOffer.model_validate(record.value)
+            if (
+                record.status != "verified"
+                or not record.applicable(request, now)
+                or not offer.matches_evidence_conditions(record.conditions)
+                or offer.total is None
+                or offer.currency != original.currency
+                or (original.budget is not None and offer.total > original.budget)
+                or (original.lodging_budget and original.lodging_budget.currency != offer.currency)
+                or budget_excess(offer, original)
+                or quote_meets_requirements(
+                    original, offer.room_type, offer.breakfast, offer.refundable
+                )
+                is not True
+            ):
+                continue
+            quotes.append(
+                {
+                    "hotel_name": offer.hotel_name,
+                    "room_type": offer.room_type,
+                    "total_jpy": str(offer.total),
+                    "quoted_at": offer.quoted_at.isoformat(),
+                    "expires_at": offer.expires_at.isoformat(),
+                }
+            )
+        return {
+            "preview_only": True,
+            "selectable": False,
+            "city": request.city,
+            "check_in": night.isoformat(),
+            "check_out": checkout.isoformat(),
+            "rooms": request.rooms,
+            "quotes": quotes[:3],
+            "scope": "仅此一晚的全部房间参考总价，最多列三条。"
+            "特殊要求须另行核实。不可选入行程，不能确认可订、续住或整段有房。"
+            "未列出报价也不能推断满房。不要调用展示、选房或订单工具。",
+        }
+
     async def _quote(
         self,
         context: RunContext,
@@ -159,12 +237,34 @@ class HotelService:
         segment_arrive: date | None = None,
         diagnosis: HotelSearchDiagnostics | None = None,
     ) -> tuple[EvidenceRecord, ...]:
+        records = await self._fetch_quotes(
+            self._segment_request(request, segment_arrive),
+            request,
+            hotel_id=hotel_id,
+            rate_id=rate_id,
+            limit=limit,
+            diagnosis=diagnosis,
+        )
+        if records:
+            await self.travel.record_evidence(context, records)
+        return records
+
+    async def _fetch_quotes(
+        self,
+        request: TravelRequest,
+        original: TravelRequest,
+        *,
+        hotel_id: str | None,
+        rate_id: str | None,
+        limit: int,
+        diagnosis: HotelSearchDiagnostics | None,
+        single_night_preview: bool = False,
+    ) -> tuple[EvidenceRecord, ...]:
+        """只查询，报价是否进入会话由上层决定。总预算按原旅程分摊。"""
         budget_nights = None
-        if request.segments:
-            assert request.start_date and request.end_date
-            budget_nights = (request.end_date - request.start_date).days
-        original = request
-        request = self._segment_request(request, segment_arrive)
+        if original.segments:
+            assert original.start_date and original.end_date
+            budget_nights = (original.end_date - original.start_date).days
         if question := room_preferences_question(request):
             raise ServiceError(422, "validation", question, "hotel_room_preferences_missing")
         if live := self.travel.live:
@@ -201,6 +301,7 @@ class HotelService:
                         diagnosis=diagnosis,
                         budget_request=original,
                         rescue_segments=rescue_segments,
+                        single_night_preview=single_night_preview,
                     )
                 else:
                     offers = await live.rakuten.search(
@@ -241,8 +342,6 @@ class HotelService:
                 )
                 for offer in offers
             ]
-            if records:
-                await self.travel.record_evidence(context, records)
             return tuple(records)
         try:
             rates, version = load_rates()
@@ -334,8 +433,6 @@ class HotelService:
             ]
         else:
             records = [records[index] for index in hotel_rate_indices(rate_keys, limit)]
-        if records:
-            await self.travel.record_evidence(context, records)
         return tuple(records)
 
     async def known_quotes(

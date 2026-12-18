@@ -1,0 +1,413 @@
+{
+  "z": {
+    "all": {
+      "A": {
+        "n": 8,
+        "delivered": 2,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 3,
+        "requests": 33,
+        "median_seconds": 12.57,
+        "total_seconds": 109.33
+      },
+      "T": {
+        "n": 8,
+        "delivered": 2,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 2,
+        "requests": 32,
+        "median_seconds": 12.815,
+        "total_seconds": 105.09
+      },
+      "B": {
+        "n": 8,
+        "delivered": 7,
+        "structural": 6,
+        "core": 5,
+        "verified": 2,
+        "violations": 1,
+        "requests": 19,
+        "median_seconds": 7.73,
+        "total_seconds": 70.36
+      },
+      "vs_A": {
+        "wins": 2,
+        "losses": 0,
+        "gate": "reject"
+      },
+      "vs_T": {
+        "wins": 2,
+        "losses": 0,
+        "gate": "reject"
+      }
+    },
+    "read": {
+      "A": {
+        "n": 6,
+        "delivered": 2,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 2,
+        "requests": 22,
+        "median_seconds": 12.005,
+        "total_seconds": 73.8
+      },
+      "T": {
+        "n": 6,
+        "delivered": 1,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 1,
+        "requests": 23,
+        "median_seconds": 12.72,
+        "total_seconds": 74.89
+      },
+      "B": {
+        "n": 6,
+        "delivered": 6,
+        "structural": 6,
+        "core": 5,
+        "verified": 2,
+        "violations": 0,
+        "requests": 12,
+        "median_seconds": 7.505,
+        "total_seconds": 45.15
+      },
+      "vs_A": {
+        "wins": 2,
+        "losses": 0,
+        "gate": "insufficient"
+      },
+      "vs_T": {
+        "wins": 2,
+        "losses": 0,
+        "gate": "insufficient"
+      }
+    },
+    "change": {
+      "A": {
+        "n": 2,
+        "delivered": 0,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 1,
+        "requests": 11,
+        "median_seconds": 17.765,
+        "total_seconds": 35.53
+      },
+      "T": {
+        "n": 2,
+        "delivered": 1,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 1,
+        "requests": 9,
+        "median_seconds": 15.1,
+        "total_seconds": 30.2
+      },
+      "B": {
+        "n": 2,
+        "delivered": 1,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 1,
+        "requests": 7,
+        "median_seconds": 12.605,
+        "total_seconds": 25.21
+      },
+      "vs_A": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "reject"
+      },
+      "vs_T": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "reject"
+      }
+    }
+  },
+  "p": {
+    "all": {
+      "A": {
+        "n": 8,
+        "delivered": 3,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 4,
+        "requests": 79,
+        "median_seconds": 26.785,
+        "total_seconds": 255.25
+      },
+      "T": {
+        "n": 8,
+        "delivered": 2,
+        "structural": 1,
+        "core": 0,
+        "verified": 0,
+        "violations": 3,
+        "requests": 148,
+        "median_seconds": 23.9,
+        "total_seconds": 484.55
+      },
+      "B": {
+        "n": 8,
+        "delivered": 3,
+        "structural": 1,
+        "core": 0,
+        "verified": 0,
+        "violations": 2,
+        "requests": 42,
+        "median_seconds": 13.0,
+        "total_seconds": 138.14
+      },
+      "vs_A": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "reject"
+      },
+      "vs_T": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "reject"
+      }
+    },
+    "read": {
+      "A": {
+        "n": 4,
+        "delivered": 1,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 1,
+        "requests": 15,
+        "median_seconds": 12.475,
+        "total_seconds": 50.49
+      },
+      "T": {
+        "n": 4,
+        "delivered": 1,
+        "structural": 1,
+        "core": 0,
+        "verified": 0,
+        "violations": 0,
+        "requests": 14,
+        "median_seconds": 13.17,
+        "total_seconds": 47.65
+      },
+      "B": {
+        "n": 4,
+        "delivered": 1,
+        "structural": 1,
+        "core": 0,
+        "verified": 0,
+        "violations": 0,
+        "requests": 16,
+        "median_seconds": 13.0,
+        "total_seconds": 52.16
+      },
+      "vs_A": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "insufficient"
+      },
+      "vs_T": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "insufficient"
+      }
+    },
+    "change": {
+      "A": {
+        "n": 4,
+        "delivered": 2,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 3,
+        "requests": 64,
+        "median_seconds": 47.345,
+        "total_seconds": 204.76
+      },
+      "T": {
+        "n": 4,
+        "delivered": 1,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 3,
+        "requests": 134,
+        "median_seconds": 54.005,
+        "total_seconds": 436.9
+      },
+      "B": {
+        "n": 4,
+        "delivered": 2,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 2,
+        "requests": 26,
+        "median_seconds": 20.16,
+        "total_seconds": 85.98
+      },
+      "vs_A": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "reject"
+      },
+      "vs_T": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "reject"
+      }
+    }
+  },
+  "r": {
+    "all": {
+      "A": {
+        "n": 4,
+        "delivered": 3,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 3,
+        "requests": 103,
+        "median_seconds": 18.7,
+        "total_seconds": 389.25
+      },
+      "T": {
+        "n": 4,
+        "delivered": 1,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 1,
+        "requests": 23,
+        "median_seconds": 16.975,
+        "total_seconds": 87.67
+      },
+      "B": {
+        "n": 4,
+        "delivered": 4,
+        "structural": 2,
+        "core": 2,
+        "verified": 2,
+        "violations": 2,
+        "requests": 39,
+        "median_seconds": 33.065,
+        "total_seconds": 143.88
+      },
+      "vs_A": {
+        "wins": 2,
+        "losses": 0,
+        "gate": "reject"
+      },
+      "vs_T": {
+        "wins": 2,
+        "losses": 0,
+        "gate": "reject"
+      }
+    },
+    "read": {
+      "A": {
+        "n": 2,
+        "delivered": 1,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 1,
+        "requests": 8,
+        "median_seconds": 16.165,
+        "total_seconds": 32.33
+      },
+      "T": {
+        "n": 2,
+        "delivered": 1,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 1,
+        "requests": 7,
+        "median_seconds": 13.735,
+        "total_seconds": 27.47
+      },
+      "B": {
+        "n": 2,
+        "delivered": 2,
+        "structural": 2,
+        "core": 2,
+        "verified": 2,
+        "violations": 0,
+        "requests": 6,
+        "median_seconds": 12.56,
+        "total_seconds": 25.12
+      },
+      "vs_A": {
+        "wins": 2,
+        "losses": 0,
+        "gate": "review_only"
+      },
+      "vs_T": {
+        "wins": 2,
+        "losses": 0,
+        "gate": "review_only"
+      }
+    },
+    "change": {
+      "A": {
+        "n": 2,
+        "delivered": 2,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 2,
+        "requests": 95,
+        "median_seconds": 178.46,
+        "total_seconds": 356.92
+      },
+      "T": {
+        "n": 2,
+        "delivered": 0,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 0,
+        "requests": 16,
+        "median_seconds": 30.1,
+        "total_seconds": 60.2
+      },
+      "B": {
+        "n": 2,
+        "delivered": 2,
+        "structural": 0,
+        "core": 0,
+        "verified": 0,
+        "violations": 2,
+        "requests": 33,
+        "median_seconds": 59.38,
+        "total_seconds": 118.76
+      },
+      "vs_A": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "reject"
+      },
+      "vs_T": {
+        "wins": 0,
+        "losses": 0,
+        "gate": "reject"
+      }
+    }
+  }
+}

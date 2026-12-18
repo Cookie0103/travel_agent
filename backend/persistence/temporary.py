@@ -22,11 +22,23 @@ def isolated_url(configured: URL, name: str) -> URL:
 
 
 @contextmanager
-def temporary_database(configured: URL, purpose: Literal["test", "eval"]) -> Iterator[URL]:
+def temporary_database(
+    configured: URL, purpose: Literal["test", "eval"], *, clone_from: URL | None = None
+) -> Iterator[URL]:
     if purpose not in {"test", "eval"}:
         raise ValueError("临时数据库用途无效")
     name = f"travel_agent_{purpose}_" + uuid4().hex
     target = isolated_url(configured, name)
+    create = sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name))
+    if clone_from is not None:
+        source = clone_from.database or ""
+        if (
+            purpose != "eval"
+            or not re.fullmatch(r"travel_agent_eval_[0-9a-f]{32}", source)
+            or clone_from != isolated_url(configured, source)
+        ):
+            raise ValueError("仅支持复制同一隔离实例的评测库")
+        create += sql.SQL(" TEMPLATE {}").format(sql.Identifier(source))
     with psycopg.connect(
         host=configured.host,
         port=configured.port,
@@ -36,7 +48,7 @@ def temporary_database(configured: URL, purpose: Literal["test", "eval"]) -> Ite
         autocommit=True,
         connect_timeout=5,
     ) as admin:
-        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        admin.execute(create)
         try:
             config = Config(str(ROOT / "backend/persistence/alembic.ini"))
             engine = create_engine(target, hide_parameters=True)

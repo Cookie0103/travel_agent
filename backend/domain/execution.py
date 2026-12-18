@@ -38,6 +38,7 @@ type ToolReason = Literal[
     "plan_exists",
     "patch_invalid",
     "revision_stale",
+    "request_merge_invalid",
     "lodging_budget_conflict",
     "hotel_search_location_required",
     "hotel_missing_fields",

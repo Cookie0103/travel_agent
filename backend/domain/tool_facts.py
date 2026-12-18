@@ -61,6 +61,7 @@ class ToolArgumentFacts(BaseModel):
     component: Literal["hotel_comparison", "itinerary", "choice"] | None = None
     kind: ChoiceKind | None = None
     segment_arrive: date | None = None
+    preview_night: date | None = None
     option_id: ChoiceOptionId | None = None
     skill_name: EvaluationSkillName | None = None
 
@@ -96,10 +97,11 @@ def argument_facts(name: str, arguments: dict[str, object]) -> ToolArgumentFacts
     if name == "present_travel_result":
         data.update(_fields(ToolArgumentFacts, arguments, ("component", "kind")))
     if name == "search_hotel_offers":
-        raw = arguments.get("segment_arrive")
-        if isinstance(raw, str) and len(raw) == 10:
-            try:
-                data["segment_arrive"] = date.fromisoformat(raw)
-            except ValueError:
-                pass
+        for key in ("segment_arrive", "preview_night"):
+            raw = arguments.get(key)
+            if isinstance(raw, str) and len(raw) == 10:
+                try:
+                    data[key] = date.fromisoformat(raw)
+                except ValueError:
+                    pass
     return ToolArgumentFacts.model_validate(data)

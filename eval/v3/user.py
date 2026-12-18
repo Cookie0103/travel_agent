@@ -500,6 +500,7 @@ class ScriptRunner:
         hotel_stays: tuple[HotelStay, ...] | None = None,
         expected_revision: int | None = None,
         rejected_is_step: bool = False,
+        skip_hotels: bool | None = None,
         note: str = "",
         conditional_predicates: tuple[str, ...] = (),
     ) -> bool:
@@ -511,6 +512,7 @@ class ScriptRunner:
             expected_revision=expected_revision,
             selection=selection,
             hotel_stays=hotel_stays,
+            skip_hotels=skip_hotels,
         )
         try:
             view = await self.service.submit(context.user_id, context.session_id, message)

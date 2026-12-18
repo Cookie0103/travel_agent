@@ -120,6 +120,10 @@ class HotelSearchInput(BaseModel):
         default=None,
         description="多城市时必填：所查住宿段的arrive日期；单城市省略。不修改全局旅行条件。",
     )
+    preview_night: date | None = Field(
+        default=None,
+        description="仅当用户明确只查某一晚时填该晚入住日期，须在当前段内。仅限本段目的地区域，不能指定hotel_id。只读参考价，不展示、不选房、不确认可订。整段查询省略。",
+    )
     limit: int = Field(
         default=HOTEL_CANDIDATE_LIMIT,
         strict=True,
@@ -238,7 +242,8 @@ DEFINITIONS = (
     ),
     ToolDefinition(
         "search_hotel_offers",
-        "按当前入住条件查询一段住宿的候选，普通推荐省略limit。实时模式逐晚核算乐天含税报价，各酒店取一份报价，指定hotel_id时查该店套餐。各段查询后调用展示工具，由服务端从完整候选中选至多10家；价格未知不猜测。offer_id用于刷新或重展，evidence_id用于行程hotel_evidence_id。多城市必须带segment_arrive=段到达日期，各段报价用于hotel_stays；不修改全局city/日期，单城市可省略。",
+        "按当前入住条件查询一段住宿的候选，普通推荐省略limit。实时模式逐晚核算乐天含税报价，各酒店取一份报价，指定hotel_id时查该店套餐。各段查询后调用展示工具，由服务端从完整候选中选至多10家；价格未知不猜测。offer_id用于刷新或重展，evidence_id用于行程hotel_evidence_id。多城市必须带segment_arrive=段到达日期，各段报价用于hotel_stays；不修改全局city/日期，单城市可省略。"
+        "用户明确只查某晚时用preview_night，仅回复单晚参考价，不调用展示或选房工具，不承诺可订。",
         HotelSearchInput.model_json_schema(),
     ),
     ToolDefinition(
@@ -353,6 +358,25 @@ def repair_definitions(
 def skill_definitions(
     definitions: tuple[ToolDefinition, ...], skills: SkillConfig
 ) -> tuple[ToolDefinition, ...]:
+    if skills.allow_turn_pause:
+        definitions = (
+            *definitions,
+            ToolDefinition(
+                "pause_for_consultation",
+                "仅咨询时或完成本轮唯一的条件更新后，可暂停剩余待办。"
+                "quote 逐字引用要求暂停后续操作的本轮原话。"
+                if skills.pause_after_update
+                else "仅当本轮只咨询时暂缓历史待办，限本轮。"
+                "quote 是用户要求暂停或仅作说明的连续原话。"
+                "不得用它代替执行用户明确要求的工作。",
+                {
+                    "type": "object",
+                    "properties": {"quote": {"type": "string", "minLength": 2, "maxLength": 60}},
+                    "required": ["quote"],
+                    "additionalProperties": False,
+                },
+            ),
+        )
     if skills.placement == "all_inline":
         return tuple(d for d in definitions if d.name != "load_skill")
     names = skills.candidate_names()
@@ -414,7 +438,9 @@ def call_key(name: str, arguments: dict[str, object]) -> tuple[str, str]:
 
 
 def call_scope(name: str, arguments: dict[str, object]) -> tuple[str, str, str]:
-    """参数修正的范围：同一工具、条件版本与住宿段共享一次修正机会。"""
+    """整段和各个单晚分别保留一次修正机会。"""
+    if name == "search_hotel_offers" and arguments.get("preview_night") is not None:
+        name += ":preview:" + str(arguments["preview_night"])
     return (
         name,
         str(arguments.get("expected_revision", "")),
@@ -702,14 +728,48 @@ class TravelToolExecutor:
 
     def _settle(self, name: str, arguments: dict[str, object], result: ToolResult) -> ToolResult:
         if result.external is not None and self.travel.live:
-            result = replace(result, data_mode=self.travel.live.data_mode)
+            kind = result.external.kind
+            # 供应商尝试失败时地点工具可能成功返回本地快照，不能标为实时证据。
+            snapshot = (
+                name == "search_places"
+                and result.code is None
+                and result.data_mode == "snapshot"
+                and kind not in (None, "not_found_empty")
+            )
+            if not snapshot:
+                result = replace(result, data_mode=self.travel.live.data_mode)
+            elif kind == "quota_exhausted":
+                result = replace(
+                    result,
+                    warnings=(
+                        *result.warnings,
+                        "本轮只能搜索历史快照。不要反复更换关键词尝试联网。"
+                        "优先复用已有地点证据，缺少资料的日期明确标为待核实。",
+                    ),
+                )
+        stale_stage = (
+            name == "stage_plan_change"
+            and result.code == "conflict"
+            and "revision_stale" in result.detail
+        )
         if result.code is None:
             self.rejected.clear()
             if name == self.paused_tool:
                 self.stopping_error, self.paused_tool = False, None
-        elif result.code == "blocked" and not {"tool_call_cap", "repeat_blocked"} & set(
-            result.detail
-        ):
+        elif (
+            result.code == "blocked"
+            or stale_stage
+            or (
+                name == "update_travel_request"
+                and result.code == "validation"
+                and ("schema" in result.detail or "request_merge_invalid" in result.detail)
+            )
+            or (
+                name == "present_travel_result"
+                and result.code == "validation"
+                and "schema" in result.detail
+            )
+        ) and not {"tool_call_cap", "repeat_blocked"} & set(result.detail):
             self.rejected[call_key(name, arguments)] = tuple(
                 tag for tag in result.detail if tag in get_args(ToolReason.__value__)
             )
@@ -727,6 +787,7 @@ class TravelToolExecutor:
                     "cancelled",
                     "provider_error",
                 }
+                or stale_stage
                 or (result.code is not None and result.external is not None)
             )
         ):
@@ -795,6 +856,7 @@ class TravelToolExecutor:
         arguments: dict[str, object],
         definition: ToolDefinition,
     ) -> ToolResult:
+        parsed_ok = False
         try:
             schema = (
                 EvaluationSkillInput
@@ -802,6 +864,7 @@ class TravelToolExecutor:
                 else SCHEMAS[name]
             )
             parsed = schema.model_validate(arguments)
+            parsed_ok = True
             live = self.travel.live
             observed: list[ExternalAttempt] = []
             deadline = REQUEST_DEADLINE.set(time.monotonic() + definition.timeout_seconds)
@@ -868,12 +931,37 @@ class TravelToolExecutor:
                     await self.travel.complete_conversation_task(
                         context, parsed.component, revision
                     )
-                elif isinstance(parsed, HotelSearchInput | RefreshOfferInput) and result.empty:
+                elif (
+                    isinstance(parsed, HotelSearchInput | RefreshOfferInput)
+                    and result.empty
+                    and not (
+                        isinstance(parsed, HotelSearchInput) and parsed.preview_night is not None
+                    )
+                ):
                     await self.travel.complete_conversation_task(
                         context, "hotel_comparison", parsed.expected_revision
                     )
             return result
         except ValidationError as error:
+            if parsed_ok and name == "update_travel_request":
+                return ToolResult(
+                    {},
+                    code="unavailable",
+                    suggestion="未能核实条件更新后的状态，请先核对当前条件，不要重复提交。",
+                    detail=("update_state_unknown",),
+                )
+            if (
+                name == "present_travel_result"
+                and arguments.get("component") == "itinerary"
+                and "expected_revision" in arguments
+            ):
+                return ToolResult(
+                    {},
+                    code="validation",
+                    suggestion="两类参数不得混填。展示行程请删除 expected_revision。"
+                    "只传 component=itinerary 和暂存返回的 draft_id。不要重新暂存。",
+                    detail=("schema", *validation_paths(error)),
+                )
             if any(
                 item["type"] == "timezone_aware"
                 for item in error.errors(include_input=False, include_context=False)
@@ -1249,14 +1337,36 @@ class TravelToolExecutor:
             ]
             return ToolResult(
                 data,
+                empty=not presented,
                 model_data=compact_hotel_panel(data, presented),
                 evidence_ids=tuple(str(card["evidence_id"]) for card in presented),
                 commerce_receipt=selection,
-                warnings=warning,
+                warnings=warning
+                if presented
+                else (
+                    *warning,
+                    "已查到候选报价，但没有一份能确认符合当前条件。不能据此判断已满房。"
+                    "可贴乐天链接，或先不选酒店，先排行程。",
+                ),
                 data_mode=self.travel.live.data_mode if self.travel.live else "fixture",
             )
         diagnosis, choice = None, None
         if isinstance(parsed, HotelSearchInput):
+            if parsed.preview_night is not None:
+                preview = await self.hotels.preview_night(
+                    context,
+                    parsed.expected_revision,
+                    parsed.preview_night,
+                    segment_arrive=parsed.segment_arrive,
+                    hotel_id=parsed.hotel_id,
+                    limit=parsed.limit,
+                )
+                return ToolResult(
+                    preview,
+                    empty=not preview["quotes"],
+                    warnings=warning,
+                    data_mode=self.travel.live.data_mode if self.travel.live else "fixture",
+                )
             day = parsed.segment_arrive
             if parsed.hotel_id is None:
                 if day is None:

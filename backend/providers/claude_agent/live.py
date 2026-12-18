@@ -164,9 +164,20 @@ def run_live(
         and not persona_judge
         and workflow is None
     )
+    pause_trial = (
+        phase2
+        and real_data
+        and private_workspace is not None
+        and not trace_cloud
+        and not persona_judge
+        and workflow is None
+        and evaluation_variant == "full"
+        and skill_config is not None
+        and skill_config.only_pause()
+    )
     try:
         if skill_config is not None:
-            skill_config.authorize(evaluation=v3_evaluation, dsn=database_dsn or "")
+            skill_config.authorize(evaluation=v3_evaluation or pause_trial, dsn=database_dsn or "")
             if skill_config.variant != "full":
                 evaluation_variant = skill_config.variant
         validate_variant(
@@ -234,7 +245,9 @@ def run_live(
     )
     if real_data:
         definitions = live_definitions(definitions)
-    if skill_config is not None and skill_config.placement == "all_inline":
+    if skill_config is not None and (
+        skill_config.placement == "all_inline" or skill_config.allow_turn_pause
+    ):
         definitions = skill_definitions(definitions, skill_config)
     budget = runtime_budget(root, settings, phase2=phase2)
     budget.check_authorization()
@@ -312,6 +325,7 @@ def run_live(
                     "judge_kind": judge_kind,
                     "evaluation_variant": evaluation_variant,
                     "v3_skill_evaluation": v3_evaluation,
+                    "v3_pause_trial": pause_trial,
                     "skill_config": skill_config.model_dump(mode="json") if skill_config else {},
                     "real_data": real_data,
                     "limit_tool_calls": limit_tool_calls,

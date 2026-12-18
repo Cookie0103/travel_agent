@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from backend.domain.execution import RunContext, RuntimeEvent
 from backend.domain.travel_request import RequestPatch
 from backend.persistence.models import EvidenceRow, PlanRow, PlanVersionRow, RunEventRow
+from backend.providers.hotel_fixture import load_rates
 from backend.services.common import ServiceError, transaction
 from backend.services.runs import RunService
 from backend.services.travel import TravelService
@@ -58,6 +59,7 @@ def test_three_hotel_states_survive_runservice_restart_and_owner_checks(
             assert not panel.comparison.comparable and not panel.comparison.lowest_offer_ids
         if state == "empty":
             assert "没有找到" in run.answer
+            assert payload["status"] == "empty" and "已查到候选报价" not in str(payload)
         assert "synthetic-private" not in str(run)
         restarted = RunService(travel.database)
         restored = await restarted.get(context.user_id, run.run_id)
@@ -126,6 +128,73 @@ def test_three_hotel_states_survive_runservice_restart_and_owner_checks(
             assert (count or 0) > 0 if state == "success" else count == 0
         await service.close()
         await restarted.close()
+
+    runner.run(exercise())
+
+
+@pytest.mark.parametrize("second_verified", [False, True])
+def test_quoted_segments_report_empty_only_when_no_card_is_displayed(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    monkeypatch: pytest.MonkeyPatch,
+    second_verified: bool,
+) -> None:
+    runner, travel, context = travel_setup
+    rates, _ = load_rates()
+    first = rates[0].model_copy(update={"room_type": "标准间"})
+    second = rates[1].model_copy(
+        update={"city": "大阪", "room_type": "禁烟双床房" if second_verified else "标准间"}
+    )
+    monkeypatch.setattr("backend.services.hotels.load_rates", lambda: ((first, second), "fixture"))
+
+    async def exercise() -> None:
+        update = await travel.patch_request(
+            context,
+            RequestPatch.model_validate(
+                {
+                    "expected_revision": 1,
+                    "set": {
+                        "segments": [
+                            {"city": "京都", "arrive": "2026-11-03", "depart": "2026-11-04"},
+                            {"city": "大阪", "arrive": "2026-11-04", "depart": "2026-11-05"},
+                        ],
+                        "hard_constraints": ["住宿：独立房间", "房型：禁烟", "床型：无要求"],
+                        "lodging_budget": {
+                            "amount": {"upper": "10000"},
+                            "basis": "per_room_night",
+                            "currency": "JPY",
+                        },
+                    },
+                }
+            ),
+        )
+        executor = TravelToolExecutor(travel)
+        revision = update.request.revision
+        for segment in update.request.segments or ():
+            found = await executor.execute(
+                context,
+                "search_hotel_offers",
+                {"expected_revision": revision, "segment_arrive": segment.arrive.isoformat()},
+            )
+            assert found.code is None and not found.empty and len(found.evidence_ids) == 1
+        events: list[RuntimeEvent] = []
+        result = await execute_observed(
+            executor,
+            context,
+            "present_travel_result",
+            {"expected_revision": revision, "component": "hotel_comparison"},
+            events.append,
+            definition=next(d for d in DEFINITIONS if d.name == "present_travel_result"),
+        )
+        expected = "ok" if second_verified else "empty"
+        assert result.code is None and result.model_payload()["status"] == expected
+        assert ("已查到候选报价" in str(result.model_payload()["warnings"])) != second_verified
+        assert events[-2].result_empty == (not second_verified)
+        panel = events[-1].presentation
+        assert panel and panel["status"] == expected and panel["error"] is None
+        data = HotelPresentation.model_validate(panel["data"])
+        assert len(data.cards) == len(result.evidence_ids) == int(second_verified)
+        assert [len(s.evidence_ids) for s in data.segments] == [0, int(second_verified)]
+        assert all(s.relaxation and s.relaxation.in_budget == 1 for s in data.segments)
 
     runner.run(exercise())
 

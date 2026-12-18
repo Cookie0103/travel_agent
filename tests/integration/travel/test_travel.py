@@ -282,3 +282,38 @@ def test_noop_does_not_change_revision_or_source_turn(
         assert source == context.run_id
 
     runner.run(exercise())
+
+
+def test_invalid_multicity_end_then_corrected_patch_is_atomic(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+) -> None:
+    runner, service, context = travel_setup
+
+    async def exercise() -> None:
+        segments = [
+            {"city": "京都", "arrive": "2026-11-03", "depart": "2026-11-04"},
+            {"city": "大阪", "arrive": "2026-11-04", "depart": "2026-11-05"},
+        ]
+        initial = await service.patch_request(
+            context,
+            RequestPatch.model_validate({"expected_revision": 1, "set": {"segments": segments}}),
+        )
+        with pytest.raises(ServiceError, match="segments") as mismatch:
+            await service.patch_request(
+                context,
+                RequestPatch.model_validate(
+                    {"expected_revision": 2, "set": {"end_date": "2026-11-06"}}
+                ),
+            )
+        assert mismatch.value.reason == "request_merge_invalid"
+        assert await service.read_request(context) == initial.request
+        segments[1]["depart"] = "2026-11-06"
+        corrected = await service.patch_request(
+            context,
+            RequestPatch.model_validate({"expected_revision": 2, "set": {"segments": segments}}),
+        )
+        assert corrected.request.revision == 3
+        assert str(corrected.request.end_date) == "2026-11-06"
+        assert corrected.request.model_dump(mode="json")["segments"] == segments
+
+    runner.run(exercise())

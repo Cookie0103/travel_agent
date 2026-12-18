@@ -27,12 +27,30 @@ class SkillConfig(BaseModel):
     directory: Path | None = None
     placement: SkillPlacement = "layered"
     record_reflection: bool = False
+    allow_turn_pause: bool = False
+    pause_after_update: bool = False
+    pause_reminder: str | None = Field(default=None, max_length=650)
+
+    def only_pause(self) -> bool:
+        return self == SkillConfig(
+            allow_turn_pause=True,
+            pause_after_update=self.pause_after_update,
+            pause_reminder=self.pause_reminder,
+        )
 
     def authorize(self, *, evaluation: bool, dsn: str) -> None:
         if self == SkillConfig():
             return
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
+        if self.pause_after_update and not self.allow_turn_pause:
+            raise ValueError("需要先启用实验暂停工具")
+        if self.pause_reminder is not None and (
+            not self.pause_after_update
+            or hashlib.sha256(self.pause_reminder.encode()).hexdigest()
+            != "a3b8f93f8a8dfe5ced4b403266c11093750a681a63516bc263d528f53a881350"
+        ):
+            raise ValueError("仅允许已审核的实验催办提示")
         if self.variant == "no_skills" and (self.disabled or self.directory):
             raise ValueError("关闭全部 Skill 时不能再指定单个关闭项或候选目录")
         if self.placement != "layered" and (

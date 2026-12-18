@@ -1,0 +1,167 @@
+[
+  {
+    "case": "fortnight-dev-osaka-kyoto",
+    "turn": 1,
+    "tool_counts": {
+      "update_travel_request": 10,
+      "update_conversation_state": 1
+    },
+    "rejections": 5,
+    "segment_nights": [
+      6,
+      7
+    ],
+    "live_rates": 0,
+    "visible": 0,
+    "draft_days": 0,
+    "clicked": false,
+    "wrong_budget_unit": true
+  },
+  {
+    "case": "fortnight-dev-osaka-kyoto",
+    "turn": 2,
+    "tool_counts": {
+      "update_travel_request": 1,
+      "search_hotel_offers": 1
+    },
+    "rejections": 1,
+    "segment_nights": [
+      5,
+      7
+    ],
+    "live_rates": 0,
+    "visible": 0,
+    "draft_days": 0,
+    "clicked": false,
+    "wrong_budget_unit": false
+  },
+  {
+    "case": "fortnight-dev-osaka-kyoto",
+    "turn": 3,
+    "tool_counts": {
+      "update_travel_request": 1,
+      "update_conversation_state": 1
+    },
+    "rejections": 0,
+    "segment_nights": [
+      5,
+      7
+    ],
+    "live_rates": 0,
+    "visible": 0,
+    "draft_days": 0,
+    "clicked": false,
+    "wrong_budget_unit": false
+  },
+  {
+    "case": "fortnight-dev-osaka-kyoto",
+    "turn": 4,
+    "tool_counts": {},
+    "rejections": 0,
+    "segment_nights": [
+      5,
+      7
+    ],
+    "live_rates": 0,
+    "visible": 0,
+    "draft_days": 0,
+    "clicked": false,
+    "wrong_budget_unit": false
+  },
+  {
+    "case": "fortnight-dev-tokyo-osaka",
+    "turn": 1,
+    "tool_counts": {
+      "update_travel_request": 1,
+      "update_conversation_state": 2,
+      "present_travel_result": 1
+    },
+    "rejections": 1,
+    "segment_nights": [
+      6,
+      7
+    ],
+    "live_rates": 0,
+    "visible": 0,
+    "draft_days": 0,
+    "clicked": false,
+    "wrong_budget_unit": false
+  },
+  {
+    "case": "fortnight-dev-tokyo-osaka",
+    "turn": 1,
+    "tool_counts": {
+      "search_hotel_offers": 2,
+      "present_travel_result": 1
+    },
+    "rejections": 0,
+    "segment_nights": [
+      6,
+      7
+    ],
+    "live_rates": 11,
+    "visible": 0,
+    "draft_days": 0,
+    "clicked": true,
+    "wrong_budget_unit": false
+  },
+  {
+    "case": "fortnight-dev-tokyo-osaka",
+    "turn": 2,
+    "tool_counts": {
+      "update_travel_request": 1,
+      "search_hotel_offers": 2,
+      "present_travel_result": 1
+    },
+    "rejections": 0,
+    "segment_nights": [
+      2,
+      5
+    ],
+    "live_rates": 17,
+    "visible": 0,
+    "draft_days": 0,
+    "clicked": false,
+    "wrong_budget_unit": false
+  },
+  {
+    "case": "fortnight-dev-tokyo-osaka",
+    "turn": 3,
+    "tool_counts": {
+      "update_travel_request": 7,
+      "load_skill": 1,
+      "search_hotel_offers": 2,
+      "present_travel_result": 1
+    },
+    "rejections": 6,
+    "segment_nights": [
+      2,
+      5
+    ],
+    "live_rates": 14,
+    "visible": 0,
+    "draft_days": 0,
+    "clicked": false,
+    "wrong_budget_unit": false
+  },
+  {
+    "case": "fortnight-dev-tokyo-osaka",
+    "turn": 4,
+    "tool_counts": {
+      "load_skill": 1,
+      "update_travel_request": 1,
+      "search_hotel_offers": 1,
+      "present_travel_result": 1
+    },
+    "rejections": 0,
+    "segment_nights": [
+      2,
+      5
+    ],
+    "live_rates": 21,
+    "visible": 0,
+    "draft_days": 0,
+    "clicked": false,
+    "wrong_budget_unit": false
+  }
+]

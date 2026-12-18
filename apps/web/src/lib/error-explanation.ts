@@ -46,6 +46,7 @@ const reasons: Record<
   live_hold_disabled: "实时酒店只支持查询和乐天链接，不能暂留",
   plan_exists: "已有正式行程，请基于它做局部修改",
   patch_invalid: "修改引用了不存在或已锁定的行程项",
+  request_merge_invalid: "旅行条件未能合并，请核对各段日期与行程起止日",
   revision_stale: "旅行条件已更新，请按最新条件重试",
   lodging_budget_conflict: "住宿预算下限超过全程预算，请确认以哪个为准",
   hotel_search_location_required: "目的地范围较大，请提供具体住宿城市或地点",
