@@ -217,6 +217,13 @@ async def execute_observed(
         )
     )
     payload = None
+    if (
+        safe_name == "resolve_stay_dates"
+        and result.code is None
+        and result.data.get("status") == "needs_confirmation"
+        and result.data.get("component") == "stay_preview"
+    ):
+        payload = result.payload(include_skills=False)
     # 服务端新建的卡：聊天选酒店的归段确认卡、闸门代发的合并选择卡。
     if (
         (safe_name == "select_hotel_from_chat" and result.code is None)

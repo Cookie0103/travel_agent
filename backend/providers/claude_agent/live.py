@@ -173,7 +173,7 @@ def run_live(
         and workflow is None
         and evaluation_variant == "full"
         and skill_config is not None
-        and skill_config.only_pause()
+        and (skill_config.only_pause() or skill_config.only_stream())
     )
     try:
         if skill_config is not None:

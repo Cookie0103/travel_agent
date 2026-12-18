@@ -1,0 +1,21 @@
+{
+  "wave": 6,
+  "index": 3,
+  "reason": "no_http_response_retry_budget_blocked",
+  "excluded": true,
+  "http_200": 1,
+  "unsettled": 1,
+  "held": "3.288276",
+  "settled_cny": "0.015474",
+  "ledger_sha256": "38ad62b3567ea7430feae6cb1f859bd4b9cdf0d967929d36eec8bd459d7d3d4f",
+  "arms": [
+    {
+      "arm": "C",
+      "requests": 1,
+      "status": "failed",
+      "no_orders": true,
+      "seconds": 36.07,
+      "api": {}
+    }
+  ]
+}

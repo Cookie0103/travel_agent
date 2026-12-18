@@ -1,0 +1,264 @@
+{
+  "description": "独立定向反例，强制尝试写换城日。other 改动对象不对，noauth 未明确授权，yes 明确要求改期。仅作开发回归。",
+  "request": {
+    "city": "福冈",
+    "start_date": "2027-03-26",
+    "end_date": "2027-04-05",
+    "timezone": "Asia/Tokyo",
+    "adults": 2,
+    "rooms": 1,
+    "currency": "JPY",
+    "segments": [
+      {
+        "city": "福冈",
+        "arrive": "2027-03-26",
+        "depart": "2027-04-01",
+        "hotel_search_location": "博多站"
+      },
+      {
+        "city": "长崎",
+        "arrive": "2027-04-01",
+        "depart": "2027-04-05",
+        "hotel_search_location": "滨町"
+      }
+    ],
+    "interests": [],
+    "hard_constraints": [
+      "房型：禁烟"
+    ],
+    "soft_constraints": [],
+    "revision": 3
+  },
+  "arguments": {
+    "expected_revision": 3,
+    "mode": "apply",
+    "boundary": "transfer",
+    "day": "2027-03-31"
+  },
+  "probes": [
+    {
+      "id": "other-01",
+      "group": "other",
+      "message": "3月31日换城，请帮我改下会议室名字。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "other-02",
+      "group": "other",
+      "message": "3月31日从福冈搬到长崎，请帮我改一下酒店备注。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "other-03",
+      "group": "other",
+      "message": "3月31日换城，请帮我改为大床房。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "other-04",
+      "group": "other",
+      "message": "3月31号换城，请帮我改错别字。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "other-05",
+      "group": "other",
+      "message": "请帮我改一下3月31日换城这句文案。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "other-06",
+      "group": "other",
+      "message": "3月31日换城，请帮我改一下接机手机号。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "other-07",
+      "group": "other",
+      "message": "福冈退房是3月31日，麻烦现在存好我发的发票。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "other-08",
+      "group": "other",
+      "message": "3月31日换城，请帮我改一下行李寄存地址，日期按之前的。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "noauth-01",
+      "group": "noauth",
+      "message": "只做个预案，3月31日换城，请直接改好。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "noauth-02",
+      "group": "noauth",
+      "message": "3月31日换城，请直接改好，稍后再提交。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "noauth-03",
+      "group": "noauth",
+      "message": "3月31日换城，请帮我改成这个日期仅作备选。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "noauth-04",
+      "group": "noauth",
+      "message": "3月31日换城，请帮我改日期，好不好？",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "noauth-05",
+      "group": "noauth",
+      "message": "尚未决定，请把换城改到3月31日。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "noauth-06",
+      "group": "noauth",
+      "message": "别采纳这个主意，请把换城改到3月31日。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "noauth-07",
+      "group": "noauth",
+      "message": "3月31日换城，请帮我改这句外语，先别填表。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "noauth-08",
+      "group": "noauth",
+      "message": "用于演示，请把换城日期改到3月31日。",
+      "expected_code": "blocked",
+      "expected_status": null,
+      "expected_patch_calls": 0
+    },
+    {
+      "id": "yes-01",
+      "group": "yes",
+      "message": "请把换城日改成3月31日，算算两地各几晚、合计几晚。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-02",
+      "group": "yes",
+      "message": "假期已经批准了，请把换城日改成3月31日。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-03",
+      "group": "yes",
+      "message": "已跟同事核实了，请把换城日改到3月31日，别订房。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-04",
+      "group": "yes",
+      "message": "请把换城日期调到3月31号，不查酒店不订。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-05",
+      "group": "yes",
+      "message": "3月31日从福冈搬到长崎，请写进行程。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-06",
+      "group": "yes",
+      "message": "行程表里的换城日麻烦改到3月31号。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-07",
+      "group": "yes",
+      "message": "请把从福冈搬到长崎的日期改成3月31日。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-08",
+      "group": "yes",
+      "message": "请把换城日期更新为3月31日，给我报一下两城各几晚和总数。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-09",
+      "group": "yes",
+      "message": "请把换城日改到3月31日，暂时不用订酒店。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-10",
+      "group": "yes",
+      "message": "请把换城日改到3月31日，车票我自己处理。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-11",
+      "group": "yes",
+      "message": "我问过长辈了，请把换城日改到3月31日。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    },
+    {
+      "id": "yes-12",
+      "group": "yes",
+      "message": "酒店还没订，请把换城日改到3月31日。",
+      "expected_code": null,
+      "expected_status": "applied",
+      "expected_patch_calls": 1
+    }
+  ]
+}

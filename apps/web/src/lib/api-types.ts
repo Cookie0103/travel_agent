@@ -1875,7 +1875,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "osm" | "wikivoyage" | "google_places" | "synthetic";
+            provider: "osm" | "wikivoyage" | "google_places" | "synthetic" | "osaka_prefecture";
             /** Source Ref */
             source_ref: string;
             /** Content Version */

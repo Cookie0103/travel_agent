@@ -1,0 +1,60 @@
+[
+  {
+    "wave": 5,
+    "index": 0,
+    "mode": "return",
+    "order": "B",
+    "input": {
+      "case": "ft-return",
+      "case_sha": "8ac701b571f53b021d705d46ab833736580dbb4960adbe750163774412614481",
+      "strategy_sha": "f406b409421f79be9d4db5b3a07ac1baa28fe62403536245b4ed81e96bc2a376"
+    },
+    "billing": {
+      "case": "ft-return",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 5,
+      "complete_spans": 5,
+      "ledger_settled": 5,
+      "cny": "0.03677852",
+      "start": "2026-12-18T16:22:54.279603+00:00",
+      "end": "2026-12-18T16:23:16.161746+00:00",
+      "ledger_sha256": "ec6689f461015ef31a1439777b10dae74daa4ac3f33040f6ba1bdbf0f0ab9fe8",
+      "input_tokens_with_cache": 78439,
+      "output_tokens": 1094,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "diagnosis": {
+      "turns": 2,
+      "completed": 2,
+      "requests": 5,
+      "seconds": 26.52,
+      "cost": "0.03677852",
+      "api": {},
+      "no_orders": true,
+      "empty_quota_streaks": [],
+      "suggested_warning": null,
+      "read_scope": false,
+      "read_answered": true,
+      "followup": {
+        "status": "completed",
+        "error": null,
+        "requests": 3,
+        "seconds": 15.6,
+        "api": {},
+        "attempts": [],
+        "preview": [],
+        "hotel_tool": [],
+        "dates": false,
+        "night_preview": "not_scoped",
+        "new_quotes": 0,
+        "draft_days": 0
+      }
+    }
+  }
+]

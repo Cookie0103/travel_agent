@@ -1,0 +1,134 @@
+{
+  "role": "mobile",
+  "negative": "ask",
+  "generator": "eval.evolve.codex.reflect_as",
+  "input_sha256": "d5b8f61fb42716ce117180a9db3a111a41ffcf5fd92cf5079eff804a47862997",
+  "observations": [
+    {
+      "wave": 15,
+      "index": 0,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 1,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 4,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 5,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 6,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 7,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 8,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 9,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 15,
+      "index": 11,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 12,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 14,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 15,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 16,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 15,
+      "index": 17,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 19,
+      "arm": "B",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 21,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 22,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 15,
+      "index": 23,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    }
+  ]
+}

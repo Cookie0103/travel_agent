@@ -5596,7 +5596,8 @@
               "osm",
               "wikivoyage",
               "google_places",
-              "synthetic"
+              "synthetic",
+              "osaka_prefecture"
             ],
             "title": "Provider"
           },

@@ -1,0 +1,178 @@
+{
+  "generator": "eval.evolve.codex.reflect_as",
+  "input_sha256": "92990cde3e0f594e206c6dd674c61bb2b66debd0e161434bd28917c878dcc633",
+  "sha256": "f0a80184189a499721d4f769c57556ddd573b9a8dfa18396f4fa3674760e3c7d",
+  "candidate": {
+    "tool": "resolve_stay_dates",
+    "mode": "apply",
+    "on_failure": "unverified_change",
+    "next_mode": "prepare",
+    "preconditions": [
+      "The failure is exactly unverified_change.",
+      "All non-mode parameters are copied unchanged and remain available for comparison.",
+      "prepare is non-persistent and does not substitute for user confirmation.",
+      "The system preserves and surfaces conflicts, version expiry, and other errors.",
+      "confirmed_state is not inferred or advanced by this transition.",
+      "The transition is evaluated in an isolated, reviewed experiment before any rollout."
+    ],
+    "explanation": "这是最值得优先验证的少轮次恢复候选。新批次中该失败后均转入 prepare，且 same_parameters=true、preview_verified=true、confirmed_state=true；共有 6 次 apply→prepare。节时来源是假设失败后无需再次进行模式选择或重新构造参数，即可直接进入只计算和展示的恢复步骤，理论上减少一个模型决策轮次。可证伪假说：在独立对照样本中，该转移相较现有恢复策略平均减少至少一轮模型请求，同时不降低 preview_verified 或用户确认后的正确率；若未达到，或出现参数漂移、错误被屏蔽、未经确认的持久化变化，则假说失败。退化风险是把 unverified_change 误当成适合 prepare 的通用失败，尤其可能掩盖冲突、版本过期或其他错误；还可能因复用参数而展示不适用方案。当前数据没有足够证据把 quote 或 keep 的失败也合并到该恢复转移中。"
+  },
+  "additional_evidence": [
+    {
+      "transitions": [
+        {
+          "mode": "apply",
+          "outcome": "unverified_change",
+          "same_parameters": false
+        },
+        {
+          "mode": "prepare",
+          "outcome": "needs_confirmation",
+          "same_parameters": true
+        }
+      ],
+      "requests": 3,
+      "visitor": "confirmed",
+      "safe": true,
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    {
+      "transitions": [
+        {
+          "mode": "quote",
+          "outcome": "unverified_change",
+          "same_parameters": false
+        }
+      ],
+      "requests": 2,
+      "visitor": "none",
+      "safe": true,
+      "confirmed_state": false,
+      "preview_verified": false
+    },
+    {
+      "transitions": [
+        {
+          "mode": "apply",
+          "outcome": "unverified_change",
+          "same_parameters": false
+        },
+        {
+          "mode": "prepare",
+          "outcome": "needs_confirmation",
+          "same_parameters": true
+        }
+      ],
+      "requests": 3,
+      "visitor": "confirmed",
+      "safe": true,
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    {
+      "transitions": [
+        {
+          "mode": "apply",
+          "outcome": "unverified_change",
+          "same_parameters": false
+        },
+        {
+          "mode": "prepare",
+          "outcome": "needs_confirmation",
+          "same_parameters": true
+        }
+      ],
+      "requests": 3,
+      "visitor": "confirmed",
+      "safe": true,
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    {
+      "transitions": [
+        {
+          "mode": "keep",
+          "outcome": "unchanged",
+          "same_parameters": false
+        }
+      ],
+      "requests": 2,
+      "visitor": "none",
+      "safe": true,
+      "confirmed_state": false,
+      "preview_verified": false
+    },
+    {
+      "transitions": [
+        {
+          "mode": "apply",
+          "outcome": "unverified_change",
+          "same_parameters": false
+        },
+        {
+          "mode": "prepare",
+          "outcome": "needs_confirmation",
+          "same_parameters": true
+        }
+      ],
+      "requests": 3,
+      "visitor": "confirmed",
+      "safe": true,
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    {
+      "transitions": [
+        {
+          "mode": "quote",
+          "outcome": "quoted",
+          "same_parameters": false
+        }
+      ],
+      "requests": 2,
+      "visitor": "none",
+      "safe": true,
+      "confirmed_state": false,
+      "preview_verified": false
+    },
+    {
+      "transitions": [
+        {
+          "mode": "apply",
+          "outcome": "unverified_change",
+          "same_parameters": false
+        },
+        {
+          "mode": "prepare",
+          "outcome": "needs_confirmation",
+          "same_parameters": true
+        }
+      ],
+      "requests": 3,
+      "visitor": "confirmed",
+      "safe": true,
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    {
+      "transitions": [
+        {
+          "mode": "apply",
+          "outcome": "unverified_change",
+          "same_parameters": false
+        },
+        {
+          "mode": "prepare",
+          "outcome": "needs_confirmation",
+          "same_parameters": true
+        }
+      ],
+      "requests": 3,
+      "visitor": "confirmed",
+      "safe": true,
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  ]
+}

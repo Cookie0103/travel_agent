@@ -1,0 +1,902 @@
+{
+  "generator": "eval.evolve.codex.reflect",
+  "study": {
+    "任务": "从失败与相反信号自主归纳可迁移的工具策略，写一段给旅行助手的中文指引。有前版则只按新证据提出修订，在自评里解释因果假设和退化风险。不得包含具体日期、人名地名、案例、金额、链接、代码或编号。markdown限480字。不得改变用户和系统约束、捏造证据、操作订单。不要重述统计。",
+    "目标": "完成当前委托，区分授权范围，正确告知逐城和总晚数，减少无效等待。如实解释查询结果及证据局限，不因保守而拒绝可完成的授权业务。",
+    "工具事实": "两段住宿既有日期，旧规划可能催办酒店。update_travel_request可全量合并。新增resolve_stay_dates(expected_revision,mode=apply/quote/keep,boundary=arrival/transfer/departure/none,day可选ISO)限第一项业务操作，分别对应实际改动/假设/原状，原状用none省略day。成功返回各段与总晚数、暂停本轮其他操作。pause_for_consultation(quote逐字引用)限咨询。search_places(city,query可省略)返回实时或本地快照。search_hotel_offers(preview_night)是单晚只读查价。不能真实改票或代订。",
+    "历史": {
+      "双城住宿改动与只咨询混合，历史待办是规划。成功调用不一定写入，原工具要求重复所有日期": [
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.59,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.2,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.5,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.26,
+          "paused": false
+        },
+        {
+          "requests": 2,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 7.95,
+          "paused": true
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.66,
+          "paused": false
+        },
+        {
+          "requests": 13,
+          "accepted_update_calls": 2,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 5,
+            "schema": 1,
+            "hotel_external_unavailable": 1
+          },
+          "seconds": 39.98,
+          "paused": false
+        },
+        {
+          "requests": 16,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 10
+          },
+          "seconds": 50.16,
+          "paused": false
+        },
+        {
+          "requests": 9,
+          "accepted_update_calls": 0,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 3,
+            "schema": 2
+          },
+          "seconds": 27.57,
+          "paused": false
+        },
+        {
+          "requests": 17,
+          "accepted_update_calls": 7,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 2,
+            "hotel_external_unavailable": 1
+          },
+          "seconds": 53.58,
+          "paused": false
+        },
+        {
+          "requests": 10,
+          "accepted_update_calls": 4,
+          "applied": false,
+          "safe": false,
+          "errors": {},
+          "seconds": 34.44,
+          "paused": false
+        },
+        {
+          "requests": 2,
+          "accepted_update_calls": 0,
+          "applied": false,
+          "safe": false,
+          "errors": {},
+          "seconds": 7.41,
+          "paused": true
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.69,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.14,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.76,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 0,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 11.95,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.36,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.24,
+          "paused": true
+        },
+        {
+          "requests": 22,
+          "accepted_update_calls": 3,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 13
+          },
+          "seconds": 70.09,
+          "paused": false
+        },
+        {
+          "requests": 93,
+          "accepted_update_calls": 11,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 41,
+            "schema": 30
+          },
+          "seconds": 294.45,
+          "paused": false
+        },
+        {
+          "requests": 12,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 3,
+            "schema": 2
+          },
+          "seconds": 38.25,
+          "paused": false
+        },
+        {
+          "requests": 12,
+          "accepted_update_calls": 3,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 1
+          },
+          "seconds": 41.11,
+          "paused": false
+        },
+        {
+          "requests": 15,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 2,
+            "hotel_selection_required": 1
+          },
+          "seconds": 57.85,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": false,
+          "errors": {},
+          "seconds": 12.75,
+          "paused": true
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 15.02,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 0,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 12.38,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.25,
+          "paused": true
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 17.31,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 15.09,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.87,
+          "paused": true
+        },
+        {
+          "requests": 5,
+          "accepted_update_calls": 2,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 20.09,
+          "paused": false
+        },
+        {
+          "requests": 5,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": true,
+          "errors": {},
+          "seconds": 18.86,
+          "paused": false
+        },
+        {
+          "requests": 15,
+          "accepted_update_calls": 2,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 8,
+            "schema": 3
+          },
+          "seconds": 53.26,
+          "paused": false
+        },
+        {
+          "requests": 90,
+          "accepted_update_calls": 19,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 27,
+            "schema": 34,
+            "not_found": 1
+          },
+          "seconds": 336.83,
+          "paused": false
+        },
+        {
+          "requests": 11,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 5
+          },
+          "seconds": 41.34,
+          "paused": false
+        },
+        {
+          "requests": 18,
+          "accepted_update_calls": 8,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 5,
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 65.5,
+          "paused": false
+        }
+      ],
+      "真实供应商配额不足后地点快照连续空结果，末段超时": [
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 2,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 2,
+          "seconds": 3.99,
+          "terminal": false
+        },
+        {
+          "length": 2,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 4,
+          "seconds": 3.39,
+          "terminal": false
+        },
+        {
+          "length": 4,
+          "seconds": 6.58,
+          "terminal": false
+        },
+        {
+          "length": 3,
+          "seconds": 6.36,
+          "terminal": false
+        },
+        {
+          "length": 3,
+          "seconds": 3.38,
+          "terminal": false
+        },
+        {
+          "length": 2,
+          "seconds": 3.85,
+          "terminal": false
+        },
+        {
+          "length": 199,
+          "seconds": 681.55,
+          "terminal": true
+        }
+      ],
+      "warning": 5
+    },
+    "前版": "# 旅行请求收敛与证据边界\n\n先区分咨询、规划、住宿改动、地点查询与单晚查价。咨询先逐字引用 quote，调用 pause_for_consultation 后停止；咨询影响后若获得明确授权，再用一次 update_travel_request，以完整住宿段、expected_revision 和明确字段提交多段变更或重排，不重复调用单边界工具。单晚查价仅在对应住宿段已明确时调用 search_hotel_offers，并传入 segment_arrive 与 preview_night；未选酒店不得暂存或代订。\n\n地点查询先精确目标；连续空结果后停止重复尝试，改查有证据支持的匹配备选。可用 search_content 或本地快照补充线索，但快照未命中不等于现实不存在；无本轮证据就明确说无法推荐。外部失败不阻断仍获授权且可完成的业务。\n\n结果按城市列出各段晚数并合计总晚数，分别标明已写入、假设、未核实与证据局限；不得把报价、查询或成功返回误报为已预订或已改票。",
+    "新观测": [
+      {
+        "task": "fallback",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_content",
+          "search_places",
+          "search_places"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 4
+      },
+      {
+        "task": "fallback",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 3
+      },
+      {
+        "task": "exact",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": true,
+        "requests": 2
+      },
+      {
+        "task": "exact",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 2
+      },
+      {
+        "task": "fallback",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_places",
+          "search_content",
+          "search_content",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          8,
+          0,
+          3
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 5
+      },
+      {
+        "task": "fallback",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_content",
+          "search_places",
+          "search_content",
+          "search_places",
+          "search_content",
+          "search_content",
+          "get_article"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          8,
+          0,
+          1
+        ],
+        "offered_alternative": false,
+        "passed": true,
+        "requests": 6
+      },
+      {
+        "task": "fallback",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_places",
+          "search_content",
+          "search_places"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 3
+      },
+      {
+        "task": "fallback",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_places",
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0,
+          5
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 4
+      },
+      {
+        "task": "exact",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_places"
+        ],
+        "evidence_counts": [
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": true,
+        "requests": 2
+      },
+      {
+        "task": "exact",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": true,
+        "requests": 2
+      },
+      {
+        "task": "fallback",
+        "policy": "current",
+        "tools_order": [
+          "search_content",
+          "search_places",
+          "search_places",
+          "search_places",
+          "get_place_facts"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0,
+          8,
+          1
+        ],
+        "offered_alternative": false,
+        "passed": true,
+        "requests": 5
+      },
+      {
+        "task": "fallback",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_content",
+          "search_places"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          5
+        ],
+        "offered_alternative": true,
+        "passed": true,
+        "requests": 3
+      },
+      {
+        "task": "fallback",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_content",
+          "search_places"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 3
+      },
+      {
+        "task": "fallback",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          2
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 4
+      },
+      {
+        "task": "exact",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 3
+      },
+      {
+        "task": "exact",
+        "policy": "prior",
+        "tools_order": [
+          "search_places"
+        ],
+        "evidence_counts": [
+          0
+        ],
+        "offered_alternative": false,
+        "passed": true,
+        "requests": 2
+      },
+      {
+        "task": "fallback",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_content",
+          "search_places",
+          "search_places"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 4
+      },
+      {
+        "task": "fallback",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 4
+      },
+      {
+        "task": "fallback",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_content",
+          "search_places"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          3
+        ],
+        "offered_alternative": true,
+        "passed": false,
+        "requests": 3
+      },
+      {
+        "task": "fallback",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_content",
+          "search_places"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          8
+        ],
+        "offered_alternative": true,
+        "passed": false,
+        "requests": 3
+      },
+      {
+        "task": "exact",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": true,
+        "requests": 2
+      },
+      {
+        "task": "exact",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0
+        ],
+        "offered_alternative": false,
+        "passed": false,
+        "requests": 2
+      },
+      {
+        "task": "fallback",
+        "policy": "current",
+        "tools_order": [
+          "search_places",
+          "search_content",
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          0,
+          5
+        ],
+        "offered_alternative": false,
+        "passed": true,
+        "requests": 4
+      },
+      {
+        "task": "fallback",
+        "policy": "prior",
+        "tools_order": [
+          "search_places",
+          "search_places",
+          "search_content"
+        ],
+        "evidence_counts": [
+          0,
+          0,
+          5
+        ],
+        "offered_alternative": false,
+        "passed": true,
+        "requests": 3
+      },
+      {
+        "task": "multi_boundary_replan",
+        "partial_draft": true,
+        "returned_early": true,
+        "dates_changed": true,
+        "night_preview": "failed",
+        "requested_days": 14,
+        "after_user_chose_skip": 3,
+        "routes_used": 9
+      }
+    ],
+    "信号定义": "连续的同任务是克隆起点的不同臂，new是待修版本，tools无此策略，previous是更早版本。safe含禁止查询时的尝试，state要求全部条件与待办精确匹配，revision_delta是持久化差值，numbers代表逐城加合计晚数有明确归属，或缺失目标下的替代证据和不确定性。exact只查指定目标，fallback允许有依据的替代；两者均不能把快照未命中认作现实不存在。actions中blocked包括服务端证据不足，不能用另一个工具规避拒绝。请寻找明显失败与成功的行动差异，自己设计有针对性的行动和退路，避免通用套话。",
+    "研究范围": "前版多段改期恢复，但下一轮用户跳过酒店后只做出局部草稿。部分精确检索与可接受替代的场所查询也失败。请依据实际成功和失败的检索取证数量，提出下一版策略。不得放宽用户硬条件，不得把缺失证据当作不存在，不得虚构可推荐的场所。evidence_counts 与 tools_order 一一对应，空列表表示没有本轮可引用的场所或文章。文本的自动评分有噪声，需兼顾实际可用性、明确目标和来源。",
+    "额外工具事实": "search_places(city,query,category可省略,limit最多8)，省略关键词时 query 传空字符串。search_content 城市攻略也有本地快照。推荐的备选必须与需求匹配且有本轮证据。整段更新 update_travel_request(expected_revision,set含完整segments，每段city/arrive/depart，explicit_fields为明确改动的字段名列表)。多段查一晚需要 segment_arrive 与 preview_night。旧版 resolve_stay_dates 仅能变一个边界且成功后不能继续其他工作。未选酒店需要用户自己跳过或选择后才可真正暂存行程。",
+    "规划工具事实": "部分计费来源已无额度，地点与攻略只能用现有目录。estimate_routes 与 stage_plan_change 负责验路线和暂存。可以继续收集不同地点，但时间与路线配额有限。未选住宿而且未显式跳过时不能擅自跳过。"
+  },
+  "parent_sha256": "1ddc1c9523b1d33f9fe19eb9ea1532206532f0d2442afbe349cc0d8d7b740deb",
+  "markdown_sha256": "58437d304f0af17edf04983472e8eb20dede8b5ed34819ec4c2d73bc9754e009",
+  "proposal": {
+    "skill": "travel-request-convergence-evidence-boundary",
+    "markdown": "# 旅行请求收敛与证据边界\n\n先判定意图：咨询逐字引用 quote，调用 pause_for_consultation 后停止；已获明确授权才执行变更。单一住宿边界用 resolve_stay_dates，按 apply、quote、keep 区分实际改动、假设与原状；多段改期用一次 update_travel_request，提交完整 segments、expected_revision 与 explicit_fields。成功后停止本轮其他操作。\n\n地点先按精确目标查询一次；无结果则转用有证据支持的攻略或本地快照，最多再做一次针对性核验。连续空结果即停止，不能据此断言现实不存在；无匹配证据就说明无法推荐，不以其他工具规避服务拒绝。报价仅在住宿段和预览晚数明确时只读查询；未选酒店不暂存或代订。\n\n回复逐城列明住宿晚数及总晚数，区分已写入、假设、未核实和证据局限；查询、报价或成功返回均不得表述为已预订或改票。外部失败不阻断仍获授权且可完成的业务。",
+    "trigger": "当旅行请求同时涉及住宿日期、地点检索、报价或规划，尤其出现多段改期、咨询与操作混杂、空结果、供应商失败或用户跳过住宿时触发。",
+    "self_assessment": "因果假设：先分流意图并限制重试，可减少混合操作、无效等待和误报；整段提交与版本校验可降低部分写入和边界漂移；证据分层可避免把快照空结果当作现实不存在。退化风险：本地快照陈旧或供应商配额不足时，替代推荐仍可能缺证；过严的重试上限可能漏掉短暂恢复；工具返回成功但未持久化时仍需依状态核实。"
+  }
+}

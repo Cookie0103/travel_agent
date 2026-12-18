@@ -112,7 +112,7 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             and not persona_judge
             and workflow is None
             and payload.get("evaluation_variant") == "full"
-            and skills.only_pause()
+            and (skills.only_pause() or skills.only_stream())
         )
         skills.authorize(
             evaluation=v3_skills or pause_trial, dsn=dsn if isinstance(dsn, str) else ""
@@ -223,6 +223,13 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             )
             rounds = executor.executor.max_validations
             definitions = skill_definitions(repair_definitions(definitions, rounds), skills)
+            if skills.only_stream():
+                executor.enable_stream(
+                    context,
+                    skills.empty_after,
+                    skills.date_terms,
+                    shortcut=bool(skills.shortcut_sha256),
+                )
             if skills.allow_turn_pause:
                 executor.enable_consultation(
                     context, after_update=skills.pause_after_update, reminder=skills.pause_reminder

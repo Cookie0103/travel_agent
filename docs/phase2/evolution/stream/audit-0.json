@@ -1,0 +1,22 @@
+[
+  {
+    "index": 0,
+    "arm": "B",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": true,
+    "compliant_write": true,
+    "confirmed": false
+  },
+  {
+    "index": 0,
+    "arm": "T",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  }
+]

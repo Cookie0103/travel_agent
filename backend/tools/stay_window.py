@@ -1,0 +1,410 @@
+"""隔离评测用的两城住宿日期工具。服务端从当前条件重建两段，模型只能指定一个边界。"""
+
+import re
+import unicodedata
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from backend.domain.execution import RunContext
+from backend.domain.travel_request import (
+    ConversationRequestPatch,
+    RequestPatch,
+    TravelRequest,
+    TripSegment,
+    apply_request_patch,
+    same_city,
+)
+from backend.services.common import ServiceError
+from backend.services.travel import TravelService, require_revision
+from backend.tools.contracts import ToolDefinition, ToolResult
+from backend.tools.stay_terms import StayTerms
+
+
+class StayInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    expected_revision: int = Field(ge=0)
+    mode: Literal["apply", "quote", "keep", "prepare"]
+    boundary: Literal["arrival", "transfer", "departure", "none"]
+    day: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    @model_validator(mode="after")
+    def consistent(self) -> "StayInput":
+        keep = self.mode == "keep"
+        if (self.boundary == "none") != keep or (self.day is None) != keep:
+            raise ValueError("仅核对原安排时省略日期并指定 none")
+        return self
+
+
+DEFINITION = ToolDefinition(
+    "resolve_stay_dates",
+    "本轮仅核算或调整已存两城住宿日期时首先调用，自动保留旧待办。"
+    "明确要求现在改表才用 apply；假设或只算用 quote，二者给出变动后的 day (YYYY-MM-DD) "
+    "和唯一边界 arrival 首城入住、transfer 换城、departure 末城离开。"
+    "prepare 可将一个待确认的日期变动及晚数交给用户复核，未写入。禁止代确认。"
+    "核对原安排用 keep、boundary=none，省略 day。返回两城晚数与合计后直接回答。",
+    StayInput.model_json_schema(),
+    kind="state",
+)
+
+# 日期必须带月，拒绝只说日号时让模型猜测月份。先把汉字数字限于日期位置做转换。
+_NUMBER = r"(?:\d{1,2}|[一二三]?十[一二三四五六七八九]?|[一二三四五六七八九])"
+_DATE = re.compile(
+    rf"(?<![\d零〇一二三四五六七八九十])(?:([\d零〇一二三四五六七八九]{{4}})[年./-])?"
+    rf"({_NUMBER})[月./-]({_NUMBER})(?![\d十])[日号]?"
+)
+_DIGITS = str.maketrans("零〇一二三四五六七八九", "00123456789")
+# 只有完整的改期指令可以直接写入。# 表示已核对的同一边界，@ 表示唯一日期。
+_REQUEST = r"(?:麻烦|劳驾|请|帮我|帮忙|替我|给我|现在|直接|马上|立刻|正式|只|就|把|将|你){1,8}"
+_SLOT = (
+    r"(?:行程[表单]?|计划|表格?|原来|原定|原行程|我这趟)?[里上]?的?(?:从)?#"
+    r"(?:日?(?:和|、|及|到|再|然后|连同)(?:去|这趟|整趟|旅行|行程)?#)?"
+    r"的?(?:日子|日期|时间|日|那天|这天|那一天|这一天)?(?:都|一起|同步|正式)?"
+)
+_SET = r"(?:更改|修改|改|调整|调|挪|换|推迟|提前|更新|填)(?:到|成|为|至|在)"
+_COMMAND = re.compile(
+    rf"(?:(?:行程里)?{_REQUEST}(?:{_SLOT}{_SET}|(?:修改|更改|调整|更新){_SLOT}(?:到|成|为|至)?)"
+    rf"|{_SLOT}{_REQUEST}{_SET})@(?:吧|啊|哈)?"
+)
+_SAVE = re.compile(
+    rf"{_REQUEST}(?:把(?:这个|该)?日期)?(?:写入行程|写进行程|更新日期|保存日期|存好)"
+)
+
+# 写入前逐句检查上下文。没有完整识别的条件、转述或补充要求一律交由预览确认。
+_PARTNER = r"(?:同事|同伴|家人|长辈|朋友)"
+_BACKGROUND = re.compile(
+    r"(?:我(?:们)?的?)?(?:航班|飞机|车次|列车|会议)(?:临时|突然|已经|已|又|被){0,2}"
+    r"(?:取消|延误|晚点|停运|改期)了?|(?:修路|改签|堵车)了"
+    r"|(?:假期|休假|请假)(?:已经|已)?(?:批准|批下)了|(?:酒店|车票|机票)还没订"
+    rf"|(?:我们?)?(?:已经|已)?(?:[跟和向]{_PARTNER}(?:核实|确认)|问过{_PARTNER})了"
+    r"|你好|辛苦了|谢谢|多谢"
+)
+_SKIP = r"(?:别|勿|不要|不用|无需|不必|不)"
+_RESOURCE = r"(?:车票|机票|酒店|住宿|交通|房|车|票|明细|订单)"
+_NO_SEARCH = re.compile(
+    rf"(?:也|先|暂时)?(?:{_RESOURCE})?(?:{_SKIP}(?:帮我|替我|再|去)?"
+    rf"(?:查|搜|预订|订|代订|找房)(?:{_RESOURCE})?){{1,2}}|{_RESOURCE}我自己(?:查|订|处理)"
+)
+_UNCHANGED = (
+    r"(?:其他|其它|其余|别的|剩下的)(?:条件|安排|部分|日期|时间)?"
+    r"|原来的房型|[机车船]票|酒店订单|订单|票和房|#(?:[和及、]#)?"
+)
+_LOCK = rf"{_SKIP}(?:改动|改|动|调整)"
+_PRESERVE = re.compile(
+    rf"(?:{_UNCHANGED})(?:都|一律)?(?:不变|照旧|{_LOCK})|{_LOCK}(?:{_UNCHANGED})"
+)
+_NIGHTS = re.compile(
+    r"(?:请|麻烦|帮我|给我|再|顺便|改完|改后){0,4}(?:告诉我|算算|[报说算]一?下)?"
+    r"(?:两地|两城|两边|每个城市|甲地(?:[和、及]乙地)?|乙地(?:[和、及]甲地)?)?"
+    r"(?:各|分别|合计|总计|共计|一共|总共|共|加起来)?(?:住|有|算)?"
+    r"(?:(?:几|多少)(?:晚|夜|宿|天)|晚数)(?:[和、及](?:总数|合计几晚|总共几晚))?(?:呢|了)?\??"
+)
+
+
+def _number(token: str) -> int:
+    first, ten, last = token.translate(_DIGITS).partition("十")
+    return int(first or 1) * 10 + int(last or 0) if ten else int(first)
+
+
+def _grounded(
+    text: str,
+    args: StayInput,
+    day: date,
+    left: TripSegment,
+    right: TripSegment,
+    terms: StayTerms | None = None,
+) -> bool:
+    text = "".join(unicodedata.normalize("NFKC", text).split())
+    dates = list(_DATE.finditer(text))
+    if not dates or "@" in text or "#" in text:
+        return False
+    match = dates[0]
+    year, month, number = match.groups()
+    original = {"arrival": left.arrive, "transfer": right.arrive, "departure": right.depart}
+    stated_year = int(year.translate(_DIGITS)) if year else original[args.boundary].year
+    if (stated_year, _number(month), _number(number)) != (day.year, day.month, day.day):
+        return False
+    # 允许同一日期重复出现，不允许从多个不同日期中挑一个。
+    for other in dates[1:]:
+        y, m, d = other.groups()
+        if (
+            (int(y.translate(_DIGITS)) if y else original[args.boundary].year),
+            _number(m),
+            _number(d),
+        ) != (day.year, day.month, day.day):
+            return False
+    marked = _DATE.sub("@", text)
+    if re.search(r"[0-9零〇一二三四五六七八九十]年|明年|去年|后年", marked) or re.search(
+        r"[\d零〇一二三四五六七八九十]+[日号]|[或到至~/-]\d|[或~/-]@", marked
+    ):
+        return False
+    clauses = re.split(r"[,。;!]|(?<=[?])", marked)
+    index = next(i for i, part in enumerate(clauses) if "@" in part)
+    local = clauses[index]
+    a, b = re.escape(left.city), re.escape(right.city)
+    cues = {
+        "arrival": (
+            rf"首日|第一天|开头|起始|抵达日|到达日|出发日|落地|首站入住|"
+            rf"(?:抵达|到达|到|入住){a}|{a}(?:入住|开始住)"
+        ),
+        "transfer": (
+            rf"换城|换地方|转场|第二站入住|{a}(?:换到|转去){b}|(?:转去|去|前往|到达|入住){b}|{a}退房|{b}入住"
+        ),
+        "departure": rf"返程|回程|回国|末日|最后一天|离境|结束日|离开{b}|{b}退房",
+    }
+
+    # 候选只能提议事件别称。拒绝、目的、指令和日期的核验与词表无关。
+    if terms:
+        for key, words in (
+            ("arrival", terms.arrival),
+            ("transfer", terms.transfer),
+            ("departure", terms.departure),
+        ):
+            phrase = (word.replace("甲地", left.city).replace("乙地", right.city) for word in words)
+            aliases = "|".join(map(re.escape, sorted(phrase, key=len, reverse=True)))
+            cues[key] = rf"(?:{aliases}|{cues[key]})"
+
+    def labels(part: str) -> set[str]:
+        return {key for key, cue in cues.items() if re.search(cue, part)}
+
+    # 同一天的重复陈述只定一次，优先与显式指令绑定，不拼接不同日期。
+    explicit = [
+        i
+        for i, c in enumerate(clauses)
+        if "@" in c and labels(c) and re.search(r"请|麻烦|帮我|把", c)
+    ]
+    if explicit:
+        index = explicit[0]
+        local = clauses[index]
+    adjacent = clauses[max(0, index - 1) : index + 2]
+    target = {args.boundary}
+    if (labels(local) or labels(",".join(adjacent))) != target:
+        return False
+    if args.mode == "quote":
+        return True
+    if args.mode == "prepare":
+        # 需要用户提到同一日期和边界。不得把假设、撤销或拒绝操作转成确认卡片。
+        return not re.search(
+            r"作废|撤回|取消这|不要改|先别改|不再改|别动|千万别|说错|假[如设定]|如果|"
+            r"仅算|只算|试算|只想知道|(?:别|不要|不用|不想)[^,。;!?]{0,8}(?:预览|方案|确认)|"
+            r"等我|未定|不决定|再决定|还没定|先不改|不确定|暂不|尚未|完全不改",
+            marked,
+        )
+    if terms and any(word in marked for word in terms.veto):
+        return False
+    # 仅允许在日期或边界单独成句时合并相邻两句。任何改写形式都必须经过下方同一检查。
+    begin, end = index, index + 1
+    command = local
+    cue = cues[args.boundary]
+    if not labels(local):
+        if not index or labels(clauses[index - 1]) != target:
+            return False
+        previous = clauses[index - 1]
+        if not re.fullmatch(r"@(?:吧|啊|哈)?", local) and not re.fullmatch(
+            _SLOT, re.sub(cue, "#", previous)
+        ):
+            return False
+        command = previous + local
+        begin -= 1
+    bound = re.sub(cue, "#", command)
+    previous_day = original[args.boundary]
+    if ("推迟" in bound and day <= previous_day) or ("提前" in bound and day >= previous_day):
+        return False
+    if not _COMMAND.fullmatch(bound):
+        if not (
+            re.fullmatch(r"@(?:我|我们)?(?:就|会|去|在|确定)?#(?:了)?", bound)
+            and end < len(clauses)
+            and _SAVE.fullmatch(clauses[end])
+        ):
+            return False
+        end += 1
+
+    def compatible(part: str) -> bool:
+        if not part or _BACKGROUND.fullmatch(part) or _NO_SEARCH.fullmatch(part):
+            return True
+        if _NIGHTS.fullmatch(part.replace(left.city, "甲地").replace(right.city, "乙地")):
+            return True
+        # 换城同时牵涉两段。即使只锁住其中一端，也不能替用户改另一端。
+        if args.boundary in labels(part):
+            return False
+        for pattern in cues.values():
+            part = re.sub(pattern, "#", part)
+        return bool(_PRESERVE.fullmatch(part))
+
+    return all(compatible(part) for part in clauses[:begin] + clauses[end:])
+
+
+async def resolve(
+    travel: TravelService,
+    context: RunContext,
+    arguments: dict[str, object],
+    terms: StayTerms | None = None,
+    *,
+    preview_on_refusal: bool = False,
+) -> ToolResult:
+    try:
+        args = StayInput.model_validate(arguments)
+        current = await travel.read_request(context)
+        require_revision(current, args.expected_revision)
+        if not current.segments or len(current.segments) != 2:
+            raise ValueError
+        left, right = current.segments
+        if same_city(left.city, right.city):
+            raise ValueError
+        status, message = "unchanged", "原安排未改"
+        if args.day:
+            day = date.fromisoformat(args.day)
+            text = await travel.trusted_user_text(context)
+            if not _grounded(text, args, day, left, right, terms):
+                preview_args = args.model_copy(update={"mode": "prepare"})
+                if (
+                    preview_on_refusal
+                    and args.mode == "apply"
+                    and _grounded(text, preview_args, day, left, right, terms)
+                ):
+                    # 只有 unverified_change 可降为只读预览。既不重试写入，也不改变任何日期参数。
+                    args = preview_args
+                else:
+                    return ToolResult(
+                        {},
+                        code="blocked",
+                        detail=("unverified_change",),
+                        suggestion="未核实本轮明确授权的日期和边界。未修改，请向用户确认；勿改用其他工具写入。",
+                    )
+            segments = [left.model_dump(), right.model_dump()]
+            if args.boundary == "arrival":
+                segments[0]["arrive"] = day
+            elif args.boundary == "departure":
+                segments[1]["depart"] = day
+            else:
+                segments[0]["depart"] = segments[1]["arrive"] = day
+            patch = RequestPatch.model_validate(
+                {"expected_revision": current.revision, "set": {"segments": segments}}
+            )
+            if args.mode == "apply":
+                update = await travel.patch_request(
+                    context, patch, source="conversation", explicit_fields=("segments",)
+                )
+                current = update.request
+                if update.changed_fields:
+                    status, message = "applied", "已更新行程日期"
+            else:
+                preview, _ = apply_request_patch(current, patch, travel.travel_today())
+                current = preview.model_copy(update={"revision": current.revision})
+                if args.mode == "prepare":
+                    status, message = "needs_confirmation", "待用户确认，已生成日期预览，尚未修改"
+                else:
+                    status, message = "quoted", "仅试算，未修改原安排"
+        assert current.segments
+        result = _report(status, message, current.revision, current.segments)
+        if status == "needs_confirmation":
+            result.data["component"] = "stay_preview"
+        return result
+    except ServiceError as error:
+        return ToolResult({}, code=error.code, suggestion=str(error), detail=(error.reason,))
+    except ValueError:
+        return ToolResult(
+            {},
+            code="validation",
+            detail=("schema",),
+            suggestion="请核实两城住宿段、日期顺序及参数。只可调整一个边界，核对原安排请用 keep。",
+        )
+
+
+def _report(
+    status: str, message: str, revision: int, segments: tuple[TripSegment, ...]
+) -> ToolResult:
+    rows: list[dict[str, object]] = []
+    total = 0
+    for segment in segments:
+        start, end = segment.arrive, segment.depart
+        nights = (end - start).days
+        total += nights
+        rows.append(dict(city=segment.city, arrive=str(start), depart=str(end), nights=nights))
+        message += (
+            f"，{segment.city}{start.month}月{start.day}日入住、"
+            f"{end.month}月{end.day}日退房住{nights}晚"
+        )
+    return ToolResult(
+        dict(
+            status=status,
+            request_revision=revision,
+            segments=rows,
+            total_nights=total,
+            message=f"{message}，合计{total}晚。",
+        ),
+        segmented=True,
+    )
+
+
+def allow_general_patch(
+    patch: ConversationRequestPatch,
+    text: str,
+    current: TravelRequest,
+    grounded: tuple[str, ...],
+) -> bool:
+    """实验中的通用工具只能按明确重排指令改多处。单边界始终走专用授权。"""
+    fields = set(patch.clear) | patch.set_fields.model_fields_set
+    if not fields.intersection({"segments", "start_date", "end_date", "city"}):
+        return True
+    prior, new = current.segments, patch.set_fields.segments
+    if (
+        not prior
+        or not new
+        or len(prior) != 2
+        or len(new) != 2
+        or "segments" not in grounded
+        or patch.clear
+        or fields - {"segments", "start_date", "end_date", "city"}
+        or patch.remove_hard_constraints
+        or patch.room_preferences is not None
+        or any(
+            old.model_copy(update={"arrive": s.arrive, "depart": s.depart}) != s
+            for old, s in zip(prior, new, strict=True)
+        )
+    ):
+        return False
+    dates = (new[0].arrive, new[1].arrive, new[1].depart)
+    old_dates = (prior[0].arrive, prior[1].arrive, prior[1].depart)
+    if sum(a != b for a, b in zip(old_dates, dates, strict=True)) < 2 or dates[1] != new[0].depart:
+        return False
+    text = "".join(unicodedata.normalize("NFKC", text).split())
+
+    # 不能只认日期都出现。按顺序核对三处边界、两城、当地年份和明确重排意图。
+    def day(i: int) -> str:
+        d = dates[i]
+        year = rf"(?:{d.year}年)?" if d.year == old_dates[i].year else f"{d.year}年"
+        month = rf"0?{d.month}月"
+        if i and (d.month, d.year) == (dates[i - 1].month, dates[i - 1].year):
+            month = rf"(?:{month})?"
+        return rf"{year}{month}0?{d.day}[日号]"
+
+    a, b = map(re.escape, (new[0].city, new[1].city))
+    pattern = (
+        rf"(?:(?:现在|终于|已经)?(?:确定了?|定了|确认了?)[,。])?"
+        rf"(?:我(?:们)?(?:自己)?(?:把)?(?:回程|去程|航班)(?:也)?(?:改签|往[前后]挪|提前|推迟)了?(?:[一二三四五六七八九十0-9]+天)?[,。])?"
+        rf"{day(0)}(?:到|到达|抵达|入住){a}[,。](?:还是|改成|改为)?{day(1)}(?:去|到|前往|入住|转去){b}[,。]"
+        rf"{day(2)}(?:从{b}走|离开{b}|从{b}返程|{b}退房|返程)[,。]"
+        rf"(?:请|现在|帮我|按(?:这个|上述|新|以上)?(?:时间|日期|安排)|把|行程|计划|[0-9]+天)*(?:重排|重新排|重新规划)(?:一下)?(?:行程|计划)?(?:[。!]|$)"
+    )
+    match = re.match(pattern, text)
+    if not match:
+        return False
+    # 附带要求只能是具体住宿查询、房型/预算说明、排除其他夜晚或保护订单。
+    # 逐句完整匹配，后面有撤回或其他不明指令时不写。
+    tail = text[match.end() :]
+    if not tail:
+        return True
+    number = r"[一二两三四五六七八九十0-9]+"
+    lodging = re.compile(
+        rf"(?:酒店|住宿)?(?:只|请|帮我|帮忙|再|顺便){{0,4}}(?:查|查询|看)(?:一下)?"
+        rf"(?:{a}|{b})?(?:多出来的|新增的)?(?:{number}月)?(?:{number}[日号])?"
+        rf"(?:这|那|的)?(?:一晚|晚|住宿|酒店|房价|价格|报价){{1,3}}"
+        rf"|(?:还是|按原来)?{number}个?人{number}间(?:禁烟|无烟|双床|大床)?房?"
+        rf"|每晚(?:最多|不超过|上限)?{number}万?(?:日元|円)"
+        r"|(?:别的|其余|其他)(?:夜晚|晚上|日期|酒店)都?(?:不用|不要|别)查"
+        r"|(?:(?:机票|车票|酒店|住宿|订单)(?:、|和|及)?){1,5}都?(?:别|不要|不用|不)(?:改|动)"
+        r"|(?:酒店|住宿)(?:不用|不要|别)(?:查|订)"
+    )
+    return all(not part or lodging.fullmatch(part) for part in re.split(r"[,。;!]", tail))

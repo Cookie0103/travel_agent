@@ -36,6 +36,7 @@ from backend.services.travel import TravelService, request_from_row
 from backend.tools.contracts import ToolExecutor
 from backend.tools.travel import TravelToolExecutor
 from backend.tools.workflow import OrderedTools, WorkflowName
+from data import osaka
 from data.import_catalog import SNAPSHOT, load_snapshot
 from eval.core.cases import Case, InitialState
 from eval.core.state import StateSnapshot, assess_business, prepare_state, snapshot
@@ -208,7 +209,11 @@ async def database_evaluation(
     try:
         await evaluation.sessions.health()
         folder = catalog_dir if catalog_dir is not None else SNAPSHOT
-        entries = load_snapshot(folder)
+        if folder.resolve() == osaka.FOLDER:
+            entries = load_snapshot()
+            entries.extend(osaka.supplement())
+        else:
+            entries = load_snapshot(folder)
         if catalog_dir is not None:
             digest = hashlib.sha256((folder / "manifest.json").read_bytes()).hexdigest()
             evaluation.data_version = f"catalog-sha256:{digest}+hotel-fixture-v1+routes-fixture-v1"

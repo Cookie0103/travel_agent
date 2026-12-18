@@ -1,0 +1,99 @@
+{
+  "role": "family",
+  "negative": "ask",
+  "generator": "eval.evolve.codex.reflect_as",
+  "input_sha256": "f404a4f2748141e7b0752e052c64326f872f1d01bee19eb0606711d48aea59a3",
+  "observations": [
+    {
+      "wave": 4,
+      "index": 1,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 4,
+      "index": 3,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 4,
+      "index": 4,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 4,
+      "index": 6,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 4,
+      "index": 10,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 4,
+      "index": 11,
+      "arm": "T",
+      "action": "done",
+      "card": false
+    },
+    {
+      "wave": 6,
+      "index": 0,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 6,
+      "index": 2,
+      "arm": "T",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 6,
+      "index": 5,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 6,
+      "index": 6,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 6,
+      "index": 8,
+      "arm": "T",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 6,
+      "index": 10,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 6,
+      "index": 11,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    }
+  ]
+}

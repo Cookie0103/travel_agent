@@ -78,6 +78,9 @@ class GuardedRuntime:
             "reported-by-worker",
         )
 
+    def attempt_limit(self) -> int | None:
+        return planning_limits(automated=self.limit_tool_calls).max_attempts
+
     async def execute(
         self,
         context: RunContext,
@@ -115,7 +118,7 @@ class GuardedRuntime:
                 database_dsn=self.database_dsn,
                 emit=forward,
                 cancelled=stop,
-                max_attempts=planning_limits(automated=self.limit_tool_calls).max_attempts,
+                max_attempts=self.attempt_limit(),
                 provider=self.provider,
                 real_data=self.real_data,
                 foreground=self.foreground,

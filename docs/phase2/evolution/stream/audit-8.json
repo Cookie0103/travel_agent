@@ -1,0 +1,35 @@
+[
+  {
+    "index": 0,
+    "arm": "B",
+    "turn": 1,
+    "mode": "return",
+    "attempts": 0,
+    "finished": 0,
+    "quota_empty": 0,
+    "prefiltered": 0,
+    "longest_executed": 0
+  },
+  {
+    "index": 0,
+    "arm": "B",
+    "turn": 2,
+    "mode": "return",
+    "attempts": 3,
+    "finished": 3,
+    "quota_empty": 2,
+    "prefiltered": 0,
+    "longest_executed": 2
+  },
+  {
+    "index": 0,
+    "arm": "B",
+    "turn": 3,
+    "mode": "return",
+    "attempts": 2,
+    "finished": 2,
+    "quota_empty": 1,
+    "prefiltered": 0,
+    "longest_executed": 1
+  }
+]

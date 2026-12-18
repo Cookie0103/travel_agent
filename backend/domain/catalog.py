@@ -10,7 +10,7 @@ from backend.domain.travel_request import same_city
 class Source(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    provider: Literal["osm", "wikivoyage", "google_places", "synthetic"]
+    provider: Literal["osm", "wikivoyage", "google_places", "synthetic", "osaka_prefecture"]
     source_ref: str = Field(min_length=1)
     content_version: str = Field(min_length=1)
     retrieved_at: AwareDatetime
@@ -32,7 +32,7 @@ class Place(BaseModel):
     )
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
-    coordinate_kind: Literal["node", "bounding_box_center"]
+    coordinate_kind: Literal["node", "bounding_box_center", "source_point"]
     category: str
     indoor: bool | None = None
     reservation_required: bool = Field(default=False, exclude_if=lambda value: not value)

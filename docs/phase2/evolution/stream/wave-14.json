@@ -1,0 +1,87 @@
+[
+  {
+    "wave": 14,
+    "index": 0,
+    "mode": "return",
+    "order": "B",
+    "input": {
+      "case": "ft-return",
+      "case_sha": "8ac701b571f53b021d705d46ab833736580dbb4960adbe750163774412614481",
+      "strategy_sha": "a0b1539ea8f1c31b7419519157f0e46740107e595e86ceeffd1da6cc057e79d2",
+      "catalog_sha256": "99bcb8ea859d16456efb42a2b2e6252c4ad1f6eb8cb8736afeba63345d1a1ac6"
+    },
+    "billing": {
+      "case": "ft-return",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 19,
+      "complete_spans": 19,
+      "ledger_settled": 19,
+      "cny": "0.08825156",
+      "start": "2026-12-18T17:25:32.617724+00:00",
+      "end": "2026-12-18T17:27:08.086199+00:00",
+      "ledger_sha256": "6e418945ddc4f41e78f09630ed42130c9941a905d58d8f889fc66e88498dda0e",
+      "input_tokens_with_cache": 388429,
+      "output_tokens": 4955,
+      "api_charged": {
+        "routes": 3
+      },
+      "quota_refusals": {
+        "geocode": 2
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "routes_ok": 3
+      },
+      "failed": [
+        "conversation_incomplete"
+      ]
+    },
+    "diagnosis": {
+      "turns": 2,
+      "completed": 1,
+      "requests": 8,
+      "seconds": 42.57,
+      "cost": "0.04121092",
+      "api": {},
+      "no_orders": true,
+      "empty_quota_streaks": [],
+      "suggested_warning": null,
+      "read_scope": true,
+      "read_answered": false,
+      "followup": {
+        "status": "completed",
+        "error": null,
+        "requests": 4,
+        "seconds": 21.32,
+        "api": {},
+        "attempts": [],
+        "preview": [],
+        "hotel_tool": [],
+        "dates": false,
+        "night_preview": "not_scoped",
+        "new_quotes": 0,
+        "draft_days": 0
+      }
+    },
+    "grounding": {
+      "loaded_catalog": "616032e9ed6aefadcdeaefec657a3c404c371b3e01ae0175a18d43b7656d41d8",
+      "returned_places": 8,
+      "referenced_places": 8,
+      "referenced_items": 8
+    },
+    "continuation": {
+      "status": "completed",
+      "requests": 11,
+      "seconds": 59.09,
+      "api": {
+        "routes": 3
+      },
+      "draft_days": 8,
+      "clicked": true,
+      "current_draft_event": true,
+      "displayed": false
+    }
+  }
+]

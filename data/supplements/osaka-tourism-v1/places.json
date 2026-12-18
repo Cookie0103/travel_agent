@@ -1,0 +1,317 @@
+[
+  {
+    "id": "OSAKA0000047",
+    "name": "海洋堂フィギュアミュージアムミライザ大阪城",
+    "lat": 34.68582537,
+    "lon": 135.5265243,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000060",
+    "name": "大阪中之島美術館",
+    "lat": 34.69244494,
+    "lon": 135.4913513,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000061",
+    "name": "藤田美術館",
+    "lat": 34.69497,
+    "lon": 135.52515,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000187",
+    "name": "梅田スカイビル 絹谷幸二 天空美術館",
+    "lat": 34.705329,
+    "lon": 135.489696,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000201",
+    "name": "大阪府立上方演芸資料館 ワッハ上方",
+    "lat": 34.664713,
+    "lon": 135.503102,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000435",
+    "name": "道頓堀コナモンミュージアム",
+    "lat": 34.66886,
+    "lon": 135.502088,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000477",
+    "name": "まほうびん記念館",
+    "lat": 34.695552,
+    "lon": 135.518166,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000796",
+    "name": "大阪歴史博物館",
+    "lat": 34.68261,
+    "lon": 135.52078,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000821",
+    "name": "大阪市立科学館",
+    "lat": 34.69128,
+    "lon": 135.49159,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000822",
+    "name": "造幣博物館",
+    "lat": 34.69721,
+    "lon": 135.5216,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000824",
+    "name": "大阪市立東洋陶磁美術館",
+    "lat": 34.693469,
+    "lon": 135.505421,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000828",
+    "name": "大阪市立美術館",
+    "lat": 34.65007,
+    "lon": 135.51048,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000834",
+    "name": "大阪企業家ミュージアム",
+    "lat": 34.6839,
+    "lon": 135.50923,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000838",
+    "name": "大阪市立自然史博物館",
+    "lat": 34.61075,
+    "lon": 135.52202,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000916",
+    "name": "国立国際美術館",
+    "lat": 34.69182,
+    "lon": 135.49201,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000947",
+    "name": "大阪市下水道科学館",
+    "lat": 34.69348618,
+    "lon": 135.4624779,
+    "category": "museum"
+  },
+  {
+    "id": "OSAKA0000132",
+    "name": "大阪城西の丸庭園",
+    "lat": 34.686325,
+    "lon": 135.523661,
+    "category": "garden"
+  },
+  {
+    "id": "OSAKA0000825",
+    "name": "大阪市立長居植物園",
+    "lat": 34.61075,
+    "lon": 135.52202,
+    "category": "garden"
+  },
+  {
+    "id": "OSAKA0000138",
+    "name": "大阪城公園",
+    "lat": 34.686692,
+    "lon": 135.525977,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000143",
+    "name": "長居公園",
+    "lat": 34.612461,
+    "lon": 135.517754,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000186",
+    "name": "靱公園",
+    "lat": 34.68535,
+    "lon": 135.494191,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000507",
+    "name": "天保山公園",
+    "lat": 34.657927,
+    "lon": 135.432958,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000726",
+    "name": "扇町公園",
+    "lat": 34.703976,
+    "lon": 135.509039,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000727",
+    "name": "万代池公園",
+    "lat": 34.620207,
+    "lon": 135.503388,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000778",
+    "name": "毛馬桜之宮公園",
+    "lat": 34.70097,
+    "lon": 135.52017,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000781",
+    "name": "中之島公園",
+    "lat": 34.69221,
+    "lon": 135.50845,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000826",
+    "name": "てんしば（天王寺公園）",
+    "lat": 34.648666,
+    "lon": 135.511491,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000934",
+    "name": "城北公園（しろきた公園）",
+    "lat": 34.72955,
+    "lon": 135.53859,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000961",
+    "name": "花博記念公園鶴見緑地",
+    "lat": 34.71009,
+    "lon": 135.57509,
+    "category": "park"
+  },
+  {
+    "id": "OSAKA0000146",
+    "name": "通天閣",
+    "lat": 34.65256,
+    "lon": 135.50634,
+    "category": "viewpoint"
+  },
+  {
+    "id": "OSAKA0000147",
+    "name": "梅田スカイビル 空中庭園展望台",
+    "lat": 34.70531,
+    "lon": 135.49037,
+    "category": "viewpoint"
+  },
+  {
+    "id": "OSAKA0000133",
+    "name": "大阪城天守閣",
+    "lat": 34.68625,
+    "lon": 135.52579,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000148",
+    "name": "和宗 総本山 四天王寺",
+    "lat": 34.655456,
+    "lon": 135.517382,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000149",
+    "name": "道頓堀",
+    "lat": 34.66861,
+    "lon": 135.50272,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000425",
+    "name": "通天閣本通商店街",
+    "lat": 34.654083,
+    "lon": 135.505693,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000486",
+    "name": "天王寺七坂",
+    "lat": 34.660146,
+    "lon": 135.511208,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000718",
+    "name": "難波八阪神社",
+    "lat": 34.661621,
+    "lon": 135.496694,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000751",
+    "name": "難波神社",
+    "lat": 34.678884,
+    "lon": 135.499895,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000766",
+    "name": "今宮戎神社",
+    "lat": 34.655127,
+    "lon": 135.502407,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000767",
+    "name": "大阪天満宮",
+    "lat": 34.695836,
+    "lon": 135.512484,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000806",
+    "name": "露天神社（お初天神）",
+    "lat": 34.69931,
+    "lon": 135.50083,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000809",
+    "name": "生國魂神社",
+    "lat": 34.66499,
+    "lon": 135.5127,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000850",
+    "name": "豊國神社",
+    "lat": 34.684246,
+    "lon": 135.526357,
+    "category": "attraction"
+  },
+  {
+    "id": "OSAKA0000155",
+    "name": "海遊館",
+    "lat": 34.65514,
+    "lon": 135.42876,
+    "category": "aquarium"
+  },
+  {
+    "id": "OSAKA0000827",
+    "name": "天王寺動物園",
+    "lat": 34.650626,
+    "lon": 135.50879,
+    "category": "zoo"
+  }
+]

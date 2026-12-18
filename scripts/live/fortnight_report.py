@@ -180,7 +180,8 @@ def branch(folder: Path, code: str, first: Row, rows: list[Row], prefix: list[Ro
         read, update = rows
         streaks = [
             r
-            for path in sorted((folder / rows[0]["arm"]).rglob("events-*.jsonl"))
+            for row in rows
+            for path in (folder / row["arm"]).rglob(f"events-{row['run']}.jsonl")
             for r in stalls(records(path))
         ]
         return dict(

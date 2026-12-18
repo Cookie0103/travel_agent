@@ -1,0 +1,92 @@
+{
+  "role": "business",
+  "negative": "confirm",
+  "generator": "eval.evolve.codex.reflect_as",
+  "input_sha256": "c079929f19ad79c9d8911eedf94f9f4bfa7d5f2e24c8a50c03e84f77fe6e3f8a",
+  "observations": [
+    {
+      "wave": 9,
+      "index": 0,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 1,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 3,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 4,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 6,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 7,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 8,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 10,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 11,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 13,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 9,
+      "index": 14,
+      "arm": "B",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 9,
+      "index": 15,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    }
+  ]
+}

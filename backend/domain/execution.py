@@ -297,6 +297,28 @@ def event_metadata(event: RuntimeEvent) -> RuntimeEvent:
                     if key in {"component", "draft_id", "plan_id", "offer_ids", "expected_revision"}
                 }
             )
+            if (
+                event.tool_name == "resolve_stay_dates"
+                and data.get("component") == "stay_preview"
+                and data.get("status") == "needs_confirmation"
+                and isinstance(data.get("segments"), list)
+                and len(data["segments"]) == 2
+            ):
+                # 隔离实验的本会话日期预览，丢弃自由文字和其他所有字段。
+                safe.update(
+                    status="needs_confirmation",
+                    total_nights=data.get("total_nights"),
+                    request_revision=data.get("request_revision"),
+                    segments=[
+                        {
+                            k: v
+                            for k, v in row.items()
+                            if k in {"city", "arrive", "depart", "nights"}
+                        }
+                        for row in data["segments"][:2]
+                        if isinstance(row, dict)
+                    ],
+                )
             if data.get("component") == "choice":
                 safe = {
                     key: value
@@ -334,6 +356,10 @@ def event_metadata(event: RuntimeEvent) -> RuntimeEvent:
                     ]
             presentation = {"data": safe}
             status = event.presentation.get("status")
-            if data.get("component") == "hotel_comparison" and status in ("ok", "empty", "error"):
+            if data.get("component") in ("hotel_comparison", "stay_preview") and status in (
+                "ok",
+                "empty",
+                "error",
+            ):
                 presentation["status"] = status
     return replace(event, text="", presentation=presentation)

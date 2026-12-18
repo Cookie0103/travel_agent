@@ -3,6 +3,7 @@
 import copy
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from time import monotonic
 
 from backend.domain.catalog import Article as Article
 from backend.domain.catalog import (
@@ -38,6 +39,17 @@ class CatalogResult:
 class CatalogService:
     def __init__(self, travel: TravelService) -> None:
         self.travel = travel
+        self._checked_snapshot: tuple[float, CatalogData] | None = None
+
+    def snapshot_hit(self, arguments: PlaceSearchInput) -> bool:
+        """只探测刚核对过的本库目录，命中或不确定都交由正常工具核验、发布证据。"""
+        checked = self._checked_snapshot
+        if checked is None or monotonic() - checked[0] >= 60:
+            return True
+        cached = _CACHE.get(self.travel.database.engine.url.render_as_string())
+        if cached is None or cached[1] is not checked[1]:
+            return True
+        return bool(search(cached[1]["places"], arguments.model_copy(update={"limit": 1})))
 
     async def articles(self) -> tuple[Article, ...]:
         """公开攻略只读；不创建业务身份、Evidence、任务或模型请求。"""
@@ -181,7 +193,9 @@ class CatalogService:
         self, context: RunContext
     ) -> tuple[TravelRequest, dict[str, list[dict[str, object]]]]:
         current = await self.travel.read_request(context)
-        return current, await self._catalog()
+        data = await self._catalog()
+        self._checked_snapshot = (monotonic(), data)
+        return current, data
 
     async def _catalog(self) -> CatalogData:
         key = self.travel.database.engine.url.render_as_string()

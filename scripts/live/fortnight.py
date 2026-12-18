@@ -230,6 +230,35 @@ async def snapshot(business: DatabaseEvaluation, ctx: RunContext) -> dict[str, A
         )
 
 
+async def supplementary_places(db: Database, ctx: RunContext) -> dict[str, str]:
+    """仅在补充目录评测中提取可与工具回执、草稿双向核实的证据。"""
+    from data.osaka import SOURCE, supplement
+
+    expected = {p.place_id: p.model_dump(mode="json") for p in supplement()}
+    found = {}
+    async with db.sessions.begin() as session:
+        rows = await session.scalars(
+            select(EvidenceRow).where(
+                EvidenceRow.session_id == ctx.session_id,
+                EvidenceRow.user_id == ctx.user_id,
+                EvidenceRow.kind == "place",
+                EvidenceRow.invalidated.is_(False),
+            )
+        )
+        for row in rows:
+            ev = evidence_from_row(row)
+            if (
+                ev.provider == "osaka_prefecture"
+                and ev.source_ref == SOURCE
+                and ev.entity_id in expected
+                and ev.status == "verified"
+                and ev.retrieved_at <= datetime.now(UTC) < ev.valid_until
+                and ev.value == expected[ev.entity_id]
+            ):
+                found[str(ev.evidence_id)] = ev.entity_id
+    return found
+
+
 def tool_facts(events: Sequence[RuntimeEvent]) -> dict[str, object]:
     searches = []
     preview = []
@@ -273,20 +302,56 @@ def tool_facts(events: Sequence[RuntimeEvent]) -> dict[str, object]:
     )
 
 
+def unlisted_tool(report: dict[str, Any]) -> bool:
+    return (
+        report.get("code") == "blocked"
+        and report.get("reason") == "local_guard"
+        and (report.get("guard_failure_details") == ["blocked: 上游返回未授权工具，停止后续请求"])
+    )
+
+
+def experiment_limit(report: dict[str, Any], requests: int, ceiling: int | None) -> bool:
+    """上游错误与预算停机终止实验。只有本试验的显式截断可以计入比较。"""
+    if report.get("status") == "success" and not report.get("reason"):
+        return False
+    if report.get("code") == "blocked":
+        if report.get("reason") == "conversation_incomplete" or unlisted_tool(report):
+            return False
+        if report.get("reason") == "request_limit" and requests == ceiling:
+            return True
+    raise RuntimeError("基础设施、预算或未归因错误，暂停实验核查")
+
+
 class Trial:
+    catalog_dir: Path | None = None
+
     def __init__(
-        self, dest: Path, day_file: Path, existing: dict[str, int], body: str, index: int
+        self,
+        dest: Path,
+        day_file: Path,
+        existing: dict[str, int],
+        body: str,
+        index: int,
+        *,
+        scenario_data: dict[str, Any] | None = None,
     ) -> None:
         self.dest, self.file, self.body = dest, day_file, body
-        self.case = scenario(index)
-        output(
-            dest / "input.jsonl",
-            dict(
-                case=self.case["id"],
-                case_sha=self.case["sha256"],
-                strategy_sha=fingerprint(body.encode()) if body else None,
-            ),
+        self.case = scenario_data or scenario(index)
+        header = dict(
+            case=self.case["id"],
+            case_sha=self.case["sha256"],
+            strategy_sha=fingerprint(body.encode()) if body else None,
         )
+        if "catalog_sha256" in self.case:
+            header["catalog_sha256"] = self.case["catalog_sha256"]
+        if "shortcut_sha256" in self.case:
+            header["shortcut_sha256"] = self.case["shortcut_sha256"]
+        path = dest / "input.jsonl"
+        if path.exists():
+            if json.loads(path.read_bytes()) != header:
+                raise ValueError("起点版本不一致")
+        else:
+            output(path, header)
         self.shared: dict[str, Any] | None = None
         self.day = datetime.now(UTC).date().isoformat()
         self.spend = Counter(
@@ -317,7 +382,7 @@ class Trial:
             1
         ] - self.initial >= Decimal(5):
             raise RuntimeError("批次需复核")
-        async with database_evaluation(url) as business:
+        async with database_evaluation(url, catalog_dir=self.catalog_dir) as business:
             db = business.sessions.database
             before = await used(db)
             for api, key in CAP_NAMES.items():
@@ -329,7 +394,11 @@ class Trial:
             with marker.open("x") as f:
                 f.write(task)
             try:
-                result = await self.session(business, case_no, arm, ctx)
+                try:
+                    result = await self.session(business, case_no, arm, ctx)
+                except Exception:
+                    self.stage.note_trial(task, infra=True)
+                    raise
                 self.stage.note_trial(task, infra=False)
                 return result
             finally:
@@ -337,6 +406,23 @@ class Trial:
                 self.spend.update((await used(db)) - before)
                 self.file.write_text(json.dumps(dict(day=self.day, counts=dict(self.spend))))
                 marker.unlink()
+
+    def strategy(self, index: int, arm: str) -> tuple[str, SkillConfig | None]:
+        return (
+            self.body if arm == "B" and index < 23 else "",
+            SkillConfig(
+                allow_turn_pause=True,
+                pause_after_update=index >= 19,
+                pause_reminder=self.body if arm == "B" and index >= 23 else None,
+            )
+            if arm in ("B", "T") and index >= 6
+            else None,
+        )
+
+    request_ceiling: int | None = None
+    # 仅在隔离实验中模拟旅客，模型永远不能调用或查看此确认流程。
+    visitor: dict[str, Any] | None = None
+    continue_after_dates = False
 
     async def session(
         self, business: DatabaseEvaluation, index: int, arm: str, ctx: RunContext | None
@@ -361,10 +447,15 @@ class Trial:
             ctx = await create_trial_context(business, case)
         events: dict[UUID, list[RuntimeEvent]] = {}
         usage: list[dict[str, Any]] = []
-        instruction = self.body if arm == "B" and index < 23 else ""
+        instruction, skills = self.strategy(index, arm)
+        ceiling = self.request_ceiling
         dest = self.dest
 
         class Live(GuardedRuntime):
+            def attempt_limit(self) -> int | None:
+                default = super().attempt_limit()
+                return default if ceiling is None else min(ceiling, default or ceiling)
+
             async def execute(
                 self,
                 context: RunContext,
@@ -397,17 +488,11 @@ class Trial:
                 evaluation={
                     "suite": "v3",
                     "case_id": case.case_id,
-                    "trial": {"P": 1, "A": 2, "B": 3, "T": 4}[arm],
+                    "trial": {"P": 1, "A": 2, "B": 3, "T": 4, "R": 4, "C": 5}[arm],
                     "category": case.category,
                 },
                 private_workspace=dest / arm,
-                skill_config=SkillConfig(
-                    allow_turn_pause=True,
-                    pause_after_update=index >= 19,
-                    pause_reminder=self.body if arm == "B" and index >= 23 else None,
-                )
-                if arm in ("B", "T") and index >= 6
-                else None,
+                skill_config=skills,
             )
 
         db = business.sessions.database
@@ -492,9 +577,40 @@ class Trial:
                     cost=str(sum(Decimal(str(c["usage_cost_upper_cny"])) for c in costs)),
                     api=dict((await used(db)) - old),
                     no_orders=orders == await count_orders(business),
+                    started=[e.tool_name for e in turn.events if e.kind == "tool_started"],
                     **tool_facts(turn.events),
                     **await snapshot(business, ctx),
                 )
+                if "catalog_sha256" in self.case:
+                    record["loaded_catalog"] = business.catalog_sha256
+                    record["supplementary_places"] = await supplementary_places(db, ctx)
+                if self.case.get("observe_search"):
+                    from eval.evolve.lookup_score import evidence
+
+                    record["search_evidence"] = await evidence(
+                        db, RunContext(ctx.user_id, ctx.session_id, UUID(turn.run_id)), turn.events
+                    )
+                if self.visitor is not None:
+                    from eval.evolve.stay_confirmation import confirm
+
+                    decision = await confirm(
+                        business.travel,
+                        RunContext(ctx.user_id, ctx.session_id, UUID(turn.run_id)),
+                        start_state,
+                        record,
+                        self.visitor,
+                        turn.events,
+                    )
+                    record["visitor"] = decision
+                    if decision == "confirmed":
+                        record["post_confirm"] = await snapshot(business, ctx)
+                        record["no_orders"] = orders == await count_orders(business)
+                if self.continue_after_dates and intent == 2 and turn.status == "completed":
+                    from eval.evolve.journey_metrics import draft_days
+
+                    state = await business.travel.business_context(ctx)
+                    if state.get("requires_hotel_selection") and not draft_days(record):
+                        actions.append((3, skip))
                 output(dest / "private.jsonl", record)
                 print(
                     arm,
@@ -505,16 +621,30 @@ class Trial:
                     record["api"],
                     len(record["shown"]),
                 )
-                if not ok or not costs or not record["no_orders"] or runner.result.infra_error:
+                if not costs or not record["no_orders"]:
+                    raise RuntimeError("缺少计费或订单变化")
+                limited = False
+                if ceiling is not None:
+                    (event_file,) = (dest / arm).rglob(f"events-{turn.run_id}.jsonl")
+                    report = json.loads((event_file.parent / "report.json").read_bytes())
+                    limited = experiment_limit(report, len(costs), ceiling)
+                if not limited and (not ok or runner.result.infra_error):
                     raise RuntimeError("会话停止，需复核")
         finally:
             await service.close()
         return ctx
 
 
-async def reconstruct(url: URL, *, transfer: bool = False) -> RunContext:
+async def reconstruct(
+    url: URL,
+    *,
+    transfer: bool = False,
+    seed: tuple[list[str], list[str]] | None = None,
+    goal_id: UUID | None = None,
+    catalog_dir: Path | None = None,
+) -> RunContext:
     """重建开发实验的未完成待办和旅客原话，不注入助手回答、供应商信息或答案。"""
-    async with database_evaluation(url) as business:
+    async with database_evaluation(url, catalog_dir=catalog_dir) as business:
         first, second = ("大阪", "东京") if transfer else ("京都", "大阪")
         origin = scenario(2)["turns"][0]
         if transfer:
@@ -522,6 +652,13 @@ async def reconstruct(url: URL, *, transfer: bool = False) -> RunContext:
                 origin.replace("大阪", "东京")
                 .replace("京都", "大阪")
                 .replace("坐JR去东京", "坐新干线去东京")
+            )
+        dates = ["2027-02-07", "2027-02-14", "2027-02-20"]
+        if seed is not None:
+            (first, second), dates = seed
+            origin = (
+                f"我们两个人计划{dates[0]}到{first}，{dates[1]}转去{second}，"
+                f"{dates[2]}离开。请帮忙安排两城行程。"
             )
         request = {
             **PROFILE,
@@ -532,11 +669,11 @@ async def reconstruct(url: URL, *, transfer: bool = False) -> RunContext:
             ],
             "soft_constraints": ["平时起床：08:00", "晚上结束：20:00", "同行：夫妻"],
             "city": first,
-            "start_date": "2027-02-07",
-            "end_date": "2027-02-20",
+            "start_date": dates[0],
+            "end_date": dates[2],
             "segments": [
-                dict(city=first, arrive="2027-02-07", depart="2027-02-14"),
-                dict(city=second, arrive="2027-02-14", depart="2027-02-20"),
+                dict(city=first, arrive=dates[0], depart=dates[1]),
+                dict(city=second, arrive=dates[1], depart=dates[2]),
             ],
         }
         case = V3Case.model_validate(
@@ -554,7 +691,9 @@ async def reconstruct(url: URL, *, transfer: bool = False) -> RunContext:
         )
         ctx = await create_trial_context(business, case)
         async with business.sessions.database.sessions.begin() as s:
-            task = await runs.create(s, ctx.user_id, ctx.session_id, uuid4(), origin, "deepseek")
+            task = await runs.create(
+                s, ctx.user_id, ctx.session_id, uuid4(), origin, "deepseek", run_id=goal_id
+            )
             row = await owned_request(s, ctx)
             assert row
             save_state(row, ConversationState(pending_tasks=("itinerary",), goal_run_id=task.id))

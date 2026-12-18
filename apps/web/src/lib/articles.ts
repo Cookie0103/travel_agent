@@ -4,6 +4,7 @@ import type { Article } from "./api";
 const providers: Record<Article["source"]["provider"], string> = {
   wikivoyage: "Wikivoyage",
   osm: "OpenStreetMap",
+  osaka_prefecture: "大阪府",
   google_places: "Google Places",
   synthetic: "合成数据",
 };

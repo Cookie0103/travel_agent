@@ -12,6 +12,7 @@ test("timestamps render in Tokyo time and keep unparsable input visible", () => 
 
 test("article provenance comes from the data, not a hard-coded Kyoto/Wikivoyage label", () => {
   assert.equal(providerLabel("wikivoyage"), "Wikivoyage");
+  assert.equal(providerLabel("osaka_prefecture"), "大阪府");
   assert.equal(providerLabel("osm"), "OpenStreetMap");
   const article = (provider: string) => ({ source: { provider } }) as never;
   assert.equal(sourceNames([article("wikivoyage")]), "Wikivoyage");

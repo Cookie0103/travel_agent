@@ -14,10 +14,14 @@ from backend.domain.tool_facts import (
     ExperimentSkillName,
     SkillName,
 )
+from backend.tools.stay_terms import StayTerms, verify_terms
 
 SkillVariant = Literal["full", "no_skills"]
 type SkillPlacement = Literal["layered", "all_inline", "model_load"]
 BUILTIN_SKILLS = Path(__file__).resolve().parent / "skills"
+
+
+REVIEWED_SHORTCUT = "f0a80184189a499721d4f769c57556ddd573b9a8dfa18396f4fa3674760e3c7d"
 
 
 class SkillConfig(BaseModel):
@@ -31,6 +35,21 @@ class SkillConfig(BaseModel):
     pause_after_update: bool = False
     pause_reminder: str | None = Field(default=None, max_length=650)
 
+    stay_window: bool = False
+    shortcut_sha256: str | None = None
+    date_terms: StayTerms | None = None
+    empty_after: int | None = Field(default=None, strict=True, ge=2, le=20)
+
+    def only_stream(self) -> bool:
+        return self == SkillConfig(
+            allow_turn_pause=True,
+            pause_after_update=True,
+            stay_window=True,
+            date_terms=self.date_terms,
+            shortcut_sha256=self.shortcut_sha256,
+            empty_after=self.empty_after,
+        )
+
     def only_pause(self) -> bool:
         return self == SkillConfig(
             allow_turn_pause=True,
@@ -43,6 +62,16 @@ class SkillConfig(BaseModel):
             return
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
+        if self.shortcut_sha256 is not None and (
+            self.shortcut_sha256 != REVIEWED_SHORTCUT or not self.only_stream()
+        ):
+            raise ValueError("未审查的变更转移")
+        if self.date_terms is not None:
+            verify_terms(self.date_terms)
+        if (
+            self.stay_window or self.empty_after is not None or self.date_terms is not None
+        ) and not self.only_stream():
+            raise ValueError("变更实验不可混用其它实验配置")
         if self.pause_after_update and not self.allow_turn_pause:
             raise ValueError("需要先启用实验暂停工具")
         if self.pause_reminder is not None and (

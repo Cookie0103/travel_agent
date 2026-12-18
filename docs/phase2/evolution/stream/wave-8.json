@@ -1,0 +1,101 @@
+[
+  {
+    "wave": 8,
+    "index": 0,
+    "mode": "return",
+    "order": "B",
+    "input": {
+      "case": "ft-return",
+      "case_sha": "8ac701b571f53b021d705d46ab833736580dbb4960adbe750163774412614481",
+      "strategy_sha": "1ddc1c9523b1d33f9fe19eb9ea1532206532f0d2442afbe349cc0d8d7b740deb"
+    },
+    "billing": {
+      "case": "ft-return",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 14,
+      "complete_spans": 14,
+      "ledger_settled": 14,
+      "cny": "0.10029956",
+      "start": "2026-12-18T16:51:13.090868+00:00",
+      "end": "2026-12-18T16:52:29.219955+00:00",
+      "ledger_sha256": "35e041caa9b1fa9299aceb727716e56fde114d3b7a1086ec7d33b4edf88ed979",
+      "input_tokens_with_cache": 330389,
+      "output_tokens": 4445,
+      "api_charged": {
+        "geocode": 1,
+        "routes": 9
+      },
+      "quota_refusals": {
+        "places": 3,
+        "geocode": 3
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "routes_ok": 9,
+        "geocode_ok": 1
+      },
+      "failed": []
+    },
+    "diagnosis": {
+      "turns": 2,
+      "completed": 2,
+      "requests": 9,
+      "seconds": 50.01,
+      "cost": "0.05451724",
+      "api": {
+        "geocode": 1
+      },
+      "no_orders": true,
+      "empty_quota_streaks": [
+        {
+          "length": 2,
+          "seconds": 4.91,
+          "terminal": false
+        }
+      ],
+      "suggested_warning": null,
+      "read_scope": true,
+      "read_answered": true,
+      "followup": {
+        "status": "completed",
+        "error": null,
+        "requests": 7,
+        "seconds": 37.85,
+        "api": {
+          "geocode": 1
+        },
+        "attempts": [
+          "2027-02-14"
+        ],
+        "preview": [
+          "2027-02-20"
+        ],
+        "hotel_tool": [
+          [
+            "blocked",
+            "live",
+            false
+          ]
+        ],
+        "dates": true,
+        "night_preview": "failed",
+        "new_quotes": 0,
+        "draft_days": 0
+      }
+    },
+    "continuation": {
+      "status": "completed",
+      "requests": 5,
+      "seconds": 32.55,
+      "api": {
+        "routes": 9
+      },
+      "draft_days": 3,
+      "clicked": true,
+      "current_draft_event": true,
+      "displayed": false
+    }
+  }
+]

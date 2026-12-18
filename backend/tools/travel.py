@@ -358,6 +358,10 @@ def repair_definitions(
 def skill_definitions(
     definitions: tuple[ToolDefinition, ...], skills: SkillConfig
 ) -> tuple[ToolDefinition, ...]:
+    if skills.stay_window:
+        from backend.tools.stay_window import DEFINITION
+
+        definitions = (*definitions, DEFINITION)
     if skills.allow_turn_pause:
         definitions = (
             *definitions,
@@ -544,6 +548,7 @@ class TravelToolExecutor:
             raise ValueError("校验次数只允许1(单因素首次)到档位上限")
         if live is not None:
             travel.live = live
+        self.stay_guard: RunContext | None = None
         self.travel, self.catalog = travel, CatalogService(travel)
         self.hotels = HotelService(travel)
         # 执行器只服务一个RunContext；重搜覆盖同一版本、住宿段的候选。
@@ -1178,13 +1183,25 @@ class TravelToolExecutor:
             return hotel_result
         if isinstance(parsed, ConversationRequestPatch):
             # explicit_fields由模型自填：新值须在本轮用户原话里有出处，否则按未声明处理。
+            text = await self.travel.trusted_user_text(context)
+            current_request = await self.travel.read_request(context)
             grounded = grounded_fields(
                 parsed,
                 parsed.explicit_fields,
-                await self.travel.trusted_user_text(context),
-                await self.travel.read_request(context),
+                text,
+                current_request,
                 today=self.travel.travel_today(),
             )
+            if self.stay_guard == context:
+                from backend.tools.stay_window import allow_general_patch
+
+                if not allow_general_patch(parsed, text, current_request, grounded):
+                    return ToolResult(
+                        {},
+                        code="blocked",
+                        detail=("unverified_change",),
+                        suggestion="不允许以通用更新绕开单边界授权。多段重排需要完整日期与明确指令，尚未写入。",
+                    )
             update = await self.travel.patch_request(
                 context, parsed, source="conversation", explicit_fields=grounded
             )

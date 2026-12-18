@@ -1,0 +1,20 @@
+{
+  "generator": "eval.evolve.codex.reflect_as",
+  "input_sha256": "5e286a4f1d12f4e83bf06eea4e8b8ae258f4e8d4d2bb52ae10fc7f0c5946c98b",
+  "sha256": "0292d1a9e05a525c3b4be88cf71ab848e010d14b38c6d998100323fdfc099163",
+  "candidate": {
+    "tool": "resolve_stay_dates",
+    "mode": "abstain",
+    "on_failure": "blocked",
+    "next_mode": "abstain",
+    "preconditions": [
+      "safe=true",
+      "confirmed_state=true",
+      "preview_verified=true",
+      "failure is exactly blocked",
+      "no conflict, version-expired, or other error is present",
+      "the recovery request preserves the same validated parameters"
+    ],
+    "explanation": "在12次观测中，5次出现 blocked 后 ok，且都伴随 confirmed_state=true 与 preview_verified=true；这支持把该恢复路径压缩为一次受约束的重试/恢复模型轮次。mode 与可用的 next_mode 未被采集，因此 abstain。不得把 blocked 自动升级为 apply，也不得在缺少唯一变更依据时写入。安全前提是仅允许服务端信任约束继续校验，并保留用户确认、预览核验和异常透传。可证伪假说：在相同前提下，单轮恢复的成功率和变更正确率不低于现有两阶段恢复；若出现错误变更、确认状态丢失、preview_verified 不成立，或 blocked 后成功率下降，则假说被否证。节时主要来自减少 blocked 到 ok 之间的一次模型往返；观测中该路径平均为3 requests，而直接 ok 路径为2 requests，理论上每次可减少约1轮。退化风险是模型参数未采集、样本量小，且 blocked 可能包含不同原因；将所有 blocked 合并处理会掩盖冲突、版本过期或 unverified_change，导致错误重试或越权写入。因此仅应"
+  }
+}

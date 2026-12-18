@@ -22,7 +22,10 @@ from backend.profile import current, planning_limits
 from backend.services.memory import MemoryService
 from backend.services.travel import TravelService
 from backend.tools.contracts import ToolResult
+from backend.tools.search_progress import SearchProgress
+from backend.tools.stay_terms import StayTerms
 from backend.tools.travel import TravelToolExecutor
+from backend.trace_log import trace
 
 PLANNING_TOOLS = frozenset({"estimate_routes", "validate_itinerary", "stage_plan_change"})
 
@@ -57,12 +60,20 @@ def state_prefix(state: dict[str, object]) -> str:
 
 
 class DatabaseTools:
+    _resolving = False
+    _progress: SearchProgress | None = None
+    _stream: RunContext | None = None
     _consultation: RunContext | None = None
     _touched: RunContext | None = None
     _pause_run: RunContext | None = None
     _after_update: bool = False
     _reminder: str | None = None
     _business_calls: int = 0
+    _catalog_only = False
+    _date_terms: StayTerms | None = None
+    _unverified = False
+    _shortcut = False
+    _prior_stay: dict[str, object] | None = None
     _preview_run: RunContext | None = None
 
     def __init__(
@@ -140,6 +151,26 @@ class DatabaseTools:
             suggestion="仅根据已知资料回答本轮咨询。",
         )
 
+    def enable_stream(
+        self,
+        context: RunContext,
+        threshold: int | None,
+        terms: StayTerms | None = None,
+        *,
+        shortcut: bool = False,
+    ) -> None:
+        if isinstance(getattr(self, "executor", None), TravelToolExecutor):
+            self.executor.stay_guard = context
+        self._date_terms = terms
+        self._shortcut = shortcut
+        self._stream = context
+        lookup = (
+            self.executor.catalog.snapshot_hit
+            if isinstance(getattr(self, "executor", None), TravelToolExecutor)
+            else None
+        )
+        self._progress = SearchProgress(threshold, lookup) if threshold is not None else None
+
     def enable_consultation(
         self, context: RunContext, *, after_update: bool = False, reminder: str | None = None
     ) -> None:
@@ -158,9 +189,83 @@ class DatabaseTools:
     async def execute(
         self, context: RunContext, name: str, arguments: dict[str, object]
     ) -> ToolResult:
+        if (
+            self._stream == context
+            and name == "search_places"
+            and self._progress
+            and (lock := self._progress.lock_for(arguments))
+        ):
+            # 仅同一会话的相同硬条件需要等上一条证据，其余城市和类别可以并发。
+            async with lock:
+                return await self._execute(context, name, arguments)
+        return await self._execute(context, name, arguments)
+
+    async def _execute(
+        self, context: RunContext, name: str, arguments: dict[str, object]
+    ) -> ToolResult:
+        if self._resolving:
+            return ToolResult({}, code="blocked", suggestion="请等待日期操作结果。")
+        if name == "resolve_stay_dates":
+            if self._stream != context or self._business_calls or self._consultation == context:
+                return ToolResult({}, code="blocked", suggestion="日期操作仅限本轮第一项业务操作。")
+            from backend.tools.stay_window import resolve
+
+            self._resolving = True
+            try:
+                result = await asyncio.wrap_future(
+                    asyncio.run_coroutine_threadsafe(
+                        resolve(
+                            self.travel,
+                            context,
+                            arguments,
+                            self._date_terms,
+                            preview_on_refusal=self._shortcut,
+                        ),
+                        self.loop,
+                    )
+                )
+                mode = arguments.get("mode")
+                params = {k: v for k, v in arguments.items() if k != "mode"}
+                trace(
+                    "stay_transition",
+                    context.run_id,
+                    mode=mode if mode in ("apply", "prepare", "quote", "keep") else "invalid",
+                    outcome="unverified_change"
+                    if "unverified_change" in result.detail
+                    else result.code or result.data.get("status"),
+                    same_parameters=self._prior_stay == params,
+                )
+                self._prior_stay = params
+                if result.code is None:
+                    self._consultation = context
+                elif "unverified_change" in result.detail:
+                    self._unverified = True
+                return result
+            finally:
+                self._resolving = False
+        if (
+            self._stream == context
+            and self._unverified
+            and name not in {"load_skill", "pause_for_consultation"}
+        ):
+            return ToolResult(
+                {}, code="blocked", suggestion="本轮日期证据不足，不能改用其他工具写入或查询。"
+            )
+        if self._stream == context and self._progress is not None:
+            if skipped := self._progress.skip(name, arguments):
+                return skipped
         if name == "pause_for_consultation":
             return await self._pause(context, arguments)
         if self._pause_run == context and name != "load_skill":
+            if self._stream == context:
+                self._catalog_only = (self._business_calls == 0 or self._catalog_only) and name in {
+                    "search_places",
+                    "search_content",
+                    "get_article",
+                    "get_place_facts",
+                    "search_region_cities",
+                    "get_saved_plan",
+                }
             self._business_calls += 1
             self._touched = context
         if self._consultation == context and name != "load_skill":
@@ -223,6 +328,8 @@ class DatabaseTools:
                 self.executor.execute(context, name, arguments), self.loop
             )
         )
+        if self._stream == context and self._progress is not None:
+            result = self._progress.observe(name, result, arguments)
         if self._pause_run == context and self._after_update and name == "update_travel_request":
             # 参数解析与合并校验失败未写入。更正成功前仍不可暂停，部分更新也不解锁。
             if (
@@ -280,7 +387,14 @@ class DatabaseTools:
         )
 
     async def continuation_reason(self, context: RunContext, attempt: int) -> str | None:
-        if self._consultation == context:
+        if self._consultation == context or (
+            self._stream == context
+            and (
+                self._unverified
+                or self._catalog_only
+                or (self._progress is not None and self._progress.stalled)
+            )
+        ):
             return None
         if self.executor.stopping_error or (
             self.executor.max_calls is not None and self.executor.calls >= self.executor.max_calls

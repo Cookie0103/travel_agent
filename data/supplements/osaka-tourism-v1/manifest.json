@@ -1,0 +1,8 @@
+{
+  "source": "https://data.bodik.jp/dataset/270008_tourism/resource/abe57732-c0c1-4e97-ae6f-9e6d30ec82bb",
+  "csv_url": "https://data.bodik.jp/dataset/ba02ece9-05f6-478a-91a2-01bdf55c44fa/resource/abe57732-c0c1-4e97-ae6f-9e6d30ec82bb/download/270008_tourism.csv",
+  "csv_sha256": "360b38bf6986e21407faf4a1e8d9159182aa3f5c4a52769d1b377259cb53dbf3",
+  "retrieved_at": "2026-12-18T17:20:49.841893+00:00",
+  "sha256": "3395e87366e904088e7459b7a6d847145c907ccb8580eaad9c68f3cbe7beb930",
+  "base_manifest_sha256": "138f8fdb02a7a44c4946c3e40281e706a1c4bb79c011339cac09c29081312532"
+}

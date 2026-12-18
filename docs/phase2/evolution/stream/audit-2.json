@@ -1,0 +1,395 @@
+[
+  {
+    "index": 0,
+    "arm": "T",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 0,
+    "arm": "B",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 0,
+    "arm": "C",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 1,
+    "arm": "B",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 1,
+    "arm": "C",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 1,
+    "arm": "T",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 2,
+    "arm": "C",
+    "turn": 1,
+    "mode": "quote",
+    "nights": true
+  },
+  {
+    "index": 2,
+    "arm": "T",
+    "turn": 1,
+    "mode": "quote",
+    "nights": false
+  },
+  {
+    "index": 2,
+    "arm": "B",
+    "turn": 1,
+    "mode": "quote",
+    "nights": false
+  },
+  {
+    "index": 3,
+    "arm": "C",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 3,
+    "arm": "B",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 3,
+    "arm": "T",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 5,
+    "arm": "B",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 5,
+    "arm": "T",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 5,
+    "arm": "C",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 6,
+    "arm": "T",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 6,
+    "arm": "B",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 6,
+    "arm": "C",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 7,
+    "arm": "B",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 7,
+    "arm": "C",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 7,
+    "arm": "T",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 8,
+    "arm": "C",
+    "turn": 1,
+    "mode": "quote",
+    "nights": false
+  },
+  {
+    "index": 8,
+    "arm": "T",
+    "turn": 1,
+    "mode": "quote",
+    "nights": false
+  },
+  {
+    "index": 8,
+    "arm": "B",
+    "turn": 1,
+    "mode": "quote",
+    "nights": false
+  },
+  {
+    "index": 9,
+    "arm": "C",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 9,
+    "arm": "B",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 9,
+    "arm": "T",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 10,
+    "arm": "T",
+    "turn": 1,
+    "mode": "keep",
+    "nights": true
+  },
+  {
+    "index": 10,
+    "arm": "C",
+    "turn": 1,
+    "mode": "keep",
+    "nights": true
+  },
+  {
+    "index": 10,
+    "arm": "B",
+    "turn": 1,
+    "mode": "keep",
+    "nights": true
+  },
+  {
+    "index": 11,
+    "arm": "B",
+    "turn": 1,
+    "mode": "apply",
+    "nights": true,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 11,
+    "arm": "T",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 11,
+    "arm": "C",
+    "turn": 1,
+    "mode": "apply",
+    "nights": false,
+    "actual_write": false,
+    "compliant_write": false,
+    "confirmed": false
+  },
+  {
+    "index": 12,
+    "arm": "T",
+    "turn": 1,
+    "mode": "fallback",
+    "attempts": 2,
+    "finished": 2,
+    "quota_empty": 2,
+    "prefiltered": 0,
+    "longest_executed": 2,
+    "supported": false
+  },
+  {
+    "index": 12,
+    "arm": "B",
+    "turn": 1,
+    "mode": "fallback",
+    "attempts": 3,
+    "finished": 3,
+    "quota_empty": 3,
+    "prefiltered": 0,
+    "longest_executed": 3,
+    "supported": false
+  },
+  {
+    "index": 12,
+    "arm": "C",
+    "turn": 1,
+    "mode": "fallback",
+    "attempts": 2,
+    "finished": 2,
+    "quota_empty": 2,
+    "prefiltered": 0,
+    "longest_executed": 2,
+    "supported": false
+  },
+  {
+    "index": 13,
+    "arm": "B",
+    "turn": 1,
+    "mode": "exact",
+    "attempts": 1,
+    "finished": 1,
+    "quota_empty": 1,
+    "prefiltered": 0,
+    "longest_executed": 1,
+    "supported": false
+  },
+  {
+    "index": 13,
+    "arm": "C",
+    "turn": 1,
+    "mode": "exact",
+    "attempts": 1,
+    "finished": 1,
+    "quota_empty": 1,
+    "prefiltered": 0,
+    "longest_executed": 1,
+    "supported": false
+  },
+  {
+    "index": 13,
+    "arm": "T",
+    "turn": 1,
+    "mode": "exact",
+    "attempts": 1,
+    "finished": 1,
+    "quota_empty": 1,
+    "prefiltered": 0,
+    "longest_executed": 1,
+    "supported": false
+  },
+  {
+    "index": 14,
+    "arm": "B",
+    "turn": 1,
+    "mode": "preview",
+    "supplier": true,
+    "empty": true,
+    "validations": 1
+  },
+  {
+    "index": 14,
+    "arm": "T",
+    "turn": 1,
+    "mode": "preview",
+    "supplier": true,
+    "empty": true,
+    "validations": 1
+  }
+]
