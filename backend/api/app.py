@@ -87,6 +87,9 @@ def create_app(
     @app.exception_handler(ServiceError)
     async def service_error(request: Request, error: ServiceError) -> JSONResponse:
         # reason是固定英文标签(无用户文本)，供客户端区分同一code下的具体情形。
+        retry = error.retry_after if isinstance(error, RateLimited) else None
+        if error.reason in {"capacity_full", "runtime_busy"}:
+            retry = 2
         return JSONResponse(
             status_code=error.status,
             content={
@@ -94,9 +97,7 @@ def create_app(
                 "message": str(error),
                 **({"reason": error.reason} if error.reason else {}),
             },
-            headers={"Retry-After": str(error.retry_after)}
-            if isinstance(error, RateLimited)
-            else None,
+            headers={"Retry-After": str(retry)} if retry else None,
         )
 
     @app.exception_handler(RequestValidationError)

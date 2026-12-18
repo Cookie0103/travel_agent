@@ -23,6 +23,7 @@ from backend.providers.claude_agent.paid_eval import (
 from eval.core.database import DatabaseEvaluation
 from eval.v3.cases import V3Case, load_cases
 from eval.v3.run import BaselineDraftGate, TrialConfig, completed_keys, file_sha256, main, run_all
+from eval.v3.score import SCORING_VERSION
 from scripts.dev import main as dev_main
 from tests.support.model_bodies import request_body
 
@@ -246,6 +247,7 @@ def test_provider_resume_cli_checks_original_run_and_skips_historical_outcomes(
         json.dumps(
             {
                 "run_name": "run",
+                "scoring_version": SCORING_VERSION,
                 "live": True,
                 "repeat": 1,
                 "profile": "human",

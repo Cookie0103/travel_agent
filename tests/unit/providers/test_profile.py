@@ -93,6 +93,7 @@ def test_worker_environment_forwards_profile(tmp_path: Path) -> None:
     default = build({})
     assert "TRAVEL_PROFILE" not in default
     assert "CLAUDE_CODE_MAX_OUTPUT_TOKENS" not in default
+    assert "CLAUDE_CODE_DISABLE_1M_CONTEXT" not in default
     assert "CLAUDE_CODE_MAX_OUTPUT_TOKENS" not in env
 
 

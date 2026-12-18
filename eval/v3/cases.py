@@ -335,6 +335,19 @@ class ValidatorStatusCheck(CheckBase):
         return value
 
 
+type EditGoal = Literal[
+    "replace_sight",
+    "remove_sight",
+    "remove_item",
+    "indoor_museum",
+    "aquarium",
+    "indoor_sight",
+    "rest_stop",
+    "park_or_garden",
+    "ramen_dinner",
+]
+
+
 class DraftDiffCheck(CheckBase):
     type: Literal["draft_diff"]
     after_step: int = Field(ge=1)
@@ -342,9 +355,12 @@ class DraftDiffCheck(CheckBase):
     day: int | None = Field(default=None, ge=1)
     part: Literal["morning", "afternoon", "evening"] | None = None
     require_change: bool = False
+    goal: EditGoal | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def valid_part(self) -> "DraftDiffCheck":
+        if self.goal is not None and (self.mode != "only_part" or not self.require_change):
+            raise ValueError("动作目标需要 only_part 且 require_change 为真")
         if self.mode == "only_part" and (self.day is None or self.part is None):
             raise ValueError("only_part需要day和part")
         if self.mode == "changed" and (self.day is not None or self.part is not None):

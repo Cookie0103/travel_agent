@@ -4315,6 +4315,19 @@
             "format": "uuid",
             "title": "Client Message Id"
           },
+          "resume_run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Run Id",
+            "description": "仅复用本人同一会话中断任务的有效公开攻略查询。新消息独立授权，不重放旧指令。"
+          },
           "text": {
             "type": "string",
             "maxLength": 4000,

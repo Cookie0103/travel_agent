@@ -32,12 +32,12 @@ from backend.domain.external_data import external_explanation
 from backend.domain.hotel_flow import HotelClicks
 from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import tokyo_today
-from backend.persistence import runs, sessions
+from backend.persistence import operations, runs, sessions
 from backend.persistence import travel as requests
 from backend.persistence.database import Database
 from backend.persistence.models import ChoiceCardRow, TaskRunRow
-from backend.profile import DEFAULT, current, profile_name
-from backend.providers.claude_agent.application import GuardedRuntime
+from backend.profile import current, planning_limits, profile_name
+from backend.providers.claude_agent.application import ForegroundSlots, GuardedRuntime
 from backend.services.choices import ChoiceService, owned_card, selected_option, selection_prompt
 from backend.services.common import ServiceError, database_error_details, transaction
 from backend.services.hotel_commerce import DisplayScoring, product_scoring
@@ -45,6 +45,7 @@ from backend.services.hotel_selection import skip_hotels, write_picks
 from backend.services.hotel_shortlist import selection_diagnostic
 from backend.services.hotels import validate_hotel_selection
 from backend.services.memory_extractor import Extraction, MemoryExtractor
+from backend.services.rate_limit import RateLimited
 from backend.services.travel import TravelService, request_from_row, require_revision
 from backend.tools.contracts import ToolExecutor
 from backend.tools.travel import TravelToolExecutor
@@ -58,6 +59,10 @@ EXTRACTIONS_KEPT = 64
 class MessageInput(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
     client_message_id: UUID
+    resume_run_id: UUID | None = Field(
+        default=None,
+        description="仅复用本人同一会话中断任务的有效公开攻略查询。新消息独立授权，不重放旧指令。",
+    )
     text: str = Field(min_length=1, max_length=4000)
     mode: Literal["offline", "deepseek", "claude"] = "offline"
     expected_revision: int | None = Field(default=None, strict=True, ge=0)
@@ -69,6 +74,8 @@ class MessageInput(BaseModel):
 
     @model_validator(mode="after")
     def valid_selection(self) -> "MessageInput":
+        if self.resume_run_id and self.expected_revision is not None:
+            raise ValueError("继续查询不可同时提交选择")
         if self.hotel_clicks is not None and (
             not self.hotel_stays
             or not set(self.hotel_clicks.evidence_ids).issubset(
@@ -156,6 +163,7 @@ class RunService:
         database: Database,
         *,
         live_enabled: bool = False,
+        foreground: ForegroundSlots | None = None,
         limit_tool_calls: bool = False,
         runtime_factory: Callable[[ToolExecutor], Runtime] | None = None,
         trace_directory: Path | None = None,
@@ -169,6 +177,9 @@ class RunService:
         self.memory_extractor = memory_extractor
         self.travel_today = travel_today
         self.runtime_factory = runtime_factory
+        self.foreground = foreground
+        if live_enabled and runtime_factory is None and foreground is None:
+            self.foreground = ForegroundSlots.from_environment(Path(__file__).resolve().parents[2])
         self.display_scoring = display_scoring
         self.trace_cloud = trace_cloud
         self.trace_directory = (
@@ -234,7 +245,24 @@ class RunService:
 
     async def submit(self, user_id: UUID, session_id: UUID, message: MessageInput) -> RunView:
         await self._require_recovery()
+        context = RunContext(user_id, session_id)
+        try:
+            return await self._submit(context, message)
+        except BaseException:
+            # 包括事务回滚、卡片验证失败及请求取消，未移交执行线程的名额在这里收回。
+            if self.foreground is not None:
+                self.foreground.release(context)
+            raise
+
+    async def _submit(self, context: RunContext, message: MessageInput) -> RunView:
+        user_id, session_id = context.user_id, context.session_id
         prompt = message.selected_prompt()
+        # 仅补记无法从历史提示还原的业务参数，不把继续执行的引用交给模型。
+        options: dict[str, object] = {}
+        if message.resume_run_id:
+            options["resume_run_id"] = str(message.resume_run_id)
+        if message.skip_hotels:
+            options["skip_revision"] = message.expected_revision
         if message.mode != "offline" and not self.live_enabled:
             raise ServiceError(403, "blocked", "API真实模型模式未启用")
         async with transaction(self.database) as db:
@@ -262,11 +290,41 @@ class RunService:
                     or row.answered_option_id != pick.option_id
                     for row, pick in picks
                 )
-                if (previous.prompt, previous.mode) != (prompt, message.mode) or choice_mismatch:
+                prior_options = await operations.result(
+                    db, session_id, operations.MESSAGE_OPTIONS, str(previous.id)
+                )
+                # 历史跳过酒店消息只记录了拼接后的提示，重发沿用旧逻辑。
+                if prior_options is None and message.skip_hotels:
+                    prior_options = options
+                if (
+                    (previous.prompt, previous.mode) != (prompt, message.mode)
+                    or choice_mismatch
+                    or (previous.user_text is not None and previous.user_text != message.text)
+                    or (prior_options or {}) != options
+                ):
                     raise ServiceError(409, "conflict", "同一消息ID不能对应不同内容或模式")
                 return await recorded_view(db, previous)
+            if message.resume_run_id:
+                prior = await runs.owned(db, user_id, message.resume_run_id)
+                if prior is None or prior.session_id != session_id:
+                    raise ServiceError(404, "blocked", "执行不存在")
+                if prior.status != "partial" or prior.mode != message.mode:
+                    raise ServiceError(409, "conflict", "只能关联同模式的中断执行")
             if await runs.active(db, session_id):
                 raise ServiceError(409, "conflict", "此会话已有执行，请先等待或取消")
+            if message.mode != "offline" and self.foreground is not None:
+                reason = self.foreground.acquire(context)
+                if reason:
+                    trace(
+                        "foreground_rejected",
+                        context.run_id,
+                        reason=reason,
+                        active=self.foreground.active,
+                        capacity=self.foreground.capacity,
+                    )
+                    if reason == "user_busy":
+                        raise RateLimited(2, reason)
+                    raise ServiceError(503, "unavailable", "当前繁忙，请稍后重试本条消息", reason)
             request_row = None
             if message.hotel_stays is not None or message.skip_hotels:
                 check_context = RunContext(user_id, session_id)
@@ -289,8 +347,11 @@ class RunService:
                 prompt,
                 message.mode,
                 user_text=message.text,
+                run_id=context.run_id,
                 trace_id=current_trace_id(),
             )
+            if options:
+                operations.save(db, session_id, operations.MESSAGE_OPTIONS, str(row.id), options)
             for row_choice, pick in picks:
                 assert message.expected_revision is not None and message.selection is not None
                 await ChoiceService(TravelService(self.database, today=self.travel_today)).accept(
@@ -313,7 +374,6 @@ class RunService:
                     clicks=message.hotel_clicks,
                 )
             result = view(row)
-        context = RunContext(user_id, session_id, result.run_id)
         trace(
             "run_submitted",
             result.run_id,
@@ -325,6 +385,17 @@ class RunService:
         self.tasks[result.run_id] = asyncio.create_task(
             self._execute(context, message.model_copy(update={"text": prompt}))
         )
+
+        def ensure_released(task: asyncio.Task[None]) -> None:
+            # create_task 后首步前被取消，协程内部的 finally 根本不会运行。
+            if self.tasks.get(context.run_id) is task:
+                self.tasks.pop(context.run_id)
+                self.cancelled.pop(context.run_id, None)
+                self.persistence_failures[context.run_id] = context
+                if self.foreground is not None:
+                    self.foreground.release(context)
+
+        self.tasks[result.run_id].add_done_callback(ensure_released)
         return result
 
     async def get(self, user_id: UUID, run_id: UUID) -> RunView:
@@ -424,6 +495,7 @@ class RunService:
             self.database.engine.url.render_as_string(hide_password=False),
             provider="anthropic" if mode == "claude" else "deepseek",
             real_data=True,
+            foreground=self.foreground,
             limit_tool_calls=self.limit_tool_calls,
         )
 
@@ -507,11 +579,13 @@ class RunService:
                 )
 
         try:
+            policy = planning_limits(automated=self.limit_tool_calls)
             executor = TravelToolExecutor(
                 TravelService(
                     self.database, today=self.travel_today, display_scoring=self.display_scoring
                 ),
-                max_calls=DEFAULT.max_calls if self.limit_tool_calls else None,
+                max_calls=policy.max_calls,
+                max_validations=policy.max_validations,
             )
             runtime = self._runtime(message.mode, executor)
             identity = runtime.identity
@@ -540,6 +614,9 @@ class RunService:
         except Exception:
             outcome = RuntimeOutcome(code="provider_error", reason="execution_failed")
         finally:
+            # GuardedRuntime 已等待进程树退出和费用结算，不让后续 Trace 导出占用执行槽。
+            if self.foreground is not None:
+                self.foreground.release(context)
             queue.put_nowait(None)
             trace(
                 "run_finished",

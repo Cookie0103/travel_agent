@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 
 from backend.api.app import create_app
 from backend.limits import ProbeError
-from backend.profile import current, profile_name
+from backend.profile import planning_limits, profile_name
 from backend.providers.claude_agent.ledger import exclusive
 from backend.services import runs
 from backend.tools.travel import LIVE_TOOL_TIMEOUT
@@ -36,7 +36,7 @@ def proxy_options(environment: Mapping[str, str]) -> dict[str, Any]:
 
 def log_boot() -> None:
     """启动时打印生效限额，便于从部署日志确认 profile。"""
-    limits = current()
+    limits = planning_limits(automated=False)
     trace(
         "boot",
         profile=profile_name(),

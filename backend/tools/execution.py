@@ -11,7 +11,13 @@ from uuid import UUID, uuid4
 from pydantic import TypeAdapter, ValidationError
 
 from backend.agent.runtime import EventSink
-from backend.domain.execution import BusinessResult, RunContext, RuntimeEvent, tool_reason
+from backend.domain.execution import (
+    STAGE_CALL,
+    BusinessResult,
+    RunContext,
+    RuntimeEvent,
+    tool_reason,
+)
 from backend.domain.external_data import external_explanation
 from backend.domain.hotel_recovery import HotelSearchDiagnostics
 from backend.domain.rakuten_links import RAKUTEN_SEARCH_URL
@@ -127,26 +133,33 @@ async def execute_observed(
     # 不变量：未知参数名也可能包含私密全文；仅导出服务端schema中已知字段。
     keys = tuple(sorted(key for key in arguments if key in known))
     safe_name = definition.name if definition and definition.name == name else "unregistered"
-    emit(
-        RuntimeEvent(
-            context,
-            "tool_started",
-            tool_name=safe_name,
-            tool_call_id=call_id,
-            argument_keys=keys,
-            arguments=argument_facts(safe_name, arguments),
-        )
+    start_event = RuntimeEvent(
+        context,
+        "tool_started",
+        tool_name=safe_name,
+        tool_call_id=call_id,
+        argument_keys=keys,
+        arguments=argument_facts(safe_name, arguments),
     )
+    emit(start_event)
     if len(_CALLS) > 256:
         _CALLS.clear()
     index = _CALLS[context.run_id] = _CALLS.get(context.run_id, 0) + 1
     trace("tool_start", context.run_id, name=safe_name, call_index=index)
     started, error_class = time.monotonic(), None
+    token = (
+        STAGE_CALL.set((context, call_id, start_event.occurred_at))
+        if safe_name == "stage_plan_change"
+        else None
+    )
     try:
         result = await executor.execute(context, name, arguments)
     except Exception as error:
         error_class = type(error).__name__
         result = ToolResult({}, code="unavailable")
+    finally:
+        if token is not None:
+            STAGE_CALL.reset(token)
     trace(
         "tool_end",
         context.run_id,

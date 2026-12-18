@@ -1,4 +1,4 @@
-"""执行档位；人工工具不限，模型请求与修复有界，费用授权由账本负责。"""
+"""区分协议探针和完整规划。交互保留预算与超时，自动规划另设工具总量保护。"""
 
 import os
 from collections.abc import Mapping
@@ -70,3 +70,18 @@ def profile_name(env: Mapping[str, str] = os.environ) -> str:
     if selected is A7_LONG:
         return A7_LONG_PROFILE
     return next((name for name, limits in PROFILES.items() if limits is selected), "default")
+
+
+def planning_limits(*, automated: bool) -> Limits:
+    """完整旅行任务共用的运行边界。独立协议探针及历史对照仍按原档位执行。"""
+    profile = current()
+    # 14 天可跨多轮检索和路线核验。给工具调用后的总结、协议重试留出请求空间。
+    # 超时、每日配额、付费预占和失败去重仍单独生效。
+    return replace(
+        profile,
+        max_calls=256 if automated else None,
+        max_turns=None,
+        max_attempts=272,
+        max_validations=None,
+        run_caps=dict.fromkeys(profile.run_caps),
+    )

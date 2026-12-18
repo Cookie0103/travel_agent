@@ -272,6 +272,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     evolution = commands.add_parser("eval-evolve", help="生成、重跑并审核两版 Skill 候选")
     evolution.add_argument("version", choices=("first", "guarded"))
     evolution.add_argument("arguments", nargs=argparse.REMAINDER)
+    commands.add_parser("eval-edit-replay", help="离线对照改程查询顺序与反例，不调用模型")
     phase3 = commands.add_parser("eval-phase3", help="第三阶段反思回放、筛选与配对关卡")
     phase3.add_argument("arguments", nargs=argparse.REMAINDER)
     skills = commands.add_parser("eval-skill-health", help="离线统计已保存试验的 Skill 覆盖和触发")
@@ -466,6 +467,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 [python, "-m", "eval.evolve.cli", args.version, *args.arguments],
                 timeout=14400,
             )
+        case "eval-edit-replay":
+            return run_command([python, "-m", "eval.evolve.edit_replay"])
         case "eval-phase3":
             return run_command([python, "-m", "eval.v3.phase3_gates", *args.arguments])
         case "eval-skill-health":

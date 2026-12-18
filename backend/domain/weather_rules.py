@@ -5,6 +5,8 @@ from collections.abc import Mapping
 from datetime import date
 from uuid import UUID
 
+from pydantic import ValidationError
+
 from backend.domain.catalog import SIGHTSEEING_CATEGORIES, Place, inferred_indoor
 from backend.domain.evidence import EvidenceRecord
 from backend.domain.itinerary import CheckStatus, ItineraryProposal, ValidationCheck
@@ -45,6 +47,8 @@ def rain_checks(
     by_city = {(city_key(city), day): probability for (city, day), probability in forecast.items()}
     checks: list[ValidationCheck] = []
     unknown_days: set[tuple[str, date]] = set()
+    # 每个替代方案都应能与原行程和其他已选备选同时成立。检索编号更新不改变场馆身份。
+    used = {p.place_id for p in places if p is not None}
     for index, (item, place) in enumerate(zip(proposal.items, places, strict=True)):
         if place is None or place.category.strip().casefold() not in SIGHTSEEING_CATEGORIES:
             continue
@@ -69,16 +73,18 @@ def rain_checks(
                 if item.rain_alternative_place_evidence_id
                 else None
             )
-            backup = (
-                Place.model_validate(alternative.value)
-                if alternative and alternative.kind == "place" and alternative.status == "verified"
-                else None
-            )
+            backup = None
+            if alternative and alternative.kind == "place" and alternative.status == "verified":
+                try:
+                    backup = Place.model_validate(alternative.value)
+                except ValidationError:
+                    # 只有地点 ID 的记录无法证明同城、室内或营业时间。
+                    backup = None
             valid = (
                 backup is not None
                 and alternative is not None
                 and backup.place_id == alternative.entity_id
-                and backup.place_id != place.place_id
+                and backup.category.strip().casefold() in SIGHTSEEING_CATEGORIES
                 and same_city(backup.city, place.city)
                 and (
                     backup.indoor if backup.indoor is not None else inferred_indoor(backup.category)
@@ -87,12 +93,22 @@ def rain_checks(
                 and item.end > item.start
                 and place_opening_state(backup, item.start, item.end) == "open"
             )
-            status = rule_status(code, valid)
-            message = (
-                f"降水概率 {probability}%，室内备选为「{backup.name}」，该时段营业。"
-                if valid and backup is not None
-                else f"降水概率 {probability}%，请换室内项目或提供同城且该时段可用的室内备选。"
-            )
+            if not valid or backup is None:
+                status = rule_status(code, False)
+                message = f"降水概率 {probability}%，请换室内项目或提供同城且该时段营业的室内景点。"
+            elif backup.place_id in used:
+                status = rule_status(code, False)
+                message = (
+                    "切换后与已安排景点或其他雨天备选重复，请保留原活动，"
+                    "另选尚未使用的同城室内景点，重新核实营业时间和相邻路线。"
+                )
+            else:
+                used.add(backup.place_id)
+                status = "verified"
+                message = (
+                    f"降水概率 {probability}%，室内备选为「{backup.name}」，该时段营业。"
+                    "实际切换前仍须核对相邻路线。"
+                )
         checks.append(
             ValidationCheck(
                 subject=f"item:{index}",

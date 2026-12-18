@@ -199,6 +199,7 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
             supplier_url if isinstance(supplier_url, str) else None,
             real_data=real_data,
             limit_tool_calls=payload.get("limit_tool_calls") is not False,
+            v3_evaluation=v3_skills,
             evaluation_fault=evaluation_fault,
             evaluation_world=world,
             selection_market=selection_market,
@@ -283,10 +284,10 @@ async def run_prompts(
         disable_auto_compaction=disable_auto_compaction,
     )
     if isinstance(executor, DatabaseTools):
-        # 完整规划实测需8次工具往返+回答；保留3轮修复空间，HTTP/工具/费用边界不变。
+        # SDK 与数据库工具共用本次规划的次数配置，避免先被旧探针的轮数截断。
         config = replace(
             config,
-            max_turns=current().max_turns,
+            max_turns=executor.limits.max_turns,
             stop_check=executor.continuation_reason if workflow is None else None,
         )
         if executor.travel.live:
@@ -339,6 +340,7 @@ async def run_prompts(
                     executor.travel.database,
                     executor.supplier_url,
                     limit_tool_calls=(payload or {}).get("limit_tool_calls") is not False,
+                    v3_evaluation=(payload or {}).get("v3_skill_evaluation") is True,
                 )
                 system = (
                     travel_prompt(repair_rounds(executor.executor.max_validations))

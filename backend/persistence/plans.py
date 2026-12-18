@@ -6,8 +6,9 @@ from uuid import UUID
 from sqlalchemy import DateTime, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.domain.execution import RunContext
+from backend.domain.execution import STAGE_CALL, RunContext
 from backend.domain.plans import PlanDraft, SavedPlan
+from backend.persistence import operations
 from backend.persistence.models import PlanDraftRow, PlanRow, PlanVersionRow
 
 
@@ -58,6 +59,9 @@ async def version(db: AsyncSession, row: PlanRow, number: int | None = None) -> 
     return SavedPlan.model_validate(record.payload) if record else None
 
 
+STAGE_RECEIPT = "stage_receipt"
+
+
 async def add_draft(db: AsyncSession, context: RunContext, value: PlanDraft) -> None:
     db.add(
         PlanDraftRow(
@@ -70,6 +74,20 @@ async def add_draft(db: AsyncSession, context: RunContext, value: PlanDraft) -> 
         )
     )
     await db.flush()
+    # 每轮仅保留最后一次真实提交的引用。业务幂等键与回执关联键互不替代。
+    observed = STAGE_CALL.get()
+    if observed and observed[0] == context:
+        await operations.record_receipt(
+            db,
+            context.session_id,
+            STAGE_RECEIPT,
+            str(context.run_id),
+            {
+                "draft_id": str(value.draft_id),
+                "call_id": str(observed[1]),
+                "started_at": observed[2].isoformat(),
+            },
+        )
 
 
 async def save(db: AsyncSession, row: PlanRow, value: SavedPlan) -> None:

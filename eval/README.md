@@ -11,7 +11,7 @@ eval/
                记忆指标（memory_metrics）、声明一致性（claims）、失败归因（diagnostics）、内容评审（content）
   rules/       旅行规则用例及其离线验收报告
   commerce/    商业期望分、冻结参数、校准、历史展示回放与配对分析
-  evolve/      从反思记录生成 Skill 候选、比较两版方案、生成审核材料
+  evolve/      从反思记录生成 Skill 候选、比较两版方案、生成审核材料；edit_replay 做局部改程离线对照
   judging/     模型辅助评审与人工校准（v2 时期）：judge、persona、calibration、human_sheet、event_summary
   simulator/   多轮合成用户（v2 时期）：run、metrics、failures
   v1v2/        旧套件入口 run.py：legacy / frozen / v2 / v2-memory

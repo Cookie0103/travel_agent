@@ -17,18 +17,21 @@ from eval.v3.cases import (
     CardCheck,
     Check,
     DbCheck,
+    DraftDiffCheck,
     ReplyCheck,
     StateCheck,
     TurnToolCheck,
     V3Case,
     ValidatorCheck,
 )
+from eval.v3.edit_goals import claims_edit, edit_goal
 from eval.v3.facts import Snapshot, draft_has_min_places
 from eval.v3.tiers import DEFAULT_TIER, VALIDATOR_TIER, Tier
 from eval.v3.v2_checks import evaluate as evaluate_v2
 
 type Outcome = Literal["pass", "fail", "unknown", "n/a"]
 
+SCORING_VERSION = "v3.2-edit-goals"
 PRESENTATION_OVERLAY = ("trip_ask", "form")
 
 
@@ -414,10 +417,28 @@ def tool_summary(case: V3Case, obs: Observation) -> dict[str, object]:
 
 def score_trial(case: V3Case, obs: Observation) -> Score:
     explicit: list[CheckResult] = []
+    false_edit = False
     switched = any(step.switch_user is not None for step in case.user_script)
     for check in case.hard_checks:
         outcome, detail = run_check(check, obs, switched_user=switched)
         explicit.append(CheckResult(check.id, "hard", outcome, detail))
+        if isinstance(check, DraftDiffCheck) and check.mode == "only_part" and check.require_change:
+            text = case.user_script[check.after_step - 1].say or ""
+            action, edit_reason = edit_goal(
+                check, text, obs.before_steps.get(check.after_step), obs.final_snapshot
+            )
+            explicit.append(CheckResult(f"edit-goal-{check.id}", "hard", action, edit_reason))
+            # 仅用改程轮的回答，不能用上一轮成功暂存的陈述判本轮虚假完成。
+            if (
+                action == "fail"
+                and edit_reason in {"wrong_edit_count", "wrong_action_or_category"}
+                and obs.turns
+            ):
+                last = obs.turns[-1]
+                if text and (
+                    last.user_text == text or (not last.user_text and len(obs.turns) == 1)
+                ):
+                    false_edit |= claims_edit(last.answer)
     for check in case.soft_checks:
         outcome, detail = run_check(check, obs, tier="soft", switched_user=switched)
         explicit.append(CheckResult(check.id, "soft", outcome, detail))
@@ -438,6 +459,8 @@ def score_trial(case: V3Case, obs: Observation) -> Score:
         else None
     )
     violations, claim_unknown, claimed = claim_summary(obs)
+    if false_edit:
+        violations = (*violations, "edit_completed")
     empty_reply = any(not t.answer.strip() for t in obs.turns)
     tools = tool_summary(case, obs)
     tool_ok = not (

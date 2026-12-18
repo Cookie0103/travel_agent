@@ -260,3 +260,45 @@ def test_google_all_types_feed_sightseeing_duplicate_check(
     report = validate_itinerary(request(), candidate, (evidence,), NOW)
     repeated = [c for c in report.checks if c.code == "repeated_place_warning"]
     assert bool(repeated) == duplicate and all(c.status == "conflict" for c in repeated)
+
+
+@pytest.mark.asyncio
+async def test_search_distant_success_does_not_create_local_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """HTTP 200 但地点在另一座城市。跨岛的大区域不能使用同一半径。"""
+
+    def place(key: str, lat: float, lon: float) -> dict[str, object]:
+        return {
+            "id": key,
+            "displayName": {"text": "同名馆"},
+            "location": {"latitude": lat, "longitude": lon},
+            "types": ["museum"],
+        }
+
+    near, distant = place("near", 35.02, 135.76), place("far", 35.68, 139.76)
+    saved: list[str] = []
+
+    async def save(key: str, *args: object) -> None:
+        saved.append(key)
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, json={"places": [distant, near]} if request.method == "POST" else distant
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(serve)) as http:
+        google = GoogleMaps("test", http, _CountingUsage({}))
+        google.points["京都"] = GeoPoint(name="京都", latitude=35.01, longitude=135.77)
+        monkeypatch.setattr(google, "_save_coordinates", save)
+        results = await google.search_places("京都", "同名馆", 2)
+        assert [p.place_id for p in results] == saved == ["gplace:near"]
+        assert (await google.details("gplace:near", "東京")).city == "京都"
+        with pytest.raises(ExternalDataError):
+            await google.details("gplace:far", "京都")
+        with pytest.raises(ExternalDataError):
+            await google.details("gplace:another", "東京")
+        assert list(google.places) == ["gplace:near"]
+        near, distant = place("naha", 26.2, 127.68), place("island", 24.34, 124.16)
+        google.points["沖縄"] = GeoPoint(name="沖縄", latitude=26.2, longitude=127.68, broad=True)
+        assert len(await google.search_places("沖縄", "跨岛", 2)) == 2

@@ -69,7 +69,7 @@ class Guard:
             self.run,
             attempt=self.attempts + 1,
             req_bytes=len(body),
-            limit_bytes=request_byte_limit(self.settings.model),
+            limit_bytes=request_byte_limit(self.settings.model, model_output=self.model_output),
         )
         started: float | None = None
         self.last_http_retries = 0
@@ -115,7 +115,9 @@ class Guard:
                     attempt=self.attempts,
                     req_bytes=len(request.body),
                     raw_bytes=len(body),
-                    limit_bytes=request_byte_limit(self.settings.model),
+                    limit_bytes=request_byte_limit(
+                        self.settings.model, model_output=self.model_output
+                    ),
                     stream=True,  # validate_request只接受stream=true
                     max_tokens=request.max_output,
                 )
@@ -315,7 +317,7 @@ def handler_for(guard: Guard) -> type[BaseHTTPRequestHandler]:
         def do_POST(self) -> None:
             self.connection.settimeout(current().upstream_timeout + 5)
             length: int | None = None
-            limit = request_byte_limit(guard.settings.model)
+            limit = request_byte_limit(guard.settings.model, model_output=guard.model_output)
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if length <= 0 or self.headers.get("Transfer-Encoding"):

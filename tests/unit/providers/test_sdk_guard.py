@@ -402,3 +402,21 @@ def test_size_rejection_preserves_first_stop_reason_and_still_logs_size(
     assert rejection["reason"] == "request_too_large"
     assert rejection["req_bytes"] == len(huge) and rejection["limit_bytes"] == 524288
     assert budget.totals()[0] == guard.attempts == 0
+
+
+def test_long_itinerary_uses_bounded_transport_not_legacy_probe_cap() -> None:
+    from backend.providers.claude_agent.request import request_byte_limit
+
+    model = "deepseek-flash"
+    body = request_body(messages=[{"role": "user", "content": "行程" * 100_000}])
+    request = validate_request(body, model, model_output=True)
+    assert request.max_output == price_for(model).output_limit
+    assert len(request.body) > 512 * 1024
+    price = price_for(model)
+    assert request.charge == price.usage_upper(
+        len(request.body) * 5 // 4 + 1024, request.max_output
+    )
+    with pytest.raises(ProbeError, match="上限"):
+        validate_request(
+            b"x" * (request_byte_limit(model, model_output=True) + 1), model, model_output=True
+        )

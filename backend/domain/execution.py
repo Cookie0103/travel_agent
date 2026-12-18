@@ -1,6 +1,7 @@
 """应用执行的数据契约；业务身份和事件不依赖 SDK 消息或会话文件。"""
 
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -153,6 +154,12 @@ class RunContext:
     user_id: UUID
     session_id: UUID = field(default_factory=uuid4)
     run_id: UUID = field(default_factory=uuid4)
+
+
+# 仅由服务端在暂存调用期间绑定，随异步任务传播；不改变 RunContext 的外部契约。
+STAGE_CALL: ContextVar[tuple[RunContext, UUID, datetime] | None] = ContextVar(
+    "stage_call", default=None
+)
 
 
 @dataclass(frozen=True)

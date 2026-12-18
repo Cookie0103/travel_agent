@@ -8,6 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.domain.catalog import SIGHTSEEING_CATEGORIES, Place
 from backend.domain.itinerary import ProposedItem, ValidationCheck
 from backend.domain.opening_hours import TOKYO
 
@@ -45,6 +46,15 @@ class FeedbackFrame(BaseModel):
     current_scope: dict[str, object] = Field(default_factory=dict)
     draft_hotels: list[str] | None = None
     picked_hotels: list[str] = Field(default_factory=list)
+
+
+def sightseeing_ids(places: Mapping[UUID, Place]) -> dict[UUID, str]:
+    """与产品景点计数一致，车站、餐食、回酒店及未知类别不参与。"""
+    return {
+        ref: p.place_id
+        for ref, p in places.items()
+        if p.category.strip().casefold() in SIGHTSEEING_CATEGORIES
+    }
 
 
 def distinct_visits(
@@ -97,15 +107,13 @@ def feedback_facts(frame: FeedbackFrame) -> dict[str, list[str]]:
         elif (
             check.code in {"rain_plan", "rain_plan_required"}
             and check.status != "verified"
-            and re.match(r"降水概率 \d+%，请换室内", check.message)
+            and (
+                re.match(r"降水概率 \d+%，请换室内", check.message)
+                or check.message.startswith("切换后与已安排景点")
+            )
         ):
             signal = "rain_outdoor_no_backup"
-            fact = (
-                frame.item_labels.get(check.subject, check.subject)
-                + "，"
-                + fact.partition("，")[0]
-                + "，缺可用室内备选"
-            )
+            fact = frame.item_labels.get(check.subject, check.subject) + "，" + fact
         elif check.code == "edit_scope" and check.status == "conflict":
             signal = "edit_outside_scope"
             fact = (

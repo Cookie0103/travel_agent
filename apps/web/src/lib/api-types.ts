@@ -1401,6 +1401,11 @@ export interface components {
              * Format: uuid
              */
             client_message_id: string;
+            /**
+             * Resume Run Id
+             * @description 仅复用本人同一会话中断任务的有效公开攻略查询。新消息独立授权，不重放旧指令。
+             */
+            resume_run_id?: string | null;
             /** Text */
             text: string;
             /**

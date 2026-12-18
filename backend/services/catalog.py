@@ -16,10 +16,11 @@ from backend.domain.evidence import EvidenceKind, EvidenceRecord, evidence_condi
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalDataError
 from backend.domain.travel_request import TravelRequest
-from backend.persistence import memory
+from backend.persistence import article_reads, memory, travel
 from backend.persistence.catalog import catalog_stamp, load_catalog
 from backend.services.common import ServiceError, transaction
-from backend.services.travel import TravelService
+from backend.services.travel import TravelService, request_from_row, resolve_records
+from backend.trace_log import trace
 
 type CatalogData = dict[str, list[dict[str, object]]]
 # 进程内缓存：库URL -> (目录指纹, 数据)。每次调用只查一次指纹，内容变化(导入/清理)即重载。
@@ -51,26 +52,23 @@ class CatalogService:
         return result
 
     async def query(self, context: RunContext, arguments: ContentSearchInput) -> CatalogResult:
+        if not isinstance(arguments, PlaceSearchInput):
+            return await self._articles(context, arguments)
         current, data = await self._load(context)
-        collection = "places" if isinstance(arguments, PlaceSearchInput) else "articles"
+        collection = "places"
         interests: tuple[str, ...] = ()
-        if (
-            isinstance(arguments, PlaceSearchInput)
-            and not arguments.query
-            and not arguments.category
-        ):
+        if not arguments.query and not arguments.category:
             async with transaction(self.travel.database) as db:
                 defaults = await memory.session_defaults(
                     db, context.user_id, context.session_id, current
                 )
                 interests = defaults.interests
 
-        if collection == "places" and self.travel.live:
+        if self.travel.live:
             google = self.travel.live.google
             if not google:
                 raise ServiceError(503, "unavailable", "未配置 GOOGLE_MAPS_API_KEY")
             try:
-                assert isinstance(arguments, PlaceSearchInput)
                 places = await google.search_places(
                     arguments.city,
                     arguments.query,
@@ -112,8 +110,10 @@ class CatalogService:
         )
 
     async def get(self, context: RunContext, collection: str, entity_id: str) -> CatalogResult:
+        if collection == "articles":
+            return await self._articles(context, entity_id)
         current, data = await self._load(context)
-        if collection == "places" and entity_id.startswith("gplace:") and self.travel.live:
+        if entity_id.startswith("gplace:") and self.travel.live:
             if not self.travel.live.google:
                 raise ServiceError(503, "unavailable", "未配置 GOOGLE_MAPS_API_KEY")
             try:
@@ -123,11 +123,52 @@ class CatalogService:
             return await self._publish(
                 context, current, collection, [place.model_dump(mode="json")]
             )
-        key = "place_id" if collection == "places" else "article_id"
-        rows = [row for row in data[collection] if row.get(key) == entity_id]
+        rows = [row for row in data[collection] if row.get("place_id") == entity_id]
         if not rows:
             raise ServiceError(404, "blocked", "地点或攻略ID不存在")
         return await self._publish(context, current, collection, rows)
+
+    async def _articles(
+        self, context: RunContext, arguments: ContentSearchInput | str
+    ) -> CatalogResult:
+        async with transaction(self.travel.database) as db:
+            current = request_from_row(await travel.read_request(db, context))
+            key, ids = await article_reads.lookup(db, context, current.revision, arguments)
+            if ids:
+                # 续查期间与条件修改串行。普通查询保持原有只读路径。
+                current = request_from_row(await travel.owned_request(db, context))
+                try:
+                    records = await resolve_records(db, context, current, ids, datetime.now(UTC))
+                except ServiceError as error:
+                    if error.status not in {404, 409}:
+                        raise
+                    trace("article_reuse_miss", context.run_id, reason="stale_or_missing")
+                else:
+                    if all(
+                        r.kind == "article"
+                        and r.status == "verified"
+                        and r.data_mode == "snapshot"
+                        and r.request_revision == current.revision
+                        and isinstance(r.value, dict)
+                        for r in records
+                    ):
+                        trace("article_reused", context.run_id, count=len(records))
+                        return CatalogResult(
+                            "articles",
+                            [
+                                Article.model_validate(r.value).model_dump(mode="json")
+                                for r in records
+                            ],
+                            records,
+                        )
+        articles = (await self._catalog())["articles"]
+        if isinstance(arguments, str):
+            rows = [r for r in articles if r.get("article_id") == arguments]
+            if not rows:
+                raise ServiceError(404, "blocked", "地点或攻略ID不存在")
+        else:
+            rows = search(articles, arguments)
+        return await self._publish(context, current, "articles", rows, article_key=key)
 
     async def _load(
         self, context: RunContext
@@ -154,6 +195,8 @@ class CatalogService:
         current: TravelRequest,
         collection: str,
         rows: list[dict[str, object]],
+        *,
+        article_key: str | None = None,
     ) -> CatalogResult:
         kind: EvidenceKind = "place" if collection == "places" else "article"
         rows = copy.deepcopy(rows)  # 目录数据被进程内缓存共享，结果不得别名到缓存
@@ -181,5 +224,8 @@ class CatalogService:
                 )
             )
         if records:
-            await self.travel.record_evidence(context, records)
+            if article_key is None:
+                await self.travel.record_evidence(context, records)
+            else:
+                await self.travel.record_evidence(context, records, article_key=article_key)
         return CatalogResult(collection, rows, tuple(records))

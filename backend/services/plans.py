@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.adapters.live_data import LiveData
 from backend.domain.catalog import Place
+from backend.domain.draft_edits import edit_goal, restore_item_ids
 from backend.domain.evidence import EvidenceRecord
 from backend.domain.execution import RunContext
 from backend.domain.itinerary import (
@@ -22,11 +23,14 @@ from backend.domain.itinerary import (
 from backend.domain.plans import (
     DRAFT_TTL,
     EVALUATION_DRAFT_SCOPE,
+    DraftEditStage,
     InitialStage,
     PatchItemLocked,
+    PatchStage,
     PlanContent,
     PlanDraft,
     StageInput,
+    apply_draft_edit,
     apply_plan_patch,
     differences,
     draft_request_scope,
@@ -77,6 +81,56 @@ class LockInput(BaseModel):
     locked_item_ids: tuple[UUID, ...] = Field(max_length=PLAN_ITEM_LIMIT)
 
 
+async def _edit_base(
+    db: AsyncSession,
+    context: RunContext,
+    request: TravelRequest,
+    started: datetime,
+    change: InitialStage | DraftEditStage,
+    replay: PlanDraft | None,
+) -> PlanDraft:
+    """会话锁内核对用户发话前的原稿与当前草稿，拒绝在同一轮滚动扩大改动范围。"""
+    current = await plans.latest_draft(db, context)
+    baseline = await plans.latest_draft(
+        db, context, expires_before=started + DRAFT_TTL, base_version=0
+    )
+    if (
+        not baseline
+        or not current
+        or (isinstance(change, DraftEditStage) and change.draft_id != baseline.id)
+        or current.id != (replay.draft_id if replay else baseline.id)
+    ):
+        raise ServiceError(
+            409, "conflict", "未确认草稿不存在或已经变化，请读取当前草稿。", "draft_edit_base"
+        )
+    draft = PlanDraft.model_validate(baseline.payload)
+    if draft.expires_at <= datetime.now(UTC):
+        raise ServiceError(409, "conflict", "原稿已过期，请先刷新。", "draft_expired")
+    require_revision(request, draft.request_revision)
+    return draft
+
+
+def _require_edit(report: ValidationReport) -> None:
+    check = next((c for c in report.checks if c.code == "edit_scope"), None)
+    if check is None or check.status != "verified":
+        raise ServiceError(
+            422,
+            "validation",
+            check.message if check else "当前改程目标未核实，请先询问用户。",
+            check.trace_label
+            if check and check.trace_label.startswith("draft_edit_goal:")
+            else "draft_edit_goal",
+        )
+    # 不能通过自动挪动或删减其他项目让局部改程看起来成功。
+    if conflict := next((c for c in report.checks if c.status == "conflict"), None):
+        raise ServiceError(
+            422,
+            "validation",
+            f"保留旧稿，改程冲突：{conflict.message}",
+            f"draft_edit_conflict:{conflict.code}",
+        )
+
+
 class PlanService:
     def __init__(self, travel: TravelService) -> None:
         self.travel = travel
@@ -94,7 +148,7 @@ class PlanService:
         before_validate: Callable[[ItineraryProposal], None] | None = None,
         on_validated: Callable[[ValidatedProposal], None] | None = None,
     ) -> PlanDraft:
-        """硬冲突不拒绝暂存：先本地修复，修复后（或修不动时）仍暂存并标明未解决冲突。"""
+        """普通规划可展示未解决冲突。受限草稿改程有硬冲突则保留原稿。"""
         draft, final = await self._stage(
             context, arguments, before_validate, on_validated=on_validated
         )
@@ -142,7 +196,7 @@ class PlanService:
             if first and last
             else (),
         )
-        cap = live.usage.run_caps["routes"] if live else None
+        cap = live.usage.run_caps["routes"] if live and live.usage.run_limits else None
         budget = None if cap is None or live is None else cap - live.usage.used.get("routes", 0)
 
         async def validate(candidate: PlanContent) -> ValidationReport:
@@ -196,7 +250,7 @@ class PlanService:
                 if chosen != change.proposal:
                     change = change.model_copy(update={"proposal": chosen})
                     arguments = arguments.model_copy(update={"change": change})
-            explicit_clear = not isinstance(change, InitialStage) and (
+            explicit_clear = isinstance(change, PatchStage) and (
                 "hotel_stays" in change.patch.model_fields_set
                 and not change.patch.hotel_stays
                 or "hotel_evidence_id" in change.patch.model_fields_set
@@ -206,6 +260,17 @@ class PlanService:
             operation_key = operations.key(arguments, scope_run_id=scope.id if scope else None)
             cached = await operations.result(db, context.session_id, "stage_plan", operation_key)
             replay = PlanDraft.model_validate(cached) if cached is not None else None
+            base = None
+            goal = edit_goal(scope.user_text or "") if scope else None
+            if isinstance(change, DraftEditStage) and not goal:
+                raise ServiceError(
+                    422,
+                    "validation",
+                    "请先让用户明确要修改的时段、目标和动作。",
+                    "draft_edit_intent",
+                )
+            if not isinstance(change, PatchStage) and scope and goal:
+                base = await _edit_base(db, context, request, scope.created_at, change, replay)
             if replay is not None and datetime.now(UTC) < replay.expires_at:
                 saved = replay
                 require_revision(request, saved.request_revision)
@@ -227,6 +292,8 @@ class PlanService:
                 report = await validate_proposal(
                     db, context, request, proposal, self.travel.live, on_validated=on_validated
                 )
+                if base:
+                    _require_edit(report)
                 return saved.model_copy(update={"validation": report}), True
             # 缓存草稿已过期：按同样参数重新生成新草稿(旧草稿保持过期)；若证据也过期，
             # 下面的校验会以evidence_stale与重新查询指引拒绝。
@@ -239,6 +306,22 @@ class PlanService:
                         409, "conflict", "已有正式行程，请读取后使用局部patch", "plan_exists"
                     )
                 content = initial_content(change.proposal)
+            elif isinstance(change, DraftEditStage):
+                require_revision(request, change.expected_revision)
+                if base is None or not row or row.id != base.plan_id or row.current_version:
+                    raise ServiceError(
+                        409, "conflict", "请读取正式行程后使用patch。", VERSION_CHANGED
+                    )
+                try:
+                    content = apply_draft_edit(base.content, change)
+                except PatchItemLocked as locked:
+                    raise ServiceError(
+                        422, "validation", str(locked), "patch_item_locked"
+                    ) from None
+                except ValueError:
+                    raise ServiceError(
+                        422, "validation", "原稿项目不存在或改动无效。", "draft_edit_invalid"
+                    ) from None
             else:
                 require_revision(request, change.patch.expected_revision)
                 if row is None or row.id != change.plan_id or previous is None:
@@ -276,13 +359,27 @@ class PlanService:
             report = await validate_proposal(
                 db, context, request, proposal, self.travel.live, on_validated=on_validated
             )
+            if base:
+                _require_edit(report)
+                if isinstance(change, InitialStage):
+                    try:
+                        content = restore_item_ids(base.content, content)
+                    except PatchItemLocked as locked:
+                        raise ServiceError(
+                            422, "validation", str(locked), "patch_item_locked"
+                        ) from None
+                if datetime.now(UTC) >= base.expires_at:
+                    raise ServiceError(409, "conflict", "原稿已过期，请先刷新。", "draft_expired")
+            previous_content = base.content if base else previous.content if previous else None
             draft = PlanDraft(
+                edit_run_id=context.run_id if base else None,
                 plan_id=row.id if row else uuid4(),
                 base_version=row.current_version if row else 0,
                 request_revision=request.revision,
                 content=content,
-                changes=differences(previous.content if previous else None, content),
-                hotel_changed=(
+                changes=differences(previous_content, content),
+                hotel_changed=not base
+                and (
                     previous is None
                     and bool(content.hotel_evidence_id or content.hotel_stays)
                     or previous is not None
@@ -352,11 +449,17 @@ class PlanService:
                     "正式版本已变化（例如刚修改了锁定），请重新生成patch",
                     VERSION_CHANGED,
                 )
+            if draft.edit_run_id:
+                context = RunContext(user_id, draft_row.session_id, draft.edit_run_id)
             report = await validate_proposal(
                 db, context, request, draft.content.proposal(request.revision), self.travel.live
             )
+            if draft.edit_run_id:
+                _require_edit(report)
             scope_checks = tuple(
-                check for check in draft.validation.checks if check.code == "edit_scope"
+                check
+                for check in draft.validation.checks
+                if check.code == "edit_scope" and not draft.edit_run_id
             )
             if report.status == "conflict" or any(
                 check.status == "conflict" for check in scope_checks
@@ -470,7 +573,7 @@ class PlanService:
                     if row.payload["validation"] != persisted:
                         row.payload = {**row.payload, "validation": persisted}
             data = {
-                **draft.model_dump(mode="json", exclude={"content", "validation"}),
+                **draft.model_dump(mode="json", exclude={"content", "validation", "edit_run_id"}),
                 "validation": report.feedback(),
                 "status": "confirmed" if row.confirmed_version else "staged",
                 "expired": displayed_at >= draft.expires_at,

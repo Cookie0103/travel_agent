@@ -9,7 +9,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.domain.draft_feedback import distinct_visits
+from backend.domain.catalog import Place
+from backend.domain.draft_feedback import distinct_visits, sightseeing_ids
 from backend.domain.execution import RunContext, RuntimeEvent
 from backend.domain.hotel_flow import HotelPick, current_picks, flow_from_details, lodging_segments
 from backend.domain.plans import EVALUATION_DRAFT_SCOPE, PlanDraft, draft_request_scope
@@ -24,6 +25,7 @@ from backend.domain.travel_request import (
 from backend.persistence import operations, plans, travel
 from backend.persistence.models import PlanDraftRow
 from backend.services.common import transaction
+from backend.services.draft_feedback import verified_places
 from backend.services.hotels import cards as display_cards
 from backend.services.travel import request_from_row
 from eval.core.database import DatabaseEvaluation
@@ -40,6 +42,7 @@ class Snapshot:
     transport_default: Transport | None = None
     pace_default: str | None = None
     place_identities: Mapping[UUID, str] = field(default_factory=dict)
+    places: Mapping[UUID, Place] = field(default_factory=dict)
 
 
 def draft_coverage(
@@ -136,16 +139,15 @@ async def read_snapshot(business: DatabaseEvaluation, context: RunContext) -> Sn
             if draft
             else ()
         )
-        identities = {
-            r.id: travel.evidence_from_row(r).entity_id for r in evidence if r.kind == "place"
-        }
+        places = verified_places(evidence, request)
     return Snapshot(
         request,
         draft,
         picked.available,
         bool(plan and plan.current_version),
         scope,
-        place_identities=identities,
+        place_identities=sightseeing_ids(places),
+        places=places,
     )
 
 

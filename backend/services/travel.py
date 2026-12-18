@@ -19,6 +19,7 @@ from backend.domain.conversation import (
     Task,
     conversation_view,
 )
+from backend.domain.draft_edits import edit_goal, edit_items
 from backend.domain.evidence import EvidenceKind, EvidenceRecord
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalDataError
@@ -45,7 +46,7 @@ from backend.domain.travel_request import (
     legacy_request,
     tokyo_today,
 )
-from backend.persistence import bookings, operations, plans, runs, sessions, travel
+from backend.persistence import article_reads, bookings, operations, plans, runs, sessions, travel
 from backend.persistence import memory as memory_store
 from backend.persistence.database import Database
 from backend.persistence.models import ChoiceCardRow, TravelRequestRow
@@ -216,13 +217,11 @@ class TravelService:
                 and draft.expires_at > observed_at
             ):
                 try:
-                    await resolve_records(
-                        db,
-                        context,
-                        current,
-                        draft.content.proposal(current.revision).evidence_ids(),
-                        observed_at,
-                    )
+                    ids = draft.content.proposal(current.revision).evidence_ids()
+                    for offset in range(0, len(ids), 50):
+                        await resolve_records(
+                            db, context, current, ids[offset : offset + 50], observed_at
+                        )
                     pending_draft = draft.model_dump(
                         mode="json",
                         include={
@@ -233,6 +232,14 @@ class TravelService:
                             "expires_at",
                         },
                     )
+                    if not draft.base_version:
+                        source = await runs.owned(db, context.user_id, context.run_id)
+                        if (
+                            source
+                            and source.session_id == context.session_id
+                            and (goal := edit_goal(source.user_text or ""))
+                        ):
+                            pending_draft["edit_items"] = edit_items(goal, current, draft.content)
                 except ServiceError:
                     pass  # 旧草稿不作为当前断点；正式历史仍可由用户API读取。
             booking_rows = await bookings.for_session(db, context.user_id, context.session_id)
@@ -637,7 +644,13 @@ class TravelService:
         )
         return result
 
-    async def record_evidence(self, context: RunContext, records: Sequence[EvidenceRecord]) -> None:
+    async def record_evidence(
+        self,
+        context: RunContext,
+        records: Sequence[EvidenceRecord],
+        *,
+        article_key: str | None = None,
+    ) -> None:
         async with transaction(self.database) as db:
             current = request_from_row(await travel.owned_request(db, context))
             if any(not record.applicable(current, datetime.now(UTC)) for record in records):
@@ -672,6 +685,8 @@ class TravelService:
                 else:
                     stored.append(record)
             await travel.add_evidence(db, context, stored)
+            if article_key is not None:
+                await article_reads.record(db, context, article_key, stored)
 
     async def resolve_evidence(
         self, context: RunContext, ids: Sequence[UUID]

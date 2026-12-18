@@ -17,7 +17,7 @@ from backend.domain.execution import (
     terminal_event,
 )
 from backend.domain.plans import PlanDraft
-from backend.persistence import plans
+from backend.persistence import operations, plans
 from backend.persistence.models import EvidenceRow, RunEventRow, TaskRunRow
 
 ACTIVE = ("running", "cancelling")
@@ -97,6 +97,7 @@ async def create(
     mode: str,
     *,
     user_text: str | None = None,
+    run_id: UUID | None = None,
     trace_id: str | None = None,
 ) -> TaskRunRow:
     row = TaskRunRow(
@@ -107,6 +108,8 @@ async def create(
         user_text=prompt if user_text is None else user_text,
         mode=mode,
     )
+    if run_id is not None:
+        row.id = run_id
     if trace_id is not None:
         row.trace_id = trace_id
     db.add(row)
@@ -172,6 +175,39 @@ async def presentations(db: AsyncSession, run_id: UUID) -> tuple[dict[str, objec
     return (*(row.payload for row in reversed(list(rows))), *(row.payload for row in cards))
 
 
+async def _committed_stage(
+    db: AsyncSession, row: TaskRunRow, event: RunEventRow | None
+) -> BusinessResult | None:
+    """进程退出后从同事务回执读已提交的事实，不推断用户已看到或内容仍然有效。"""
+    receipt = await operations.result(db, row.session_id, plans.STAGE_RECEIPT, str(row.id))
+    if not receipt:
+        return None
+    try:
+        if event and receipt.get("call_id") != event.payload.get("tool_call_id"):
+            # 同一工作进程串行暂存。A 已回执，B 已提交但 B 的两条事件都可能仍在队列里。
+            # 仅当现存事件明确早于 B 的调用起点才用 B；之后开始的新调用不能借用 B。
+            started = datetime.fromisoformat(str(receipt["started_at"]))
+            occurred = datetime.fromisoformat(str(event.payload["occurred_at"]))
+            if not started.tzinfo or not occurred.tzinfo or occurred >= started:
+                return None
+        draft_id = UUID(str(receipt["draft_id"]))
+        draft = await plans.draft(db, row.user_id, draft_id)
+        if draft is None or draft.session_id != row.session_id:
+            return None
+        if draft.confirmed_version is not None:
+            return BusinessResult(
+                "confirmed", plan_id=draft.plan_id, version=draft.confirmed_version
+            )
+        return BusinessResult(
+            "draft_staged",
+            draft_id=draft.id,
+            plan_id=draft.plan_id,
+            validation_status=PlanDraft.model_validate(draft.payload).validation.status,
+        )
+    except (KeyError, ValueError):
+        return None
+
+
 async def business_result(db: AsyncSession, row: TaskRunRow) -> BusinessResult | None:
     """Last stage result is independent from runtime completion; old success stays unknown."""
     event = await db.scalar(
@@ -184,6 +220,9 @@ async def business_result(db: AsyncSession, row: TaskRunRow) -> BusinessResult |
         .order_by(RunEventRow.sequence.desc())
         .limit(1)
     )
+    if row.status in {"partial", "cancelled", "failed"}:
+        if committed := await _committed_stage(db, row, event):
+            return committed
     if event is None:
         return None if row.status in ACTIVE else BusinessResult("answer_only")
     if event.payload.get("kind") == "tool_started":

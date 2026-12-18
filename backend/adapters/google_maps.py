@@ -12,6 +12,7 @@ from backend.adapters.external_api import ApiUsage, parse_response, request_json
 from backend.domain.catalog import Place, Source, inferred_indoor, place_category
 from backend.domain.external_data import Coordinates, ExternalDataError, GeoPoint, ProviderDataMode
 from backend.domain.external_data import broad_region as broad_region
+from backend.domain.geo import haversine_m
 from backend.domain.itinerary import RouteEstimate
 from backend.domain.travel_request import Transport
 
@@ -140,6 +141,15 @@ def place_from_response(
             attribution="合成评测数据" if data_mode == "synthetic" else "Google Maps",
             data_mode=data_mode,
         ),
+    )
+
+
+def _plausible_location(geo: GeoPoint, point: Coordinates) -> bool:
+    # locationBias 只影响排序。100 km 仅排除明显漂移，不能证明行政归属。
+    # 广域搜索可跨岛，不以中心距离裁剪。
+    return (
+        geo.broad
+        or haversine_m(geo.latitude, geo.longitude, point.latitude, point.longitude) <= 100_000
     )
 
 
@@ -284,6 +294,7 @@ class GoogleMaps:
         result = tuple(
             place_from_response(item, city, data_mode=self.data_mode)
             for item in parse_response(_Places, payload).places
+            if _plausible_location(geo, item.location)
         )
         for item in result:
             self.places[item.place_id] = item
@@ -296,7 +307,7 @@ class GoogleMaps:
 
     async def details(self, place_id: str, city: str) -> Place:
         if place_id in self.places:
-            return self.places[place_id].model_copy(update={"city": city})
+            return self.places[place_id]
         payload = await request_json(
             self.http,
             self.usage,
@@ -307,9 +318,11 @@ class GoogleMaps:
                 "id,displayName,location,types,regularOpeningHours,googleMapsUri"
             ),
         )
-        place = place_from_response(
-            parse_response(_GooglePlace, payload), city, data_mode=self.data_mode
-        )
+        raw = parse_response(_GooglePlace, payload)
+        geo = self.points.get(city)
+        if f"gplace:{raw.id}" != place_id or (geo and not _plausible_location(geo, raw.location)):
+            raise ExternalDataError("地点详情与请求的身份或城市不符，请重新检索。")
+        place = place_from_response(raw, city, data_mode=self.data_mode)
         self.places[place.place_id] = place
         return place
 

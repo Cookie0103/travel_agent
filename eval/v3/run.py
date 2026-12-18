@@ -40,6 +40,7 @@ from backend.adapters.evaluation_world import EvaluationWorld
 from backend.adapters.tracing import cloud_exporter, push_scores
 from backend.agent.fixture_runtime import FixtureRuntime
 from backend.domain.commerce_market import ScoringMarket
+from backend.domain.draft_feedback import sightseeing_ids
 from backend.domain.evidence import HOTEL_OFFER_FIELDS
 from backend.domain.execution import RunContext, RuntimeEvent, RuntimeOutcome
 from backend.domain.external_data import supplier_refusal
@@ -48,7 +49,6 @@ from backend.domain.tool_facts import EXPERIMENTAL_SKILLS, SkillName
 from backend.domain.travel_request import RequestPatch, city_key, pace_of, tokyo_today
 from backend.limits import ProbeError
 from backend.persistence import memory as memory_rows
-from backend.persistence import travel as travel_rows
 from backend.persistence.models import (
     BookingRow,
     EvidenceRow,
@@ -70,6 +70,7 @@ from backend.providers.claude_agent.paid_eval import (
 )
 from backend.providers.claude_agent.response import cache_totals
 from backend.services.common import transaction
+from backend.services.draft_feedback import verified_places
 from backend.services.hotel_commerce import DisplayScoring
 from backend.services.memory import MemoryService
 from backend.services.memory_extractor import MemoryExtractor
@@ -106,7 +107,15 @@ from eval.v3.phase2_split import (
     split_identity,
 )
 from eval.v3.report import write_reports
-from eval.v3.score import DbFacts, Observation, Score, TurnObs, rule_gate, score_trial
+from eval.v3.score import (
+    SCORING_VERSION,
+    DbFacts,
+    Observation,
+    Score,
+    TurnObs,
+    rule_gate,
+    score_trial,
+)
 from eval.v3.user import ScriptResult, ScriptRunner, StructuredCall
 
 PROFILES = ("human", "default", "relaxed", A7_LONG_PROFILE)
@@ -457,7 +466,7 @@ async def collect(
                 )
             )
         )
-        place_identities = {}
+        place_facts = {}
         if drafts or any(
             isinstance(c, DraftDiffCheck) and c.mode == "only_part" for c in case.checks
         ):
@@ -468,7 +477,7 @@ async def collect(
                     EvidenceRow.kind == "place",
                 )
             )
-            place_identities = {p.id: travel_rows.evidence_from_row(p).entity_id for p in places}
+            place_facts = verified_places(places, request)
         picked = await selected_cards(db, final, request)
         transport_default = (
             await memory_rows.transport_default(db, final.user_id, final.session_id)
@@ -491,7 +500,8 @@ async def collect(
         else None
     )
     draft = PlanDraft.model_validate(latest.payload) if latest is not None else None
-    places_by_day, trip_dates = draft_coverage(request, draft, place_identities)
+    sightseeing = sightseeing_ids(place_facts)
+    places_by_day, trip_dates = draft_coverage(request, draft, sightseeing)
     request_facts = {**request.model_dump(mode="json"), "pace": pace_of(request)}
     if case.seed_id and request.city:
         request_facts["city"] = city_key(request.city)
@@ -576,9 +586,10 @@ async def collect(
             after.saved is not None,
             transport_default=transport_default[0] if transport_default else None,
             pace_default=pace_default,
-            place_identities=place_identities,
+            place_identities=sightseeing,
+            places=place_facts,
         ),
-        place_identities=place_identities,
+        place_identities={ref: p.place_id for ref, p in place_facts.items()},
         before_steps=result.before_steps,
         step_requests=tuple(result.step_requests),
         step_saved_plans=tuple(result.step_saved_plans),
@@ -874,6 +885,7 @@ def trial_row(
         "category": case.category,
         "trial": repeat,
         "repeat": repeat,
+        "scoring_version": SCORING_VERSION,
         "status": "passed" if score.success else "failed",
         "success": score.success,
         "first_pass": score.success
@@ -1511,6 +1523,9 @@ def run_main(
         except (OSError, json.JSONDecodeError):
             print(f"无法续跑：{directory}里没有可读的manifest.json")
             return 2
+        if previous.get("scoring_version") != SCORING_VERSION:
+            print("拒绝续跑：评分口径已更改，保留原始结果并新开评测")
+            return 2
         if (previous.get("case_split") == "holdout") != holdout:
             print("拒绝续跑：盲测和公开评测不能混用")
             return 2
@@ -1654,6 +1669,7 @@ def run_main(
     )
     manifest: dict[str, object] = {
         **previous,
+        "scoring_version": SCORING_VERSION,
         "run_name": run_name,
         "live": args.live,
         "local_model": args.local_model,

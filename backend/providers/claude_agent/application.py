@@ -26,7 +26,8 @@ from backend.domain.execution import (
     error_code,
 )
 from backend.limits import ProbeError, Provider
-from backend.profile import current
+from backend.profile import planning_limits
+from backend.providers.claude_agent.admission import ForegroundSlots as ForegroundSlots
 from backend.providers.claude_agent.live import run_live
 from backend.providers.claude_agent.settings import model_name, provider_name
 from backend.tools.skill_config import SkillConfig
@@ -42,6 +43,7 @@ class GuardedRuntime:
         *,
         provider: Provider | None = None,
         real_data: bool = False,
+        foreground: ForegroundSlots | None = None,
         limit_tool_calls: bool = True,
         evaluation_fault: EvaluationFault | None = None,
         evaluation: Mapping[str, object] | None = None,
@@ -58,6 +60,7 @@ class GuardedRuntime:
         self.selection_market = selection_market
         self.private_workspace = private_workspace
         self.real_data = real_data
+        self.foreground = foreground
         self.limit_tool_calls = limit_tool_calls
         validate_fault(
             evaluation_fault, profile="eval", database_dsn=database_dsn, world=evaluation_world
@@ -112,9 +115,10 @@ class GuardedRuntime:
                 database_dsn=self.database_dsn,
                 emit=forward,
                 cancelled=stop,
-                max_attempts=current().max_attempts,
+                max_attempts=planning_limits(automated=self.limit_tool_calls).max_attempts,
                 provider=self.provider,
                 real_data=self.real_data,
+                foreground=self.foreground,
                 limit_tool_calls=self.limit_tool_calls,
                 evaluation_fault=self.evaluation_fault,
                 evaluation=self.evaluation,

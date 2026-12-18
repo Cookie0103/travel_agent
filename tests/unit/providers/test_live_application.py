@@ -283,7 +283,7 @@ def test_application_business_limit_and_compaction_event_reach_parent(
     forwarded: list[RuntimeEvent] = []
 
     def operation(*args: object, **kwargs: object) -> dict[str, object]:
-        assert kwargs["max_attempts"] == 12
+        assert kwargs["max_attempts"] == 272
         assert kwargs["limit_tool_calls"] is False
         emit = kwargs["emit"]
         assert callable(emit)

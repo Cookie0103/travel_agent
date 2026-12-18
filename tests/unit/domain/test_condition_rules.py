@@ -154,3 +154,104 @@ def test_switching_hotels_warns_on_luggage_and_latest_checkin(
         current, proposal, [hotel_place], {r.evidence_id: r for r in (stop, done, next_hotel)}
     )
     assert {c.code for c in checks if c.status == "unknown"} == flags
+
+
+@pytest.mark.parametrize(
+    ("already_planned", "required"), [(False, True), (True, True), (False, False)]
+)
+def test_rain_switch_cannot_repeat_a_visit_even_with_fresh_evidence(
+    already_planned: bool, required: bool
+) -> None:
+    from backend.domain.draft_feedback import FeedbackFrame, feedback_facts
+    from backend.domain.plans import initial_content
+    from backend.domain.repair import Facts, drops
+
+    current = request().model_copy(
+        update={"hard_constraints": ("雨天备选：需要",) if required else ()}
+    )
+    park = place().model_copy(update={"category": "park", "opening_hours": "24/7", "indoor": False})
+    museum = park.model_copy(update={"place_id": "museum", "category": "museum", "indoor": True})
+    target = record(park, current)
+    backup = record(museum, current)
+    fresh = record(museum, current)
+    second = record(park.model_copy(update={"place_id": "other"}), current)
+    first_item = item(target).model_copy(
+        update={"rain_alternative_place_evidence_id": backup.evidence_id}
+    )
+    next_item = item(
+        fresh if already_planned else second, "2026-11-03T14:00+09:00", "2026-11-03T15:00+09:00"
+    )
+    if not already_planned:
+        next_item = next_item.model_copy(
+            update={"rain_alternative_place_evidence_id": fresh.evidence_id}
+        )
+    proposal = ItineraryProposal(expected_revision=current.revision, items=(first_item, next_item))
+    records = (target, backup, fresh) if already_planned else (target, backup, fresh, second)
+    report = validate_itinerary(
+        current, proposal, records, NOW, weather={(park.city, date(2026, 11, 3)): 90}
+    )
+    problems = [
+        ck for ck in report.checks if ck.code.startswith("rain_plan") and ck.status != "verified"
+    ]
+    assert len(problems) == 1
+    assert problems[0].status == ("conflict" if required else "unknown")
+    assert "重复" in problems[0].message and "另选" in problems[0].message
+    facts = feedback_facts(FeedbackFrame(checks=problems))
+    assert "另选" in facts["rain_outdoor_no_backup"][0]
+    if required:
+        assert not list(drops(initial_content(proposal).items, problems, Facts({}, {}, ())))
+
+
+@pytest.mark.parametrize(
+    "city,category,expected",
+    [
+        ("京都", "museum", "verified"),
+        ("奈良", "museum", "conflict"),
+        ("京都", "train_station", "conflict"),
+    ],
+)
+def test_simultaneous_rain_switches_need_two_usable_sights(
+    city: str, category: str, expected: str
+) -> None:
+    current = request().model_copy(update={"hard_constraints": ("雨天备选：需要",)})
+    outdoor = place().model_copy(
+        update={"category": "park", "opening_hours": "24/7", "indoor": False}
+    )
+    indoor = outdoor.model_copy(update={"category": "museum", "indoor": True, "place_id": "a"})
+    first = record(outdoor, current)
+    second = record(outdoor.model_copy(update={"place_id": "second"}), current)
+    left = record(indoor, current)
+    right = record(
+        indoor.model_copy(update={"place_id": "b", "city": city, "category": category}), current
+    )
+    proposal = ItineraryProposal(
+        expected_revision=current.revision,
+        items=(
+            item(first).model_copy(update={"rain_alternative_place_evidence_id": left.evidence_id}),
+            item(second, "2026-11-03T14:00+09:00", "2026-11-03T15:00+09:00").model_copy(
+                update={"rain_alternative_place_evidence_id": right.evidence_id}
+            ),
+        ),
+    )
+    report = validate_itinerary(
+        current,
+        proposal,
+        (first, second, left, right),
+        NOW,
+        weather={("京都", date(2026, 11, 3)): 90},
+    )
+    checks = [ck for ck in report.checks if ck.code == "rain_plan_required"]
+    assert [ck.status for ck in checks] == ["verified", expected]
+    assert "核对相邻路线" in checks[0].message
+    partial = right.model_copy(update={"value": {"place_id": right.entity_id}})
+    report = validate_itinerary(
+        current,
+        proposal,
+        (first, second, left, partial),
+        NOW,
+        weather={("京都", date(2026, 11, 3)): 90},
+    )
+    assert [ck.status for ck in report.checks if ck.code == "rain_plan_required"] == [
+        "verified",
+        "conflict",
+    ]

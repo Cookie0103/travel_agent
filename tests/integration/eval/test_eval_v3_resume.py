@@ -173,6 +173,22 @@ def test_interrupt_writes_reports_prints_resume_command_and_matches_uninterrupte
         assert (directory / name).read_text() == text  # 与不中断的运行一致
 
 
+def test_resume_never_combines_different_scoring_versions(
+    env: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert start(Script(), monkeypatch, env) == 0
+    directory = only_run(tmp_path)
+    path = directory / "manifest.json"
+    manifest = json.loads(path.read_text())
+    assert manifest.pop("scoring_version")
+    path.write_text(json.dumps(manifest))
+    previous = lines(directory)
+    script = Script()
+    assert start(script, monkeypatch, env, "--resume", str(directory), "--resume-force") == 2
+    assert "评分口径" in capsys.readouterr().out
+    assert not script.calls and lines(directory) == previous
+
+
 def test_resume_refuses_changed_cases_or_selection_unless_forced(
     env: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

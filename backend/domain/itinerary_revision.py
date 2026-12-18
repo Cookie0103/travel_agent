@@ -30,7 +30,7 @@ type Slot = tuple[str, datetime, datetime]
 
 
 _KEEP_REST = re.compile(
-    r"(?:其他|其它|别的|其余)(?:时间和安排)?(?:都|一律)?(?:照旧|不变|保持|不改|(?:不要|别|不)动)"
+    r"(?:其他|其它|别的|其余|(?:上午|下午|晚上){1,2})(?:时间和安排)?(?:都|一律)?(?:照旧|不变|保持|不改|(?:不要|别|不)动)"
 )
 _DATE = re.compile(
     r"(?:第(?:\d{1,2}|[一二三四五六七八九十])天|\d{1,2}月\d{1,2}[日号])(?:上午|下午|晚上|全天)?"
@@ -44,10 +44,18 @@ def limited_edit_target(text: str) -> str | None:
     end = _KEEP_REST.search(text)
     clause = (prefix[1] if prefix else text[: end.start()] if end else "").strip()
     if not clause:
-        if not re.search(r"把(?:早[饭餐]|午[饭餐]|晚[饭餐]|那顿饭)(?:换成|改成|换一家)", text):
+        dated = _DATE.search(text)
+        if not (
+            re.search(r"把(?:早[饭餐]|午[饭餐]|晚[饭餐]|那顿饭)(?:换成|改成|换一家)", text)
+            or dated
+            and re.search(r"换|删|减掉|去掉|移除|取消", text)
+            and (re.search(r"上午|下午|晚上|景点", text) or _MEAL.search(text))
+        ):
             return None
         clause = text
-    if not prefix and not re.search(r"换|改|调整|想去|想吃|替换|重新排", clause):
+    if not prefix and not re.search(
+        r"换|改|调整|想去|想吃|替换|重新排|删|减掉|去掉|移除|取消", clause
+    ):
         return None
     dates = _DATE.findall(clause)
     if len(dates) > 1:

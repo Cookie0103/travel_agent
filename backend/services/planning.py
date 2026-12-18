@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.adapters.live_data import LiveData
 from backend.adapters.open_meteo import cached_rain
 from backend.domain.catalog import Place
+from backend.domain.draft_edits import check_edit_goal, edit_goal
 from backend.domain.evidence import EvidenceRecord, evidence_conditions
 from backend.domain.execution import RunContext
 from backend.domain.hotels import HotelOffer
@@ -183,6 +184,8 @@ async def _revision_check(
     request: TravelRequest,
     proposal: ItineraryProposal,
     records: tuple[EvidenceRecord, ...],
+    live: LiveData | None,
+    report: ValidationReport,
 ) -> ValidationCheck | None:
     source = await limited_edit_source(db, context)
     if source is None:
@@ -206,8 +209,27 @@ async def _revision_check(
             message="没有前一版同会话的草稿或行程，暂无法核对修改范围。",
         )
     previous = before.proposal(request.revision)
-    historical = await requests.find_evidence(db, context, previous.evidence_ids())
-    compared = (*map(requests.evidence_from_row, historical), *records)
+    goal = (
+        edit_goal(source.user_text or "") if draft and not draft.payload["base_version"] else None
+    )
+    if not goal:
+        historical = await requests.find_evidence(db, context, previous.evidence_ids())
+        compared = (*map(requests.evidence_from_row, historical), *records)
+    else:
+        compared = records
+        # 真实地图历史记录只存 ID。只回查本次删除/替换掉的旧地点，不能借此使用过期事实。
+        current_ids = {record.evidence_id for record in records}
+        removed = {item.place_evidence_id for item in previous.items} - current_ids
+        if len(removed) > 1:
+            return ValidationCheck(
+                subject="revision",
+                status="conflict",
+                code="edit_scope",
+                message="只能修改一个项目，请保留其他项目及其证据。",
+            )
+        if removed:
+            old = await resolve_records(db, context, request, tuple(removed), datetime.now(UTC))
+            compared = (*compared, *await hydrate_records(old, live))
     place_ids = {}
     places = {}
     hotels = {}
@@ -220,6 +242,8 @@ async def _revision_check(
         if record.kind == "hotel_offer" and record.status == "verified":
             offer = HotelOffer.model_validate(record.value)
             hotels[record.evidence_id] = (offer.hotel_id, offer.room_type)
+    if goal:
+        return check_edit_goal(goal, request, previous, proposal, places, report.checks)
     return edit_scope_check(
         source.user_text or "",
         request,
@@ -319,7 +343,7 @@ async def validate_proposal(
             place_catalog=conditions.place_catalog,
             weather=conditions.weather,
         )
-        check = await _revision_check(db, context, request, proposal, records)
+        check = await _revision_check(db, context, request, proposal, records, live, report)
         if check is not None:
             status = report.status
             if check.status == "conflict":

@@ -127,9 +127,25 @@ class PatchStage(BaseModel):
     patch: PlanPatch
 
 
+class DraftEditStage(BaseModel):
+    """只修改当前未确认初稿的一项。原稿其余内容由服务端复制。"""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    kind: Literal["draft_edit"]
+    draft_id: UUID
+    expected_revision: int = Field(strict=True, ge=0)
+    operation: Operation = Field(
+        description="原时段换点用update，删点用remove，仅明确要求的用餐空档可add。"
+    )
+    next_route_evidence_id: UUID | None = Field(
+        default=None,
+        description="修改后同日下一项的入站路段证据。若下一项变成当天首项则省略。",
+    )
+
+
 class StageInput(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    change: Annotated[InitialStage | PatchStage, Field(discriminator="kind")]
+    change: Annotated[InitialStage | PatchStage | DraftEditStage, Field(discriminator="kind")]
 
 
 class ItemDiff(BaseModel):
@@ -166,6 +182,7 @@ def draft_request_scope(request: TravelRequest) -> dict[str, JsonValue]:
 class PlanDraft(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     draft_id: UUID = Field(default_factory=uuid4)
+    edit_run_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
     plan_id: UUID
     base_version: int
     request_revision: int
@@ -185,7 +202,9 @@ class PlanDraft(BaseModel):
         if self.repairs:
             guidance += "。repairs是服务端自动做的改动（含去掉的景点），回复里必须逐条写明"
         return {
-            **self.model_dump(mode="json", exclude={"content", "changes", "validation"}),
+            **self.model_dump(
+                mode="json", exclude={"content", "changes", "validation", "edit_run_id"}
+            ),
             "validation": self.validation.feedback(),
             "changes": [change.model_dump(mode="json") for change in self.changes[:6]],
             "change_count": len(self.changes),
@@ -215,8 +234,18 @@ def initial_content(proposal: ItineraryProposal) -> PlanContent:
 def apply_plan_patch(current: SavedPlan, patch: PlanPatch) -> PlanContent:
     if patch.base_version != current.version:
         raise ValueError("正式行程版本已变化")
-    items = list(current.content.items)
-    for operation in patch.operations:
+    items = _apply_operations(current.content, patch.operations)
+    hotel, stays = current.content.hotel_evidence_id, current.content.hotel_stays
+    if "hotel_stays" in patch.model_fields_set:
+        hotel, stays = None, patch.hotel_stays or ()
+    elif "hotel_evidence_id" in patch.model_fields_set:
+        hotel, stays = patch.hotel_evidence_id, ()
+    return PlanContent(items=tuple(items), hotel_evidence_id=hotel, hotel_stays=stays)
+
+
+def _apply_operations(content: PlanContent, operations: tuple[Operation, ...]) -> list[PlanItem]:
+    items = list(content.items)
+    for operation in operations:
         if isinstance(operation, AddItem):
             if operation.after_item_id is None:
                 index = 0
@@ -242,12 +271,30 @@ def apply_plan_patch(current: SavedPlan, patch: PlanPatch) -> PlanContent:
             items.pop(index)
         else:
             items[index] = PlanItem(item_id=operation.item_id, **operation.item.model_dump())
-    hotel, stays = current.content.hotel_evidence_id, current.content.hotel_stays
-    if "hotel_stays" in patch.model_fields_set:
-        hotel, stays = None, patch.hotel_stays or ()
-    elif "hotel_evidence_id" in patch.model_fields_set:
-        hotel, stays = patch.hotel_evidence_id, ()
-    return PlanContent(items=tuple(items), hotel_evidence_id=hotel, hotel_stays=stays)
+    return items
+
+
+def apply_draft_edit(content: PlanContent, change: DraftEditStage) -> PlanContent:
+    operation = change.operation
+    items = _apply_operations(content, (operation,))
+    if not 1 <= len(items) <= PLAN_ITEM_LIMIT:
+        raise ValueError("项目数量不适用")
+    # 唯一允许连带变更的是后继的入站路线，锁定项的内容与时刻始终保留。
+    if isinstance(operation, AddItem):
+        anchor = operation.after_item_id
+        successor = 1 + next((i + 1 for i, v in enumerate(content.items) if v.item_id == anchor), 0)
+    else:
+        successor = next(i for i, v in enumerate(content.items) if v.item_id == operation.item_id)
+        if isinstance(operation, UpdateItem):
+            successor += 1
+    if successor < len(items):
+        old = items[successor]
+        items[successor] = old.model_copy(
+            update={"route_evidence_id": change.next_route_evidence_id}
+        )
+    elif change.next_route_evidence_id is not None:
+        raise ValueError("不存在后继路段")
+    return content.model_copy(update={"items": tuple(items)})
 
 
 def stays_of(

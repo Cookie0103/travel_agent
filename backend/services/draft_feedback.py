@@ -1,13 +1,24 @@
 """隔离评测工具调用时的服务器事实，同时用于离线回放和即时提示。"""
 
+from collections.abc import Iterable
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from backend.domain.draft_feedback import SCOPE_NAMES, FeedbackFrame, minimum_place_gaps
+from pydantic import ValidationError
+
+from backend.domain.catalog import Place
+from backend.domain.draft_feedback import (
+    SCOPE_NAMES,
+    FeedbackFrame,
+    minimum_place_gaps,
+    sightseeing_ids,
+)
 from backend.domain.execution import RunContext
 from backend.domain.hotel_flow import current_picks, flow_from_details, is_skipped, lodging_segments
 from backend.domain.plans import EVALUATION_DRAFT_SCOPE, PlanDraft, PlanItem
+from backend.domain.travel_request import TravelRequest
 from backend.persistence import operations, plans, travel
+from backend.persistence.models import EvidenceRow
 from backend.services.common import transaction
 from backend.services.conversation import stored_state
 from backend.services.travel import TravelService, request_from_row
@@ -23,6 +34,30 @@ STATE_TOOLS = frozenset(
         "get_saved_plan",
     }
 )
+
+
+def verified_places(rows: Iterable[EvidenceRow], request: TravelRequest) -> dict[UUID, Place]:
+    """提示和判分均只采信当前有效的地点事实，不补查供应商，不从备注猜分类。"""
+    observed_at = datetime.now(UTC)
+    result = {}
+    for row in rows:
+        if row.kind != "place" or row.invalidated:
+            continue
+        try:
+            record = travel.evidence_from_row(row)
+            if (
+                record.kind != "place"
+                or record.status != "verified"
+                or not record.applicable(request, observed_at)
+            ):
+                continue
+            place = Place.model_validate(record.value)
+        except ValidationError:
+            # 实时地点持久记录可能只有 ID 和城市，不能据此推断营业用途。
+            continue
+        if record.evidence_id == row.id and record.entity_id == place.place_id:
+            result[row.id] = place
+    return result
 
 
 async def observe_feedback(
@@ -79,17 +114,10 @@ async def observe_feedback(
             frame.checks = list(staged.validation.checks)
             items = staged.content.items
             rows = await travel.find_evidence(db, context, [i.place_evidence_id for i in items])
-            names = {}
-            identities = {}
-            for evidence in rows:
-                record = travel.evidence_from_row(evidence)
-                identities[evidence.id] = record.entity_id
-                value = record.value
-                if isinstance(value, dict):
-                    names[evidence.id] = str(value.get("name") or record.entity_id)
-
+            places = verified_places(rows, request)
+            names = {ref: place.name for ref, place in places.items()}
             frame.below_minimum = minimum_place_gaps(
-                request.start_date, request.end_date, items, identities
+                request.start_date, request.end_date, items, sightseeing_ids(places)
             )
 
             def item_label(item: PlanItem) -> str:

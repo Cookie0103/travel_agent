@@ -522,6 +522,17 @@ def fresh_items(
                 if option.evidence_id not in visited
                 and opening_state(option.opening_hours, start, end) == "open"
             ]
+            if category == "rain_day":
+                # 优先使用以后会闭馆的场馆，给末日保留可用室内地点。
+                opened.sort(
+                    key=lambda option: sum(
+                        opening_state(
+                            option.opening_hours, start + timedelta(days=n), end + timedelta(days=n)
+                        )
+                        == "open"
+                        for n in range(1, (last - day).days + 1)
+                    )
+                )
             if not items and category in {"rain_day", "reservation"}:
                 destination = candidates[0]  # 首个查询的真实必去点。
                 assert destination in opened, destination
@@ -535,6 +546,7 @@ def fresh_items(
             backup = None
             if category == "rain_day" and not destination.indoor:
                 backup = next(option.evidence_id for option in opened if option.indoor)
+                visited.add(backup)  # 雨天启用该备选时，后续原安排不能重复游览。
             visited.add(destination.evidence_id)
             items.append(
                 ProposedItem(

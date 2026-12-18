@@ -18,7 +18,7 @@ from backend.domain.commerce_market import ScoringMarket
 from backend.domain.conversation import Task
 from backend.domain.execution import RunContext
 from backend.persistence.database import Database
-from backend.profile import current
+from backend.profile import current, planning_limits
 from backend.services.memory import MemoryService
 from backend.services.travel import TravelService
 from backend.tools.contracts import ToolResult
@@ -65,11 +65,17 @@ class DatabaseTools:
         *,
         real_data: bool = False,
         limit_tool_calls: bool = True,
+        v3_evaluation: bool = False,
         evaluation_fault: EvaluationFault | None = None,
         evaluation_world: EvaluationWorld | None = None,
         selection_market: ScoringMarket | None = None,
     ) -> None:
         self.loop = loop
+        self.limits = (
+            planning_limits(automated=limit_tool_calls)
+            if real_data or v3_evaluation or not limit_tool_calls
+            else current()
+        )
         self.supplier_url = supplier_url
         self.travel = TravelService(
             database,
@@ -80,15 +86,15 @@ class DatabaseTools:
                 evaluation_world,
             )
             if evaluation_fault
-            else LiveData.from_environment(os.environ, database)
+            else LiveData.from_environment(os.environ, database, run_limits=False)
             if real_data
             else None,
             display_scoring=selection_market,
         )
         self.executor = TravelToolExecutor(
             self.travel,
-            max_calls=current().max_calls if limit_tool_calls else None,
-            max_validations=current().max_validations,
+            max_calls=self.limits.max_calls,
+            max_validations=self.limits.max_validations,
         )
         self.executor.bookings.supplier = SupplierClient(supplier_url)
 
@@ -243,6 +249,7 @@ async def database_tools(
     *,
     real_data: bool = False,
     limit_tool_calls: bool = True,
+    v3_evaluation: bool = False,
     evaluation_fault: EvaluationFault | None = None,
     evaluation_world: EvaluationWorld | None = None,
     selection_market: ScoringMarket | None = None,
@@ -258,6 +265,7 @@ async def database_tools(
             supplier_url,
             real_data=real_data,
             limit_tool_calls=limit_tool_calls,
+            v3_evaluation=v3_evaluation,
             evaluation_fault=evaluation_fault,
             evaluation_world=evaluation_world,
             selection_market=selection_market,

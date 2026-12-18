@@ -214,6 +214,8 @@ def drops(
     involved = {item_index(check.subject) for check in bad} - {None}
     if any(check.code == "repeated_place_warning" for check in bad):
         involved |= later
+    # 缺可行备选时需要重新选点；删除原活动会掩盖未完成的雨天要求。
+    involved -= {item_index(c.subject) for c in bad if c.code == "rain_plan_required"}
     for i in sorted(
         (j for j in involved if isinstance(j, int)), key=lambda j: (j not in later, -j)
     ):

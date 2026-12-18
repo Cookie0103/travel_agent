@@ -36,7 +36,7 @@ async def test_user_and_automation_tool_limits(
         system: str,
         **kwargs: object,
     ) -> dict[str, object]:
-        for _ in range(cap):
+        for _ in range(limit):
             result = await executor.execute(context, "load_skill", {"name": "hotel-comparison"})
             assert result.code is None
         last = await executor.execute(context, "load_skill", {"name": "hotel-comparison"})
@@ -52,7 +52,28 @@ async def test_user_and_automation_tool_limits(
         "cli_version": "offline",
         "database_dsn": "postgresql+psycopg://localhost/offline",
     }
+    limit = 256
     user = await worker.run({**payload, "limit_tool_calls": False}, tmp_path)
     assert user["error"] is None
+    evaluation = await worker.run({**payload, "v3_skill_evaluation": True}, tmp_path)
+    assert evaluation == {"error": "blocked", "detail": ("tool_call_cap",)}
+    limit = cap
     development = await worker.run(payload, tmp_path)
     assert development == {"error": "blocked", "detail": ("tool_call_cap",)}
+
+
+@pytest.mark.parametrize("profile", ["default", "relaxed", "human"])
+def test_planning_limits_support_two_week_itinerary(
+    profile: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from backend.profile import current, planning_limits
+
+    monkeypatch.setenv("TRAVEL_PROFILE", profile)
+    for automated in (True, False):
+        limits = planning_limits(automated=automated)
+        assert limits.max_calls == (256 if automated else None)
+        assert limits.max_turns is None and limits.max_validations is None
+        assert limits.max_attempts is not None and limits.max_attempts > 256
+        assert limits.daily_defaults == current().daily_defaults
+        assert limits.run_timeout == current().run_timeout
+        assert all(cap is None for cap in limits.run_caps.values())

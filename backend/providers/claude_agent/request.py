@@ -19,8 +19,11 @@ _CLI_DATE = re.compile(r"(?m)^Today's date is (?:now )?\d{4}-\d{2}-\d{2}\.$")
 INPUT_MARGIN_NUM, INPUT_MARGIN_DEN, INPUT_OVERHEAD_TOKENS = 5, 4, 1024
 
 
-def request_byte_limit(model: str) -> int:
-    """DeepSeek 规划需要更多工具上下文；其他线路保留原预算验证边界。"""
+def request_byte_limit(model: str, *, model_output: bool = False) -> int:
+    """完整规划按模型的输入规模设置传输保护，旧协议探针仍使用原始字节边界。"""
+    if model_output:
+        # 这是 JSON 的内存上限，不能当作分词结果；实际窗口仍由模型和 SDK 决定。
+        return max(MAX_BYTES, price_for(model).input_limit * 4)
     return DEEPSEEK_MAX_BYTES if model.startswith("deepseek-") else MAX_BYTES
 
 
@@ -51,7 +54,7 @@ def validate_request(
     evaluation_today: date | None = None,
     model_output: bool = False,
 ) -> Request:
-    limit = request_byte_limit(model)
+    limit = request_byte_limit(model, model_output=model_output)
     if len(body) > limit:
         raise RequestTooLarge(len(body), limit, "ingress")
     try:

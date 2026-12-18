@@ -275,7 +275,7 @@ DEFINITIONS = (
     ),
     ToolDefinition(
         "stage_plan_change",
-        "暂存初始行程或稳定item_id的局部patch，返回差异与校验；不保存正式版本，不接受锁定项改动。"
+        "新行程用initial，正式行程用patch。未确认初稿单项换点、删点、补餐用draft_edit，传原draft_id、expected_revision与一个operation，重算相邻路线。返回差异与校验，不保存正式版本，不接受锁定项改动。"
         "初稿按每日可用时段排：首日从已确认抵达起，末日结束在车站或机场，"
         "从返程时间为交通和办理手续留缓冲，飞机至少2小时。抵达/离开时间不确定按全天安排，注明假设且不写入hard_constraints，"
         "保留已明确的出行方式。只改一处的请求用稳定item_id并保留其他时段。",

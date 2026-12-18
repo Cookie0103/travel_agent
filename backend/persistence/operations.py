@@ -6,11 +6,14 @@ from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from uuid import UUID
 
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.domain.plans import PatchStage, StageInput
 from backend.domain.travel_request import ConditionSource, ConversationRequestPatch, RequestPatch
 from backend.persistence.models import BusinessOperationRow
+
+MESSAGE_OPTIONS = "message_options"
 
 
 def serialize(value: object) -> str:
@@ -94,3 +97,18 @@ async def replace(
     row = await db.get(BusinessOperationRow, (session_id, name, key))
     assert row is not None
     row.payload = result
+
+
+async def record_receipt(
+    db: AsyncSession, session_id: UUID, name: str, key: str, payload: dict[str, object]
+) -> None:
+    """同一执行中的重复操作只保留最后一份提交引用。与业务写入共用当前事务。"""
+    statement = insert(BusinessOperationRow).values(
+        session_id=session_id, name=name, key=key, payload=payload
+    )
+    await db.execute(
+        statement.on_conflict_do_update(
+            index_elements=["session_id", "name", "key"],
+            set_={"payload": statement.excluded.payload},
+        )
+    )

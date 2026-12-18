@@ -5,6 +5,7 @@ import os
 import subprocess
 import time
 from collections.abc import Mapping
+from contextlib import nullcontext
 from pathlib import Path
 from threading import Event
 from typing import get_args
@@ -24,8 +25,9 @@ from backend.domain.execution import (
 )
 from backend.limits import LOCAL_MODEL, ProbeError, Provider, Settings
 from backend.mcp.bridge import sdk_tool_name
-from backend.profile import A7_LONG, current
+from backend.profile import A7_LONG, current, planning_limits
 from backend.providers.claude_agent import http as upstream
+from backend.providers.claude_agent.admission import ForegroundSlots
 from backend.providers.claude_agent.budget import Budget
 from backend.providers.claude_agent.environment import find_cli, worker_environment
 from backend.providers.claude_agent.evaluation import (
@@ -127,6 +129,7 @@ def run_live(
     evaluation_variant: EvaluationVariant = "full",
     provider: Provider | None = None,
     real_data: bool = False,
+    foreground: ForegroundSlots | None = None,
     limit_tool_calls: bool = True,
     evaluation_fault: EvaluationFault | None = None,
     evaluation: Mapping[str, object] | None = None,
@@ -174,7 +177,11 @@ def run_live(
         )
     except ValueError as error:
         raise ProbeError("validation", str(error)) from None
-    attempt_limit = current().max_attempts
+    attempt_limit = (
+        planning_limits(automated=limit_tool_calls)
+        if database_dsn and not persona_judge and workflow is None
+        else current()
+    ).max_attempts
     if (
         judge_kind not in get_args(JudgeKind.__value__)
         or judge_combo_invalid(
@@ -190,7 +197,7 @@ def run_live(
         or (workflow is not None and database_dsn is None)
         or type(persona_judge) is not bool
     ):
-        raise ProbeError("validation", f"对照需数据库工具；请求上限须为1至{current().max_attempts}")
+        raise ProbeError("validation", f"对照需数据库工具；请求上限须为1至{attempt_limit}")
     local_evaluation = provider == "ollama"
     if not local_evaluation and current() is A7_LONG:
         raise ProbeError("blocked", "A7 长档仅用于 Ollama v3 评测")
@@ -245,7 +252,12 @@ def run_live(
         finally:
             upstream.run_trace.reset(token)
 
-    with exclusive(budget.path.parent / slot):
+    path = budget.path.parent / slot
+    if foreground is not None:
+        if not real_data or phase2 or persona_judge or database_dsn is None:
+            raise ProbeError("blocked", "只有前台业务执行可使用已有准入")
+        foreground.claim(context, path)
+    with nullcontext() if foreground is not None else exclusive(path):
         if event_path.exists():
             raise ProbeError("conflict", "此run已有执行记录，不能自动重复付费执行")
         guard = Guard(
