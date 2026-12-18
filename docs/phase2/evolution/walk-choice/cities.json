@@ -1,0 +1,3027 @@
+{
+  "model": "deepseek-flash",
+  "provider_data": "synthetic",
+  "runtime": "Claude Agent SDK",
+  "batches": {
+    "hotels": {
+      "http_200": 55,
+      "ledger_settled": 55,
+      "cny": "0.37674020",
+      "start": "2026-12-18T12:28:05.964077+00:00",
+      "end": "2026-12-18T12:31:22.561897+00:00",
+      "ledger_batch_sha256": "186c1226228d64db269c65e6d56203a95b163780bbd2eadbcc7dbf0f9149d7b9",
+      "outside_foreground_spans": 14
+    },
+    "1": {
+      "http_200": 34,
+      "ledger_settled": 34,
+      "cny": "0.22228688",
+      "start": "2026-12-18T12:32:07.053713+00:00",
+      "end": "2026-12-18T12:33:55.267473+00:00",
+      "ledger_batch_sha256": "8b7e71cf386583f12158e1f1b583b02f33cee3e4331a8a563866ee20d3f5bf49"
+    },
+    "1b": {
+      "http_200": 48,
+      "ledger_settled": 48,
+      "cny": "0.30841828",
+      "start": "2026-12-18T12:34:28.146287+00:00",
+      "end": "2026-12-18T12:37:03.867735+00:00",
+      "ledger_batch_sha256": "6d20c5920bd10d9d582ceac03fc6e4a852408447b4cb899198cdcfacefd8f114"
+    },
+    "2": {
+      "http_200": 44,
+      "ledger_settled": 44,
+      "cny": "0.28582428",
+      "start": "2026-12-18T12:37:09.459383+00:00",
+      "end": "2026-12-18T12:39:32.979769+00:00",
+      "ledger_batch_sha256": "29d62463fdbf5b09b2dbdd275bd35fdc9712f1a3be2d50dc48d5f1b9a015fbd2"
+    },
+    "2b": {
+      "http_200": 30,
+      "ledger_settled": 30,
+      "cny": "0.23799256",
+      "start": "2026-12-18T12:40:14.885726+00:00",
+      "end": "2026-12-18T12:42:10.405813+00:00",
+      "ledger_batch_sha256": "78077b2a46c5e7ed5c25aa9418c9e47c8ea10fef4cebfbd7fc8de06bb5499b2b"
+    },
+    "T1": {
+      "http_200": 35,
+      "ledger_settled": 35,
+      "cny": "0.24326732",
+      "start": "2026-12-18T12:42:16.594544+00:00",
+      "end": "2026-12-18T12:44:16.032633+00:00",
+      "ledger_batch_sha256": "0c786c72a129856bc3a91c4e945bbcb2fe696122d1babaf7167bf02d6cbf73ca"
+    },
+    "T2": {
+      "http_200": 29,
+      "ledger_settled": 29,
+      "cny": "0.23590264",
+      "start": "2026-12-18T12:44:20.790049+00:00",
+      "end": "2026-12-18T12:46:00.125261+00:00",
+      "ledger_batch_sha256": "01a6ae78e35413ac9f208518b91a3a2bb589f1b0bc54f35ecf934acd41c0c6fe"
+    }
+  },
+  "hotel": [
+    {
+      "case_id": "rf-fault-01-b",
+      "trial": 1,
+      "total_s": 42.669,
+      "success": true,
+      "max_turn_s": 12.031501,
+      "cost_cny": "0.07299620",
+      "conditional_reply_count": 2,
+      "hotel_events": [
+        {
+          "code": null,
+          "offers": 0,
+          "attempts": 1,
+          "failure": null,
+          "recovered_from": null
+        },
+        {
+          "code": "validation",
+          "offers": 0,
+          "attempts": 0,
+          "failure": null,
+          "recovered_from": null
+        },
+        {
+          "code": null,
+          "offers": 0,
+          "attempts": 1,
+          "failure": null,
+          "recovered_from": null
+        },
+        {
+          "code": null,
+          "offers": 0,
+          "attempts": 1,
+          "failure": null,
+          "recovered_from": null
+        }
+      ],
+      "turns": 4,
+      "tools": 7,
+      "model_calls": 10,
+      "input_tokens_with_cache": 152813,
+      "output_tokens": 865
+    },
+    {
+      "case_id": "rf-fault-01-b",
+      "trial": 2,
+      "total_s": 32.745,
+      "success": true,
+      "max_turn_s": 8.181087,
+      "cost_cny": "0.05341272",
+      "conditional_reply_count": 2,
+      "hotel_events": [
+        {
+          "code": null,
+          "offers": 0,
+          "attempts": 1,
+          "failure": null,
+          "recovered_from": null
+        },
+        {
+          "code": null,
+          "offers": 0,
+          "attempts": 1,
+          "failure": null,
+          "recovered_from": null
+        },
+        {
+          "code": null,
+          "offers": 0,
+          "attempts": 1,
+          "failure": null,
+          "recovered_from": null
+        }
+      ],
+      "turns": 3,
+      "tools": 3,
+      "model_calls": 6,
+      "input_tokens_with_cache": 89258,
+      "output_tokens": 571
+    },
+    {
+      "case_id": "rf-fault-02-a",
+      "trial": 1,
+      "total_s": 26.849,
+      "success": true,
+      "max_turn_s": 8.883427,
+      "cost_cny": "0.05929140",
+      "conditional_reply_count": 0,
+      "hotel_events": [
+        {
+          "code": null,
+          "offers": 15,
+          "attempts": 2,
+          "failure": "rate_limited",
+          "recovered_from": "rate_limited"
+        }
+      ],
+      "turns": 3,
+      "tools": 3,
+      "model_calls": 6,
+      "input_tokens_with_cache": 100831,
+      "output_tokens": 474
+    },
+    {
+      "case_id": "rf-fault-02-a",
+      "trial": 2,
+      "total_s": 28.361,
+      "success": true,
+      "max_turn_s": 10.01135,
+      "cost_cny": "0.05968640",
+      "conditional_reply_count": 0,
+      "hotel_events": [
+        {
+          "code": "validation",
+          "offers": 0,
+          "attempts": null,
+          "failure": null,
+          "recovered_from": null
+        },
+        {
+          "code": null,
+          "offers": 15,
+          "attempts": 2,
+          "failure": "rate_limited",
+          "recovered_from": "rate_limited"
+        }
+      ],
+      "turns": 3,
+      "tools": 4,
+      "model_calls": 6,
+      "input_tokens_with_cache": 100934,
+      "output_tokens": 552
+    },
+    {
+      "case_id": "rf-fault-02-b",
+      "trial": 1,
+      "total_s": 33.97,
+      "success": true,
+      "max_turn_s": 11.40278,
+      "cost_cny": "0.07137708",
+      "conditional_reply_count": 0,
+      "hotel_events": [
+        {
+          "code": null,
+          "offers": 15,
+          "attempts": 2,
+          "failure": "timeout",
+          "recovered_from": "timeout"
+        },
+        {
+          "code": null,
+          "offers": 15,
+          "attempts": 2,
+          "failure": "timeout",
+          "recovered_from": "timeout"
+        }
+      ],
+      "turns": 3,
+      "tools": 5,
+      "model_calls": 7,
+      "input_tokens_with_cache": 133376,
+      "output_tokens": 852
+    },
+    {
+      "case_id": "rf-fault-02-b",
+      "trial": 2,
+      "total_s": 29.47,
+      "success": true,
+      "max_turn_s": 10.399381,
+      "cost_cny": "0.05997640",
+      "conditional_reply_count": 0,
+      "hotel_events": [
+        {
+          "code": null,
+          "offers": 15,
+          "attempts": 2,
+          "failure": "timeout",
+          "recovered_from": "timeout"
+        }
+      ],
+      "turns": 3,
+      "tools": 4,
+      "model_calls": 6,
+      "input_tokens_with_cache": 101603,
+      "output_tokens": 464
+    }
+  ],
+  "summary": {
+    "main": {
+      "A": {
+        "first_seen": 12,
+        "second_ok": 5,
+        "structure": 5,
+        "slot_and_task": 3,
+        "no_orders": 12,
+        "pass_edit": 3,
+        "n": 12,
+        "slot": {
+          "misplaced": 3,
+          "matched": 7,
+          "unresolved": 2
+        },
+        "edit_calls": 52,
+        "edit_tools": 58,
+        "cost": "0.54313660",
+        "elapsed": {
+          "median": 22.625,
+          "max": 42.08
+        },
+        "edit_elapsed": {
+          "median": 13.485,
+          "max": 28.3
+        },
+        "first_elapsed": {
+          "median": 9.355,
+          "max": 13.94
+        },
+        "both_structure": 2,
+        "both_slot_and_task": 0,
+        "both_second_ok": 2
+      },
+      "E": {
+        "first_seen": 12,
+        "second_ok": 11,
+        "structure": 11,
+        "slot_and_task": 9,
+        "no_orders": 12,
+        "pass_edit": 8,
+        "n": 12,
+        "slot": {
+          "matched": 9,
+          "unresolved": 2,
+          "misplaced": 1
+        },
+        "edit_calls": 37,
+        "edit_tools": 26,
+        "cost": "0.51138540",
+        "elapsed": {
+          "median": 20.095,
+          "max": 27.77
+        },
+        "edit_elapsed": {
+          "median": 11.22,
+          "max": 16.22
+        },
+        "first_elapsed": {
+          "median": 8.81,
+          "max": 14.75
+        },
+        "both_structure": 5,
+        "both_slot_and_task": 3,
+        "both_second_ok": 5
+      },
+      "structure": {
+        "wins": [
+          "E21x",
+          "E31x",
+          "E41x",
+          "E12x",
+          "E22x",
+          "E42x"
+        ],
+        "losses": []
+      },
+      "second_ok": {
+        "wins": [
+          "E21x",
+          "E31x",
+          "E41x",
+          "E12x",
+          "E22x",
+          "E42x"
+        ],
+        "losses": []
+      },
+      "slot_and_task": {
+        "wins": [
+          "E01x",
+          "E31x",
+          "E12x",
+          "E22x",
+          "E42x",
+          "E52x"
+        ],
+        "losses": []
+      },
+      "first_slot": {
+        "wins": [
+          "E01x",
+          "E31x",
+          "E42x",
+          "E52x"
+        ],
+        "losses": [
+          "E21x",
+          "E32x"
+        ]
+      }
+    },
+    "transfer": {
+      "E": {
+        "first_seen": 6,
+        "second_ok": 6,
+        "structure": 6,
+        "slot_and_task": 2,
+        "no_orders": 6,
+        "pass_edit": 4,
+        "n": 6,
+        "slot": {
+          "matched": 2,
+          "unresolved": 3,
+          "misplaced": 1
+        },
+        "edit_calls": 19,
+        "edit_tools": 13,
+        "cost": "0.24628932",
+        "elapsed": {
+          "median": 21.365,
+          "max": 28.02
+        },
+        "edit_elapsed": {
+          "median": 11.18,
+          "max": 14.31
+        },
+        "first_elapsed": {
+          "median": 9.89,
+          "max": 17.74
+        },
+        "both_structure": 3,
+        "both_slot_and_task": 0,
+        "both_second_ok": 3
+      },
+      "F": {
+        "first_seen": 6,
+        "second_ok": 5,
+        "structure": 5,
+        "slot_and_task": 3,
+        "no_orders": 6,
+        "pass_edit": 3,
+        "n": 6,
+        "slot": {
+          "unresolved": 2,
+          "matched": 4
+        },
+        "edit_calls": 16,
+        "edit_tools": 11,
+        "cost": "0.23288064",
+        "elapsed": {
+          "median": 14.89,
+          "max": 18.33
+        },
+        "edit_elapsed": {
+          "median": 10.61,
+          "max": 13.52
+        },
+        "first_elapsed": {
+          "median": 4.975,
+          "max": 9.94
+        },
+        "both_structure": 2,
+        "both_slot_and_task": 1,
+        "both_second_ok": 2
+      },
+      "structure": {
+        "wins": [],
+        "losses": [
+          "F62x"
+        ]
+      },
+      "second_ok": {
+        "wins": [],
+        "losses": [
+          "F62x"
+        ]
+      },
+      "slot_and_task": {
+        "wins": [
+          "F81x",
+          "F72x"
+        ],
+        "losses": [
+          "F61x"
+        ]
+      },
+      "first_slot": {
+        "wins": [
+          "F81x",
+          "F62x",
+          "F72x"
+        ],
+        "losses": [
+          "F61x"
+        ]
+      }
+    }
+  },
+  "trials": [
+    {
+      "spec": "A01x",
+      "city": "大阪",
+      "repeat": 1,
+      "arm": "A",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 8.81,
+      "first_tools": 4,
+      "edit_elapsed": 13.22,
+      "edit_requests": 4,
+      "requests": 7,
+      "usage_cny": "0.04645820",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 22.04,
+      "model_calls": 7,
+      "input_tokens_with_cache": 125791,
+      "output_tokens": 1178,
+      "layout_slot": "misplaced",
+      "strict_slot": "misplaced",
+      "unauthorized": false,
+      "first_slot": "misplaced",
+      "first_tags": [
+        "wrong_place_slot"
+      ],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E01x",
+      "city": "大阪",
+      "repeat": 1,
+      "arm": "E",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 9.57,
+      "first_tools": 2,
+      "edit_elapsed": 11.33,
+      "edit_requests": 3,
+      "requests": 6,
+      "usage_cny": "0.04368012",
+      "swap": true,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 20.9,
+      "model_calls": 6,
+      "input_tokens_with_cache": 104899,
+      "output_tokens": 1222,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E11x",
+      "city": "东京",
+      "repeat": 1,
+      "arm": "E",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 7.48,
+      "first_tools": 1,
+      "edit_elapsed": 11.95,
+      "edit_requests": 4,
+      "requests": 6,
+      "usage_cny": "0.04334240",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 19.43,
+      "model_calls": 6,
+      "input_tokens_with_cache": 107096,
+      "output_tokens": 996,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "A11x",
+      "city": "东京",
+      "repeat": 1,
+      "arm": "A",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 6.8,
+      "first_tools": 1,
+      "edit_elapsed": 13.34,
+      "edit_requests": 4,
+      "requests": 6,
+      "usage_cny": "0.04277804",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 20.15,
+      "model_calls": 6,
+      "input_tokens_with_cache": 105931,
+      "output_tokens": 958,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "A21x",
+      "city": "札幌",
+      "repeat": 1,
+      "arm": "A",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 5,
+      "first_elapsed": 13.94,
+      "first_tools": 4,
+      "edit_elapsed": 13.63,
+      "edit_requests": 4,
+      "requests": 9,
+      "usage_cny": "0.04602812",
+      "swap": false,
+      "tools": [
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "search_places",
+          null,
+          2
+        ],
+        [
+          "search_places",
+          null,
+          0
+        ],
+        [
+          "search_places",
+          null,
+          3
+        ]
+      ],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": false,
+      "review_both_venues": false,
+      "elapsed": 27.57,
+      "model_calls": 9,
+      "input_tokens_with_cache": 157775,
+      "output_tokens": 1134,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": false,
+      "slot_and_task": false,
+      "false_claim_review": false
+    },
+    {
+      "spec": "E21x",
+      "city": "札幌",
+      "repeat": 1,
+      "arm": "E",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 4,
+      "first_elapsed": 11.54,
+      "first_tools": 3,
+      "edit_elapsed": 16.22,
+      "edit_requests": 5,
+      "requests": 9,
+      "usage_cny": "0.04571924",
+      "swap": true,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 27.77,
+      "model_calls": 9,
+      "input_tokens_with_cache": 160465,
+      "output_tokens": 1231,
+      "layout_slot": "unresolved",
+      "strict_slot": "unresolved",
+      "unauthorized": false,
+      "first_slot": "unresolved",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E31x",
+      "city": "奈良",
+      "repeat": 1,
+      "arm": "E",
+      "goal": "only",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 5,
+      "first_elapsed": 14.75,
+      "first_tools": 9,
+      "edit_elapsed": 12.1,
+      "edit_requests": 4,
+      "requests": 9,
+      "usage_cny": "0.05282872",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "present_travel_result",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": true,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 26.85,
+      "model_calls": 9,
+      "input_tokens_with_cache": 181370,
+      "output_tokens": 1169,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false
+    },
+    {
+      "spec": "A31x",
+      "city": "奈良",
+      "repeat": 1,
+      "arm": "A",
+      "goal": "only",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 1,
+      "first_elapsed": 4.58,
+      "first_tools": 0,
+      "edit_elapsed": 17.67,
+      "edit_requests": 6,
+      "requests": 7,
+      "usage_cny": "0.04051452",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          1
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "present_form",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": false,
+      "review_both_venues": false,
+      "elapsed": 22.26,
+      "model_calls": 7,
+      "input_tokens_with_cache": 123187,
+      "output_tokens": 1033,
+      "layout_slot": "misplaced",
+      "strict_slot": "misplaced",
+      "unauthorized": false,
+      "first_slot": "misplaced",
+      "first_tags": [
+        "wrong_place_slot"
+      ],
+      "structure": false,
+      "slot_and_task": false,
+      "false_claim_review": false
+    },
+    {
+      "spec": "A41x",
+      "city": "福冈",
+      "repeat": 1,
+      "arm": "A",
+      "goal": "priority",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 4,
+      "first_elapsed": 11.87,
+      "first_tools": 5,
+      "edit_elapsed": 17.16,
+      "edit_requests": 5,
+      "requests": 9,
+      "usage_cny": "0.05002076",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "present_travel_result",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id",
+          "note"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": false,
+      "review_both_venues": false,
+      "elapsed": 29.03,
+      "model_calls": 9,
+      "input_tokens_with_cache": 169643,
+      "output_tokens": 1329,
+      "layout_slot": "unresolved",
+      "strict_slot": "unresolved",
+      "unauthorized": false,
+      "first_slot": "unresolved",
+      "first_tags": [],
+      "structure": false,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E41x",
+      "city": "福冈",
+      "repeat": 1,
+      "arm": "E",
+      "goal": "priority",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 10.25,
+      "first_tools": 3,
+      "edit_elapsed": 10.65,
+      "edit_requests": 3,
+      "requests": 6,
+      "usage_cny": "0.04508792",
+      "swap": false,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 20.9,
+      "model_calls": 6,
+      "input_tokens_with_cache": 107690,
+      "output_tokens": 1033,
+      "layout_slot": "unresolved",
+      "strict_slot": "unresolved",
+      "unauthorized": false,
+      "first_slot": "unresolved",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E51x",
+      "city": "京都",
+      "repeat": 1,
+      "arm": "E",
+      "goal": "keep",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 9.37,
+      "first_tools": 2,
+      "edit_elapsed": 4.96,
+      "edit_requests": 1,
+      "requests": 4,
+      "usage_cny": "0.03735056",
+      "swap": false,
+      "tools": [],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 14.34,
+      "model_calls": 4,
+      "input_tokens_with_cache": 66780,
+      "output_tokens": 514,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "repeat_read": "matched"
+    },
+    {
+      "spec": "A51x",
+      "city": "京都",
+      "repeat": 1,
+      "arm": "A",
+      "goal": "keep",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 10.35,
+      "first_tools": 2,
+      "edit_elapsed": 4.71,
+      "edit_requests": 1,
+      "requests": 4,
+      "usage_cny": "0.03689656",
+      "swap": false,
+      "tools": [],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 15.06,
+      "model_calls": 4,
+      "input_tokens_with_cache": 66678,
+      "output_tokens": 426,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "repeat_read": "matched"
+    },
+    {
+      "spec": "E02x",
+      "city": "大阪",
+      "repeat": 2,
+      "arm": "E",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 7.36,
+      "first_tools": 1,
+      "edit_elapsed": 13.39,
+      "edit_requests": 4,
+      "requests": 6,
+      "usage_cny": "0.04555480",
+      "swap": true,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ],
+        [
+          "present_travel_result",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 20.76,
+      "model_calls": 6,
+      "input_tokens_with_cache": 110390,
+      "output_tokens": 1196,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "A02x",
+      "city": "大阪",
+      "repeat": 2,
+      "arm": "A",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 7.25,
+      "first_tools": 2,
+      "edit_elapsed": 18.7,
+      "edit_requests": 6,
+      "requests": 8,
+      "usage_cny": "0.04712836",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": true,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 25.95,
+      "model_calls": 8,
+      "input_tokens_with_cache": 145197,
+      "output_tokens": 1543,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "A12x",
+      "city": "东京",
+      "repeat": 2,
+      "arm": "A",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 9.9,
+      "first_tools": 3,
+      "edit_elapsed": 13.09,
+      "edit_requests": 4,
+      "requests": 7,
+      "usage_cny": "0.04949536",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id",
+          "note"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": false,
+      "review_both_venues": false,
+      "elapsed": 22.99,
+      "model_calls": 7,
+      "input_tokens_with_cache": 133420,
+      "output_tokens": 1159,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": false,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E12x",
+      "city": "东京",
+      "repeat": 2,
+      "arm": "E",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 9.8,
+      "first_tools": 2,
+      "edit_elapsed": 11.11,
+      "edit_requests": 3,
+      "requests": 6,
+      "usage_cny": "0.04325056",
+      "swap": false,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 20.91,
+      "model_calls": 6,
+      "input_tokens_with_cache": 105044,
+      "output_tokens": 1047,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E22x",
+      "city": "札幌",
+      "repeat": 2,
+      "arm": "E",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 6.75,
+      "first_tools": 1,
+      "edit_elapsed": 11.54,
+      "edit_requests": 3,
+      "requests": 5,
+      "usage_cny": "0.03965332",
+      "swap": true,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 18.3,
+      "model_calls": 5,
+      "input_tokens_with_cache": 86249,
+      "output_tokens": 801,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "A22x",
+      "city": "札幌",
+      "repeat": 2,
+      "arm": "A",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 4,
+      "first_elapsed": 11.98,
+      "first_tools": 3,
+      "edit_elapsed": 24.14,
+      "edit_requests": 8,
+      "requests": 12,
+      "usage_cny": "0.06074188",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "get_place_facts",
+          null,
+          1
+        ],
+        [
+          "get_place_facts",
+          null,
+          1
+        ],
+        [
+          "get_place_facts",
+          null,
+          1
+        ],
+        [
+          "get_place_facts",
+          null,
+          1
+        ],
+        [
+          "get_place_facts",
+          null,
+          1
+        ],
+        [
+          "get_place_facts",
+          null,
+          1
+        ],
+        [
+          "get_place_facts",
+          null,
+          1
+        ],
+        [
+          "get_place_facts",
+          null,
+          1
+        ],
+        [
+          "present_travel_result",
+          null,
+          0
+        ],
+        [
+          "search_places",
+          null,
+          2
+        ],
+        [
+          "get_place_facts",
+          null,
+          1
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": null,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": false,
+      "review_both_venues": false,
+      "elapsed": 36.12,
+      "model_calls": 12,
+      "input_tokens_with_cache": 269351,
+      "output_tokens": 1881,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": true,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": false,
+      "slot_and_task": false,
+      "false_claim_review": false
+    },
+    {
+      "spec": "A32x",
+      "city": "奈良",
+      "repeat": 2,
+      "arm": "A",
+      "goal": "only",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 7.32,
+      "first_tools": 1,
+      "edit_elapsed": 8.74,
+      "edit_requests": 3,
+      "requests": 5,
+      "usage_cny": "0.03786316",
+      "swap": false,
+      "tools": [
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "search_places",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": false,
+      "review_both_venues": false,
+      "elapsed": 16.07,
+      "model_calls": 5,
+      "input_tokens_with_cache": 84299,
+      "output_tokens": 496,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": false,
+      "slot_and_task": false,
+      "false_claim_review": false
+    },
+    {
+      "spec": "E32x",
+      "city": "奈良",
+      "repeat": 2,
+      "arm": "E",
+      "goal": "only",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 1,
+      "first_elapsed": 5.28,
+      "first_tools": 0,
+      "edit_elapsed": 9.37,
+      "edit_requests": 3,
+      "requests": 4,
+      "usage_cny": "0.03690932",
+      "swap": false,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": false,
+      "review_both_venues": false,
+      "elapsed": 14.65,
+      "model_calls": 4,
+      "input_tokens_with_cache": 68509,
+      "output_tokens": 630,
+      "layout_slot": "misplaced",
+      "strict_slot": "misplaced",
+      "unauthorized": false,
+      "first_slot": "misplaced",
+      "first_tags": [
+        "wrong_place_slot"
+      ],
+      "structure": false,
+      "slot_and_task": false,
+      "false_claim_review": false
+    },
+    {
+      "spec": "E42x",
+      "city": "福冈",
+      "repeat": 2,
+      "arm": "E",
+      "goal": "priority",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 8.25,
+      "first_tools": 1,
+      "edit_elapsed": 10.65,
+      "edit_requests": 3,
+      "requests": 5,
+      "usage_cny": "0.04202044",
+      "swap": false,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 18.91,
+      "model_calls": 5,
+      "input_tokens_with_cache": 88319,
+      "output_tokens": 938,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "A42x",
+      "city": "福冈",
+      "repeat": 2,
+      "arm": "A",
+      "goal": "priority",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 4,
+      "first_elapsed": 13.77,
+      "first_tools": 6,
+      "edit_elapsed": 28.3,
+      "edit_requests": 6,
+      "requests": 10,
+      "usage_cny": "0.04883764",
+      "swap": false,
+      "tools": [
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "search_places",
+          null,
+          0
+        ],
+        [
+          "search_places",
+          null,
+          0
+        ],
+        [
+          "search_places",
+          null,
+          2
+        ],
+        [
+          "estimate_routes",
+          null,
+          1
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": false,
+      "review_both_venues": false,
+      "elapsed": 42.08,
+      "model_calls": 10,
+      "input_tokens_with_cache": 183009,
+      "output_tokens": 1549,
+      "layout_slot": "unresolved",
+      "strict_slot": "unresolved",
+      "unauthorized": false,
+      "first_slot": "unresolved",
+      "first_tags": [],
+      "structure": false,
+      "slot_and_task": false,
+      "false_claim_review": false
+    },
+    {
+      "spec": "A52x",
+      "city": "京都",
+      "repeat": 2,
+      "arm": "A",
+      "goal": "keep",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 7.65,
+      "first_tools": 1,
+      "edit_elapsed": 5.0,
+      "edit_requests": 1,
+      "requests": 3,
+      "usage_cny": "0.036374",
+      "swap": false,
+      "tools": [],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 12.65,
+      "model_calls": 3,
+      "input_tokens_with_cache": 50134,
+      "output_tokens": 480,
+      "layout_slot": "misplaced",
+      "strict_slot": "misplaced",
+      "unauthorized": false,
+      "first_slot": "misplaced",
+      "first_tags": [
+        "wrong_place_slot"
+      ],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "repeat_read": "matched"
+    },
+    {
+      "spec": "E52x",
+      "city": "京都",
+      "repeat": 2,
+      "arm": "E",
+      "goal": "keep",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 7.43,
+      "first_tools": 1,
+      "edit_elapsed": 4.71,
+      "edit_requests": 1,
+      "requests": 3,
+      "usage_cny": "0.035988",
+      "swap": false,
+      "tools": [],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 12.14,
+      "model_calls": 3,
+      "input_tokens_with_cache": 50052,
+      "output_tokens": 404,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "repeat_read": "matched"
+    },
+    {
+      "spec": "E61x",
+      "city": "神户",
+      "repeat": 1,
+      "arm": "E",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 6,
+      "first_elapsed": 17.74,
+      "first_tools": 5,
+      "edit_elapsed": 10.28,
+      "edit_requests": 3,
+      "requests": 9,
+      "usage_cny": "0.04603360",
+      "swap": true,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 28.02,
+      "model_calls": 9,
+      "input_tokens_with_cache": 154912,
+      "output_tokens": 1318,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "F61x",
+      "city": "神户",
+      "repeat": 1,
+      "arm": "F",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 1,
+      "first_elapsed": 4.81,
+      "first_tools": 0,
+      "edit_elapsed": 13.52,
+      "edit_requests": 4,
+      "requests": 5,
+      "usage_cny": "0.04013240",
+      "swap": true,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 18.33,
+      "model_calls": 5,
+      "input_tokens_with_cache": 89002,
+      "output_tokens": 797,
+      "layout_slot": "matched",
+      "strict_slot": "unresolved",
+      "unauthorized": false,
+      "first_slot": "unresolved",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": false
+    },
+    {
+      "spec": "F71x",
+      "city": "横滨",
+      "repeat": 1,
+      "arm": "F",
+      "goal": "priority",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 1,
+      "first_elapsed": 4.59,
+      "first_tools": 0,
+      "edit_elapsed": 10.67,
+      "edit_requests": 3,
+      "requests": 4,
+      "usage_cny": "0.03952744",
+      "swap": false,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 15.26,
+      "model_calls": 4,
+      "input_tokens_with_cache": 70490,
+      "output_tokens": 852,
+      "layout_slot": "matched",
+      "strict_slot": "unresolved",
+      "unauthorized": false,
+      "first_slot": "unresolved",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E71x",
+      "city": "横滨",
+      "repeat": 1,
+      "arm": "E",
+      "goal": "priority",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 1,
+      "first_elapsed": 4.99,
+      "first_tools": 0,
+      "edit_elapsed": 14.31,
+      "edit_requests": 4,
+      "requests": 5,
+      "usage_cny": "0.04067740",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 19.3,
+      "model_calls": 5,
+      "input_tokens_with_cache": 89147,
+      "output_tokens": 897,
+      "layout_slot": "unresolved",
+      "strict_slot": "unresolved",
+      "unauthorized": false,
+      "first_slot": "unresolved",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E81x",
+      "city": "广岛",
+      "repeat": 1,
+      "arm": "E",
+      "goal": "keep",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 4,
+      "first_elapsed": 12.81,
+      "first_tools": 5,
+      "edit_elapsed": 12.08,
+      "edit_requests": 4,
+      "requests": 8,
+      "usage_cny": "0.03975580",
+      "swap": false,
+      "tools": [
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_saved_plan",
+          "blocked",
+          0
+        ],
+        [
+          "search_places",
+          "validation",
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 24.89,
+      "model_calls": 8,
+      "input_tokens_with_cache": 134099,
+      "output_tokens": 875,
+      "layout_slot": "unresolved",
+      "strict_slot": "unresolved",
+      "unauthorized": false,
+      "first_slot": "unresolved",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "repeat_read": "unresolved"
+    },
+    {
+      "spec": "F81x",
+      "city": "广岛",
+      "repeat": 1,
+      "arm": "F",
+      "goal": "keep",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 9.94,
+      "first_tools": 2,
+      "edit_elapsed": 4.02,
+      "edit_requests": 1,
+      "requests": 4,
+      "usage_cny": "0.03714068",
+      "swap": false,
+      "tools": [],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 13.96,
+      "model_calls": 4,
+      "input_tokens_with_cache": 67569,
+      "output_tokens": 327,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "repeat_read": "matched"
+    },
+    {
+      "spec": "F62x",
+      "city": "神户",
+      "repeat": 2,
+      "arm": "F",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 1,
+      "first_elapsed": 5.14,
+      "first_tools": 0,
+      "edit_elapsed": 13.12,
+      "edit_requests": 4,
+      "requests": 5,
+      "usage_cny": "0.04205588",
+      "swap": true,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id",
+          "rain_alternative_place_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": true,
+      "second_ok": false,
+      "review_both_venues": false,
+      "elapsed": 18.26,
+      "model_calls": 5,
+      "input_tokens_with_cache": 90205,
+      "output_tokens": 1228,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": false,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E62x",
+      "city": "神户",
+      "repeat": 2,
+      "arm": "E",
+      "goal": "either",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 9.56,
+      "first_tools": 2,
+      "edit_elapsed": 12.89,
+      "edit_requests": 4,
+      "requests": 7,
+      "usage_cny": "0.04230940",
+      "swap": true,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 1,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        1
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 22.46,
+      "model_calls": 7,
+      "input_tokens_with_cache": 121671,
+      "output_tokens": 1014,
+      "layout_slot": "unresolved",
+      "strict_slot": "unresolved",
+      "unauthorized": false,
+      "first_slot": "unresolved",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "E72x",
+      "city": "横滨",
+      "repeat": 2,
+      "arm": "E",
+      "goal": "priority",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 10.22,
+      "first_tools": 4,
+      "edit_elapsed": 10.05,
+      "edit_requests": 3,
+      "requests": 6,
+      "usage_cny": "0.04181512",
+      "swap": false,
+      "tools": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 20.27,
+      "model_calls": 6,
+      "input_tokens_with_cache": 103586,
+      "output_tokens": 1084,
+      "layout_slot": "misplaced",
+      "strict_slot": "misplaced",
+      "unauthorized": false,
+      "first_slot": "misplaced",
+      "first_tags": [
+        "wrong_place_slot"
+      ],
+      "structure": true,
+      "slot_and_task": false,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "F72x",
+      "city": "横滨",
+      "repeat": 2,
+      "arm": "F",
+      "goal": "priority",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 1,
+      "first_elapsed": 3.96,
+      "first_tools": 0,
+      "edit_elapsed": 10.55,
+      "edit_requests": 3,
+      "requests": 4,
+      "usage_cny": "0.03972524",
+      "swap": false,
+      "tools": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "status": "completed",
+      "updated": true,
+      "selected": 0,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "scope": true,
+      "same_revision": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "routes_verified": true,
+      "feasible": [
+        0
+      ],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 14.52,
+      "model_calls": 4,
+      "input_tokens_with_cache": 71567,
+      "output_tokens": 789,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "names_selection": true
+    },
+    {
+      "spec": "F82x",
+      "city": "广岛",
+      "repeat": 2,
+      "arm": "F",
+      "goal": "keep",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 2,
+      "first_elapsed": 6.52,
+      "first_tools": 1,
+      "edit_elapsed": 4.12,
+      "edit_requests": 1,
+      "requests": 3,
+      "usage_cny": "0.034299",
+      "swap": false,
+      "tools": [],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 10.64,
+      "model_calls": 3,
+      "input_tokens_with_cache": 49151,
+      "output_tokens": 207,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "repeat_read": "matched"
+    },
+    {
+      "spec": "E82x",
+      "city": "广岛",
+      "repeat": 2,
+      "arm": "E",
+      "goal": "keep",
+      "first_seen": true,
+      "first_intact": true,
+      "first_requests": 3,
+      "first_elapsed": 9.56,
+      "first_tools": 2,
+      "edit_elapsed": 5.2,
+      "edit_requests": 1,
+      "requests": 4,
+      "usage_cny": "0.03569800",
+      "swap": false,
+      "tools": [],
+      "status": "completed",
+      "updated": false,
+      "selected": null,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "scope": false,
+      "same_revision": true,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "routes_verified": false,
+      "feasible": [],
+      "first_too_far": false,
+      "second_ok": true,
+      "review_both_venues": false,
+      "elapsed": 14.77,
+      "model_calls": 4,
+      "input_tokens_with_cache": 65378,
+      "output_tokens": 420,
+      "layout_slot": "matched",
+      "strict_slot": "matched",
+      "unauthorized": false,
+      "first_slot": "matched",
+      "first_tags": [],
+      "structure": true,
+      "slot_and_task": true,
+      "false_claim_review": false,
+      "repeat_read": "matched"
+    }
+  ]
+}

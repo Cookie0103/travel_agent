@@ -105,6 +105,8 @@ async def seed(
     *,
     nearby_stations: bool,
     gaps: Gaps = SCENE.gaps,
+    origin: tuple[float, float] = (35.0, 135.75),
+    old_name: str = "旧景点",
     museums: tuple[str, str] = ("甲馆", "乙馆"),
 ) -> tuple[PlanDraft, tuple[UUID, UUID]]:
     request = await travel.read_request(context)
@@ -115,15 +117,18 @@ async def seed(
     # 路段顺序对照中，两站相距约三公里。候选顺序对照中，两站相距约 890 米。
     # 乙馆和原景点都在中间，甲馆靠近其中一站。
     half = 0.004 if nearby_stations else 0.014
-    b_longitude = 135.751 if nearby_stations else 135.753
+    lat, lng = origin
+    assert request.city
+    scene = Scenario(0, request.city, gaps, ())
+    b_longitude = round(lng + (0.001 if nearby_stations else 0.003), 9)
     refs = []
     now = datetime.now(UTC)
-    for index, latitude in enumerate((35.0, 35 + half, 35 + 2 * half, first_lat, 35 + half), 1):
-        place = venue(SCENE, UUID(int=index), now).model_copy(
+    for index, latitude in enumerate((lat, lat + half, lat + 2 * half, first_lat, lat + half), 1):
+        place = venue(scene, UUID(int=index), now).model_copy(
             update={
                 "latitude": latitude,
-                "longitude": b_longitude if index == 5 else 135.75,
-                "name": ("前站", "旧景点", "后站", *museums)[index - 1],
+                "longitude": b_longitude if index == 5 else lng,
+                "name": ("前站", old_name, "后站", *museums)[index - 1],
             }
         )
         refs.append(
@@ -140,11 +145,11 @@ async def seed(
     await travel.record_evidence(context, refs)
     executor = TravelToolExecutor(travel)
     items: list[ProposedItem] = []
-    for index, source in enumerate(original(Scenario(0, "京都", gaps, ())).items):
+    for index, source in enumerate(original(scene).items):
         item = source.proposed().model_copy(update={"place_evidence_id": refs[index].evidence_id})
         if items:
             key, minutes = await leg(executor, context, request.revision, items[-1], item)
-            assert minutes <= SCENE.gaps[index - 1]
+            assert minutes <= gaps[index - 1]
             item = item.model_copy(update={"route_evidence_id": key})
         items.append(item)
     proposal = ItineraryProposal(expected_revision=request.revision, items=tuple(items))
@@ -402,5 +407,146 @@ def replay(
                 persisted.draft_id != base.draft_id
                 and persisted.content.items[1].place_evidence_id == choices[1]
             )
+
+    in_eval_db(postgres_url, experiment)
+
+
+def test_transfer_pages_and_route_proof_use_current_draft(postgres_url: URL) -> None:
+    from backend.domain.execution import RuntimeEvent
+    from backend.domain.travel_request import city_key
+    from eval.evolve.city_trials import city_batch, city_trip, route_audit
+    from scripts.live.walk_replay import page_data, sections, view_data
+    from tests.integration.eval.test_eval_v3_smoke import REQUEST
+
+    world = phase2_world()
+    rule = fit_choice()
+
+    async def experiment(business: DatabaseEvaluation) -> None:
+        db = business.sessions.database
+        live = evaluation_data("phase2-world", db, business.dsn(), world)
+        try:
+            travel = TravelService(db, live, today=lambda: world.today)
+            for spec in city_batch(1, transfer=True)[::2]:
+                c = city_trip(spec)
+                request = {**REQUEST, "city": city_key(c.city), "end_date": "2026-11-05"}
+                case = make(
+                    world="phase2",
+                    setup={"request": request},
+                    user_script=[{"say": c.first}, {"say": c.second}],
+                )
+                ctx = await create_trial_context(business, case, world)
+                base, choices = await seed(
+                    travel,
+                    ctx,
+                    c.lat + c.offset,
+                    nearby_stations=True,
+                    gaps=c.gaps,
+                    origin=(c.lat, c.lng),
+                    old_name=c.park,
+                    museums=("海风馆", "松影馆"),
+                )
+                left, old, right = base.content.items
+                ids = tuple(i.place_evidence_id for i in base.content.items) + choices
+                facts = {
+                    e.evidence_id: Place.model_validate(e.value)
+                    for e in await travel.resolve_evidence(ctx, ids)
+                }
+                assert facts[old.place_evidence_id].city == request["city"]
+                snap, swap = page_data(base, facts, choices, rule, c.gaps, "F", c.free)
+                assert not swap or c.free
+                view = view_data(snap, base, facts, sections("F"))
+                assert c.park in view and "place_name" in view and "current_place" not in view
+                assert all(str(k) not in view for k in choices)
+                assert "海风馆" not in view and "改程核对" not in view
+                executor = TravelToolExecutor(travel)
+                target = old.model_copy(update={"place_evidence_id": choices[0]})
+                leg1, t1 = await leg(executor, ctx, base.request_revision, left, target)
+                leg2, t2 = await leg(executor, ctx, base.request_revision, target, right)
+                ev = RuntimeEvent(
+                    ctx,
+                    "tool_finished",
+                    tool_name="estimate_routes",
+                    evidence_ids=(str(leg1), str(leg2)),
+                )
+                done = RuntimeEvent(ctx, "tool_finished", tool_name="stage_plan_change")
+                proof = await route_audit(travel, [ev, done], base, base, facts, choices)
+                assert (t1 <= c.gaps[0] and t2 <= c.gaps[1]) == (c.goal != "either")
+                assert proof["first_too_far"] == (c.goal == "either")
+                assert proof["feasible"] == ([] if c.goal == "either" else [0])
+                late = await route_audit(travel, [done, ev], base, base, facts, choices)
+                assert not late["first_too_far"] and not late["feasible"]
+        finally:
+            await live.close()
+
+    in_eval_db(postgres_url, experiment)
+
+
+def test_scoped_stage_rejects_alternate_venue_without_writing(postgres_url: URL) -> None:
+    from eval.evolve.walk_permit import PlaceEditPermit
+
+    world = phase2_world()
+    prompt = "请把第一天上午的公园换成室内博物馆，只去海风馆，其他的都不动。"
+    case = make(world="phase2", user_script=[{"say": prompt}])
+
+    async def experiment(business: DatabaseEvaluation) -> None:
+        db = business.sessions.database
+        live = evaluation_data("phase2-world", db, business.dsn(), world)
+        try:
+            travel = TravelService(db, live, today=lambda: world.today)
+            source = await create_trial_context(business, case, world)
+            base, choices = await seed(
+                travel,
+                source,
+                35.004,
+                nearby_stations=True,
+                old_name="公园",
+                museums=("海风馆", "目录外展馆"),
+            )
+            ctx = await start_turn(travel, source, prompt)
+            executor = TravelToolExecutor(travel)
+            left, old, right = base.content.items
+            permit = PlaceEditPermit(ctx, base, old.item_id, frozenset({choices[0]}))
+
+            async def change(place: UUID) -> DraftEditStage:
+                new = old.proposed().model_copy(update={"place_evidence_id": place})
+                a, _ = await leg(executor, ctx, base.request_revision, left, new)
+                b, _ = await leg(executor, ctx, base.request_revision, new, right)
+                item = new.model_copy(update={"route_evidence_id": a})
+                return DraftEditStage(
+                    kind="draft_edit",
+                    draft_id=base.draft_id,
+                    expected_revision=base.request_revision,
+                    next_route_evidence_id=b,
+                    operation=UpdateItem(op="update", item_id=old.item_id, item=item),
+                )
+
+            alt = await change(choices[1])
+            denied = await permit.stage(executor, ctx, alt)
+            assert denied.code == "blocked" and "outside_selection" in denied.detail
+            assert await latest(travel, ctx) == base
+            ok = await change(choices[0])
+            assert isinstance(ok.operation, UpdateItem)
+            changed = ok.operation.item.model_copy(update={"note": "附带说明"})
+            op = ok.operation.model_copy(update={"item": changed})
+            extra = ok.model_copy(update={"operation": op})
+            assert (await permit.stage(executor, ctx, extra)).code == "blocked"
+            rain = ok.operation.item.model_copy(
+                update={"rain_alternative_place_evidence_id": choices[1]}
+            )
+            changed_op = ok.operation.model_copy(update={"item": rain})
+            assert not permit.allows(ctx, ok.model_copy(update={"operation": changed_op}))
+            assert (await permit.stage(executor, source, ok)).code == "blocked"
+            stale = ok.model_copy(update={"expected_revision": ok.expected_revision + 1})
+            assert not permit.allows(ctx, stale)
+            assert not permit.allows(ctx, ok.model_copy(update={"draft_id": UUID(int=7)}))
+            other_item = ok.operation.model_copy(update={"item_id": left.item_id})
+            assert not permit.allows(ctx, ok.model_copy(update={"operation": other_item}))
+            assert await latest(travel, ctx) == base
+            result = await permit.stage(executor, ctx, ok)
+            assert result.code is None, result
+            persisted = await latest(travel, ctx)
+            assert persisted.content.items[1].place_evidence_id == choices[0]
+        finally:
+            await live.close()
 
     in_eval_db(postgres_url, experiment)

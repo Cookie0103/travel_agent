@@ -11,6 +11,7 @@ from backend.domain.travel_request import TravelRequest
 
 # 只能启用审核过的核对项，不能从模型文本或供应商返回中写入提示。
 _SECTIONS = {
+    "wrong_place_slot": "place_binding",
     "unexpected_note_change": "note",
     "repeated_stale_revision": "revision",
     "patch_item_locked": "target",

@@ -65,3 +65,5 @@ uv run python scripts/dev.py test --path tests/unit/eval/test_walk_choice.py --p
 ## 后续真实模型检验
 
 上面的 1,280 例没有发模型请求。后续[DeepSeek Flash 实测](model.md)让模型自己选工具，按实际数据库差量和展示回执重新验收。两类试验的分母不同。
+
+进一步的[九城两轮实测](cities.md)记录实际模型调用、跨城重复、操作和回答不一致的失败，以及从该错误生成的新候选。酒店故障恢复单独核算。
