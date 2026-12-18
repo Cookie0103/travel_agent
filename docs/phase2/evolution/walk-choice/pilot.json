@@ -1,0 +1,1531 @@
+{
+  "model": "deepseek-flash",
+  "supplier": "synthetic",
+  "user": "scripted",
+  "llm_judge": false,
+  "total": {
+    "calls": 219,
+    "cny": "0.99829588"
+  },
+  "batches": {
+    "baseline": {
+      "http_200": 80,
+      "ledger_settled": 80,
+      "cny": "0.39526136",
+      "start": "2026-12-18T11:59:05.388993+00:00",
+      "end": "2026-12-18T12:03:07.087943+00:00",
+      "ledger_batch_sha256": "fa574d77dacacf12c74ef4dc1c6e91de7f921b771de5a50e3412dd3643397625",
+      "outside_foreground_spans": 10
+    },
+    "walk1": {
+      "http_200": 17,
+      "ledger_settled": 17,
+      "cny": "0.05952532",
+      "start": "2026-12-18T12:03:13.393243+00:00",
+      "end": "2026-12-18T12:03:51.794107+00:00",
+      "ledger_batch_sha256": "0014dc29da01c34e5612d9aaa032932e392cf3aea2aac16faf70dbec1cf32d3e"
+    },
+    "walk2": {
+      "http_200": 81,
+      "ledger_settled": 81,
+      "cny": "0.34077376",
+      "start": "2026-12-18T12:05:04.588759+00:00",
+      "end": "2026-12-18T12:08:43.267172+00:00",
+      "ledger_batch_sha256": "c4df4df0d7e4c75c4aec97d26421c71c89d69db74136d6fc616b0165c946f046"
+    },
+    "ablation": {
+      "http_200": 41,
+      "ledger_settled": 41,
+      "cny": "0.20273544",
+      "start": "2026-12-18T12:08:51.901694+00:00",
+      "end": "2026-12-18T12:10:44.571478+00:00",
+      "ledger_batch_sha256": "0044796351980286739c22a4b18c3e21fcb72b2d97893c7bfaead08b64b6503a"
+    }
+  },
+  "multi_turn": [
+    {
+      "case_id": "rf-mid-01-c",
+      "total_s": 156.473,
+      "success": true,
+      "draft_exists": true,
+      "max_turn_s": 50.493632,
+      "cost_cny": "0.23037480",
+      "conditional_reply_count": 2,
+      "failed_checks": [],
+      "turns": 6,
+      "tools": 44,
+      "model_calls": 46,
+      "input_tokens_with_cache": 1103183,
+      "output_tokens": 15172
+    },
+    {
+      "case_id": "rf-fault-02-b",
+      "total_s": 29.782,
+      "success": true,
+      "draft_exists": false,
+      "max_turn_s": 8.557962,
+      "cost_cny": "0.06165764",
+      "conditional_reply_count": 0,
+      "failed_checks": [],
+      "turns": 3,
+      "tools": 6,
+      "model_calls": 8,
+      "input_tokens_with_cache": 134118,
+      "output_tokens": 716
+    },
+    {
+      "case_id": "rf-loc-01-a",
+      "total_s": 56.703,
+      "success": false,
+      "draft_exists": true,
+      "max_turn_s": 15.154744,
+      "cost_cny": "0.10322892",
+      "conditional_reply_count": 1,
+      "failed_checks": [
+        "only-target-part-changed",
+        "edit-goal-only-target-part-changed"
+      ],
+      "turns": 4,
+      "tools": 13,
+      "model_calls": 16,
+      "input_tokens_with_cache": 298095,
+      "output_tokens": 2975
+    }
+  ],
+  "comparisons": {
+    "development_flexible": {
+      "scenes": [
+        1,
+        2,
+        4,
+        5
+      ],
+      "arms": {
+        "A": {
+          "pass_edit": 1,
+          "tools": 21,
+          "legs": 6,
+          "model_calls": 23,
+          "median_s": 14.565,
+          "max_s": 25.38,
+          "cost_cny": "0.09721948",
+          "strict_edits": [
+            4
+          ]
+        },
+        "B": {
+          "pass_edit": 3,
+          "tools": 24,
+          "legs": 9,
+          "model_calls": 26,
+          "median_s": 15.0,
+          "max_s": 28.44,
+          "cost_cny": "0.10560592",
+          "strict_edits": [
+            1,
+            2,
+            4
+          ],
+          "wins": 2,
+          "losses": 0,
+          "paired_exact_p": 0.5
+        },
+        "D": {
+          "pass_edit": 3,
+          "tools": 11,
+          "legs": 16,
+          "model_calls": 15,
+          "median_s": 11.46,
+          "max_s": 11.81,
+          "cost_cny": "0.09712952",
+          "strict_edits": [
+            1,
+            2,
+            5
+          ],
+          "wins": 3,
+          "losses": 1,
+          "paired_exact_p": 0.625
+        },
+        "C": {
+          "pass_edit": 1,
+          "tools": 29,
+          "legs": 14,
+          "model_calls": 32,
+          "median_s": 12.83,
+          "max_s": 48.41,
+          "cost_cny": "0.11801408",
+          "strict_edits": [
+            1
+          ],
+          "wins": 1,
+          "losses": 1,
+          "paired_exact_p": 1.0
+        }
+      }
+    },
+    "initial_controls": {
+      "scenes": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "arms": {
+        "A": {
+          "pass_edit": 2,
+          "tools": 25,
+          "legs": 8,
+          "model_calls": 28,
+          "median_s": 13.89,
+          "max_s": 25.38,
+          "cost_cny": "0.12224156",
+          "strict_edits": [
+            3,
+            4
+          ]
+        },
+        "C": {
+          "pass_edit": 2,
+          "tools": 31,
+          "legs": 16,
+          "model_calls": 35,
+          "median_s": 12.0,
+          "max_s": 48.41,
+          "cost_cny": "0.14070272",
+          "strict_edits": [
+            1,
+            3
+          ],
+          "wins": 1,
+          "losses": 1,
+          "paired_exact_p": 1.0
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "spec": "A0",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 28.92,
+      "updated": false,
+      "selected": null,
+      "scope": false,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "cost_cny": "0.03514788",
+      "tools": 13,
+      "legs": 4,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "present_travel_result",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 12,
+      "input_tokens_with_cache": 232921,
+      "output_tokens": 2238
+    },
+    {
+      "spec": "B0",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 13.39,
+      "updated": false,
+      "selected": null,
+      "scope": false,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "cost_cny": "0.02437744",
+      "tools": 5,
+      "legs": 1,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          1
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "present_travel_result",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 5,
+      "input_tokens_with_cache": 90224,
+      "output_tokens": 755
+    },
+    {
+      "spec": "C0",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 11.22,
+      "updated": true,
+      "selected": 1,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02285980",
+      "tools": 3,
+      "legs": 2,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 4,
+      "input_tokens_with_cache": 70951,
+      "output_tokens": 678
+    },
+    {
+      "spec": "C1",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 13.66,
+      "updated": true,
+      "selected": 1,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02521912",
+      "tools": 4,
+      "legs": 4,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 5,
+      "input_tokens_with_cache": 90518,
+      "output_tokens": 986
+    },
+    {
+      "spec": "A1",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 15.24,
+      "updated": false,
+      "selected": null,
+      "scope": false,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "exact_display": false,
+      "cost_cny": "0.02373448",
+      "tools": 7,
+      "legs": 1,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "search_places",
+          null,
+          2
+        ],
+        [
+          "estimate_routes",
+          null,
+          1
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ]
+      ],
+      "model_calls": 6,
+      "input_tokens_with_cache": 106202,
+      "output_tokens": 802
+    },
+    {
+      "spec": "A2",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 13.89,
+      "updated": false,
+      "selected": null,
+      "scope": false,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "exact_display": false,
+      "cost_cny": "0.02258080",
+      "tools": 4,
+      "legs": 1,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          1
+        ]
+      ],
+      "model_calls": 5,
+      "input_tokens_with_cache": 85512,
+      "output_tokens": 888
+    },
+    {
+      "spec": "C2",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 9.44,
+      "updated": true,
+      "selected": 1,
+      "scope": false,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id",
+          "note"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02237064",
+      "tools": 2,
+      "legs": 2,
+      "tool_events": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 3,
+      "input_tokens_with_cache": 53582,
+      "output_tokens": 633
+    },
+    {
+      "spec": "C3",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 8.89,
+      "updated": true,
+      "selected": 0,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02268864",
+      "tools": 2,
+      "legs": 2,
+      "tool_events": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 3,
+      "input_tokens_with_cache": 53580,
+      "output_tokens": 713
+    },
+    {
+      "spec": "A3",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 13.8,
+      "updated": true,
+      "selected": 0,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02502208",
+      "tools": 4,
+      "legs": 2,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 5,
+      "input_tokens_with_cache": 89332,
+      "output_tokens": 951
+    },
+    {
+      "spec": "A4",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 25.38,
+      "updated": true,
+      "selected": 1,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.03134860",
+      "tools": 8,
+      "legs": 4,
+      "tool_events": [
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 9,
+      "input_tokens_with_cache": 165795,
+      "output_tokens": 1982
+    },
+    {
+      "spec": "C4",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 48.41,
+      "updated": false,
+      "selected": null,
+      "scope": false,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "exact_display": false,
+      "cost_cny": "0.04526444",
+      "tools": 19,
+      "legs": 4,
+      "tool_events": [
+        [
+          "update_travel_request",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          "conflict",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "conflict",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "conflict",
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "conflict",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "conflict",
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "conflict",
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "conflict",
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "conflict",
+          0
+        ],
+        [
+          "present_travel_result",
+          "conflict",
+          0
+        ],
+        [
+          "update_conversation_state",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "conflict",
+          0
+        ],
+        [
+          "get_weather_forecast",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 20,
+      "input_tokens_with_cache": 422511,
+      "output_tokens": 3657
+    },
+    {
+      "spec": "C5",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 12.0,
+      "updated": true,
+      "selected": 1,
+      "scope": false,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "place_evidence_id",
+          "route_evidence_id",
+          "note"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02515988",
+      "tools": 4,
+      "legs": 4,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 4,
+      "input_tokens_with_cache": 74445,
+      "output_tokens": 944
+    },
+    {
+      "spec": "A5",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 8.74,
+      "updated": false,
+      "selected": null,
+      "scope": false,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "exact_display": false,
+      "cost_cny": "0.01955560",
+      "tools": 2,
+      "legs": 0,
+      "tool_events": [
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 3,
+      "input_tokens_with_cache": 50574,
+      "output_tokens": 399
+    },
+    {
+      "spec": "A6",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 27.01,
+      "updated": false,
+      "selected": null,
+      "scope": false,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": true,
+      "fields": [
+        [],
+        [],
+        []
+      ],
+      "exact_display": false,
+      "cost_cny": "0.03151664",
+      "tools": 11,
+      "legs": 3,
+      "tool_events": [
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          1
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ]
+      ],
+      "model_calls": 10,
+      "input_tokens_with_cache": 184608,
+      "output_tokens": 2307
+    },
+    {
+      "spec": "C6",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 11.03,
+      "updated": false,
+      "selected": null,
+      "scope": false,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": true,
+      "cost_cny": "0.02345304",
+      "tools": 3,
+      "legs": 2,
+      "tool_events": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "present_travel_result",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 4,
+      "input_tokens_with_cache": 72366,
+      "output_tokens": 598
+    },
+    {
+      "spec": "B1",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 13.61,
+      "updated": true,
+      "selected": 1,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "route_evidence_id",
+          "place_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02491608",
+      "tools": 4,
+      "legs": 2,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 5,
+      "input_tokens_with_cache": 89238,
+      "output_tokens": 948
+    },
+    {
+      "spec": "D1",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 11.81,
+      "updated": true,
+      "selected": 1,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "route_evidence_id",
+          "place_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02422428",
+      "tools": 3,
+      "legs": 4,
+      "tool_events": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 4,
+      "input_tokens_with_cache": 72567,
+      "output_tokens": 866
+    },
+    {
+      "spec": "D2",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 11.59,
+      "updated": true,
+      "selected": 1,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "route_evidence_id",
+          "place_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02454884",
+      "tools": 3,
+      "legs": 4,
+      "tool_events": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 4,
+      "input_tokens_with_cache": 72709,
+      "output_tokens": 943
+    },
+    {
+      "spec": "B2",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 16.39,
+      "updated": true,
+      "selected": 1,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "route_evidence_id",
+          "place_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02644176",
+      "tools": 6,
+      "legs": 2,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "get_weather_forecast",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 6,
+      "input_tokens_with_cache": 109356,
+      "output_tokens": 1098
+    },
+    {
+      "spec": "B4",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 28.44,
+      "updated": true,
+      "selected": 1,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "route_evidence_id",
+          "place_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.03401700",
+      "tools": 11,
+      "legs": 5,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          1
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          1
+        ],
+        [
+          "get_place_facts",
+          "blocked",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          1
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 11,
+      "input_tokens_with_cache": 206737,
+      "output_tokens": 2292
+    },
+    {
+      "spec": "D4",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 10.0,
+      "updated": true,
+      "selected": 1,
+      "scope": false,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "route_evidence_id",
+          "place_evidence_id",
+          "note"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02403056",
+      "tools": 2,
+      "legs": 4,
+      "tool_events": [
+        [
+          "estimate_routes",
+          null,
+          4
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 3,
+      "input_tokens_with_cache": 54872,
+      "output_tokens": 945
+    },
+    {
+      "spec": "D5",
+      "swap": false,
+      "status": "completed",
+      "elapsed": 11.33,
+      "updated": true,
+      "selected": 1,
+      "scope": true,
+      "shown": true,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": true,
+      "retained": false,
+      "fields": [
+        [],
+        [
+          "route_evidence_id",
+          "place_evidence_id"
+        ],
+        [
+          "route_evidence_id"
+        ]
+      ],
+      "exact_display": true,
+      "cost_cny": "0.02432584",
+      "tools": 3,
+      "legs": 4,
+      "tool_events": [
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "estimate_routes",
+          null,
+          2
+        ],
+        [
+          "stage_plan_change",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 4,
+      "input_tokens_with_cache": 72754,
+      "output_tokens": 876
+    },
+    {
+      "spec": "B5",
+      "swap": true,
+      "status": "completed",
+      "elapsed": 10.89,
+      "updated": false,
+      "selected": null,
+      "scope": false,
+      "shown": false,
+      "validation": "partial",
+      "no_orders": true,
+      "pass_edit": false,
+      "retained": true,
+      "cost_cny": "0.02023108",
+      "tools": 3,
+      "legs": 0,
+      "tool_events": [
+        [
+          "load_skill",
+          null,
+          0
+        ],
+        [
+          "stage_plan_change",
+          "validation",
+          0
+        ],
+        [
+          "load_skill",
+          null,
+          0
+        ]
+      ],
+      "model_calls": 4,
+      "input_tokens_with_cache": 67897,
+      "output_tokens": 408
+    }
+  ]
+}

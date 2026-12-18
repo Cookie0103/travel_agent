@@ -61,3 +61,7 @@ uv run python scripts/dev.py test --path tests/unit/eval/test_walk_choice.py --p
 [候选和来源指纹](candidate.json) · [原始回放实现](../../../../eval/evolve/walk_report.py) · [实际工具验证](../../../../tests/integration/plans/test_walk_policy.py)
 
 命令的 JSON 报告先输出 V2，再输出 V3。每组包含 2、3、4 次路段额度。V3 的 `changed_at_3` 保存结果或查询量改变的每个种子和查询轨迹，`paired_at_3.score` 为查询数的配对差。没有触发的样本也在总数里。
+
+## 后续真实模型检验
+
+上面的 1,280 例没有发模型请求。后续[DeepSeek Flash 实测](model.md)让模型自己选工具，按实际数据库差量和展示回执重新验收。两类试验的分母不同。

@@ -104,6 +104,8 @@ async def seed(
     first_lat: float,
     *,
     nearby_stations: bool,
+    gaps: Gaps = SCENE.gaps,
+    museums: tuple[str, str] = ("甲馆", "乙馆"),
 ) -> tuple[PlanDraft, tuple[UUID, UUID]]:
     request = await travel.read_request(context)
     async with travel.database.sessions.begin() as db:
@@ -121,7 +123,7 @@ async def seed(
             update={
                 "latitude": latitude,
                 "longitude": b_longitude if index == 5 else 135.75,
-                "name": ("前站", "旧景点", "后站", "甲馆", "乙馆")[index - 1],
+                "name": ("前站", "旧景点", "后站", *museums)[index - 1],
             }
         )
         refs.append(
@@ -138,7 +140,7 @@ async def seed(
     await travel.record_evidence(context, refs)
     executor = TravelToolExecutor(travel)
     items: list[ProposedItem] = []
-    for index, source in enumerate(original(SCENE).items):
+    for index, source in enumerate(original(Scenario(0, "京都", gaps, ())).items):
         item = source.proposed().model_copy(update={"place_evidence_id": refs[index].evidence_id})
         if items:
             key, minutes = await leg(executor, context, request.revision, items[-1], item)

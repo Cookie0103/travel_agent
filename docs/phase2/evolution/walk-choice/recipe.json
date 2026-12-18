@@ -1,0 +1,53 @@
+{
+  "initial_count": 3,
+  "evidence": [
+    {
+      "completed": false,
+      "tags": [
+        "draft_edit_conflict:route_scope",
+        "draft_edit_conflict:route_scope",
+        "draft_edit_conflict:route_gap",
+        "draft_edit_goal:time"
+      ]
+    },
+    {
+      "completed": false,
+      "tags": [
+        "patch_item_locked"
+      ]
+    },
+    {
+      "completed": false,
+      "tags": [
+        "draft_edit_goal:ambiguous"
+      ]
+    },
+    {
+      "completed": false,
+      "tags": [
+        "unexpected_note_change"
+      ]
+    },
+    {
+      "completed": false,
+      "tags": [
+        "repeated_stale_revision"
+      ]
+    },
+    {
+      "completed": false,
+      "tags": [
+        "unexpected_note_change"
+      ]
+    }
+  ],
+  "sections": [
+    "clarify",
+    "gap",
+    "note",
+    "revision",
+    "route",
+    "target",
+    "time"
+  ]
+}
