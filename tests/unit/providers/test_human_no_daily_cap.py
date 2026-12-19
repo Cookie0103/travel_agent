@@ -111,3 +111,22 @@ def test_profile_flags_and_boot_line(
         server.log_boot()
         record = json.loads(capsys.readouterr().out.strip().removeprefix("TRACE "))
         assert record["limits"]["daily_cap"] is expected
+
+
+@pytest.mark.parametrize("limited", [True, False])
+def test_pilot_trace_matches_active_daily_limit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    limited: bool,
+) -> None:
+    monkeypatch.setattr("backend.trace_log._stdout", True)
+    if limited:
+        monkeypatch.setenv("TRAVEL_PHASE2_LEDGER_CAP_CNY", "162")
+    else:
+        monkeypatch.delenv("TRAVEL_PHASE2_LEDGER_CAP_CNY", raising=False)
+    budget = Budget(tmp_path / "phase2", tmp_path / "legacy", Decimal("1"), phase2=True)
+    budget.reserve(Decimal("0.1"), NOW, "abcdef01")
+    event = json.loads(capsys.readouterr().out.strip().removeprefix("TRACE "))
+    assert event["daily_cap"] is limited
+    assert event["daily_limit"] == ("1" if limited else None)

@@ -16,7 +16,7 @@ from backend.domain.catalog import (
 from backend.domain.evidence import EvidenceKind, EvidenceRecord, evidence_conditions
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalDataError
-from backend.domain.travel_request import TravelRequest
+from backend.domain.travel_request import TravelRequest, city_key, same_city
 from backend.persistence import article_reads, memory, travel
 from backend.persistence.catalog import catalog_stamp, load_catalog
 from backend.services.common import ServiceError, transaction
@@ -135,8 +135,11 @@ class CatalogService:
         if entity_id.startswith("gplace:") and self.travel.live:
             if not self.travel.live.google:
                 raise ServiceError(503, "unavailable", "未配置 GOOGLE_MAPS_API_KEY")
+            city = await self._place_city(context, current, entity_id)
             try:
-                place = await self.travel.live.google.details(entity_id, current.city or "")
+                place = await self.travel.live.google.details(entity_id, city)
+                if city and not same_city(city, place.city):
+                    raise ServiceError(409, "blocked", "地点城市与已核实查询不符，请重新检索。")
             except ExternalDataError as error:
                 raise ServiceError(503, "unavailable", str(error)) from None
             return await self._publish(
@@ -146,6 +149,34 @@ class CatalogService:
         if not rows:
             raise ServiceError(404, "blocked", "地点或攻略ID不存在")
         return await self._publish(context, current, collection, rows)
+
+    async def _place_city(self, context: RunContext, current: TravelRequest, entity_id: str) -> str:
+        # Google 详情不带原查询城市。换进程后按本会话的有效证据恢复，不能猜首站。
+        async with transaction(self.travel.database) as db:
+            rows = await travel.entity_evidence(db, context, "place", [entity_id])
+        cities: dict[str, str] = {}
+        now = datetime.now(UTC)
+        for row in rows:
+            if row.invalidated:
+                continue
+            record = travel.evidence_from_row(row)
+            if (
+                record.status == "verified"
+                and record.applicable(current, now)
+                and isinstance(record.value, dict)
+                and record.value.get("place_id") == entity_id
+                and isinstance(city := record.value.get("city"), str)
+                and city.strip()
+            ):
+                cities[city_key(city)] = city
+        if not current.segments:
+            if not rows:
+                return current.city or ""
+            if current.city and any(not same_city(city, current.city) for city in cities.values()):
+                raise ServiceError(409, "blocked", "该地点不属于当前城市，请重新检索。")
+        if len(cities) != 1:
+            raise ServiceError(409, "blocked", "地点缺少唯一的有效城市记录，请重新检索。")
+        return next(iter(cities.values()))
 
     async def _articles(
         self, context: RunContext, arguments: ContentSearchInput | str

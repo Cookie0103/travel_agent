@@ -69,8 +69,8 @@ def test_selection_changes_members_and_order_same_receipt_recomputes_all_offers(
     final = scoring.summarize({"data": {"cards": listed}}, request)
     assert final["total_jpy"] == decision["selected_jpy"]
     assert replay_group(decision, scoring)["selected_jpy"] == final["total_jpy"]
-    assert decision["replay"]["policy_version"] == "hotel-shortlist-v3"
-    for version in ("hotel-shortlist-v1", "hotel-shortlist-v2"):
+    assert decision["replay"]["policy_version"] == "hotel-shortlist-v4"
+    for version in ("hotel-shortlist-v1", "hotel-shortlist-v2", "hotel-shortlist-v3"):
         legacy = {**decision, "replay": {**decision["replay"], "policy_version": version}}
         assert replay_group(legacy, scoring) == replay_group(decision, scoring)
     unselected = decision["replay"]["offers"][0]
@@ -295,3 +295,34 @@ def test_unknown_prices_without_ceiling_allow_only_verified_rooms_and_cannot_rec
     cards[1]["total"] = "9000"
     selected, _ = select_group(cards, request, (), [], scoring, segment=0)
     assert [c["hotel_id"] for c in selected] == ["B"]
+
+
+def test_simulated_terms_cannot_reorder_real_hotel_cards() -> None:
+    from backend.services.hotel_commerce import product_scoring
+    from backend.services.hotels import ordered_presentation
+
+    request, cards, _ = market_group()
+    for i, identifier in enumerate("BCDA"):
+        cards[i].update(
+            data_mode="live",
+            hotel_id=identifier,
+            latitude=34.988,
+            longitude=135.76,
+            station_walk_minutes=4,
+            total=str(18000 + i * 100),
+            review_average=4 - i * 0.05,
+        )
+    audit: dict[str, Any] = {"groups": []}
+    result = ordered_presentation(cards, request, (), ["推荐三家酒店"], product_scoring(), audit)
+    assert [c["hotel_id"] for c in result] == ["B", "C", "D"]
+    group = audit["groups"][0]
+    assert group["reason"] == "live_business_order"
+    assert not group["membership_changed"] and not group["order_changed"]
+
+
+def test_breakfast_requirement_can_be_added_and_withdrawn() -> None:
+    from backend.services.hotel_shortlist import _requires_breakfast
+
+    assert _requires_breakfast(["酒店必须有早餐"])
+    assert not _requires_breakfast(["酒店早餐不一定要", "酒店必须含早餐"])
+    assert not _requires_breakfast(["酒店必须有早餐，改成不用早餐"])

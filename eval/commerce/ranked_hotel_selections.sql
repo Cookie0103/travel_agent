@@ -1,12 +1,14 @@
 -- 当前最终选用的推荐酒店，每个会话的每个住宿段最多一行。
 -- 位置按页面的不同酒店计数；金额是当次整段榜单的模拟期望值。
+-- 共享选用归因口径。hotel_funnel.py 复用此 CTE，保留非商业展示。
+WITH picked AS (
 SELECT req.session_id, pick.day::date AS check_in, (pick.value->>'check_out')::date AS check_out,
        decision.id AS selection_origin_run_id, display.run_id AS display_run_id,
        display.sequence AS display_sequence, ranked.hotel_id, ranked.position,
        offer.id AS selected_evidence_id, pick.value->'ranking_origin'->>'method' AS selection_method,
        receipt->>'source' AS score_source, receipt->>'parameter_version' AS parameter_version,
        (policy->>'baseline_jpy')::numeric AS baseline_jpy,
-       (policy->>'selected_jpy')::numeric AS selected_jpy
+       (policy->>'selected_jpy')::numeric AS selected_jpy, policy->>'reason' AS reason
 FROM travel_requests req
 CROSS JOIN LATERAL jsonb_each(req.request_details->'hotel_flow'->'picks') pick(day, value)
 JOIN task_runs decision ON decision.id = (pick.value->'ranking_origin'->>'run_id')::uuid
@@ -47,7 +49,13 @@ WHERE receipt->>'request_revision' = pick.value->'ranking_origin'->>'revision'
        OR display.run_id = (pick.value->'ranking_origin'->>'display_run_id')::uuid)
   AND segment->>'check_in' = pick.day AND segment->>'check_out' = pick.value->>'check_out'
   AND (policy->>'segment')::int = stay.n - 1
-  AND policy->>'reason' IN ('commercial_optimum', 'commercial_ranking')
-  AND policy->>'selected_jpy' IS NOT NULL AND policy->>'baseline_jpy' IS NOT NULL
   AND ranked.hotel_id = offer.payload->'value'->>'hotel_id'
-  AND (ranked.exact_offer OR (pick.value->'ranking_origin'->>'method' = 'name' AND ranked.same_provider_mode));
+  AND (ranked.exact_offer OR (pick.value->'ranking_origin'->>'method' = 'name' AND ranked.same_provider_mode))
+)
+-- ranked-only
+SELECT session_id, check_in, check_out, selection_origin_run_id, display_run_id,
+       display_sequence, hotel_id, position, selected_evidence_id, selection_method,
+       score_source, parameter_version, baseline_jpy, selected_jpy
+FROM picked
+WHERE reason IN ('commercial_optimum', 'commercial_ranking')
+  AND selected_jpy IS NOT NULL AND baseline_jpy IS NOT NULL;

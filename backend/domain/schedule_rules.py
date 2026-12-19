@@ -35,10 +35,10 @@ class ScheduleLimits:
 
 
 DEFAULT_SCHEDULE_LIMITS = ScheduleLimits()
-_CLOCK = re.compile(r"(?<!\d)([01]?\d|2[0-3])[:：]([0-5]\d)(?!\d)")
-_CHINESE_CLOCK = re.compile(
+_CLOCK = re.compile(
     r"(?<!\d)(?:(凌晨|早上|上午|中午|下午|傍晚|晚上)\s*)?"
-    r"([01]?\d|2[0-3])\s*[点时時](?:(半)|([0-5]?\d)分)?"
+    r"([01]?\d|2[0-3])(?:[:：]([0-5]\d)(?!\d)|"
+    r"\s*[点时時](?:(半)|(?=\s*\d+\s*(?:人|位|名|小时|天|晚))|\s*([0-5]?\d)(?!\d|秒)分?|(?!\s*\d)))"
 )
 _MUST_VISIT = re.compile(r"^(?:一定要去|必[须須]去|必去)[：:\s]*(.+)$")
 _ROOM_QUALIFIERS = {
@@ -62,19 +62,15 @@ def condition_time(text: str, role: str) -> time | None:
     if label == "中午前":
         return time(12)
     clocks = list(_CLOCK.finditer(label))
-    chinese = list(_CHINESE_CLOCK.finditer(label))
-    if len(clocks) + len(chinese) != 1:
+    if len(clocks) != 1:
         return None
-    if clocks:
-        hour, minute = map(int, clocks[0].groups())
-        return time(hour, minute)
-    period, hours, half, minutes = chinese[0].groups()
+    period, hours, colon_minutes, half, minutes = clocks[0].groups()
     hour = int(hours)
-    if period in {"中午", "下午", "傍晚", "晚上"} and hour < 12:
+    if (period in {"下午", "傍晚", "晚上"} and hour < 12) or (period == "中午" and 1 <= hour <= 3):
         hour += 12
     if period == "凌晨" and hour == 12:
         hour = 0
-    return time(hour, 30 if half else int(minutes or 0))
+    return time(hour, 30 if half else int(colon_minutes or minutes or 0))
 
 
 def clock_constraint(request: TravelRequest, role: str) -> time | None:

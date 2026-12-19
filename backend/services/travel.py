@@ -44,6 +44,7 @@ from backend.domain.travel_request import (
     apply_request_patch,
     invalidated_kinds,
     legacy_request,
+    same_city,
     tokyo_today,
 )
 from backend.persistence import article_reads, bookings, operations, plans, runs, sessions, travel
@@ -671,11 +672,7 @@ class TravelService:
                     if self.live:
                         self.live.evidence[record.evidence_id] = record
                     place_city = current.city
-                    if (
-                        current.segments
-                        and record.kind == "place"
-                        and isinstance(record.value, dict)
-                    ):
+                    if record.kind == "place" and isinstance(record.value, dict):
                         query_city = record.value.get("city")
                         if isinstance(query_city, str):
                             place_city = query_city
@@ -720,9 +717,10 @@ async def hydrate_records(
             place = None
             if live and live.google:
                 try:
-                    place = await live.google.details(
-                        record.entity_id, str(record.value.get("city") or "")
-                    )
+                    city = str(record.value.get("city") or "")
+                    place = await live.google.details(record.entity_id, city)
+                    if city and not same_city(city, place.city):
+                        place = None
                 except ExternalDataError:
                     pass
             hydrated.append(

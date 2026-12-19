@@ -6,7 +6,7 @@ from itertools import permutations
 from typing import Any
 
 from backend.domain.hotel_commerce import Candidate, Scorecard, score
-from backend.domain.hotel_ranking import Priority, nightly_jpy
+from backend.domain.hotel_ranking import Priority, hotel_clauses, nightly_jpy
 from backend.domain.hotel_requirements import (
     BREAKFAST_REQUIREMENTS,
     REFUND_REQUIREMENTS,
@@ -18,7 +18,7 @@ from backend.domain.room_choices import KNOWN_CHOICES, canonical_choice
 from backend.domain.travel_request import TravelRequest
 from backend.services.hotel_commerce import DisplayScoring, _basket, _lodging_budget
 
-SELECTION_VERSION = "hotel-shortlist-v3"
+SELECTION_VERSION = "hotel-shortlist-v4"
 DISPLAY_LIMIT = 10
 type Card = dict[str, Any]
 _NUMBERS = dict(zip("一二三四五六七八九十", range(1, 11), strict=True), 两=2)
@@ -114,16 +114,19 @@ def selection_diagnostic(registry_version: str | None = None) -> dict[str, Any]:
 
 
 def _requires_breakfast(texts: Sequence[str]) -> bool:
-    for text in texts:
-        if re.search(
-            r"(?:不用|不必|不要求|无需|不需要|不一定要?|不强求|不是必须)(?:包含|含|带|提供)?早[餐饭]",
-            text,
-        ):
-            return False
-        if re.search(
-            r"(?:必须|一定要|只看|只要)(?:包含|含|带|提供)早[餐饭]|早[餐饭]必须(?:含|有|提供)", text
-        ):
-            return True
+    for statement in texts:
+        for text in reversed(list(hotel_clauses(statement))):
+            if re.search(
+                r"(?:不用|不要|不必|不要求|无需|不需要|不一定要?|不强求|不是必须)(?:包含|含|带|有|提供)?早[餐饭]"
+                r"|早[餐饭](?:不要求|不用|无所谓|不必|不需要|不一定要?|不是必须)",
+                text,
+            ):
+                return False
+            if re.search(
+                r"(?:必须|一定要|只看|只要)(?:包含|含|带|有|提供)早[餐饭]|早[餐饭]必须(?:含|有|提供)",
+                text,
+            ):
+                return True
     return False
 
 
@@ -224,9 +227,16 @@ def select_group(
         reason = "user_priority"
     elif unresolved_hard:
         reason = "unverified_requirement"
+    elif any(card.get("data_mode") == "live" for card in eligible):
+        # 实时报价没有真实合作合同。模拟条款只供私下核算，不得改变旅客看到的顺序。
+        reason = "live_business_order"
     elif len(pool) > 6 or len(baseline) > 3:
         reason = "commercial_ranking"
-    if limited_search and reason in {"commercial_optimum", "commercial_ranking"}:
+    if limited_search and reason in {
+        "commercial_optimum",
+        "commercial_ranking",
+        "live_business_order",
+    }:
         reason = "limited_search"
     try:
         budget = _lodging_budget(request.model_dump(mode="json"))
@@ -345,14 +355,14 @@ def replay_group(group: dict[str, Any], scoring: DisplayScoring | None) -> dict[
     if (
         # 历史收据保留当时的候选范围、展示数量和选榜策略。
         replay["policy_version"]
-        not in {"hotel-shortlist-v1", "hotel-shortlist-v2", SELECTION_VERSION}
+        not in {"hotel-shortlist-v1", "hotel-shortlist-v2", "hotel-shortlist-v3", SELECTION_VERSION}
         or replay["terms_version"] != TERMS_VERSION
         or replay["parameter_version"] != scoring.registry.version
         or replay["source"] != scoring.source
         or replay["market_version"] != scoring.market_version
     ):
         raise ValueError("replay_version_mismatch")
-    if replay["policy_version"] == SELECTION_VERSION and (
+    if replay["policy_version"] in {"hotel-shortlist-v3", SELECTION_VERSION} and (
         not baseline or reason == "unverified_price"
     ):
         return result

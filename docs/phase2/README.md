@@ -1,5 +1,7 @@
 # 旅行 Agent 评测与自进化
 
+[2026-12-19 全系统选型、商业流量压力测试与本轮修复](evidence/2026-12-19-system-audit.md)
+
 2026-12-01 实验收尾。要了解哪些产品改动通过验证、三版自进化候选为何都停在验收关卡，以及总共花了多少钱，先读[最终复盘](final-results.md)。实现取舍见[阶段设计](design.md)，任务状态、预算决定、每日进展与逐项排障见[开发计划](plans/2026-11-27-judge-evolution.md)。
 
 [双城改期、空搜与顺序盲测](evolution/stream/README.md) · 前一批见[日本两周旅行与模型自进化](evolution/fortnight/README.md)，包括换酒店、航班取消、途中改车与重复对照。

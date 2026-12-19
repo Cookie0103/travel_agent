@@ -406,7 +406,7 @@ def visit_checks(
                     "地点不属于当天允许的城市：" + "、".join(sorted(allowed)),
                 )
             )
-    elif request.city != place.city:
+    elif not request.city or not same_city(request.city, place.city):
         checks.append(
             check(
                 subject,

@@ -50,3 +50,32 @@ def test_explicit_direction_and_plain_price_sort_remain_authoritative() -> None:
         expensive,
         cheap,
     ]
+
+
+def test_sort_intent_tracks_hotel_scope_and_revocation() -> None:
+    old = "按价格排"
+    assert explicit_priority(["不要按价格排序，按默认推荐。", old]) == ()
+    assert explicit_priority(["别按价格排了，改成评分高的优先", old]) == ("rating",)
+    assert explicit_priority(["酒店不需要早餐但要按价格排"]) == ("price",)
+    assert explicit_priority(["机票按价格排序，酒店给我推荐三家"]) == ()
+    assert explicit_priority(["机票按价格排，酒店按评分从高到低"]) == ("rating",)
+    assert explicit_priority(["酒店按价格排，评分高的优先"]) == ("price", "rating")
+    assert explicit_priority(["酒店按价格排，还是恢复默认吧"]) == ()
+    assert explicit_priority(["不用查机票，给我看看酒店", old]) == ("price",)
+    assert explicit_priority(["不要早餐", old]) == ("price",)
+    assert explicit_priority(["不要最便宜的", old]) == ()
+    assert explicit_priority(["酒店按价格排序由高到低"]) == ("price_desc",)
+
+
+def test_later_same_turn_sort_can_replace_a_revoked_direction() -> None:
+    assert explicit_priority(["酒店不要按价格升序，改成价格降序"]) == ("price_desc",)
+    assert explicit_priority(["机票改成最便宜的，酒店随便"]) == ()
+    assert explicit_priority(["机票不要按价格排序，酒店要按价格排序"]) == ("price",)
+    assert explicit_priority(["酒店按价格排，后来不按价格排了", "最便宜"]) == ()
+    assert explicit_priority(["酒店不需要早餐，按价格排序", "含早餐"]) == ("price",)
+
+
+def test_scope_and_ordinary_words_do_not_invert_priorities() -> None:
+    assert explicit_priority(["酒店特别想要按价格排序"]) == ("price",)
+    assert explicit_priority(["酒店别忘了按价格排序"]) == ("price",)
+    assert explicit_priority(["机票帮我查查，按价格排序，酒店推荐三家"]) == ()

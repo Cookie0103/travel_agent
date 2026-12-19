@@ -374,6 +374,35 @@ def test_multi_city_google_place_keeps_query_city_across_fresh_run(
             assert resolved[0].conditions == {"city": "京都"}
             assert await travel.read_request(context) == original
             assert usage.used == {"places": 2}
+            # 模拟另一次换进程。直接查询详情与根据 evidence_id 补全必须归属同一段。
+            travel.live = LiveData(GoogleMaps("test", http, usage), None, usage, http, {})
+            fresh = await CatalogService(travel).get(
+                context, "places", result.evidence[0].entity_id
+            )
+            assert fresh.rows[0]["city"] == "大阪"
+            assert travel.live.google
+            cached = travel.live.google.places
+            cached[result.evidence[0].entity_id] = cached[result.evidence[0].entity_id].model_copy(
+                update={"city": "京都"}
+            )
+            travel.live.evidence.clear()
+            (conflict,) = await travel.resolve_evidence(context, (id,))
+            assert conflict.value is None
+            with pytest.raises(ServiceError, match="重新检索"):
+                await CatalogService(travel).get(context, "places", result.evidence[0].entity_id)
+            with pytest.raises(ServiceError, match="重新检索"):
+                await CatalogService(travel).get(context, "places", "gplace:never-seen")
+            await travel.patch_request(
+                context,
+                RequestPatch.model_validate(
+                    {"expected_revision": original.revision, "clear": ["segments"]}
+                ),
+            )
+            assert not (await travel.read_request(context)).segments
+            travel.live = LiveData(GoogleMaps("test", http, usage), None, usage, http, {})
+            with pytest.raises(ServiceError, match="重新检索"):
+                await CatalogService(travel).get(context, "places", result.evidence[0].entity_id)
+            assert usage.used == {"places": 3}
 
     runner.run(exercise())
 

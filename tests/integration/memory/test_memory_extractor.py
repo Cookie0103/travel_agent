@@ -221,3 +221,47 @@ def test_next_live_turn_completes_while_previous_extraction_is_pending(
             await service.close()
 
     runner.run(exercise())
+
+
+def test_memory_confirm_card_finishing_during_read_is_never_silently_lost(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from uuid import UUID
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from backend.persistence import runs
+
+    runner, travel, context = travel_setup
+    release = asyncio.Event()
+
+    class Held(ScriptedCall):
+        async def __call__(self, payload: dict[str, object]) -> str:
+            await release.wait()
+            return await super().__call__(payload)
+
+    service, _ = service_for(travel, Held({"ops": [op("以后都按慢节奏来")]}))
+    original = runs.presentations
+
+    async def exercise() -> None:
+        try:
+            run = await turn(service, context, "我以后都按慢节奏来，请记住")
+
+            async def during(db: AsyncSession, run_id: UUID) -> tuple[dict[str, object], ...]:
+                prior = await original(db, run_id)
+                release.set()
+                await asyncio.wait_for(service.memory_settled(run_id), 5)
+                return prior
+
+            monkeypatch.setattr(runs, "presentations", during)
+            result = await service.get(context.user_id, run.run_id)
+            assert result.memory_pending or result.presentations
+            current = await service.get(context.user_id, run.run_id)
+            assert current.memory_pending is None and current.presentations
+            assert not service.extraction_locks
+        finally:
+            release.set()
+            await service.close()
+
+    runner.run(exercise())

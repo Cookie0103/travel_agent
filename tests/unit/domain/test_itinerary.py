@@ -751,3 +751,42 @@ def test_nine_known_constraint_groups_are_reported_individually() -> None:
     }
     assert len(parsed) == 9
     assert [c.status for c in report.checks if c.code == "free_text_constraints"] == ["unknown"]
+
+
+@pytest.mark.parametrize(
+    ("label", "expected"),
+    [
+        ("下午3:30", time(15, 30)),
+        ("晚上8：15去机场", time(20, 15)),
+        ("凌晨12:05", time(0, 5)),
+        ("下午3点40", time(15, 40)),
+        ("上午9点05分", time(9, 5)),
+        ("下午3点70分", None),
+        ("下午3点60", None),
+        ("下午3点123分", None),
+        ("13:00或14点半", None),
+        ("23:25", time(23, 25)),
+        ("中午12点", time(12)),
+        ("中午11:30", time(11, 30)),
+        ("中午1点半", time(13, 30)),
+        ("下午3点 2人", time(15)),
+        ("下午3点 1小时后入住", time(15)),
+        ("下午3点30秒", None),
+        ("下午3点30分 2人", time(15, 30)),
+    ],
+)
+def test_boundary_time_uses_the_period_and_whole_minute(label: str, expected: time | None) -> None:
+    from backend.domain.schedule_rules import condition_time
+
+    assert condition_time("第一天抵达：" + label, "arrival") == expected
+
+
+@pytest.mark.parametrize(
+    ("city", "conflict"), [("京都市", False), ("Kyoto", False), ("大阪", True)]
+)
+def test_single_city_aliases_match_catalog(city: str, conflict: bool) -> None:
+    current = request().model_copy(update={"city": city})
+    spot = record(place(), current)
+    plan = ItineraryProposal(expected_revision=1, items=(item(spot),))
+    result = validate_itinerary(current, plan, (spot,), NOW)
+    assert any(c.code == "city" and c.status == "conflict" for c in result.checks) == conflict

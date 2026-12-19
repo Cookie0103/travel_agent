@@ -9,6 +9,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 from uuid import UUID
+from weakref import WeakValueDictionary
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -194,7 +195,7 @@ class RunService:
         self.extractions: dict[UUID, asyncio.Task[Extraction]] = {}
         self.extraction_pending: set[UUID] = set()
         self.extraction_slot = asyncio.Semaphore(1)
-        self.extraction_locks: dict[UUID, asyncio.Lock] = {}
+        self.extraction_locks: WeakValueDictionary[UUID, asyncio.Lock] = WeakValueDictionary()
 
     async def _settle(self, db: AsyncSession, context: RunContext) -> None:
         """启动恢复与在线恢复共用：锁会话后把仍在运行的旧执行裁决为终态。"""
@@ -303,7 +304,7 @@ class RunService:
                     or (prior_options or {}) != options
                 ):
                     raise ServiceError(409, "conflict", "同一消息ID不能对应不同内容或模式")
-                return await recorded_view(db, previous)
+                return await self._read_view(db, previous)
             if message.resume_run_id:
                 prior = await runs.owned(db, user_id, message.resume_run_id)
                 if prior is None or prior.session_id != session_id:
@@ -401,9 +402,14 @@ class RunService:
     async def get(self, user_id: UUID, run_id: UUID) -> RunView:
         await self._require_recovery()
         async with transaction(self.database) as db:
-            result = await recorded_view(db, await runs.owned(db, user_id, run_id))
-        if run_id in self.extraction_pending:
-            result = replace(result, memory_pending=True)
+            return await self._read_view(db, await runs.owned(db, user_id, run_id))
+
+    async def _read_view(self, db: AsyncSession, row: TaskRunRow | None) -> RunView:
+        # 抽取可能在读取卡片之后、读取业务结果期间提交。允许一次额外补读，不能漏卡。
+        pending = row is not None and row.id in self.extraction_pending
+        result = await recorded_view(db, row)
+        if pending or result.run_id in self.extraction_pending:
+            return replace(result, memory_pending=True)
         return result
 
     async def memory_settled(self, run_id: UUID) -> Extraction | None:
@@ -477,13 +483,13 @@ class RunService:
             row = await runs.owned(db, user_id, run_id, lock=True)
             result = view(row)
             if result.status not in runs.ACTIVE:
-                return await recorded_view(db, row)
+                return await self._read_view(db, row)
             if run_id not in self.cancelled:
                 raise ServiceError(409, "conflict", "原执行进程已退出，需要恢复核对")
             assert row is not None
             row.status = "cancelling"
             self.cancelled[run_id].set()
-            return await recorded_view(db, row)
+            return await self._read_view(db, row)
 
     def _runtime(self, mode: str, executor: ToolExecutor) -> Runtime:
         if self.runtime_factory is not None:

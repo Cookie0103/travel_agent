@@ -206,7 +206,7 @@ class Budget:
             "daily_spent": str(daily),
             "request_amount": str(amount),
             "daily_limit": None if daily_limit is None else str(daily_limit),
-            "daily_cap": capped,
+            "daily_cap": daily_limit is not None,
             "entries_today": sum(1 for d, _ in charges.values() if d == day),
             "unsettled_today": sum(
                 1

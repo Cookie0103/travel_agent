@@ -22,6 +22,7 @@ from backend.services.hotel_selection import HotelSelectionService
 from backend.services.hotels import HotelService
 from backend.services.runs import MessageInput, RunService
 from backend.services.travel import TravelService
+from eval.commerce.hotel_funnel import issued_segments, report_sql
 from tests.integration.api.test_runs import WaitingRuntime
 from tests.integration.hotels.test_segment_hotel_selection import (
     selection_message,
@@ -154,7 +155,9 @@ def test_tenth_recommendation_counts_only_when_selected_in_app(
     runner.run(exercise())
 
 
+@pytest.mark.parametrize("noncommercial", ["user_priority", "live_business_order"])
 def test_final_picks_join_only_the_matching_ranked_display(
+    noncommercial: str,
     travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
 ) -> None:
     runner, travel, context = travel_setup
@@ -196,7 +199,7 @@ def test_final_picks_join_only_the_matching_ranked_display(
             groups.append(
                 dict(
                     segment=i,
-                    reason="user_priority" if i == 1 else "commercial_optimum",
+                    reason=noncommercial if i == 1 else "commercial_optimum",
                     baseline_jpy=7.1,
                     selected_jpy=8.2,
                 )
@@ -232,6 +235,23 @@ def test_final_picks_join_only_the_matching_ranked_display(
             )
         await finish(travel, display)
 
+        async def check_funnel(picks: int) -> None:
+            sql = f"SELECT * FROM ({issued_segments()}) f WHERE session_id = :sid ORDER BY check_in"
+            async with transaction(travel.database) as db:
+                result = await db.execute(text(sql), {"sid": context.session_id})
+                rows = result.mappings().all()
+            assert len(rows) == 3
+            assert all(r["data_mode"] == "fixture" and r["hotels"] == 2 for r in rows)
+            assert [r["retained"] for r in rows] == [bool(picks), bool(picks), False]
+            assert [r["commercial"] for r in rows] == [True, False, True]
+            assert [r["reason"] for r in rows] == [
+                "commercial_optimum",
+                noncommercial,
+                "commercial_optimum",
+            ]
+
+        await check_funnel(0)
+
         async def submit(message: MessageInput) -> None:
             result = await service.submit(context.user_id, context.session_id, message)
             assert (
@@ -241,6 +261,7 @@ def test_final_picks_join_only_the_matching_ranked_display(
             await asyncio.gather(*tuple(service.tasks.values()))
 
         await submit(selection_message(request.revision, tuple(stays)))
+        await check_funnel(1)
         rows = await selections(travel, context)
         assert len(rows) == 1
         picked = rows[0]
@@ -273,6 +294,7 @@ def test_final_picks_join_only_the_matching_ranked_display(
             )
         )
         assert await selections(travel, context) == []
+        await check_funnel(0)
         empty = await create_run(travel, context, "查其他区域")
         async with transaction(travel.database) as db:
             await runs.append_event(
@@ -287,6 +309,11 @@ def test_final_picks_join_only_the_matching_ranked_display(
                 ),
             )
         await finish(travel, empty)
+        async with transaction(travel.database) as db:
+            report = (await db.execute(text(report_sql()))).mappings().all()
+            assert any(
+                row["unsegmented_panels"] >= 1 and row["retained_picks"] is None for row in report
+            )
         # 刷新、选齐分段时，自动携带旧选择不算点击。明确重新点选才归到当时的可操作榜单。
         for shown_run, ids, expected in (
             (display.run_id, (), 0),

@@ -4,24 +4,32 @@ import argparse
 import json
 from dataclasses import asdict
 from pathlib import Path
-from statistics import mean
 
 from eval.commerce.parameters import Registry, load_parameters
 from eval.commerce.score import rescore
 from eval.core.jsonl import read_jsonl
-from eval.core.paired import Trial, compare, stability
+from eval.core.paired import Comparison, Trial, compare, score_delta, stability
 
 
 def load(path: Path) -> dict[tuple[str, int], dict[str, object]]:
     index = {}
     for row in read_jsonl(path, skip_empty=False):
         if not isinstance(row.get("commerce"), dict) or row.get("infra_error"):
-            continue
+            raise ValueError("商业试验存在基础设施错误或缺失计分，无法做完整配对")
         key = (row["case_id"], row["repeat"])
         if key in index:
             raise ValueError("出现重复的商业试验")
         index[key] = row
     return index
+
+
+def conclusion(paired: Comparison, stable: bool) -> str:
+    if stable and paired.clusters >= 2:
+        if paired.score.low > 0 and paired.score.mean > 0:
+            return "候选更高"
+        if paired.score.high < 0 and paired.score.mean < 0:
+            return "基线更高"
+    return "分不出高下"
 
 
 def main() -> int:
@@ -87,11 +95,7 @@ def main() -> int:
         return trials
 
     paired = compare(series(a, reference), series(b, reference))
-    deltas = [
-        mean(trial.score for trial in series(b, parameters))
-        - mean(trial.score for trial in series(a, parameters))
-        for parameters in platform
-    ]
+    deltas = [score_delta(series(a, parameters), series(b, parameters)) for parameters in platform]
     fraction, clear = stability(paired.score.mean, deltas)
     result = {
         **asdict(paired),
@@ -103,9 +107,7 @@ def main() -> int:
         "soft_rows_measured": len(measured_soft),
         "soft_rows_eligible": len(soft_rows),
         "stability": fraction,
-        "conclusion": ("候选更高" if paired.score.mean > 0 else "基线更高")
-        if clear
-        else "分不出高下",
+        "conclusion": conclusion(paired, clear),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -68,6 +68,27 @@ def _interval(original: float, resamples: list[float], alpha: float) -> Differen
     )
 
 
+def _pairs(a: Iterable[Trial], b: Iterable[Trial]) -> dict[str, list[tuple[Trial, Trial]]]:
+    left, right = _index(a), _index(b)
+    if not left or left.keys() != right.keys():
+        raise ValueError("配对两边须有相同试验")
+
+    pairs: dict[str, list[tuple[Trial, Trial]]] = {}
+    for key in sorted(left):
+        x, y = left[key], right[key]
+        if x.seed_id != y.seed_id:
+            raise ValueError("同题配对的种子归属不同")
+        pairs.setdefault(x.case_id, []).append((x, y))
+    if any(len({x.seed_id for x, _ in rows}) != 1 for rows in pairs.values()):
+        raise ValueError("同题多次试验必须来自同一种子")
+    return pairs
+
+
+def score_delta(a: Iterable[Trial], b: Iterable[Trial]) -> float:
+    """大量参数重算沿用比较器的题目等权口径，不重复引导抽样。"""
+    return mean(mean(y.score - x.score for x, y in rows) for rows in _pairs(a, b).values())
+
+
 def compare(
     a: Iterable[Trial],
     b: Iterable[Trial],
@@ -76,23 +97,13 @@ def compare(
     seed: int = DEFAULT_SEED,
     alpha: float = 0.05,
 ) -> Comparison:
-    left, right = _index(a), _index(b)
-    if not left or left.keys() != right.keys() or draws < 1 or not 0 < alpha < 1:
-        raise ValueError("配对两边须有相同试验，抽样次数与置信水平须有效")
-
-    pairs: dict[str, list[tuple[Trial, Trial]]] = {}
-    for key in sorted(left):
-        x, y = left[key], right[key]
-        if x.seed_id != y.seed_id:
-            raise ValueError("同题配对的种子归属不同")
-        pairs.setdefault(x.case_id, []).append((x, y))
+    if draws < 1 or not 0 < alpha < 1:
+        raise ValueError("抽样次数与置信水平须有效")
+    pairs = _pairs(a, b)
     cluster: dict[str, list[tuple[float, float]]] = {}
     a_all = b_all = a_only = b_only = 0
     for case_id, observations in pairs.items():
-        origins = {x.seed_id for x, _ in observations}
-        if len(origins) != 1:
-            raise ValueError("同题多次试验必须来自同一种子")
-        group = next(iter(origins)) or case_id
+        group = observations[0][0].seed_id or case_id
         truth_a, truth_b = (
             all(x.passed for x, _ in observations),
             all(y.passed for _, y in observations),
@@ -123,7 +134,7 @@ def compare(
         scores.append(sum(group[2] for group in sampled) / divisor)
     return Comparison(
         cases=case_count,
-        trials=len(left),
+        trials=sum(map(len, pairs.values())),
         clusters=len(groups),
         a_pass_all=a_all / case_count,
         b_pass_all=b_all / case_count,
