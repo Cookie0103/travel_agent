@@ -82,7 +82,17 @@ def assess(role: str, items: dict[str, Row]) -> dict[str, str]:
 
 
 def rows_for(group: int) -> list[Row]:
-    waves = {1: (4, 6), 2: (9,), 3: (10,), 4: (13,), 5: (15,)}[group]
+    waves = {
+        1: (4, 6),
+        2: (9,),
+        3: (10,),
+        4: (13,),
+        5: (15,),
+        6: (16,),
+        7: (17,),
+        8: (20,),
+        9: (21,),
+    }[group]
     return [
         r
         for w in waves
@@ -91,7 +101,7 @@ def rows_for(group: int) -> list[Row]:
     ]
 
 
-ARMS = {1: "BTC", 2: "BC", 3: "BT", 4: "BCR", 5: "BT"}
+ARMS = {1: "BTC", 2: "BC", 3: "BT", 4: "BCR", 5: "BT", 6: "BC", 7: "BC", 8: "BC", 9: "BC"}
 
 
 def assignments(group: int, role: str, slot: int, rows: list[Row]) -> tuple[dict[str, Row], str]:
@@ -217,7 +227,7 @@ def summary(group: int, *, verify_local: bool = False) -> Row:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--group", type=int, choices=(1, 2, 3, 4, 5), required=True)
+    parser.add_argument("--group", type=int, choices=ARMS, required=True)
     parser.add_argument("--simulate", action="store_true")
     parser.add_argument("--verify-local", action="store_true")
     args = parser.parse_args()

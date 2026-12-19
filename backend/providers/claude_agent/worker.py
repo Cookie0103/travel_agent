@@ -229,6 +229,7 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
                     skills.empty_after,
                     skills.date_terms,
                     shortcut=bool(skills.shortcut_sha256),
+                    scoped_preview=skills.scoped_preview,
                 )
             if skills.allow_turn_pause:
                 executor.enable_consultation(

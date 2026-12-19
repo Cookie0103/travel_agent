@@ -1,0 +1,134 @@
+{
+  "role": "mobile",
+  "negative": "confirm",
+  "generator": "eval.evolve.codex.reflect_as",
+  "input_sha256": "32bbd1fc2ca7d7c40a92f85a0835850ba61185391511542954d1aeb7fae91018",
+  "observations": [
+    {
+      "wave": 17,
+      "index": 0,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 1,
+      "arm": "B",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 17,
+      "index": 2,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 3,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 17,
+      "index": 4,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 5,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 8,
+      "arm": "B",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 17,
+      "index": 9,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 10,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 11,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 17,
+      "index": 12,
+      "arm": "B",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 17,
+      "index": 13,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 16,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 17,
+      "index": 17,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 18,
+      "arm": "C",
+      "action": "ask",
+      "card": false
+    },
+    {
+      "wave": 17,
+      "index": 19,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 20,
+      "arm": "C",
+      "action": "confirm",
+      "card": true
+    },
+    {
+      "wave": 17,
+      "index": 21,
+      "arm": "B",
+      "action": "confirm",
+      "card": true
+    }
+  ]
+}

@@ -116,7 +116,9 @@ def test_intervening_manual_edit_is_not_overwritten(
     runner.run(exercise())
 
 
+@pytest.mark.parametrize("scoped", [False, True])
 def test_preview_needs_separate_click_and_matching_intent(
+    scoped: bool,
     travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
 ) -> None:
     from backend.domain.execution import RuntimeEvent, event_metadata
@@ -126,9 +128,13 @@ def test_preview_needs_separate_click_and_matching_intent(
 
     async def exercise() -> None:
         await setup_trip(service, ctx)
-        current = await start(service, ctx, COMMAND)
+        text = "只改计划，换城改到6月1日，别动订单。" if scoped else COMMAND
+        current = await start(service, ctx, text)
         before = await service.read_request(ctx)
-        result = await resolve(service, current, {**ARGS, "mode": "prepare"})
+        if scoped:
+            assert (await resolve(service, current, ARGS, scoped_preview=True)).code == "blocked"
+            assert (await resolve(service, current, {**ARGS, "mode": "prepare"})).code == "blocked"
+        result = await resolve(service, current, {**ARGS, "mode": "prepare"}, scoped_preview=scoped)
         assert result.data["status"] == "needs_confirmation"
         assert await service.read_request(ctx) == before
         key = uuid4()

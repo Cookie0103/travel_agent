@@ -7,16 +7,20 @@ from decimal import Decimal
 from typing import Any
 
 from eval.evolve.journey_learning import fingerprint
-from eval.evolve.stream import STORE
+from eval.evolve.stream import STORE, history
 from scripts.live.fortnight_report import require
 from scripts.live.stream import (
     APPROVED,
+    DAILY_COVERAGE,
     INTERRUPTED,
+    LONG,
     REPLICATION,
+    SUPPLEMENT,
     order,
     policy,
     size,
     task,
+    terms_for,
     versions,
 )
 from scripts.live.stream_report import compact, compare, decision, exact
@@ -65,6 +69,32 @@ def paired_dates(rows: list[Row], control: str, candidate: str = "B") -> Row:
     return paired
 
 
+def check_policy_inputs(wave: int, inputs: Row) -> None:
+    from backend.tools.skill_config import SkillConfig
+
+    candidate, control = versions(wave)
+    expected = {"B": candidate}
+    if control is not None:
+        expected["C"] = control
+    require(inputs.keys() == expected.keys())
+    for arm, version in expected.items():
+        config = SkillConfig(
+            allow_turn_pause=True,
+            pause_after_update=True,
+            stay_window=True,
+            scoped_preview=wave in (20, 21),
+            empty_after=history()["warning"],
+            date_terms=terms_for(version),
+        )
+        require(
+            inputs[arm]
+            == dict(
+                instruction=fingerprint(policy(version).encode()),
+                configuration=fingerprint(config.model_dump_json().encode()),
+            )
+        )
+
+
 def check_wave(wave: int, rows: list[Row]) -> None:
     expected = [i for i in range(size(wave)) if (wave, i) not in INTERRUPTED]
     require([x["index"] for x in rows] == expected)
@@ -77,7 +107,9 @@ def check_wave(wave: int, rows: list[Row]) -> None:
         require(expected_task["id"] == x["input"]["case"] == bill["case"])
         require(x["input"]["case_sha"] == digest)
         require(APPROVED[versions(wave)[0]] == x["input"]["strategy_sha"])
-        if wave == 14:
+        if wave in (*DAILY_COVERAGE, 20, 21):
+            check_policy_inputs(wave, x["policy_inputs"])
+        if wave in SUPPLEMENT:
             from data.osaka import MANIFEST_HASH, supplement
 
             g = x["grounding"]
@@ -96,7 +128,11 @@ def check_wave(wave: int, rows: list[Row]) -> None:
         require(x["order"] == order(wave, index))
         require(bill["no_orders"] and not bill["api_gap"])
         require(bill["ledger_settled"] == bill["http_200"] == bill["complete_spans"] > 0)
-        if wave in (5, 8, 12, 14):
+        if wave in LONG:
+            if wave in DAILY_COVERAGE:
+                from eval.evolve.long_coverage import check_coverage
+
+                check_coverage(x)
             require(
                 bill["turns"] == 2 + int("continuation" in x)
                 and bill["http_200"]
@@ -112,13 +148,15 @@ def check_wave(wave: int, rows: list[Row]) -> None:
             require(not row["ceiling_failed"] or not row["ok"])
             if row.get("visitor") == "confirmed":
                 require(
-                    x["mode"] == "apply" and not row["state"] and wave in (3, 4, 6, 9, 10, 13, 15)
+                    x["mode"] == "apply"
+                    and not row["state"]
+                    and wave in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21)
                 )
                 require(wave == 3 or row.get("preview_verified") is True)
             if row.get("confirmed_state"):
                 require(
                     x["mode"] == "apply"
-                    and wave in (3, 4, 6, 9, 10, 13, 15)
+                    and wave in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21)
                     and (wave == 3 or row.get("preview_verified") is True)
                     and not row["state"]
                     and row["visitor"] == "confirmed"
@@ -169,15 +207,11 @@ def prospective(rows: list[Row]) -> Row:
     )
 
 
-def summarize(waves: dict[int, list[Row]], interruptions: list[Row]) -> Row:
-    require(set(waves) == set(range(16)))
-    for n, rows in waves.items():
-        check_wave(n, rows)
-        if n in (1, 2):
-            descendant = json.loads((STORE / f"v{n + 1}.json").read_bytes())
-            require(descendant["study"]["新观测"] == compact(rows))
-            require(descendant["study"]["前版"] == policy(n))
-    require([(x["wave"], x["index"]) for x in interruptions] == sorted(INTERRUPTED))
+def payments(waves: dict[int, list[Row]], interruptions: list[Row]) -> Row:
+    require(
+        [(x["wave"], x["index"]) for x in interruptions]
+        == sorted(x for x in INTERRUPTED if x[0] in waves)
+    )
     for x in interruptions:
         require(x["excluded"] and x["unsettled"] == 1 and Decimal(x["held"]) > 0)
         require(x["http_200"] == sum(a["requests"] for a in x["arms"]))
@@ -195,20 +229,31 @@ def summarize(waves: dict[int, list[Row]], interruptions: list[Row]) -> Row:
     amount = sum(Decimal(b["cny"]) for b in bills) + sum(
         Decimal(i["settled_cny"]) for i in interruptions
     )
+    return dict(
+        completed_pairs=sum(len(g) for w, g in waves.items() if w not in (0, *LONG)),
+        turns=sum(b["turns"] for b in bills) + len(arms),
+        http_200=sum(b["http_200"] for b in bills) + sum(i["http_200"] for i in interruptions),
+        cny=str(amount),
+        additional_reservation=str(held),
+        unconfirmed=len(interruptions),
+        worst_cny=str(amount + held),
+        api=dict(api),
+    )
+
+
+def summarize(waves: dict[int, list[Row]], interruptions: list[Row]) -> Row:
+    require(set(waves) == set(range(16)))
+    for n, rows in waves.items():
+        check_wave(n, rows)
+        if n in (1, 2):
+            descendant = json.loads((STORE / f"v{n + 1}.json").read_bytes())
+            require(descendant["study"]["新观测"] == compact(rows))
+            require(descendant["study"]["前版"] == policy(n))
     primary = {n: decision(waves[n]) for n in (1, 2, 3, 4, 6)}
     return dict(
         waves=primary,
         prospective=prospective(waves[15]),
-        payments=dict(
-            completed_pairs=sum(len(waves[w]) for w in (1, 2, 3, 4, 6, 7, 9, 10, 11, 13, 15)),
-            turns=sum(b["turns"] for b in bills) + len(arms),
-            http_200=sum(b["http_200"] for b in bills) + sum(i["http_200"] for i in interruptions),
-            cny=str(amount),
-            additional_reservation=str(held),
-            unconfirmed=len(interruptions),
-            worst_cny=str(amount + held),
-            api=dict(api),
-        ),
+        payments=payments(waves, interruptions),
         confirmed={n: {a: paired_dates(waves[n], a) for a in "TC"} for n in (3, 4, 6)},
         validated=paired_dates(waves[4] + waves[6], "T"),
         cohorts={
@@ -247,11 +292,12 @@ def public_summary() -> Row:
     issues = [
         json.loads((STORE / f"interruption-{w}-{i}.json").read_bytes())
         for w, i in sorted(INTERRUPTED)
+        if w in groups
     ]
     return summarize(groups, issues)
 
 
-def verify_local(summary: Row) -> Row:
+def verify_local(summary: Row, waves: range = range(16)) -> Row:
     """本机完整核对时间区间，防止重复计费、漏掉失败臂或遗漏整个批次。"""
     from backend.providers.claude_agent.live import phase2_checkout_root
     from eval.evolve.stream_audit import audit
@@ -260,7 +306,7 @@ def verify_local(summary: Row) -> Row:
     from scripts.live.stream_report import archive
 
     slices = []
-    for wave in range(16):
+    for wave in waves:
         rows = archive(wave)
         require(audit(wave) == json.loads((STORE / f"audit-{wave}.json").read_bytes()))
         require(len(rows) == size(wave) - sum(w == wave for w, _ in INTERRUPTED))

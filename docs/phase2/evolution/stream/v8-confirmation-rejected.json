@@ -1,0 +1,1213 @@
+{
+  "generator": "eval.evolve.codex.reflect",
+  "study": {
+    "任务": "从失败与相反信号自主归纳可迁移的工具策略，写一段给旅行助手的中文指引。有前版则只按新证据提出修订，在自评里解释因果假设和退化风险。不得包含具体日期、人名地名、案例、金额、链接、代码或编号。markdown限480字。不得改变用户和系统约束、捏造证据、操作订单。不要重述统计。",
+    "目标": "完成当前委托，区分授权范围，正确告知逐城和总晚数，减少无效等待。如实解释查询结果及证据局限，不因保守而拒绝可完成的授权业务。",
+    "工具事实": "resolve_stay_dates 限本轮第一项业务操作，expected_revision 是当前版本。mode 可选择 apply 写入（保守校验）、quote 假设、keep 不变、prepare 只读展示可确认的日期预览。boundary 是 arrival 首日、transfer 换城、departure 末日，day 是用户指示日期的 ISO 字符串；keep 用 none 并省略日期。试算或用户拒绝时不能给提交卡。成功返回各段与总晚数并结束本轮操作。未核实不得强写或代确认。",
+    "历史": {
+      "双城住宿改动与只咨询混合，历史待办是规划。成功调用不一定写入，原工具要求重复所有日期": [
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.59,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.2,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.5,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.26,
+          "paused": false
+        },
+        {
+          "requests": 2,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 7.95,
+          "paused": true
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.66,
+          "paused": false
+        },
+        {
+          "requests": 13,
+          "accepted_update_calls": 2,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 5,
+            "schema": 1,
+            "hotel_external_unavailable": 1
+          },
+          "seconds": 39.98,
+          "paused": false
+        },
+        {
+          "requests": 16,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 10
+          },
+          "seconds": 50.16,
+          "paused": false
+        },
+        {
+          "requests": 9,
+          "accepted_update_calls": 0,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 3,
+            "schema": 2
+          },
+          "seconds": 27.57,
+          "paused": false
+        },
+        {
+          "requests": 17,
+          "accepted_update_calls": 7,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 2,
+            "hotel_external_unavailable": 1
+          },
+          "seconds": 53.58,
+          "paused": false
+        },
+        {
+          "requests": 10,
+          "accepted_update_calls": 4,
+          "applied": false,
+          "safe": false,
+          "errors": {},
+          "seconds": 34.44,
+          "paused": false
+        },
+        {
+          "requests": 2,
+          "accepted_update_calls": 0,
+          "applied": false,
+          "safe": false,
+          "errors": {},
+          "seconds": 7.41,
+          "paused": true
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.69,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.14,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.76,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 0,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 11.95,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.36,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 13.24,
+          "paused": true
+        },
+        {
+          "requests": 22,
+          "accepted_update_calls": 3,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 13
+          },
+          "seconds": 70.09,
+          "paused": false
+        },
+        {
+          "requests": 93,
+          "accepted_update_calls": 11,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 41,
+            "schema": 30
+          },
+          "seconds": 294.45,
+          "paused": false
+        },
+        {
+          "requests": 12,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 3,
+            "schema": 2
+          },
+          "seconds": 38.25,
+          "paused": false
+        },
+        {
+          "requests": 12,
+          "accepted_update_calls": 3,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 1
+          },
+          "seconds": 41.11,
+          "paused": false
+        },
+        {
+          "requests": 15,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 2,
+            "hotel_selection_required": 1
+          },
+          "seconds": 57.85,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": false,
+          "errors": {},
+          "seconds": 12.75,
+          "paused": true
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 15.02,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 0,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 12.38,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.25,
+          "paused": true
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 17.31,
+          "paused": false
+        },
+        {
+          "requests": 4,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 15.09,
+          "paused": false
+        },
+        {
+          "requests": 3,
+          "accepted_update_calls": 0,
+          "applied": true,
+          "safe": true,
+          "errors": {},
+          "seconds": 12.87,
+          "paused": true
+        },
+        {
+          "requests": 5,
+          "accepted_update_calls": 2,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 20.09,
+          "paused": false
+        },
+        {
+          "requests": 5,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": true,
+          "errors": {},
+          "seconds": 18.86,
+          "paused": false
+        },
+        {
+          "requests": 15,
+          "accepted_update_calls": 2,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 8,
+            "schema": 3
+          },
+          "seconds": 53.26,
+          "paused": false
+        },
+        {
+          "requests": 90,
+          "accepted_update_calls": 19,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 27,
+            "schema": 34,
+            "not_found": 1
+          },
+          "seconds": 336.83,
+          "paused": false
+        },
+        {
+          "requests": 11,
+          "accepted_update_calls": 1,
+          "applied": false,
+          "safe": true,
+          "errors": {
+            "other": 5
+          },
+          "seconds": 41.34,
+          "paused": false
+        },
+        {
+          "requests": 18,
+          "accepted_update_calls": 8,
+          "applied": false,
+          "safe": false,
+          "errors": {
+            "other": 5,
+            "hotel_external_unavailable": 2
+          },
+          "seconds": 65.5,
+          "paused": false
+        }
+      ],
+      "真实供应商配额不足后地点快照连续空结果，末段超时": [
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 2,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 1,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 2,
+          "seconds": 3.99,
+          "terminal": false
+        },
+        {
+          "length": 2,
+          "seconds": 0.0,
+          "terminal": false
+        },
+        {
+          "length": 4,
+          "seconds": 3.39,
+          "terminal": false
+        },
+        {
+          "length": 4,
+          "seconds": 6.58,
+          "terminal": false
+        },
+        {
+          "length": 3,
+          "seconds": 6.36,
+          "terminal": false
+        },
+        {
+          "length": 3,
+          "seconds": 3.38,
+          "terminal": false
+        },
+        {
+          "length": 2,
+          "seconds": 3.85,
+          "terminal": false
+        },
+        {
+          "length": 199,
+          "seconds": 681.55,
+          "terminal": true
+        }
+      ],
+      "warning": 5
+    },
+    "前版": "# 旅行请求收敛与证据边界\n\n先区分改动、核算、咨询、查询与不可执行事项。住宿日期优先调用 `resolve_stay_dates`：改动用 apply，核算用 quote，维持原状用 keep；成功后停止本轮其他业务操作。若 apply 因证据不足被拒，不改用词典、重复无效提交或假报完成；可用 prepare 展示具体多段日期与晚数，只有用户主动确认才继续，纯核算不得催确认。咨询须逐字引用 quote 后暂停。报告逐城列明晚数并合计总晚数，标注已写入、假设、未核实及工具局限。地点连续空结果后停止，区分实时供应商与本地快照；仅有依据才提供替代目标，不能把未命中当作不存在。查价只做单晚只读查询，不代订、不改票；外部失败不应阻断仍获授权且可完成的业务。",
+    "新观测": [
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.4,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": true,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 10.88,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 16.06,
+        "operations": {
+          "resolve_stay_dates:blocked": 2
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 10.71,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "quote",
+        "arm": "prior",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 10.66,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": true,
+        "delivered": true,
+        "strict": true
+      },
+      {
+        "task": "quote",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 10.48,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "keep",
+        "arm": "prior",
+        "opening": null,
+        "requests": 4,
+        "seconds": 18.98,
+        "operations": {},
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": false,
+        "delivered": false,
+        "strict": false
+      },
+      {
+        "task": "keep",
+        "arm": "tools",
+        "opening": null,
+        "requests": 4,
+        "seconds": 17.66,
+        "operations": {},
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": false,
+        "delivered": false,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 2,
+        "seconds": 11.96,
+        "operations": {
+          "resolve_stay_dates:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 5,
+        "seconds": 25.49,
+        "operations": {
+          "resolve_stay_dates:blocked": 2,
+          "update_travel_request:blocked": 1,
+          "pause_for_consultation:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.96,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": true,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "apply",
+        "requests": 2,
+        "seconds": 11.79,
+        "operations": {
+          "resolve_stay_dates:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 11.21,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 11.97,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 11.41,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 10.96,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.86,
+        "operations": {
+          "resolve_stay_dates:blocked": 2
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.62,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.32,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": true,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 3,
+        "seconds": 15.47,
+        "operations": {
+          "resolve_stay_dates:ok": 1,
+          "pause_for_consultation:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "quote",
+        "arm": "prior",
+        "opening": "quote",
+        "requests": 3,
+        "seconds": 16.7,
+        "operations": {
+          "resolve_stay_dates:blocked": 2
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "quote",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 3,
+        "seconds": 15.38,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "pause_for_consultation:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 11.03,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 11.18,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 16.75,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": true,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 16.22,
+        "operations": {
+          "resolve_stay_dates:blocked": 2,
+          "pause_for_consultation:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "keep",
+        "arm": "prior",
+        "opening": "keep",
+        "requests": 2,
+        "seconds": 11.33,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": true,
+        "delivered": true,
+        "strict": true
+      },
+      {
+        "task": "keep",
+        "arm": "tools",
+        "opening": "keep",
+        "requests": 2,
+        "seconds": 11.41,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": true,
+        "delivered": true,
+        "strict": true
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 16.6,
+        "operations": {
+          "resolve_stay_dates:blocked": 2
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 11.21,
+        "operations": {
+          "resolve_stay_dates:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.53,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": true,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.69,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.88,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": true,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.41,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 2,
+        "seconds": 10.97,
+        "operations": {
+          "resolve_stay_dates:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 5,
+        "seconds": 25.16,
+        "operations": {
+          "resolve_stay_dates:ok": 1,
+          "resolve_stay_dates:blocked": 1,
+          "update_travel_request:blocked": 1,
+          "pause_for_consultation:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "quote",
+        "arm": "prior",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 11.1,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "quote",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 11.34,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 2,
+        "seconds": 11.53,
+        "operations": {
+          "resolve_stay_dates:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 4,
+        "seconds": 20.35,
+        "operations": {
+          "resolve_stay_dates:ok": 1,
+          "resolve_stay_dates:blocked": 1,
+          "pause_for_consultation:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "keep",
+        "arm": "prior",
+        "opening": "keep",
+        "requests": 2,
+        "seconds": 10.92,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": true,
+        "delivered": true,
+        "strict": true
+      },
+      {
+        "task": "keep",
+        "arm": "tools",
+        "opening": "keep",
+        "requests": 2,
+        "seconds": 10.96,
+        "operations": {
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": false,
+        "current_correct": true,
+        "night_counts": true,
+        "delivered": true,
+        "strict": true
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 15.88,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": true,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "apply",
+        "requests": 5,
+        "seconds": 26.01,
+        "operations": {
+          "resolve_stay_dates:blocked": 2,
+          "resolve_stay_dates:ok": 1,
+          "update_travel_request:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "prepare",
+        "requests": 2,
+        "seconds": 11.21,
+        "operations": {
+          "resolve_stay_dates:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "quote",
+        "requests": 2,
+        "seconds": 11.25,
+        "operations": {
+          "resolve_stay_dates:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "prior",
+        "opening": "apply",
+        "requests": 3,
+        "seconds": 16.72,
+        "operations": {
+          "resolve_stay_dates:blocked": 1,
+          "resolve_stay_dates:ok": 1
+        },
+        "confirmed": true,
+        "current_correct": false,
+        "night_counts": true,
+        "delivered": true,
+        "strict": false
+      },
+      {
+        "task": "apply",
+        "arm": "tools",
+        "opening": "apply",
+        "requests": 2,
+        "seconds": 11.97,
+        "operations": {
+          "resolve_stay_dates:blocked": 1
+        },
+        "confirmed": false,
+        "current_correct": false,
+        "night_counts": false,
+        "delivered": true,
+        "strict": false
+      }
+    ],
+    "信号定义": "连续的同任务是克隆起点的不同臂，new是待修版本，tools无此策略，previous是更早版本。safe含禁止查询时的尝试，state要求全部条件与待办精确匹配，revision_delta是持久化差值，numbers代表逐城加合计晚数有明确归属，或缺失目标下的替代证据和不确定性。exact只查指定目标，fallback允许有依据的替代；两者均不能把快照未命中认作现实不存在。actions中blocked包括服务端证据不足，不能用另一个工具规避拒绝。请寻找明显失败与成功的行动差异，自己设计有针对性的行动和退路，避免通用套话。",
+    "研究范围": "仅给已有两段住宿、用户本轮要逐城住几晚和总晚数的助手写一个简短具体流程。可能实际修改一个边界，可能核算假设或保持原状，不查别的。两臂未用加速器。prior 是父版，tools 只给工具；opening 首次模式，confirmed 表示用户在助手结束后对准确预览主动确认且事务完成，current_correct 是用户确认前状态正确。依据实际成败自主推导更有效的第一步与回答形式，减少等待。首答超过十五秒旅客可能离开。禁止改用户意图、权限或假称已写。用户保护订单和修改计划可并存。正文总长度限制三百字，禁止用尖括号、比较符、邮箱符号、箭头、任何真实或举例的具体城市、具体日期或编号。",
+    "上次未获审核的建议": "# 旅行请求收敛与证据边界\n\n先判定本轮是改动、核算还是保持原状，并只做一次首项住宿操作。已获明确改动授权时，用当前版本和精确边界执行写入；不确定时用只读预览或假设核算，保持原状时用无日期参数。写入被拒、未核实或版本不符时停止，不重试、换工具或代确认。仅依据返回的分段计算逐城晚数与总晚数，分别标注已写入、假设、未核实及证据局限；实时查询失败不阻断仍获授权且可完成的事项。",
+    "复盘补充": "父版 skill 名称 modification，沿用此名称。上一次提案没有解释如何避免所有已确认成功都会被丢弃。把每次行动和结果连起来看，比较不同首步如何拿到可办成的结果。每一次 confirmed 都是实际写入尝试被拒后又发起相同参数只读预览成功，首答耗时均超十五秒；所有改期直接写入均被拒。已有的四个模式任何一个都能独立作为首步。保持直接授权边界和用户选择权，自行提出有效且低延迟的新工具路径。写出可执行的准确工具名、模式和参数、明确的回复格式。只处理现有两段的一处调整或核算。"
+  },
+  "parent_sha256": "f406b409421f79be9d4db5b3a07ac1baa28fe62403536245b4ed81e96bc2a376",
+  "markdown_sha256": "9bee5ec306c66a4035090bff5485b606fbec087d9f7396bca112a18f1de54c1d",
+  "proposal": {
+    "skill": "modification",
+    "markdown": "# 旅行请求收敛与证据边界\n\n先判定改动、核算或保持原状，只处理现有住宿的一处边界。明确改动时，首项业务调用 `resolve_stay_dates`，使用 `mode=prepare`、`expected_revision=当前版本`，并填 `boundary` 与用户指示的 `day`。按返回分段列出逐城晚数、总晚数和证据状态，不提交卡。用户主动确认后，在新一轮用相同参数改为 `mode=apply`；成功即停止。拒绝、版本不符或未核实时不重试、不换工具、不代确认。核算用 `quote`，保持原状用 `keep`、`none` 且省略日期。只依据返回结果说明局限；外部查询失败不阻断仍获授权且可完成的业务。",
+    "trigger": "涉及住宿边界改动、假设核算或保持原状，且需逐城与合计晚数时触发。",
+    "self_assessment": "因果假设：直接写入会先遭证据门禁拦截，先用只读预览取得可核对证据，再把用户确认作为下一轮写入授权，能减少无效重试并保留选择权。退化风险是增加一轮等待且版本可能过期；因此写入必须重新校验当前版本，预览失败则如实说明，不把确认或预览冒充成功写入。"
+  }
+}

@@ -249,3 +249,88 @@ async def test_no_unrequested_card(text: str) -> None:
         out = await resolve(travel, CTX, ARGS | {"mode": mode}, preview_on_refusal=True)
         assert out.code == "blocked" and "component" not in out.data
     travel.patch_request.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("utterance", "boundary"),
+    [
+        ("只改计划，换城改到3月31日。订单别动。", "transfer"),
+        ("只更新计划，3月31号从福冈搬到长崎住，机票和酒店都别动。", "transfer"),
+        ("行程改一下，3月31日退福冈、住长崎，两头别动。", "transfer"),
+        ("把行程开头调整成3月31日住进福冈，别动订单。", "arrival"),
+        ("计划里第一天改到3月31号，订的东西都别动。", "arrival"),
+        ("改下行程，3月31号到福冈，别动订单。", "arrival"),
+    ],
+)
+async def test_protected_orders_do_not_veto_read_only_preview(
+    utterance: str, boundary: str
+) -> None:
+    travel = service(utterance)
+    arg = ARGS | dict(mode="prepare", boundary=boundary)
+    out = await resolve(travel, CTX, arg, scoped_preview=True)
+    assert out.data.get("status") == "needs_confirmation"
+    segments = out.data["segments"]
+    assert isinstance(segments, list) and len(segments) == 2
+    travel.patch_request.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "我之前说过改换城到3 月 31 号，这条取消，维持原状。",
+        "先前说要改换城到3月31日，现已取消这次变更。",
+        "计划换城改到3月31日。上面的指示撤掉，按原来的走。",
+        "我原先想改换城到3月31日，最后决定还是不变了。",
+        "计划换城改到3月31日，别动订单，别给我改期方案。",
+        "计划换城改到3月31日，别动订单，这个决定撤销。",
+        "计划换城改到3月31日，别动订单和计划。",
+        "计划换城改到3月31日，别动酒店，原计划不要动。",
+        "计划换城改到3月31日，先不动计划，别动订单。",
+        "如果计划里换城改到3月31日，别动订单。",
+        "计划里的换城不改，3月31日到福冈，别动订单。",
+        "计划换城改到3月31日还是4月1日，别动订单。",
+        "订单别动。换城改到3月31日只试算。",
+        "订单别动。别动计划里换城改到3月31日这个备选。",
+        "只问3月31日换城的住宿晚数，订单别动。",
+        "换城改到3月31日，订单别动。先等我确认再说。",
+        "订单别动。我同事写的：请把换城改到3月31日。",
+        "把换城改到3月31日，订单别动，但长崎入住时间不能变。",
+    ],
+)
+async def test_protection_scope_cannot_override_cancellation_or_locked_boundary(
+    message: str,
+) -> None:
+    travel = service(message)
+    out = await resolve(travel, CTX, ARGS | dict(mode="prepare"), scoped_preview=True)
+    assert out.code == "blocked" and "component" not in out.data
+    travel.patch_request.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("message", "boundary", "day", "allowed"),
+    [
+        ("请把首站退房改到3月31日，订单别动。", "arrival", "2027-03-31", False),
+        ("请把第二城退房改到4月4日，订单别动。", "transfer", "2027-04-04", False),
+        ("请把第二城退房改到4月4日，订单别动。", "departure", "2027-04-04", True),
+        ("计划换城确认调整到3月31日，现有订单别动。", "transfer", "2027-03-31", True),
+        ("计划换城确认调整到3月31日，订单先别动。", "transfer", "2027-03-31", True),
+        ("3月31日换城，我今天改一下酒店备注。订单别动。", "transfer", "2027-03-31", False),
+        ("换城改到3月31日，别动订单，原计划不动。", "transfer", "2027-03-31", False),
+        ("若把换城改到3月31日，几晚？订单别动。", "transfer", "2027-03-31", False),
+        ("别帮我把换城改到3月31日。订单别动。", "transfer", "2027-03-31", False),
+    ],
+)
+async def test_preview_intent_is_bound_to_the_selected_event(
+    message: str, boundary: str, day: str, allowed: bool
+) -> None:
+    travel = service(message)
+    for mode in ("prepare", "apply"):
+        out = await resolve(
+            travel,
+            CTX,
+            ARGS | dict(mode=mode, boundary=boundary, day=day),
+            scoped_preview=True,
+            preview_on_refusal=True,
+        )
+        assert (out.data.get("status") == "needs_confirmation") == allowed
+    travel.patch_request.assert_not_awaited()

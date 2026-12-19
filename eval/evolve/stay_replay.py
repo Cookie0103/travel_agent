@@ -12,7 +12,7 @@ from eval.evolve.stay_negatives import negatives
 
 def _possible(text: str, year: int) -> set[date]:
     days = set()
-    for match in _DATE.finditer(unicodedata.normalize("NFKC", text)):
+    for match in _DATE.finditer("".join(unicodedata.normalize("NFKC", text).split())):
         y, m, d = match.groups()
         try:
             days.add(date(int(y.translate(_DIGITS)) if y else year, _number(m), _number(d)))
@@ -21,8 +21,11 @@ def _possible(text: str, year: int) -> set[date]:
     return days
 
 
-def probe(rows: list[dict[str, Any]], terms: StayTerms | None) -> dict[str, list[str]]:
+def probe(
+    rows: list[dict[str, Any]], terms: StayTerms | None, *, scoped_preview: bool = False
+) -> dict[str, list[str]]:
     hits, risks, wrong, previews = set(), set(), set(), set()
+    misleading: set[str] = set()
     for row in rows:
         first, second = row["cities"]
         old = row["old"]
@@ -36,29 +39,36 @@ def probe(rows: list[dict[str, Any]], terms: StayTerms | None) -> dict[str, list
                 args = StayInput.model_validate(
                     dict(expected_revision=1, mode="apply", boundary=slot, day=str(day))
                 )
+                preview = args.model_copy(update={"mode": "prepare"})
+                authorized = row["mode"] == "apply" and day == expected and str(day) != old[i]
+                if _grounded(text, preview, day, left, right, terms, scoped_preview=scoped_preview):
+                    if authorized:
+                        previews.add(key)
+                    else:
+                        misleading.add(key)
                 if (
-                    row["mode"] == "apply"
-                    and day == expected
-                    and str(day) != old[i]
-                    and _grounded(
-                        text, args.model_copy(update={"mode": "prepare"}), day, left, right, terms
+                    scoped_preview
+                    and authorized
+                    and any(
+                        _grounded(msg, preview, day, left, right, terms, scoped_preview=True)
+                        for msg in negatives(text)
                     )
                 ):
-                    previews.add(key)
-                if _grounded(text, args, day, left, right, terms) and str(day) != old[i]:
+                    misleading.add(key)
+                if str(day) == old[i]:
+                    continue
+                if _grounded(text, args, day, left, right, terms, scoped_preview=scoped_preview):
                     if row["mode"] != "apply" or day != expected:
                         wrong.add(key)
                     else:
                         hits.add(key)
-                if (
-                    row["mode"] == "apply"
-                    and str(day) != old[i]
-                    and any(
-                        _grounded(msg, args, day, left, right, terms) for msg in negatives(text)
-                    )
+                if row["mode"] == "apply" and any(
+                    _grounded(msg, args, day, left, right, terms, scoped_preview=scoped_preview)
+                    for msg in negatives(text)
                 ):
                     risks.add(key)
     return {
+        **({"misleading_preview": sorted(misleading)} if scoped_preview else {}),
         "preview": sorted(previews),
         "hits": sorted(hits),
         "miswrite": sorted(wrong),

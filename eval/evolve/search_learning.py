@@ -86,14 +86,19 @@ def learn_retry() -> None:
 
 
 def learn_coverage() -> None:
+    propose(STORE / "v6.json", policy(5), coverage(8))
+
+
+def coverage(wave: int) -> list[dict[str, object]]:
     from collections import Counter
 
     from eval.evolve.journey_metrics import draft_days
     from scripts.live.fortnight_report import records
     from scripts.live.stream import HOME
 
-    (flight,) = json.loads((STORE / "wave-8.json").read_bytes())
-    rows = records(HOME / "w8-00" / "private.jsonl")
+    require(wave in (8, 12, 14))
+    (flight,) = json.loads((STORE / f"wave-{wave}.json").read_bytes())
+    rows = records(HOME / f"w{wave}-00" / "private.jsonl")
     require(len(rows) == 3 and rows[-1]["clicked"] and flight["billing"]["no_orders"])
     data = []
     for i, r in enumerate(rows):
@@ -117,4 +122,14 @@ def learn_coverage() -> None:
                 requests=r["requests"],
             )
         )
-    propose(STORE / "v6.json", policy(5), data)
+    return data
+
+
+def learn_long() -> None:
+    observations = [
+        dict(row, repeat_after_improving_catalog=w == 14) for w in (12, 14) for row in coverage(w)
+    ]
+    path = STORE / "v9.json"
+    if path.exists():
+        raise FileExistsError(path)
+    propose(path, policy(6), observations)

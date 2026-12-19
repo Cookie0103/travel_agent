@@ -36,6 +36,7 @@ class SkillConfig(BaseModel):
     pause_reminder: str | None = Field(default=None, max_length=650)
 
     stay_window: bool = False
+    scoped_preview: bool = False
     shortcut_sha256: str | None = None
     date_terms: StayTerms | None = None
     empty_after: int | None = Field(default=None, strict=True, ge=2, le=20)
@@ -45,6 +46,7 @@ class SkillConfig(BaseModel):
             allow_turn_pause=True,
             pause_after_update=True,
             stay_window=True,
+            scoped_preview=self.scoped_preview,
             date_terms=self.date_terms,
             shortcut_sha256=self.shortcut_sha256,
             empty_after=self.empty_after,
@@ -69,7 +71,10 @@ class SkillConfig(BaseModel):
         if self.date_terms is not None:
             verify_terms(self.date_terms)
         if (
-            self.stay_window or self.empty_after is not None or self.date_terms is not None
+            self.stay_window
+            or self.scoped_preview
+            or self.empty_after is not None
+            or self.date_terms is not None
         ) and not self.only_stream():
             raise ValueError("变更实验不可混用其它实验配置")
         if self.pause_after_update and not self.allow_turn_pause:

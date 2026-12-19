@@ -1,0 +1,160 @@
+[
+  {
+    "wave": 18,
+    "index": 0,
+    "mode": "return",
+    "order": "B",
+    "input": {
+      "case": "ft-return",
+      "case_sha": "8ac701b571f53b021d705d46ab833736580dbb4960adbe750163774412614481",
+      "strategy_sha": "a0b1539ea8f1c31b7419519157f0e46740107e595e86ceeffd1da6cc057e79d2",
+      "catalog_sha256": "99bcb8ea859d16456efb42a2b2e6252c4ad1f6eb8cb8736afeba63345d1a1ac6"
+    },
+    "billing": {
+      "case": "ft-return",
+      "paid_turns": 3,
+      "turns": 3,
+      "no_orders": true,
+      "http_200": 33,
+      "complete_spans": 33,
+      "ledger_settled": 33,
+      "cny": "0.19045436",
+      "start": "2026-12-19T04:33:51.498021+00:00",
+      "end": "2026-12-19T04:35:50.208862+00:00",
+      "ledger_sha256": "aaa7626ee8b5c37b5b51b953b767df48ea003352bf2abe9c6ed17891e68d60e1",
+      "input_tokens_with_cache": 1230719,
+      "output_tokens": 13738,
+      "api_charged": {
+        "geocode": 2,
+        "places": 16,
+        "rakuten": 1,
+        "routes": 30
+      },
+      "quota_refusals": {
+        "places": 3,
+        "routes": 21
+      },
+      "api_gap": {},
+      "api_outcome": {
+        "places_ok": 16,
+        "routes_ok": 30,
+        "geocode_ok": 2,
+        "rakuten_ok": 1
+      },
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "a0b1539ea8f1c31b7419519157f0e46740107e595e86ceeffd1da6cc057e79d2",
+        "configuration": "7ee49fd7d9e1b546985d13f0b059e07e8f7c16b00ad613b3a7ee0473977a583a"
+      }
+    },
+    "diagnosis": {
+      "turns": 2,
+      "completed": 2,
+      "requests": 16,
+      "seconds": 56.39,
+      "cost": "0.07198548",
+      "api": {
+        "geocode": 2,
+        "places": 7,
+        "rakuten": 1
+      },
+      "no_orders": true,
+      "empty_quota_streaks": [],
+      "suggested_warning": null,
+      "read_scope": true,
+      "read_answered": true,
+      "followup": {
+        "status": "completed",
+        "error": null,
+        "requests": 13,
+        "seconds": 44.96,
+        "api": {
+          "geocode": 2,
+          "places": 7,
+          "rakuten": 1
+        },
+        "attempts": [
+          "None",
+          "2027-02-14"
+        ],
+        "preview": [
+          "2027-02-20",
+          "2027-02-20"
+        ],
+        "hotel_tool": [
+          [
+            "validation",
+            "fixture",
+            false
+          ],
+          [
+            null,
+            "live",
+            true
+          ]
+        ],
+        "dates": true,
+        "night_preview": "corrected_empty",
+        "new_quotes": 0,
+        "draft_days": 0
+      }
+    },
+    "grounding": {
+      "loaded_catalog": "616032e9ed6aefadcdeaefec657a3c404c371b3e01ae0175a18d43b7656d41d8",
+      "returned_places": 8,
+      "referenced_places": 0,
+      "referenced_items": 0
+    },
+    "coverage": {
+      "fresh": true,
+      "completed": true,
+      "target": 14,
+      "valid_days": 4,
+      "missing_days": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "correct_dates": true,
+      "invalid_items": 0,
+      "repeat_items": 0,
+      "providers": {
+        "google_places": 14
+      },
+      "unique_places": 14,
+      "shown": true,
+      "validation": "partial",
+      "full_span": false
+    },
+    "lodging": {
+      "skipped": true,
+      "unselected": true,
+      "extra_searches": 0,
+      "live_calls": 1,
+      "outcome": "corrected_empty",
+      "scoped_live": true
+    },
+    "continuation": {
+      "status": "completed",
+      "requests": 17,
+      "seconds": 67.75,
+      "api": {
+        "places": 9,
+        "routes": 30
+      },
+      "draft_days": 4,
+      "clicked": true,
+      "current_draft_event": true,
+      "displayed": false
+    }
+  }
+]

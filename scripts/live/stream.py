@@ -30,7 +30,11 @@ HOME = ROOT / ".cache/stream"
 INTERRUPTED = {(2, 4), (6, 3), (11, 3)}
 FOLDS = ("family", "transit", "drift", "reserve")
 REPLICATION = ("snow", "islands", "show")
+TRANSFER = ("rail", "sea", "work")
 PINS = {
+    "rail": "ffca3001d14d6865d04459b65dce6e27b5fb32fb81a334c0da5d5039a1ee14de",
+    "sea": "edafd6101c6ccc31f86db9a82ed40a62d08a7b8b072bee626f0acc4bd99ec532",
+    "work": "94fe5cd3341a6945eab9fc960aeb7d4f7f1b5c593a7650dd5199c7d3ea324d2f",
     "snow": "f04a301cabfa2fe5f2bb3ca6b065919b1ec70a7eee355760542593131b6739f5",
     "islands": "0acaf415c263119fc5f7f205fe7bc6ee72b229a8ef2a97b1e143660d53482fc1",
     "show": "f02074faef9aa1df47e83d7958f24fd679361122d1502adfc2c76d52657ad8b9",
@@ -54,7 +58,15 @@ PINS = {
     "drift": "50faf8aacc95f711ff5b75bb849edf2a0380fe733f080e8f49bb1fffb3632074",
     "search": "2c26728e90e9d8c487c9db10c51a35099b9a728ab6b286dc45794eeb2acbe6a1",
 }
+DAILY_COVERAGE = (18, 19, 22)
+SUPPLEMENT = (14, *DAILY_COVERAGE)
+WITH_SKIP = (8, 12, *SUPPLEMENT)
+LONG = (5, *WITH_SKIP)
+
 APPROVED = {
+    10: "fa0c52bf38d2c88ed86348169bd683329905e89f19b2c6aaeb48c6a01ba83a34",
+    9: "fce6b40661c85cbca0f6aec5a6a25a646cebdc209c760aa8468718ddbc0b0145",
+    8: "ac3c353a823a4c0e8ad8b9acfd7a912e4b84ba9e15354cb59801cd9c937c42dd",
     7: "702c701e415164c262de4892414abe689b22583cce7036bc501e90ae68e14d51",
     6: "a0b1539ea8f1c31b7419519157f0e46740107e595e86ceeffd1da6cc057e79d2",
     5: "58437d304f0af17edf04983472e8eb20dede8b5ed34819ec4c2d73bc9754e009",
@@ -71,7 +83,9 @@ def policy(version: int) -> str:
     body = str(data["proposal"]["markdown"])
     review(body)
     require(fingerprint(body.encode()) == data["markdown_sha256"] == APPROVED[version])
-    require(data["parent_sha256"] == APPROVED.get(3 if version == 7 else version - 1))
+    require(
+        data["parent_sha256"] == APPROVED.get({7: 3, 8: 3, 9: 6, 10: 8}.get(version, version - 1))
+    )
     return body
 
 
@@ -100,6 +114,13 @@ def versions(wave: int) -> tuple[int, int | None]:
         13: (7, 3),
         14: (6, None),
         15: (3, None),
+        16: (8, 3),
+        17: (8, 3),
+        18: (6, None),
+        19: (9, None),
+        20: (10, 8),
+        21: (10, 8),
+        22: (9, None),
     }[wave]
 
 
@@ -121,12 +142,19 @@ def size(wave: int) -> int:
         13: 12,
         14: 1,
         15: 24,
+        16: 24,
+        17: 24,
+        18: 1,
+        19: 1,
+        20: 24,
+        21: 24,
+        22: 1,
     }[wave]
 
 
 def task(wave: int, index: int) -> Row:
     require(0 <= index < size(wave))
-    if wave in (5, 8, 12, 14):
+    if wave in LONG:
         return {
             "mode": "return",
             **scenario(14),
@@ -142,7 +170,9 @@ def task(wave: int, index: int) -> Row:
             mode="apply",
             new=["2027-02-07", "2027-02-14", "2027-02-21"],
         )
-    if wave == 15:
+    if wave in (17, 21):
+        return cohort(TRANSFER[index // 8])[index % 8]
+    if wave in (15, 16, 20):
         return cohort(REPLICATION[index // 8])[index % 8]
     if wave == 7:
         return cohort("fallback")[index]
@@ -170,13 +200,13 @@ def task(wave: int, index: int) -> Row:
 
 
 def order(wave: int, index: int) -> str:
-    if wave in (5, 8, 12, 14):
+    if wave in LONG:
         return "B"
     if wave == 0:
         return "BT"
     if wave in (10, 15):
         return "BT" if index % 2 else "TB"
-    if wave in (7, 9, 11):
+    if wave in (7, 9, 11, 16, 17, 20, 21):
         return "BC" if index % 2 else "CB"
     if index == 14:
         return "TB" if wave % 2 else "BT"
@@ -189,7 +219,7 @@ def order(wave: int, index: int) -> str:
 
 
 def terms_for(version: int | None) -> StayTerms | None:
-    if version in (4, 5, 6, 7):
+    if version in (4, 5, 6, 7, 8, 9, 10):
         version = 3  # 只换流程正文，冻结日期词表
     if not version or version == 1:
         return None
@@ -218,6 +248,7 @@ class StreamTrial(Trial):
             allow_turn_pause=True,
             pause_after_update=True,
             stay_window=True,
+            scoped_preview=self.versions in ((8, 3), (10, 8)),
             shortcut_sha256=self.shortcut if accelerated else None,
             empty_after=self.threshold if learned else None,
             date_terms=terms_for(self.versions[previous]) if learned else None,
@@ -242,7 +273,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
     # 只传给业务代码原计划及当前发言，绝不含评分答案和策略标签。
     item = dict(
         id=data["id"],
-        turns=data["turns"] if wave in (5, 8, 12, 14) else [data["message"]],
+        turns=data["turns"] if wave in LONG else [data["message"]],
         sha256=digest,
         observe_search=wave in (7, 11) or (wave in (1, 2, 3) and 12 <= index < 14),
     )
@@ -250,11 +281,15 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
         from eval.evolve.stream_latency import reviewed_shortcut
 
         item["shortcut_sha256"] = reviewed_shortcut()
-    if wave == 14:
+    if wave in (*DAILY_COVERAGE, 20, 21):
+        item["record_policy"] = True
+    if wave in DAILY_COVERAGE:
+        item["observe_daily"] = True
+    if wave in SUPPLEMENT:
         item["catalog_sha256"] = osaka.MANIFEST_HASH
     shared = phase2_checkout_root(ROOT) / ".cache/trip14"
     directory = HOME / f"w{wave}-{index:02d}"
-    threshold = Decimal("158.00")
+    threshold = Decimal("162.00" if wave >= 16 else "158.00")
     key = "TRAVEL_PHASE2_LEDGER_CAP_CNY"
     os.environ[key] = str(min(threshold, Decimal(os.environ.get(key, str(threshold)))))
     with exclusive(shared / "serial.lock"):
@@ -262,26 +297,31 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
             directory.mkdir(mode=0o700, parents=True, exist_ok=False)
         else:
             require(
-                wave in (1, 2, 3, 4, 6, 7, 9, 10, 15)
+                wave in (1, 2, 3, 4, 6, 7, 9, 10, 15, 16, 17, 20, 21)
                 and (directory / "after").is_file()
                 and not (directory / "audit.json").exists()
             )
         trial = StreamTrial(directory, shared / "used.json", existing, body, 19, scenario_data=item)
-        trial.catalog_dir = osaka.FOLDER if wave == 14 else None
-        trial.continue_after_dates = wave in (8, 12, 14)
-        if wave in (5, 8, 12, 14):
+        trial.catalog_dir = osaka.FOLDER if wave in SUPPLEMENT else None
+        trial.continue_after_dates = wave in WITH_SKIP
+        if wave in LONG:
             trial.request_ceiling = None  # 原事故完整两轮，恢复长程档
-        if wave in (9, 10, 13, 15) or (wave in (3, 4, 6) and index < 12):
+        if wave in (9, 10, 13, 15, 16, 17, 20, 21) or (wave in (3, 4, 6) and index < 12):
             trial.visitor = data
         trial.shortcut = item.get("shortcut_sha256")
         trial.versions = versions(wave)
         trial.previous = previous
         trial.threshold = history()["warning"]
         for api in CAP_NAMES:
-            if wave not in (5, 8, 12, 14) and (
-                wave in (9, 15) or index != 14 or api not in ("geocode", "rakuten")
+            if wave not in LONG and (
+                wave in (9, 15, 16, 17, 20, 21) or index != 14 or api not in ("geocode", "rakuten")
             ):
                 trial.caps[api] = 0
+        if wave in (18, 19):
+            # 两次单题开发复验各用小额配额，也要服从应用与其他实验的实际余量。
+            extra = dict(geocode=6, rakuten=4, places=16, routes=30, weather=5)
+            for api in CAP_NAMES:
+                trial.caps[api] = min(trial.caps[api], trial.spend[api] + extra[api])
         approved = order(wave, index)
         if trial.initial >= threshold:
             raise RuntimeError("本实验累计界限，先核账")
@@ -317,7 +357,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
                 ctx = runner.run(
                     reconstruct(
                         base,
-                        seed=None if wave in (5, 8, 12, 14) else seed,
+                        seed=None if wave in LONG else seed,
                         goal_id=goal_id,
                         catalog_dir=trial.catalog_dir,
                     )
@@ -333,11 +373,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
         rows = records(directory / "private.jsonl")
         require(
             "".join(r["arm"] for r in rows) == approved * len(item["turns"])
-            or (
-                wave in (8, 12, 14)
-                and [r["arm"] for r in rows] == ["B"] * 3
-                and rows[-1]["clicked"]
-            )
+            or (wave in WITH_SKIP and [r["arm"] for r in rows] == ["B"] * 3 and rows[-1]["clicked"])
         )
         audit = reconcile(directory, [json.loads(line) for line in lines[low:]], rows)
         require(not audit["api_gap"])
@@ -346,7 +382,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(allow_abbrev=False)
-    p.add_argument("--wave", type=int, choices=range(16), required=True)
+    p.add_argument("--wave", type=int, choices=range(23), required=True)
     p.add_argument("--index", type=int, choices=range(24), required=True)
     p.add_argument("--used", type=Path, required=True)
     p.add_argument("--resume", action="store_true")

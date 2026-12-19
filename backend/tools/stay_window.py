@@ -107,6 +107,79 @@ def _number(token: str) -> int:
     return int(first or 1) * 10 + int(last or 0) if ten else int(first)
 
 
+# 只识别独立、明确的保护对象。不能把“别动订单和计划”截断成“别动订单”。
+_ORDER_NOUN = (
+    r"(?:已经?订的(?:东西|房|票)|订的东西|"
+    r"(?:酒店|住宿|机票|车票|船票)?订单|机票|船票|车票|酒店|票和房)"
+)
+_ORDERS = rf"{_ORDER_NOUN}(?:(?:和|、|及){_ORDER_NOUN}){{0,3}}"
+_ORDER_LOCK = r"(?:都|也|一律)?(?:不用|别|不要|不)(?:改动|动|修改|改订?|操作|碰)"
+_ORDER_CLAUSE = re.compile(
+    rf"(?:也|你|请|先|更|现有|已有|原有)?(?:{_ORDERS}先?{_ORDER_LOCK}|{_ORDER_LOCK}{_ORDERS}(?:或下单)?|不要改订)(?:了|啊)?"
+)
+_PREVIEW_VETO = re.compile(
+    r"撤掉|(?:这条|这次|上述|上面|变更|调整|请求|指示|要求|改期).{0,4}取消|"
+    r"维持原状|保持原状|按原来的走|还是不变|之前说过|先前说过|"
+    r"作废|撤[回销]|取消这|不要改|先别改|不再改|别动|千万别|说错|假[如设定]|如果|"
+    r"仅算|只算|试算|只想知道|(?:别|不要|不用|不想)[^,。;!?]{0,8}(?:预览|方案|确认)|"
+    r"等我|未定|不决定|再决定|还没定|先不改|不确定|暂不|尚未|完全不改|"
+    r"只问|先算|要是|万一|先不|还没(?:定|想好|商量|点头|敲定|决定|确定|同意)|再说|等批|别执行|照着改|不生效|不作数|"
+    r"不保存|不写|别(?:给我|替我|帮我)?(?:改|写|存)|不要(?:动|操作|保存|写)|"
+    r"(?:计划|安排|行程|日期).{0,3}(?:照旧|维持原样|不能变)|不动(?:计划|行程|日期)|"
+    r"不改(?:计划|行程|日期)|不用改|不办|不同意|没同意|不批准|算了|发错|忽略|"
+    r"举例|转述|转给|原话|留言|翻译|歧义|比方|(?:朋友|同事|家人|对方)(?:写|说|想|问)|"
+    r"若|(?:计划|安排|日期|行程)(?:不动|不改|保持原样)|别(?:帮我|替我|给我)把|仅供|看看下面|[“”「」『』\"]"
+)
+
+
+def _preview_intent(marked: str, boundary: str, cue: str) -> bool:
+    # 订单与行程分开保护。只对可主动确认的预览生效，绝不提供直接写入的依据。
+    parts = []
+    for part in re.split(r"[,。;!?]", marked):
+        if _ORDER_CLAUSE.fullmatch(part) or re.fullmatch(
+            r"(?:其他|其余|别的)(?:条件|日期|时间|安排|计划)?(?:都|也)?(?:不改|不变|照旧|别动|不用改)",
+            part,
+        ):
+            continue
+        if "、" in part and all(
+            _ORDER_CLAUSE.fullmatch(item)
+            or _NO_SEARCH.fullmatch(item)
+            or re.fullmatch(r"别排(?:日程|行程)", item)
+            for item in part.split("、")
+        ):
+            continue
+        if boundary == "transfer" and re.fullmatch(
+            r"(?:两头|首尾|来回日期)(?:都)?(?:别动|不变)", part
+        ):
+            continue
+        if re.search(cue, part) and re.search(
+            r"照旧|不能变|不许变|别变|不变|不改|不动|保留原", part
+        ):
+            return False
+        parts.append(part)
+    text = ",".join(parts)
+    if _PREVIEW_VETO.search(text):
+        return False
+    # 不把“改备注”“改订单”当作改日期。相关分句只能指向同一日期或行程。
+    action = (
+        r"改(?!道|签|备注|订单)|更新|调整|写进|写入|写成|挪|"
+        r"提前|推迟|更正|推后|延后|重排|记成|保存|做.{0,4}预览"
+    )
+    for i, part in enumerate(parts):
+        if "@" not in part:
+            continue
+        for nearby in parts[max(0, i - 1) : i + 2]:
+            if re.search(r"备注|房型|订单|改票|颜色|联系人", nearby):
+                continue
+            if re.search(action, nearby) and (
+                "@" in nearby or re.search(cue, nearby) or re.search(r"计划|行程|日期|表格", nearby)
+            ):
+                return True
+            if re.search(r"计划.{0,8}这天.{0,5}记", nearby):
+                return True
+    return False
+
+
 def _grounded(
     text: str,
     args: StayInput,
@@ -114,6 +187,8 @@ def _grounded(
     left: TripSegment,
     right: TripSegment,
     terms: StayTerms | None = None,
+    *,
+    scoped_preview: bool = False,
 ) -> bool:
     text = "".join(unicodedata.normalize("NFKC", text).split())
     dates = list(_DATE.finditer(text))
@@ -154,6 +229,15 @@ def _grounded(
         "departure": rf"返程|回程|回国|末日|最后一天|离境|结束日|离开{b}|{b}退房",
     }
 
+    if scoped_preview and args.mode == "prepare":
+        cues["arrival"] += rf"|住进{a}|首晚入住|首站抵达|{a}第一晚|抵{a}"
+        cues["transfer"] += (
+            rf"|住进{b}|搬到{b}|换到{b}|退{a}、住{b}|转到{b}|换住{b}|第二城入住|首站退房"
+        )
+        cues["departure"] += (
+            rf"|离开日|最后离开|从{b}(?:离开|走|回家)|回家日|{b}离开|末站退房|第二城退房"
+        )
+
     # 候选只能提议事件别称。拒绝、目的、指令和日期的核验与词表无关。
     if terms:
         for key, words in (
@@ -184,6 +268,8 @@ def _grounded(
     if args.mode == "quote":
         return True
     if args.mode == "prepare":
+        if scoped_preview:
+            return _preview_intent(marked, args.boundary, cues[args.boundary])
         # 需要用户提到同一日期和边界。不得把假设、撤销或拒绝操作转成确认卡片。
         return not re.search(
             r"作废|撤回|取消这|不要改|先别改|不再改|别动|千万别|说错|假[如设定]|如果|"
@@ -242,6 +328,7 @@ async def resolve(
     terms: StayTerms | None = None,
     *,
     preview_on_refusal: bool = False,
+    scoped_preview: bool = False,
 ) -> ToolResult:
     try:
         args = StayInput.model_validate(arguments)
@@ -256,12 +343,14 @@ async def resolve(
         if args.day:
             day = date.fromisoformat(args.day)
             text = await travel.trusted_user_text(context)
-            if not _grounded(text, args, day, left, right, terms):
+            if not _grounded(text, args, day, left, right, terms, scoped_preview=scoped_preview):
                 preview_args = args.model_copy(update={"mode": "prepare"})
                 if (
                     preview_on_refusal
                     and args.mode == "apply"
-                    and _grounded(text, preview_args, day, left, right, terms)
+                    and _grounded(
+                        text, preview_args, day, left, right, terms, scoped_preview=scoped_preview
+                    )
                 ):
                     # 只有 unverified_change 可降为只读预览。既不重试写入，也不改变任何日期参数。
                     args = preview_args

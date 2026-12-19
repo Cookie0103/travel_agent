@@ -590,6 +590,19 @@ class Trial:
                     record["search_evidence"] = await evidence(
                         db, RunContext(ctx.user_id, ctx.session_id, UUID(turn.run_id)), turn.events
                     )
+                if self.case.get("record_policy"):
+                    if skills is None or not instruction:
+                        raise ValueError("本组必须携带完整策略")
+                    record["policy_input"] = dict(
+                        instruction=fingerprint(instruction.encode()),
+                        configuration=fingerprint(skills.model_dump_json().encode()),
+                    )
+                if self.case.get("observe_daily"):
+                    from eval.evolve.long_coverage import place_refs
+
+                    record["place_refs"] = await place_refs(
+                        db, RunContext(ctx.user_id, ctx.session_id, UUID(turn.run_id)), record
+                    )
                 if self.visitor is not None:
                     from eval.evolve.stay_confirmation import confirm
 

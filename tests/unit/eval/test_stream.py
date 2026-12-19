@@ -54,8 +54,10 @@ async def test_dates_exclude_races_and_suppress_old_goal(monkeypatch: pytest.Mon
     tool.loop = asyncio.get_running_loop()
     entered, released = asyncio.Event(), asyncio.Event()
 
-    async def write(*args: object, preview_on_refusal: bool = False) -> ToolResult:
-        assert not preview_on_refusal
+    async def write(
+        *args: object, preview_on_refusal: bool = False, scoped_preview: bool = False
+    ) -> ToolResult:
+        assert not preview_on_refusal and not scoped_preview
         entered.set()
         await released.wait()
         return ToolResult({"status": "applied"})

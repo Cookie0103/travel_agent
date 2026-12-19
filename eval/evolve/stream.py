@@ -113,6 +113,33 @@ def propose(path: Path, prior: str = "", observed: list[dict[str, Any]] | None =
             "路线仍有少量实时额度。estimate_routes 和 stage_plan_change 需要有效地点证据。"
             "没有酒店选择也没有主动跳过的意图时不能排路线。stage_plan_change 返回校验结果。"
         )
+    if observed and any("repeat_after_improving_catalog" in row for row in observed):
+        study["研究范围"] = (
+            "已有双城计划。两次合成航变的实测，一次地点覆盖集中于一城；一次两城已取证，但日期没写入，覆盖仍不全。"
+            "请从上一版本的失败归纳如何同时提高授权范围、日期准确率、证据充分性和逐日完整性。"
+            "每轮以收到的用户原话为准，不能预设后续会选择跳过住宿。不要硬编码天数或城市。"
+            "不改变服务端约束，不冒充已订、已确认或实际订单。以准确工具名给出可执行的顺序和回执核验，不超过四百八十字，禁用尖括号。"
+        )
+        study["规划工具事实"] = (
+            "本轮有实时供应商及两城备份目录。咨询用 "
+            "pause_for_consultation(quote原话)，不会改动条件。"
+            "明确多处改动只允许 update_travel_request 的 set 里完整 "
+            "segments、expected_revision、explicit_fields，"
+            "不能夹带不相关条件。单晚预览 search_hotel_offers "
+            "同时需要 segment_arrive 和 preview_night。"
+            "未选酒店且未主动跳过时不能规划。search_places(city,query可为空,limit最多八)按城市返回证据，"
+            "日期范围含两端。stage_plan_change 的 initial "
+            "草稿可包含全部日期的多条有起止时间和 place_evidence_id 的 items。"
+            "同一天内相邻活动要 estimate_routes，"
+            "跨天不需要，始末需留交通缓冲。不能用重复或虚构活动凑覆盖。"
+            "有草稿后 present_travel_result 只展示已有草稿。路线、营业、报价、住宿未知需标明。"
+        )
+        study["前次审查"] = (
+            "候选名称须沿用 travel-request-convergence。"
+            "刚才的流程错误地在用户主动跳过住宿后仍要求有住宿证据，"
+            "并遗漏单晚报价动作。请修订。重点是如何用已有或新取得的地点证据避免重复出现只安排了部分日期的草稿，"
+            "主动跳过即允许安排活动，只需说明住宿未定。"
+        )
     if observed and any("first_mode" in row for row in observed):
         study["研究范围"] = (
             "这一版只处理已经有两段的旅行：用户只要求本轮核算逐城住几晚、合计几晚，"
@@ -124,6 +151,56 @@ def propose(path: Path, prior: str = "", observed: list[dict[str, Any]] | None =
             "previous 需要模型自己在拒写后构造这张卡片。两组的提示词相同。"
             "服务端文字校验和确认权限不许改变，也不能强制把试算变成提交。"
             "回复中明确区分当前实际状态和用户想核算的状态，不要让旅客以为已经完成并离开。"
+        )
+    if observed and any("opening" in row for row in observed):
+        study["研究范围"] = (
+            "仅给已有两段住宿、用户本轮要逐城住几晚和总晚数的助手写一个简短具体流程。"
+            "可能实际修改一个边界，可能核算假设或保持原状，不查别的。"
+            "两臂未用加速器。prior 是父版，tools 只给工具；opening 首次模式，confirmed 表示用户"
+            "在助手结束后对准确预览主动确认且事务完成，current_correct 是用户确认前状态正确。"
+            "依据实际成败自主推导更有效的第一步与回答形式，减少等待。首答超过十五秒旅客可能离开。"
+            "禁止改用户意图、权限或假称已写。用户保护订单和修改计划可并存。正文总长度限制三百字，禁止用尖括号、比较符、邮箱符号、箭头、任何真实或举例的具体城市、具体日期或编号。"
+        )
+        study["工具事实"] = (
+            "resolve_stay_dates 限本轮第一项业务操作，expected_revision 是当前版本。"
+            "mode 可选择 apply 写入（保守校验）、quote "
+            "假设、keep 不变、prepare 只读展示可确认的日期预览。"
+            "boundary 是 arrival 首日、transfer 换城、"
+            "departure 末日，day 是用户指示日期的 ISO 字符串；"
+            "keep 用 none 并省略日期。"
+            "试算或用户拒绝时不能给提交卡。成功返回各段与总晚数并结束本轮操作。"
+            "未核实不得强写或代确认。"
+        )
+    if observed and any("auto_presented" in row for row in observed):
+        study["信号定义"] = (
+            "同任务两臂克隆。prior 是父版，reference 是前一旧版。auto_presented 表示自动展示，"
+            "confirmed 只计合规写入。不需要也不允许另发卡或搜索。尝试多余的操作即不合规。"
+            "用户确认后服务端按已验证的预览写入，不需任何模型动作。拒绝和试算不得诱导提交。"
+            "比较工具事件、时延、合规与晚数，找出父版指令中引起误解的字眼。"
+            "请自行修正，给出能直接执行的动作顺序、结束时机和清楚的自然语言回答示例格式。"
+            "不得在建议中放具体答案或样例数字。skill 沿用 modification。"
+        )
+    elif observed and any("opening" in row for row in observed):
+        rejected = json.loads((STORE / "v8-rejected.json").read_bytes())
+        study["上次未获审核的建议"] = rejected["proposal"]["markdown"]
+        study["复盘补充"] = (
+            "父版 skill 名称 modification，"
+            "沿用此名称。上一次提案没有解释如何避免所有已确认成功都会被丢弃。"
+            "把每次行动和结果连起来看，比较不同首步如何拿到可办成的结果。"
+            "每一次 confirmed "
+            "都是实际写入尝试被拒后又发起相同参数只读预览成功，首答耗时均超十五秒；"
+            "所有改期直接写入均被拒。已有的四个模式任何一个都能独立作为首步。"
+            "保持直接授权边界和用户选择权，自行提出有效且低延迟的新工具路径。"
+            "写出可执行的准确工具名、模式和参数、明确的回复格式。只处理现有两段的一处调整或核算。"
+        )
+        second = json.loads((STORE / "v8-confirmation-rejected.json").read_bytes())
+        study["待纠正的提议"] = second["proposal"]["markdown"]
+        study["真实确认契约"] = (
+            "上个方案误以为需要再次调用 apply。prepare "
+            "成功会自动展示卡片。只有用户主动在界面确认才由服务端事务写入，"
+            "模型不提交、不再调用任何工具、不再等用户发消息。不可假称已保存。"
+            "旅客要求完整的两城晚数和合计，需要正文明确列出各个城市名称与晚数、合计晚数，不得遗漏。"
+            "答复应自然简短，可给模型回答格式。"
         )
     candidate = reflect(study)
     review(candidate.markdown)

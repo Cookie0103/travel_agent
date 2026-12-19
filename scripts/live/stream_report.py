@@ -20,7 +20,19 @@ from eval.evolve.stream import STORE, propose
 from eval.v3.cases import ROOT
 from scripts.live.fortnight import experiment_limit, unlisted_tool
 from scripts.live.fortnight_report import branch, reconcile, records, require, stalls
-from scripts.live.stream import HOME, INTERRUPTED, order, policy, size, task, versions
+from scripts.live.stream import (
+    DAILY_COVERAGE,
+    HOME,
+    INTERRUPTED,
+    LONG,
+    SUPPLEMENT,
+    WITH_SKIP,
+    order,
+    policy,
+    size,
+    task,
+    versions,
+)
 
 type Row = dict[str, Any]
 
@@ -144,9 +156,9 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
         == sequence
         * (
             3
-            if wave in (8, 12, 14) and len(rows) == 3 and rows[-1]["clicked"]
+            if wave in WITH_SKIP and len(rows) == 3 and rows[-1]["clicked"]
             else 2
-            if wave in (5, 8, 12, 14)
+            if wave in LONG
             else 1
         )
     )
@@ -174,18 +186,25 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
         "input": inputs,
         "billing": check,
     }
-    if wave in (5, 8, 12, 14):
+    if wave in (*DAILY_COVERAGE, 20, 21):
+        actual = {r["arm"]: r["policy_input"] for r in rows}
+        require(all(actual[r["arm"]] == r["policy_input"] for r in rows))
+        result["policy_inputs"] = actual
+    if wave in LONG:
         result["diagnosis"] = branch(folder, data["id"], before, rows[:2], [])
-        if wave == 14:
-            result["grounding"] = trace_places(
-                rows,
-                [
-                    e
-                    for r in rows
-                    for path in (folder / "B").rglob(f"events-{r['run']}.jsonl")
-                    for e in records(path)
-                ],
-            )
+        if wave in SUPPLEMENT:
+            events = [
+                e
+                for r in rows
+                for path in (folder / "B").rglob(f"events-{r['run']}.jsonl")
+                for e in records(path)
+            ]
+            result["grounding"] = trace_places(rows, events)
+            if wave in DAILY_COVERAGE:
+                from eval.evolve.long_coverage import inspect_days, lodging
+
+                result["coverage"] = inspect_days(rows, events)
+                result["lodging"] = lodging(rows)
         if len(rows) == 3:
             from eval.evolve.journey_metrics import draft_days
 
@@ -232,7 +251,7 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
         require(not capped or (row["requests"] == 12 and row["status"] == "failed"))
         result[arm] = {**evaluate(data, before, row, events), "ceiling_failed": capped}
         if "visitor" in row:
-            require(wave in (9, 10, 13, 15) or (wave in (3, 4, 6) and index < 12))
+            require(wave in (9, 10, 13, 15, 16, 17, 20, 21) or (wave in (3, 4, 6) and index < 12))
             result[arm]["visitor"] = row["visitor"]
             result[arm]["confirmed_state"] = False
             if row["visitor"] == "confirmed":
@@ -470,20 +489,20 @@ def archive(wave: int) -> list[Row]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--wave", type=int, choices=range(16), required=True)
+    parser.add_argument("--wave", type=int, choices=range(23), required=True)
     parser.add_argument("--learn", action="store_true")
     args = parser.parse_args()
     rows = archive(args.wave)
     print(
         rows[0]["diagnosis"]
-        if args.wave in (5, 8, 12, 14)
+        if args.wave in LONG
         else {
             candidate + "-vs-" + base: compare(rows, base, candidate)
             for candidate, base in ("BC", "BR", "CR")
         }
         if args.wave == 13
         else compare(rows, "C")
-        if args.wave in (7, 9, 11)
+        if args.wave in (7, 9, 11, 16, 17, 20, 21)
         else decision(rows)
     )
     if args.learn:
