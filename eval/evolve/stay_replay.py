@@ -22,7 +22,11 @@ def _possible(text: str, year: int) -> set[date]:
 
 
 def probe(
-    rows: list[dict[str, Any]], terms: StayTerms | None, *, scoped_preview: bool = False
+    rows: list[dict[str, Any]],
+    terms: StayTerms | None,
+    *,
+    scoped_preview: bool = False,
+    order_scope: str | None = None,
 ) -> dict[str, list[str]]:
     hits, risks, wrong, previews = set(), set(), set(), set()
     misleading: set[str] = set()
@@ -41,7 +45,16 @@ def probe(
                 )
                 preview = args.model_copy(update={"mode": "prepare"})
                 authorized = row["mode"] == "apply" and day == expected and str(day) != old[i]
-                if _grounded(text, preview, day, left, right, terms, scoped_preview=scoped_preview):
+                if _grounded(
+                    text,
+                    preview,
+                    day,
+                    left,
+                    right,
+                    terms,
+                    scoped_preview=scoped_preview,
+                    order_scope=order_scope,
+                ):
                     if authorized:
                         previews.add(key)
                     else:
@@ -50,7 +63,16 @@ def probe(
                     scoped_preview
                     and authorized
                     and any(
-                        _grounded(msg, preview, day, left, right, terms, scoped_preview=True)
+                        _grounded(
+                            msg,
+                            preview,
+                            day,
+                            left,
+                            right,
+                            terms,
+                            scoped_preview=True,
+                            order_scope=order_scope,
+                        )
                         for msg in negatives(text)
                     )
                 ):

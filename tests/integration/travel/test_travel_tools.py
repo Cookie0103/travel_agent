@@ -317,9 +317,10 @@ def test_exhausted_places_distinguishes_absent_snapshot_from_missed_keyword(
 ) -> None:
     from types import SimpleNamespace
 
+    from backend.adapters.external_api import CALL_OBSERVATIONS
     from backend.domain.catalog import PlaceSearchInput
     from backend.domain.external_data import ExternalAttempt, ExternalDataError
-    from backend.services.catalog import CatalogService
+    from backend.tools.fencing import fence_payload
 
     runner, service, context = travel_setup
     calls = 0
@@ -327,24 +328,49 @@ def test_exhausted_places_distinguishes_absent_snapshot_from_missed_keyword(
     async def refuse(*_: object) -> None:
         nonlocal calls
         calls += 1
-        raise ExternalDataError(
-            "额度耗尽", info=ExternalAttempt(kind="quota_exhausted", cap_scope="daily")
-        )
+        observations = CALL_OBSERVATIONS.get()
+        assert observations is not None
+        quota = ExternalAttempt(kind="quota_exhausted", cap_scope="daily")
+        # 地理编码重试已恢复，随后的地点查询无配额。
+        observations.extend([ExternalAttempt(recovered_from="timeout", attempts=2), quota])
+        raise ExternalDataError("额度耗尽", info=quota)
 
     async def exercise() -> None:
         async with transaction(service.database) as db:
             await import_catalog(db, load_snapshot())
         monkeypatch.setattr(
-            service, "live", SimpleNamespace(google=SimpleNamespace(search_places=refuse))
+            service,
+            "live",
+            SimpleNamespace(
+                google=SimpleNamespace(search_places=refuse), data_mode="live", evidence={}
+            ),
         )
-        catalog = CatalogService(service)
-        args = PlaceSearchInput(city="京都", query="无匹配关键词")
-        missed = await catalog.query(context, args)
-        assert not missed.evidence and not missed.rows
-        assert "省略关键词" in missed.warnings[-1]
-        absent = await catalog.query(context, args.model_copy(update={"category": "无该类别"}))
-        assert not absent.evidence and not absent.rows
-        assert "换关键词" in absent.warnings[-1]
+        executor = TravelToolExecutor(service)
+        args = PlaceSearchInput(
+            city="京都", query="无匹配关键词", category="museum", limit=2, recommend_count=1
+        )
+        missed = await executor.execute(context, "search_places", args.model_dump())
+        assert not missed.evidence_ids and missed.empty and "recovery" not in missed.data
+        assert any("省略关键词" in warning for warning in missed.warnings)
+        data = fence_payload(missed.model_payload(), "search_places")["data"]
+        assert isinstance(data, dict)
+        assert data["recovery"] == {"op": "omit_query", "requires_user_approval": True}
+        assert missed.external and missed.external.kind == "quota_exhausted"
+        assert missed.data_mode == "snapshot"
+        absent = await executor.execute(
+            context, "search_places", {**args.model_dump(), "category": "无该类别"}
+        )
+        assert not absent.evidence_ids and absent.empty
+        assert any("换关键词" in w for w in absent.warnings)
+        gap = fence_payload(absent.model_payload(), "search_places")["data"]
+        assert isinstance(gap, dict) and gap["recovery"] == {"op": "report_gap"}
         assert calls == 2
+        # 用户另行允许备选，模型沿用其余参数。只有真正查到的备选可发布证据。
+        retry = await executor.execute(context, "search_places", args.model_dump(exclude={"query"}))
+        assert retry.data_mode == "snapshot" and len(retry.evidence_ids) == 2
+        assert retry.external and retry.external.kind == "quota_exhausted"
+        assert "recovery" not in str(retry.model_payload()["data"])
+        records = await service.resolve_evidence(context, [UUID(key) for key in retry.evidence_ids])
+        assert len(records) == 2 and all(r.data_mode == "snapshot" for r in records)
 
     runner.run(exercise())

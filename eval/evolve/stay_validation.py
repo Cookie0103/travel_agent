@@ -12,10 +12,14 @@ from eval.evolve.stream_metrics import check_wave, paired_dates, payments, verif
 from eval.evolve.traveler_panel import summary as traveler_summary
 from scripts.live.fortnight_report import require
 from scripts.live.stream import (
+    BINDING,
+    CHALLENGE,
+    COMMAND,
     DAILY_COVERAGE,
     INTERRUPTED,
     REPLICATION,
     TRANSFER,
+    order_scope,
     policy,
     task,
     terms_for,
@@ -75,8 +79,18 @@ def group(rows: list[Row], planned: int) -> Row:
     )
 
 
+def preview_pair(wave: int) -> tuple[tuple[str, ...], str, str | None]:
+    """独立于运行器的候选、对照及受众配置。"""
+    if wave == 23:
+        return CHALLENGE, order_scope(), None
+    if wave in (24, 25):
+        return BINDING, order_scope(bind=True), order_scope()
+    require(wave in (26, 27))
+    return COMMAND, order_scope(command=True), order_scope(bind=True)
+
+
 def assess(wave: int, rows: list[Row]) -> Row:
-    require(wave in (16, 17, 20, 21))
+    require(wave in (16, 17, 20, 21, 23, 24, 25, 26, 27))
     original = wave in (16, 20)
     check_wave(wave, rows)
     for r in rows:
@@ -92,11 +106,20 @@ def assess(wave: int, rows: list[Row]) -> Row:
     tasks = [task(wave, r["index"]) for r in rows]
     candidate, parent = versions(wave)
     require(terms_for(candidate) == terms_for(parent))
-    opportunities = probe(tasks, terms_for(candidate), scoped_preview=True)
+    cohorts: tuple[str, ...] = REPLICATION if original else TRANSFER
+    current, prior = None, None
+    if wave >= 23:
+        cohorts, current, prior = preview_pair(wave)
+    opportunities = probe(tasks, terms_for(candidate), scoped_preview=True, order_scope=current)
+    parent_probe = (
+        probe(tasks, terms_for(parent), scoped_preview=True, order_scope=prior)
+        if current
+        else opportunities
+    )
     g = group(rows, 18)
     count = g["changes"]["B"]
-    eligible = set(opportunities["preview"]) | set(opportunities["hits"])
-    for arm in "BC":
+    for arm, guard in (("B", opportunities), ("C", parent_probe)):
+        eligible = set(guard["preview"]) | set(guard["hits"])
         tally: Counter[str] = Counter()
         for r in rows:
             if r["mode"] != "apply":
@@ -122,8 +145,7 @@ def assess(wave: int, rows: list[Row]) -> Row:
         replay_probe={name: len(cases) for name, cases in opportunities.items()},
         met_target=count["ok"] >= 10,
         groups={
-            s: group([r for r in rows if r["index"] // 8 == i], 6)
-            for i, s in enumerate(REPLICATION if original else TRANSFER)
+            s: group([r for r in rows if r["index"] // 8 == i], 6) for i, s in enumerate(cohorts)
         },
         deploy=False,
     )

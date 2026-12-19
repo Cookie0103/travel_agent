@@ -423,3 +423,56 @@ def test_calendar_confirmed_plan_and_other_user(
             await service.calendar(uuid4(), saved.plan_id)
 
     runner.run(exercise())
+
+
+def test_exhausted_daily_quota_does_not_retry_199_reservations(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import Mock
+
+    from sqlalchemy import event
+
+    from backend.adapters import external_api
+
+    runner, travel, _ = travel_setup
+    engine = travel.database.engine.sync_engine
+    writes = 0
+
+    def counter(_conn: object, _cursor: object, statement: str, *_: object) -> None:
+        nonlocal writes
+        if "INSERT INTO external_api_usage" in statement:
+            writes += 1
+
+    async def exercise() -> None:
+        fake = Mock(wraps=datetime)
+        fake.now.return_value = datetime(2077, 12, 31, 23, 59, tzinfo=UTC)
+        monkeypatch.setattr(external_api, "datetime", fake)
+        clock = Mock(return_value=100.0)
+        monkeypatch.setattr(external_api, "monotonic", clock, raising=False)
+        usage = ApiUsage(travel.database, {"GOOGLE_PLACES_DAILY_CAP": "1"}, run_limits=False)
+        await usage.consume("places")
+        for _ in range(199):
+            with pytest.raises(ExternalDataError) as err:
+                await usage.consume("places")
+            assert err.value.info.kind == "quota_exhausted" and err.value.info.cap_scope == "daily"
+        assert writes == 2 and usage.used["places"] == 1
+        await usage.consume("routes")
+        clock.return_value += 61
+        with pytest.raises(ExternalDataError):
+            await usage.consume("places")
+        assert writes == 4
+        usage.daily["places"] = 2
+        await usage.consume("places")
+        assert usage.used["places"] == 2 and writes == 5
+        with pytest.raises(ExternalDataError):
+            await usage.consume("places")
+        fake.now.return_value += timedelta(minutes=1)
+        await usage.consume("places")
+        assert writes == 7 and usage.used["places"] == 3
+
+    event.listen(engine, "before_cursor_execute", counter)
+    try:
+        runner.run(exercise())
+    finally:
+        event.remove(engine, "before_cursor_execute", counter)

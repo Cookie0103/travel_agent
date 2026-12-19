@@ -14,6 +14,7 @@ from backend.domain.tool_facts import (
     ExperimentSkillName,
     SkillName,
 )
+from backend.tools.order_scope import APPROVED_SCOPES
 from backend.tools.stay_terms import StayTerms, verify_terms
 
 SkillVariant = Literal["full", "no_skills"]
@@ -37,6 +38,7 @@ class SkillConfig(BaseModel):
 
     stay_window: bool = False
     scoped_preview: bool = False
+    order_scope: str | None = Field(default=None, max_length=1200, exclude_if=lambda v: v is None)
     shortcut_sha256: str | None = None
     date_terms: StayTerms | None = None
     empty_after: int | None = Field(default=None, strict=True, ge=2, le=20)
@@ -47,6 +49,7 @@ class SkillConfig(BaseModel):
             pause_after_update=True,
             stay_window=True,
             scoped_preview=self.scoped_preview,
+            order_scope=self.order_scope,
             date_terms=self.date_terms,
             shortcut_sha256=self.shortcut_sha256,
             empty_after=self.empty_after,
@@ -68,6 +71,12 @@ class SkillConfig(BaseModel):
             self.shortcut_sha256 != REVIEWED_SHORTCUT or not self.only_stream()
         ):
             raise ValueError("未审查的变更转移")
+        if self.order_scope is not None and (
+            not self.scoped_preview
+            or not self.only_stream()
+            or hashlib.sha256(self.order_scope.encode()).hexdigest() not in APPROVED_SCOPES
+        ):
+            raise ValueError("仅隔离预览可使用审核过的订单词表")
         if self.date_terms is not None:
             verify_terms(self.date_terms)
         if (

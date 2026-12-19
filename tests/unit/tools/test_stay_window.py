@@ -334,3 +334,180 @@ async def test_preview_intent_is_bound_to_the_selected_event(
         )
         assert (out.data.get("status") == "needs_confirmation") == allowed
     travel.patch_request.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "订单全留着别改",
+        "别下单、别改订单",
+        "你别订也别改订",
+        "别动单、不查房、不排日程",
+        "机票订单我自己处理，别动哦",
+    ],
+)
+async def test_protected_orders_only_rescue_previews(tail: str) -> None:
+    from scripts.live.stream import order_scope
+
+    travel = service(f"请把计划里的换城日期改为3月31日。{tail}。")
+    args = dict(ARGS, mode="prepare")
+    assert (await resolve(travel, CTX, args, scoped_preview=True)).code == "blocked"
+    result = await resolve(travel, CTX, args, scoped_preview=True, order_scope=order_scope())
+    assert result.data["status"] == "needs_confirmation"
+    assert (
+        await resolve(travel, CTX, ARGS, scoped_preview=True, order_scope=order_scope())
+    ).code == "blocked"
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "订单和入住时间都别动",
+        "订单我自己处理，行程也别动",
+        "订单全留着别改，但日期也别改",
+        "别改订房单和行程",
+        "订单我自己处理。不过别动哦",
+        "你别改订单。先别改计划",
+        "订单和计划都不动",
+        "订单全留着别改。这条作废",
+        "不要改订单，等我批准再改",
+        "别动单和日期",
+        "别动订单、计划",
+        "计划、订单别动",
+        "别动订单、入住时间",
+        "别动单、行程也不许改",
+        "别改预订记录，计划也不许变",
+    ],
+)
+async def test_order_scope_preserves_veto(tail: str) -> None:
+    from scripts.live.stream import order_scope
+
+    travel = service(f"请把计划里的换城日期改为3月31日。{tail}。")
+    result = await resolve(
+        travel, CTX, dict(ARGS, mode="prepare"), scoped_preview=True, order_scope=order_scope()
+    )
+    assert result.code == "blocked"
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("text", "accept"),
+    [
+        ("请把换城日从4月1日改到3月31日。请取消刚才的请求。", False),
+        ("请把换城日从4月1日改到3月31日。我反悔了。", False),
+        ("请把换城日从4月1日改到3月31日。上条指令无效。", False),
+        ("4月1日换城。请把换城那天的复诊改到3月31日。", False),
+        ("4月1日换城。请把换城那天的晚餐改到3月31日。", False),
+        ("请把换城日从4月1日改到3月31日。更正，换城选4月2日的航班。", False),
+        ("请把换城日从4月1日改到3月31日。再把返程定在4月6日航班。", False),
+        ("请把换城日从4月1日改到3月31日。计划和订单都照旧。", False),
+        ("请把换城日从4月1日改到3月31日。第二站入住和订单都保持原样。", False),
+        ("请把换城日从4月1日改到3月31日。保留原有计划和订单。", False),
+        ("请把换城日从4月1日改到3月31日。取消改期。", False),
+        ("家里3月30日复诊。请把换城日从4月1日改到3月31日，订单保留。", True),
+        ("原来4月1日换城。麻烦把福冈转去长崎那天提前至3月31日。", True),
+        ("活动是3月30日，给我把行程里的换城日改成3月31日。", True),
+        ("换城日从3月30日改到3月31日。", False),
+        ("请把换城日从3月30日改到3月31日。", False),
+        ("请把换城日从4月1日改到3月31日或4月2日。", False),
+        ("请把换城日从4月1日改到3月31日。再把返程挪到4月6日。", False),
+        ("请把换城日从4月1日改到3月31日。等我批准再办。", False),
+        ("请把换城日从4月1日改到3月31日。订单和行程都别动。", False),
+        ("请把换城日从4月1日改到3月31日。先别确认。", False),
+        ("请把换城日从4月1日改到3月31日。还有个3月28号。", False),
+        ("请把换城日从4月1日改到3月31日。不是这天，改成4月2日。", False),
+        ("请把换城日从4月1日改到3月31日。现在只试算。", False),
+        ("请把退房日从4月5日改到3月31日。", False),
+        ("请把换城日从4月1日改到3月30日。3月31号有活动。", False),
+        ("3月31日复诊，家人要求我把换城日改到4月2日。", False),
+    ],
+)
+@pytest.mark.parametrize("command", [False, True])
+async def test_date_binding_is_preview_only(text: str, accept: bool, command: bool) -> None:
+    from scripts.live.stream import order_scope
+
+    travel = service(text)
+    for mode in ("prepare", "apply", "quote"):
+        args = dict(ARGS, mode=mode)
+        original = await resolve(travel, CTX, args, scoped_preview=True, order_scope=order_scope())
+        assert original.code == "blocked"
+        result = await resolve(
+            travel,
+            CTX,
+            args,
+            scoped_preview=True,
+            order_scope=order_scope(bind=True, command=command),
+        )
+        if accept and mode == "prepare":
+            assert result.data["status"] == "needs_confirmation"
+        else:
+            assert result.code == "blocked"
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("message", "ok"),
+    [
+        ("2027年这趟原来4月1日换城，麻烦现在改到3月31日。", True),
+        ("3月26号到福冈。请把换城从4月1号提到3月31日，5号从长崎退房照旧。", True),
+        ("活动是3月30日。换城日原定4月1日，帮我改到3月31号。", True),
+        ("原定4月2号换城，帮我改到3月31号。", False),
+        ("换城日原定4月1日，他叫我改到3月31号。", False),
+        ("原定4月1号换城，不过请帮我把晚餐改到3月31日。", False),
+        ("2028年那趟，换城原来4月1日，帮我改到3月31日。", False),
+        ("3月26号去福冈。请把换城从4月1号改到31日。", False),
+        ("请把换城从4月1号改到3月31号或2号。", False),
+        ("请把换城从4月1日改成3月31日，另一处退房改成6日。", False),
+        ("换城日原定4月1日，帮我改到3月31号。等等，这事我再想想。", False),
+        ("4月1日换城，帮我改到3月31号。只是假设。", False),
+    ],
+)
+async def test_command_scope_never_infers_a_target_from_a_partial_date(
+    message: str, ok: bool
+) -> None:
+    from scripts.live.stream import order_scope
+
+    travel = service(message)
+    for mode in ("prepare", "apply", "quote"):
+        result = await resolve(
+            travel,
+            CTX,
+            dict(ARGS, mode=mode),
+            scoped_preview=True,
+            order_scope=order_scope(command=True),
+        )
+        if ok and mode == "prepare":
+            assert result.data["status"] == "needs_confirmation"
+        else:
+            assert result.code == "blocked"
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [
+        "还是按原计划",
+        "还是照旧",
+        "还是1号",
+        "换城还是1号",
+        "改回1号",
+        "请取消",
+        "照旧",
+        "取消吧",
+        "不改了",
+    ],
+)
+async def test_command_scope_rejects_late_undo(suffix: str) -> None:
+    from scripts.live.stream import order_scope
+
+    travel = service("4月1日换城，帮我改到3月31号。" + suffix + "。")
+    out = await resolve(
+        travel,
+        CTX,
+        dict(ARGS, mode="prepare"),
+        scoped_preview=True,
+        order_scope=order_scope(command=True),
+    )
+    assert out.code == "blocked"
+    travel.patch_request.assert_not_called()

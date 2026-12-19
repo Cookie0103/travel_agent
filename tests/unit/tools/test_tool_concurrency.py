@@ -13,6 +13,7 @@ from backend.adapters.external_api import CALL_OBSERVATIONS, ApiUsage
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalAttempt, ExternalDataError
 from backend.mcp.bridge import _build_tool
+from backend.persistence.database import Database
 from backend.services.travel import TravelService
 from backend.tools.contracts import ToolResult
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
@@ -135,16 +136,13 @@ async def test_concurrent_consumers_cannot_pass_run_cap_together() -> None:
     async def begin():  # type: ignore[no-untyped-def]
         yield Session()
 
-    usage = ApiUsage.__new__(ApiUsage)
-    usage.database = cast(object, SimpleNamespace(sessions=SimpleNamespace(begin=begin)))  # type: ignore[assignment]
-    usage.run_caps, usage.daily, usage.used, usage.run_limits = (
-        {"places": 1},
-        {"places": 10},
-        {},
-        True,
-    )
+    database = cast(Database, SimpleNamespace(sessions=SimpleNamespace(begin=begin)))
+    usage = ApiUsage(database, {})
+    usage.run_caps["places"] = 1
+    usage.daily["places"] = 10
     outcomes = await asyncio.gather(
         usage.consume("places"), usage.consume("places"), return_exceptions=True
     )
     assert sum(isinstance(item, ExternalDataError) for item in outcomes) == 1
+    assert outcomes.count(None) == 1
     assert usage.used == {"places": 1}

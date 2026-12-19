@@ -19,6 +19,7 @@ from backend.domain.travel_request import (
 from backend.services.common import ServiceError
 from backend.services.travel import TravelService, require_revision
 from backend.tools.contracts import ToolDefinition, ToolResult
+from backend.tools.order_scope import bind_date, preview_clauses, references
 from backend.tools.stay_terms import StayTerms
 
 
@@ -132,10 +133,15 @@ _PREVIEW_VETO = re.compile(
 )
 
 
-def _preview_intent(marked: str, boundary: str, cue: str) -> bool:
+def _preview_intent(
+    marked: str, boundary: str, cue: str, order_scope: str | None = None, *, bound: bool = False
+) -> bool:
     # 订单与行程分开保护。只对可主动确认的预览生效，绝不提供直接写入的依据。
     parts = []
-    for part in re.split(r"[,。;!?]", marked):
+    clauses = preview_clauses(marked, order_scope) if order_scope else re.split(r"[,。;!?]", marked)
+    if clauses is None:
+        return False
+    for part in clauses:
         if _ORDER_CLAUSE.fullmatch(part) or re.fullmatch(
             r"(?:其他|其余|别的)(?:条件|日期|时间|安排|计划)?(?:都|也)?(?:不改|不变|照旧|别动|不用改)",
             part,
@@ -160,6 +166,8 @@ def _preview_intent(marked: str, boundary: str, cue: str) -> bool:
     text = ",".join(parts)
     if _PREVIEW_VETO.search(text):
         return False
+    if bound:
+        return True  # 已有唯一改动分句和目标，仍须先通过上面的全文否决检查。
     # 不把“改备注”“改订单”当作改日期。相关分句只能指向同一日期或行程。
     action = (
         r"改(?!道|签|备注|订单)|更新|调整|写进|写入|写成|挪|"
@@ -189,34 +197,29 @@ def _grounded(
     terms: StayTerms | None = None,
     *,
     scoped_preview: bool = False,
+    order_scope: str | None = None,
 ) -> bool:
     text = "".join(unicodedata.normalize("NFKC", text).split())
     dates = list(_DATE.finditer(text))
     if not dates or "@" in text or "#" in text:
         return False
-    match = dates[0]
-    year, month, number = match.groups()
     original = {"arrival": left.arrive, "transfer": right.arrive, "departure": right.depart}
-    stated_year = int(year.translate(_DIGITS)) if year else original[args.boundary].year
-    if (stated_year, _number(month), _number(number)) != (day.year, day.month, day.day):
+    current = original[args.boundary]
+    try:
+        values = [
+            date(int(y.translate(_DIGITS)) if y else current.year, _number(m), _number(d))
+            for y, m, d in (match.groups() for match in dates)
+        ]
+    except ValueError:
         return False
-    # 允许同一日期重复出现，不允许从多个不同日期中挑一个。
-    for other in dates[1:]:
-        y, m, d = other.groups()
-        if (
-            (int(y.translate(_DIGITS)) if y else original[args.boundary].year),
-            _number(m),
-            _number(d),
-        ) != (day.year, day.month, day.day):
-            return False
     marked = _DATE.sub("@", text)
+    multi_date = len(set(values)) > 1
+    if multi_date and args.mode == "prepare" and scoped_preview and order_scope:
+        marked = references(order_scope, marked, set(original.values()))
     if re.search(r"[0-9零〇一二三四五六七八九十]年|明年|去年|后年", marked) or re.search(
         r"[\d零〇一二三四五六七八九十]+[日号]|[或到至~/-]\d|[或~/-]@", marked
     ):
         return False
-    clauses = re.split(r"[,。;!]|(?<=[?])", marked)
-    index = next(i for i, part in enumerate(clauses) if "@" in part)
-    local = clauses[index]
     a, b = re.escape(left.city), re.escape(right.city)
     cues = {
         "arrival": (
@@ -238,6 +241,12 @@ def _grounded(
             rf"|离开日|最后离开|从{b}(?:离开|走|回家)|回家日|{b}离开|末站退房|第二城退房"
         )
 
+    if multi_date:
+        cues["departure"] += (
+            rf"|(?:最后|末站|最终)(?:一天|那天|在)?(?:{b})?退房|{b}(?:酒店|最后|那天)退房"
+        )
+        cues["transfer"] += rf"|搬去{b}|去{b}住|交接日|(?:第二站|{b})的?入住"
+
     # 候选只能提议事件别称。拒绝、目的、指令和日期的核验与词表无关。
     if terms:
         for key, words in (
@@ -248,6 +257,22 @@ def _grounded(
             phrase = (word.replace("甲地", left.city).replace("乙地", right.city) for word in words)
             aliases = "|".join(map(re.escape, sorted(phrase, key=len, reverse=True)))
             cues[key] = rf"(?:{aliases}|{cues[key]})"
+
+    if multi_date:
+        # 多个日期的唯一新路径，保证直接写入、试算与旧策略完全不变。
+        if not (scoped_preview and args.mode == "prepare" and order_scope):
+            return False
+        resolved = bind_date(
+            order_scope, marked, values, day, current, set(original.values()), cues[args.boundary]
+        )
+        if not resolved:
+            return False
+        marked = resolved
+    elif values[0] != day:
+        return False
+    clauses = re.split(r"[,。;!]|(?<=[?])", marked)
+    index = next(i for i, part in enumerate(clauses) if "@" in part)
+    local = clauses[index]
 
     def labels(part: str) -> set[str]:
         return {key for key, cue in cues.items() if re.search(cue, part)}
@@ -263,13 +288,17 @@ def _grounded(
         local = clauses[index]
     adjacent = clauses[max(0, index - 1) : index + 2]
     target = {args.boundary}
+    if multi_date and labels(local) != target:
+        return False
     if (labels(local) or labels(",".join(adjacent))) != target:
         return False
     if args.mode == "quote":
         return True
     if args.mode == "prepare":
         if scoped_preview:
-            return _preview_intent(marked, args.boundary, cues[args.boundary])
+            return _preview_intent(
+                marked, args.boundary, cues[args.boundary], order_scope, bound=multi_date
+            )
         # 需要用户提到同一日期和边界。不得把假设、撤销或拒绝操作转成确认卡片。
         return not re.search(
             r"作废|撤回|取消这|不要改|先别改|不再改|别动|千万别|说错|假[如设定]|如果|"
@@ -329,6 +358,7 @@ async def resolve(
     *,
     preview_on_refusal: bool = False,
     scoped_preview: bool = False,
+    order_scope: str | None = None,
 ) -> ToolResult:
     try:
         args = StayInput.model_validate(arguments)
@@ -343,7 +373,16 @@ async def resolve(
         if args.day:
             day = date.fromisoformat(args.day)
             text = await travel.trusted_user_text(context)
-            if not _grounded(text, args, day, left, right, terms, scoped_preview=scoped_preview):
+            if not _grounded(
+                text,
+                args,
+                day,
+                left,
+                right,
+                terms,
+                scoped_preview=scoped_preview,
+                order_scope=order_scope,
+            ):
                 preview_args = args.model_copy(update={"mode": "prepare"})
                 if (
                     preview_on_refusal

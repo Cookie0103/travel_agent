@@ -1,6 +1,7 @@
 """真实 PG 上验证改程授权、失败回滚、幂等和最终确认。"""
 
 import asyncio
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -29,11 +30,14 @@ def test_edit_only_current_draft_rejects_invalid_goal_and_commits_once(
         service = PlanService(travel)
         request = await travel.read_request(context)
         park = place().model_copy(update=dict(category="park", indoor=False, opening_hours="24/7"))
-        old = record(park, request)
+        now = datetime.now(UTC)
+        old = record(park, request, now=now)
         museum = record(
-            park.model_copy(update=dict(place_id="museum", category="museum", indoor=True)), request
+            park.model_copy(update=dict(place_id="museum", category="museum", indoor=True)),
+            request,
+            now=now,
         )
-        wrong = record(park.model_copy(update=dict(place_id="park-B")), request)
+        wrong = record(park.model_copy(update=dict(place_id="park-B")), request, now=now)
         await travel.record_evidence(context, (old, museum, wrong))
         first = item(old)
         third = item(wrong, "2026-11-05T10:00+09:00", "2026-11-05T11:00+09:00")
@@ -130,9 +134,10 @@ def test_deleted_point_must_still_be_verifiable_on_confirmation(
         service = PlanService(travel)
         request = await travel.read_request(context)
         park = place().model_copy(update=dict(category="park", indoor=False, opening_hours="24/7"))
+        now = datetime.now(UTC)
         old, other = (
-            record(park, request),
-            record(park.model_copy(update=dict(place_id="another")), request),
+            record(park, request, now=now),
+            record(park.model_copy(update=dict(place_id="another")), request, now=now),
         )
         await travel.record_evidence(context, (old, other))
         late = item(other, "2026-11-05T10:00+09:00", "2026-11-05T11:00+09:00")
@@ -197,7 +202,8 @@ def test_insert_dinner_checks_adjacent_legs_and_never_moves_original_sight(
         meal = park.model_copy(
             update=dict(place_id="dinner", category="restaurant", name="京都拉面")
         )
-        sight, ramen = record(park, request), record(meal, request)
+        now = datetime.now(UTC)
+        sight, ramen = record(park, request, now=now), record(meal, request, now=now)
         first = item(sight, "2026-11-03T15:00+09:00", "2026-11-03T17:30+09:00")
         dinner = item(ramen, "2026-11-03T18:00+09:00", "2026-11-03T19:00+09:00")
         route = RouteEstimate(
@@ -209,8 +215,8 @@ def test_insert_dinner_checks_adjacent_legs_and_never_moves_original_sight(
             confidence="estimate",
         )
         good, long = (
-            record(route, request),
-            record(route.model_copy(update={"minutes": 45, "route_id": uuid4()}), request),
+            record(route, request, now=now),
+            record(route.model_copy(update={"minutes": 45, "route_id": uuid4()}), request, now=now),
         )
         await travel.record_evidence(context, (sight, ramen, good, long))
         initial = ItineraryProposal(expected_revision=request.revision, items=(first,))
@@ -258,7 +264,8 @@ def test_stale_draft_cannot_be_repaired_by_guessing_revisions(
 
     async def stale() -> None:
         request = await travel.read_request(ctx)
-        old = record(place(), request)
+        now = datetime.now(UTC)
+        old = record(place(), request, now=now)
         await travel.record_evidence(ctx, (old,))
         plan = ItineraryProposal(expected_revision=request.revision, items=(item(old),))
         base = await PlanService(travel).stage(

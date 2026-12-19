@@ -6,9 +6,10 @@ import random
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from contextvars import ContextVar
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from email.utils import parsedate_to_datetime
-from typing import Literal
+from time import monotonic
+from typing import Literal, Never
 from urllib.parse import urlsplit
 from weakref import WeakKeyDictionary
 
@@ -89,6 +90,7 @@ class ApiUsage:
     ) -> None:
         self.database = database
         self.daily: dict[ApiName, int] = {}
+        self._denied: dict[ApiName, tuple[date, int, float]] = {}
         self.used: dict[ApiName, int] = {}
         limits = current(environment)
         self.run_caps = {api: limits.run_caps[api] for api in CAP_NAMES}
@@ -133,6 +135,10 @@ class ApiUsage:
                 f"{api} 调用已禁用（0/0）",
                 info=ExternalAttempt(kind="quota_exhausted", cap_scope="daily", used=0, limit=0),
             )
+        day = datetime.now(UTC).date()
+        denied = self._denied.get(api)
+        if denied and denied[:2] == (day, cap) and monotonic() < denied[2]:
+            self._reject_daily(api, cap, cached=True)
         # 先占本轮额度再await：并发只读工具不能在计数事务期间一起越过本轮上限；未发出则退还。
         self.used[api] = self.used.get(api, 0) + 1
         # 不变量：独立事务先提交计数，再联网；业务失败/回滚不会退还已发请求。
@@ -144,20 +150,25 @@ class ApiUsage:
                         "ON CONFLICT (day, api) DO UPDATE SET calls = external_api_usage.calls + 1 "
                         "WHERE external_api_usage.calls < :cap RETURNING calls"
                     ),
-                    {"day": datetime.now(UTC).date(), "api": api, "cap": cap},
+                    {"day": day, "api": api, "cap": cap},
                 )
         except BaseException:
             self.used[api] -= 1
             raise
         if count is None:
             self.used[api] -= 1
-            trace("cap_hit", api=api, cap="daily", used=cap, limit=cap)
-            raise ExternalDataError(
-                f"今日 {api} 调用已达上限（{cap}/{cap}）",
-                info=ExternalAttempt(
-                    kind="quota_exhausted", cap_scope="daily", used=cap, limit=cap
-                ),
-            )
+            # 只记本实例中由数据库确认的拒绝。限额变更、UTC 换日或短窗口结束立即复核。
+            self._denied[api] = (day, cap, monotonic() + 60)
+            self._reject_daily(api, cap, cached=False)
+        self._denied.pop(api, None)
+
+    @staticmethod
+    def _reject_daily(api: ApiName, cap: int, *, cached: bool) -> Never:
+        trace("cap_hit", api=api, cap="daily", used=cap, limit=cap, cached=cached)
+        raise ExternalDataError(
+            f"今日 {api} 调用已达上限（{cap}/{cap}）",
+            info=ExternalAttempt(kind="quota_exhausted", cap_scope="daily", used=cap, limit=cap),
+        )
 
 
 def parse_response[T: BaseModel](model: type[T], payload: object) -> T:

@@ -11,12 +11,14 @@ from eval.evolve.stream import STORE, history
 from scripts.live.fortnight_report import require
 from scripts.live.stream import (
     APPROVED,
+    BUDGET_STOP,
     DAILY_COVERAGE,
     INTERRUPTED,
     LONG,
     REPLICATION,
     SUPPLEMENT,
     order,
+    order_scope,
     policy,
     size,
     task,
@@ -82,7 +84,13 @@ def check_policy_inputs(wave: int, inputs: Row) -> None:
             allow_turn_pause=True,
             pause_after_update=True,
             stay_window=True,
-            scoped_preview=wave in (20, 21),
+            scoped_preview=wave in (20, 21, 23, 24, 25, 26, 27),
+            order_scope=order_scope(
+                bind=wave in (26, 27) or (wave in (24, 25) and arm == "B"),
+                command=wave in (26, 27) and arm == "B",
+            )
+            if wave in (24, 25, 26, 27) or (wave == 23 and arm == "B")
+            else None,
             empty_after=history()["warning"],
             date_terms=terms_for(version),
         )
@@ -107,7 +115,7 @@ def check_wave(wave: int, rows: list[Row]) -> None:
         require(expected_task["id"] == x["input"]["case"] == bill["case"])
         require(x["input"]["case_sha"] == digest)
         require(APPROVED[versions(wave)[0]] == x["input"]["strategy_sha"])
-        if wave in (*DAILY_COVERAGE, 20, 21):
+        if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27):
             check_policy_inputs(wave, x["policy_inputs"])
         if wave in SUPPLEMENT:
             from data.osaka import MANIFEST_HASH, supplement
@@ -140,6 +148,9 @@ def check_wave(wave: int, rows: list[Row]) -> None:
             )
             continue
         require(bill["turns"] == len(x["order"]))
+        if wave in (23, 24, 25, 26, 27):
+            require(bill["paid_turns"] == bill["turns"] == 2)
+            require(all(x[k]["requests"] > 0 and Decimal(x[k]["cost"]) > 0 for k in "BC"))
         require(sum(x[k]["requests"] for k in x["order"]) == bill["http_200"])
         require(sum(Decimal(x[k]["cost"]) for k in x["order"]) == Decimal(bill["cny"]))
         for k in x["order"]:
@@ -150,13 +161,13 @@ def check_wave(wave: int, rows: list[Row]) -> None:
                 require(
                     x["mode"] == "apply"
                     and not row["state"]
-                    and wave in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21)
+                    and wave in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27)
                 )
                 require(wave == 3 or row.get("preview_verified") is True)
             if row.get("confirmed_state"):
                 require(
                     x["mode"] == "apply"
-                    and wave in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21)
+                    and wave in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27)
                     and (wave == 3 or row.get("preview_verified") is True)
                     and not row["state"]
                     and row["visitor"] == "confirmed"
@@ -213,7 +224,23 @@ def payments(waves: dict[int, list[Row]], interruptions: list[Row]) -> Row:
         == sorted(x for x in INTERRUPTED if x[0] in waves)
     )
     for x in interruptions:
-        require(x["excluded"] and x["unsettled"] == 1 and Decimal(x["held"]) > 0)
+        require(x["excluded"])
+        if (x["wave"], x["index"]) == BUDGET_STOP:
+            require(
+                x["reason"] == "budget_limit_after_settlement"
+                and x["unsettled"] == 0
+                and Decimal(x["held"]) == 0
+            )
+            (partial,) = x["arms"]
+            require(
+                partial["arm"] == "C"
+                and partial["requests"] == 1
+                and partial["status"] == "failed"
+                and not partial["api"]
+            )
+            require(Decimal(x["settled_cny"]) > 0 and task(*BUDGET_STOP)["mode"] == "keep")
+        else:
+            require(x["unsettled"] == 1 and Decimal(x["held"]) > 0)
         require(x["http_200"] == sum(a["requests"] for a in x["arms"]))
         require(all(a["no_orders"] for a in x["arms"]))
     held = sum((Decimal(x["held"]) for x in interruptions), Decimal(0))
@@ -235,7 +262,7 @@ def payments(waves: dict[int, list[Row]], interruptions: list[Row]) -> Row:
         http_200=sum(b["http_200"] for b in bills) + sum(i["http_200"] for i in interruptions),
         cny=str(amount),
         additional_reservation=str(held),
-        unconfirmed=len(interruptions),
+        unconfirmed=sum(x["unsettled"] for x in interruptions),
         worst_cny=str(amount + held),
         api=dict(api),
     )

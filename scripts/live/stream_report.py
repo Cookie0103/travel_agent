@@ -21,6 +21,7 @@ from eval.v3.cases import ROOT
 from scripts.live.fortnight import experiment_limit, unlisted_tool
 from scripts.live.fortnight_report import branch, reconcile, records, require, stalls
 from scripts.live.stream import (
+    BUDGET_STOP,
     DAILY_COVERAGE,
     HOME,
     INTERRUPTED,
@@ -186,7 +187,7 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
         "input": inputs,
         "billing": check,
     }
-    if wave in (*DAILY_COVERAGE, 20, 21):
+    if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27):
         actual = {r["arm"]: r["policy_input"] for r in rows}
         require(all(actual[r["arm"]] == r["policy_input"] for r in rows))
         result["policy_inputs"] = actual
@@ -251,7 +252,10 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
         require(not capped or (row["requests"] == 12 and row["status"] == "failed"))
         result[arm] = {**evaluate(data, before, row, events), "ceiling_failed": capped}
         if "visitor" in row:
-            require(wave in (9, 10, 13, 15, 16, 17, 20, 21) or (wave in (3, 4, 6) and index < 12))
+            require(
+                wave in (9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27)
+                or (wave in (3, 4, 6) and index < 12)
+            )
             result[arm]["visitor"] = row["visitor"]
             result[arm]["confirmed_state"] = False
             if row["visitor"] == "confirmed":
@@ -275,13 +279,39 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
 
 
 def incident(wave: int, index: int, lines: list[bytes]) -> Row:
-    """独立复核一次未收到 HTTP 回执的中断。整对退出效果统计，不重抽成功一臂。"""
+    """独立复核缺回执或已结算后预算停机的中断。整对退出效果统计，不重抽成功一臂。"""
     folder = HOME / f"w{wave}-{index:02d}"
     low, high = (int((folder / name).read_text()) for name in ("before", "after"))
     rows = records(folder / "private.jsonl")
     entries = [json.loads(line) for line in lines[low:high]]
     require(not (folder / "audit.json").exists() and 0 <= low < high <= len(lines))
     require(all(r["case"] == task(wave, index)["id"] and r["no_orders"] for r in rows))
+    if (wave, index) == BUDGET_STOP:
+        # 最后一题只跑完了对照臂的一次推理。它有真实结算，但没有第二臂。
+        (row,) = rows
+        require(task(wave, index)["mode"] == "keep" and row["arm"] == order(wave, index)[0] == "C")
+        (report_path,) = (folder / row["arm"]).rglob("report.json")
+        report = json.loads(report_path.read_bytes())
+        require(report["reason"] == "budget_limit" and report["code"] == row["error"] == "blocked")
+        require(row["status"] == "failed" and not row["api"] and not (folder / "B").exists())
+        check_turn_billing(row, report)
+        bill = reconcile(folder, entries, rows)
+        require(bill["http_200"] == 1 and not bill["api_gap"])
+        return dict(
+            wave=wave,
+            index=index,
+            reason="budget_limit_after_settlement",
+            excluded=True,
+            http_200=bill["http_200"],
+            unsettled=0,
+            held="0",
+            settled_cny=bill["cny"],
+            ledger_sha256=bill["ledger_sha256"],
+            arms=[
+                {k: row[k] for k in ("arm", "requests", "status", "no_orders", "api")}
+                | {"seconds": row["elapsed"]}
+            ],
+        )
     http = [r["http_status"] for r in records(folder / "stage.jsonl") if "http_status" in r]
     spans = [
         r["attributes"]
@@ -489,7 +519,7 @@ def archive(wave: int) -> list[Row]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--wave", type=int, choices=range(23), required=True)
+    parser.add_argument("--wave", type=int, choices=range(28), required=True)
     parser.add_argument("--learn", action="store_true")
     args = parser.parse_args()
     rows = archive(args.wave)
@@ -502,7 +532,7 @@ def main() -> None:
         }
         if args.wave == 13
         else compare(rows, "C")
-        if args.wave in (7, 9, 11, 16, 17, 20, 21)
+        if args.wave in (7, 9, 11, 16, 17, 20, 21, 23, 24, 25, 26, 27)
         else decision(rows)
     )
     if args.learn:

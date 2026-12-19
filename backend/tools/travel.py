@@ -892,7 +892,8 @@ class TravelToolExecutor:
                         )
                     result = replace(
                         result,
-                        external=info,
+                        # 回退的实际原因优先于先前已恢复的子请求（例如地理编码）。
+                        external=result.external or info,
                         external_skill_needed=any(
                             external_skill_signal(attempt) for attempt in observed
                         ),
@@ -1437,6 +1438,7 @@ def catalog_result(
     ]
     payload = ToolResult(
         {result.collection: rows},
+        external=result.fallback,
         empty=not rows,
         data_mode="synthetic"
         if any(e.data_mode == "synthetic" for e in result.evidence)
@@ -1454,11 +1456,11 @@ def catalog_result(
         ),
     )
 
-    return (
-        place_suggestions(payload, rows, recommend_count)
-        if summary and result.collection == "places"
-        else payload
-    )
+    if summary and result.collection == "places":
+        payload = place_suggestions(payload, rows, recommend_count)
+        if result.recovery:
+            payload = replace(payload, model_data={**payload.data, "recovery": result.recovery})
+    return payload
 
 
 def catalog_summary(row: dict[str, object]) -> dict[str, object]:

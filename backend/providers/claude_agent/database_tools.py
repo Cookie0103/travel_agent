@@ -74,6 +74,7 @@ class DatabaseTools:
     _unverified = False
     _shortcut = False
     _scoped_preview = False
+    _order_scope: str | None = None
     _prior_stay: dict[str, object] | None = None
     _preview_run: RunContext | None = None
 
@@ -160,12 +161,14 @@ class DatabaseTools:
         *,
         shortcut: bool = False,
         scoped_preview: bool = False,
+        order_scope: str | None = None,
     ) -> None:
         if isinstance(getattr(self, "executor", None), TravelToolExecutor):
             self.executor.stay_guard = context
         self._date_terms = terms
         self._shortcut = shortcut
         self._scoped_preview = scoped_preview
+        self._order_scope = order_scope
         self._stream = context
         lookup = (
             self.executor.catalog.snapshot_hit
@@ -224,6 +227,7 @@ class DatabaseTools:
                             self._date_terms,
                             preview_on_refusal=self._shortcut,
                             scoped_preview=self._scoped_preview,
+                            order_scope=self._order_scope,
                         ),
                         self.loop,
                     )

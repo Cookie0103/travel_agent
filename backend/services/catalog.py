@@ -15,7 +15,7 @@ from backend.domain.catalog import (
 )
 from backend.domain.evidence import EvidenceKind, EvidenceRecord, evidence_conditions
 from backend.domain.execution import RunContext
-from backend.domain.external_data import ExternalDataError
+from backend.domain.external_data import ExternalAttempt, ExternalDataError
 from backend.domain.travel_request import TravelRequest, city_key, same_city
 from backend.persistence import article_reads, memory, travel
 from backend.persistence.catalog import catalog_stamp, load_catalog
@@ -34,6 +34,8 @@ class CatalogResult:
     rows: list[dict[str, object]]
     evidence: tuple[EvidenceRecord, ...]
     warnings: tuple[str, ...] = ()
+    recovery: dict[str, object] | None = None
+    fallback: ExternalAttempt | None = None
 
 
 class CatalogService:
@@ -112,18 +114,26 @@ class CatalogService:
                     context, current, collection, search(data[collection], arguments, interests)
                 )
                 warnings: tuple[str, ...] = (str(error), "实时查询失败，以下仅为历史快照结果")
+                recovery: dict[str, object] | None = None
                 if error.info.kind == "quota_exhausted" and not result.rows:
-                    # 仅在内存里探测同城同条件的覆盖，不能把未命中的备选当作本次证据。
-                    available = arguments.query and search(
-                        data[collection], arguments.model_copy(update={"query": "", "limit": 1})
-                    )
-                    hint = (
-                        "快照里有同城同筛选条件的其他地点。可省略关键词核对，请勿擅自替换指定地点。"
-                        if available
-                        else "快照无符合条件的地点，换关键词也找不到。请说明资料缺口。"
-                    )
+                    # 只对快照做反事实查询，不发布备选或伪造新证据。不得替换用户指定的地点。
+                    wider = arguments.model_copy(update={"query": ""})
+                    available = arguments.query and search(data[collection], wider)
+                    if available:
+                        recovery = {
+                            "op": "omit_query",
+                            "requires_user_approval": True,
+                        }
+                        hint = (
+                            "只有用户允许备选时才可省略关键词查同城同条件快照，指定地点仍未核实。"
+                        )
+                    else:
+                        recovery = {"op": "report_gap"}
+                        hint = "快照无符合条件的地点，换关键词也找不到。请复用有效证据并说明缺口。"
                     warnings = (*warnings, hint)
-                return CatalogResult(result.collection, result.rows, result.evidence, warnings)
+                return CatalogResult(
+                    result.collection, result.rows, result.evidence, warnings, recovery, error.info
+                )
         return await self._publish(
             context, current, collection, search(data[collection], arguments, interests)
         )

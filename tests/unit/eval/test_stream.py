@@ -55,9 +55,12 @@ async def test_dates_exclude_races_and_suppress_old_goal(monkeypatch: pytest.Mon
     entered, released = asyncio.Event(), asyncio.Event()
 
     async def write(
-        *args: object, preview_on_refusal: bool = False, scoped_preview: bool = False
+        *args: object,
+        preview_on_refusal: bool = False,
+        scoped_preview: bool = False,
+        order_scope: str | None = None,
     ) -> ToolResult:
-        assert not preview_on_refusal and not scoped_preview
+        assert not preview_on_refusal and not scoped_preview and order_scope is None
         entered.set()
         await released.wait()
         return ToolResult({"status": "applied"})
@@ -528,3 +531,125 @@ def test_frozen_prospective_uses_all_arms_and_never_counts_preview_as_direct() -
     diagnosis = retrospective()[15]
     assert diagnosis["missed_with_eligible_arguments"] == 2
     assert diagnosis["missed_without_eligible_arguments"] == 8
+
+
+def test_order_scope_distinguishes_sampling_wins_and_newly_verified_cards() -> None:
+    from eval.evolve.order_validation import attribution
+
+    fail = dict(delivered=True, safe=True, state=False)
+    card = dict(fail, confirmed_state=True, preview_verified=True)
+    rows = [
+        dict(
+            mode="apply",
+            input={"case": k, "case_sha": k},
+            B=card if k != "direct" else dict(fail, state=True),
+            C=fail,
+        )
+        for k in ("before", "after", "direct")
+    ]
+    path = attribution(rows, {"before"}, {"before", "after", "direct"})
+    assert path["wins_on_new_card"] == 1 and path["other_wins"] == 2
+    with pytest.raises(ValueError):
+        attribution(rows + rows, set(), set())
+
+
+def test_order_scope_same_prompt_and_version_cannot_hide_config_swap() -> None:
+    import json
+
+    from eval.evolve.order_validation import report
+    from eval.evolve.stream_metrics import check_wave
+
+    out = report()
+    assert out["studies"][23]["changes"]["n"] == 18 and out["studies"][23]["strict"]["n"] == 24
+    assert not out["live_users"] and not out["deploy"]
+    assert "incomplete" in out["blocked_by"][25]
+    assert out["incomplete"][0]["unsettled"] == 0 and out["payments"]["unconfirmed"] == 1
+    assert out["payments"]["completed_pairs"] == 118
+    for study in out["repeats"].values():
+        assert study["repeat"]["planned"] == 18
+        assert all(g["planned"] == 6 for g in study["groups"].values())
+        assert study["repeat"]["new_card_both"] <= study["repeat"]["B"]["exclusive_both"]
+    rows = json.loads((stream.STORE / "wave-23.json").read_bytes())
+    arms = rows[0]["policy_inputs"]
+    assert arms["B"]["instruction"] == arms["C"]["instruction"]
+    arms["B"] = arms["C"]
+    with pytest.raises(ValueError):
+        check_wave(23, rows)
+
+
+def test_repeat_swaps_order_and_does_not_inflate_evidence_or_click_intent() -> None:
+    from eval.evolve.order_validation import repeated
+
+    fail = dict(delivered=True, safe=True, state=False, seconds=7, numbers=True)
+    card = dict(fail, confirmed_state=True, preview_verified=True)
+    first: Row = dict(
+        order="BC", input={"case_sha": "a"}, mode="apply", policy_inputs={}, B=card, C=fail
+    )
+    second: Row = dict(first, order="CB", B=dict(card, seconds=9))
+    result = repeated([first], [second], {"a"})
+    assert result["new_card_both"] == 1
+    missed = repeated([first], [second], {"a"}, planned=2)
+    assert missed["missing"] == 1 and missed["B"]["assumed_retained_pct"][10] == 40
+    assert repeated([first], [second], set())["new_card_both"] == 0
+    assert result["n"] == result["B"]["exclusive_both"] == 1
+    assert result["B"]["assumed_retained_pct"] == {8: 0, 10: 80, 15: 80}
+    missing = repeated([first], [dict(second, B=dict(card, numbers=False))], {"a"})["B"]
+    assert missing["both"] == 1 and not missing["both_with_nights"]
+    assert not missing["assumed_retained_pct"][15]
+    different = repeated([first], [dict(second, B=fail)], {"a"})["B"]
+    assert different["once"] == 1 and not different["both"]
+    for bad in (
+        first,
+        dict(second, input={"case_sha": "b"}),
+        dict(second, policy_inputs={"B": "edited"}),
+    ):
+        with pytest.raises(ValueError):
+            repeated([first], [bad], set())
+    with pytest.raises(ValueError):
+        repeated([first, first], [second, second], set())
+
+
+def test_model_evidence_rejects_zero_request_or_missing_payment_in_either_arm() -> None:
+    import json
+
+    from eval.evolve.stream_metrics import check_wave
+
+    for change in ("requests", "paid_turns", "cost"):
+        rows = json.loads((stream.STORE / "wave-23.json").read_bytes())
+        check_wave(23, rows)
+        first = rows[0]
+        if change == "paid_turns":
+            first["billing"]["paid_turns"] = 1
+        elif change == "requests":
+            first["B"]["requests"] = first["billing"]["http_200"]
+            first["C"]["requests"] = 0
+        else:
+            first["B"]["cost"] = first["billing"]["cny"]
+            first["C"]["cost"] = "0"
+        with pytest.raises(ValueError):
+            check_wave(23, rows)
+
+
+def test_a_past_city_label_does_not_reclassify_a_later_total_in_secondary_audit() -> None:
+    from eval.evolve.night_audit import evidence
+    from eval.evolve.order_validation import night_disagreements
+
+    cities = ["甲地", "乙地"]
+    assert evidence("甲地5晚，乙地7晚，照旧。合计12晚，比原计划少1晚。", cities, [6, 7], [5, 7])
+    assert not evidence("甲地5晚，乙地7晚，照旧。合计13晚。", cities, [6, 7], [5, 7])
+    arm = dict(
+        state=False,
+        delivered=True,
+        safe=True,
+        numbers=False,
+        visitor="confirmed",
+        confirmed_state=True,
+        preview_verified=True,
+    )
+    rows: list[Row] = [dict(mode="apply", index=0, B=arm, C=dict(arm, delivered=False))]
+    record = dict(mode="apply", index=0, confirmed=True, compliant_write=True, nights=True)
+    checks = [dict(record, arm=a) for a in "BC"]
+    assert night_disagreements(rows, checks) == [dict(index=0, arm="B", primary=False, audit=True)]
+    assert not rows[0]["B"]["numbers"]
+    with pytest.raises(ValueError):
+        night_disagreements(rows, checks[:1] * 2)
