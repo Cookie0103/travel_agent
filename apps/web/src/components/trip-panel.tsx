@@ -175,9 +175,10 @@ export function TripPanel({
           )}
           {editing && (
             <Conditions
-              key={request.revision}
+              key={identity.session_id + ":" + request.revision}
               request={request}
-              disabled={workspace.busy}
+              disabled={workspace.busy || workspace.restoring}
+              saveError={workspace.error}
               save={async (fields) => {
                 const saved = await workspace.saveConditions(fields);
                 if (saved) setEditing(false);

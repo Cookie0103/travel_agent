@@ -7,7 +7,7 @@ import os
 import time
 from collections import Counter
 from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -654,6 +654,7 @@ async def reconstruct(
     transfer: bool = False,
     seed: tuple[list[str], list[str]] | None = None,
     goal_id: UUID | None = None,
+    replay_day: date | None = None,
     catalog_dir: Path | None = None,
 ) -> RunContext:
     """重建开发实验的未完成待办和旅客原话，不注入助手回答、供应商信息或答案。"""
@@ -702,6 +703,8 @@ async def reconstruct(
                 ],
             )
         )
+        if replay_day is not None:
+            business.travel.today = lambda: replay_day
         ctx = await create_trial_context(business, case)
         async with business.sessions.database.sessions.begin() as s:
             task = await runs.create(

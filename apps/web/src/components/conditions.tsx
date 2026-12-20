@@ -8,6 +8,7 @@ import { sourceLabel } from "@/lib/condition-source";
 import {
   conditionsForm,
   conditionPatch,
+  segmentPreview,
   type ConditionPatch,
 } from "@/lib/condition-patch";
 
@@ -27,15 +28,26 @@ function openDatePicker(event: MouseEvent<HTMLLabelElement>) {
 export function Conditions({
   request,
   disabled,
+  saveError,
   save,
 }: {
   request: RequestState;
   disabled: boolean;
+  saveError: string;
   save: (patch: ConditionPatch) => Promise<boolean | undefined>;
 }) {
   const [form, setForm] = useState(() => conditionsForm(request));
-  const change = (key: keyof typeof form, value: string) =>
-    setForm((old) => ({ ...old, [key]: value }));
+  const rows = request.segments;
+  const dates = form.segmentDates ?? [];
+  const preview = segmentPreview(request, dates);
+  const edited =
+    !!rows?.length &&
+    rows.some((s, i) => s.arrive !== dates[i] || s.depart !== dates[i + 1]);
+  const change = (
+    key: Exclude<keyof typeof form, "segmentDates">,
+    value: string,
+  ) => setForm((old) => ({ ...old, [key]: value }));
+  const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState("");
   const source = (field: string) => (
     <span
@@ -50,9 +62,12 @@ export function Conditions({
       className="conditions"
       onSubmit={(event) => {
         event.preventDefault();
+        if (disabled) return;
         setFormError("");
         try {
-          void save(conditionPatch(request, form));
+          const patch = conditionPatch(request, form);
+          setSubmitted(true);
+          void save(patch);
         } catch (failure) {
           setFormError(
             failure instanceof Error ? failure.message : "条件输入无效。",
@@ -64,51 +79,109 @@ export function Conditions({
         <h2>编辑条件</h2>
         <span className="tag">版本 {request.revision}</span>
       </div>
-      {!!request.segments?.length && (
-        <p className="small muted">
-          城市段：
-          {request.segments
-            .map(
-              (segment) =>
-                `${segment.city} ${segment.arrive}—${segment.depart}`,
-            )
-            .join(" → ")}
-          。目的地与首末日期随城市段确定，可在对话中修改城市段。
-        </p>
-      )}
       {request.lodging_budget_unlimited && <p>每晚预算：不限</p>}
-      <label>
-        目的地
-        {source("city")}
-        <input
-          maxLength={40}
-          disabled={!!request.segments?.length}
-          value={form.city}
-          placeholder="目的地待补充"
-          onChange={(event) => change("city", event.target.value)}
-        />
-      </label>
-      <label onClick={openDatePicker}>
-        开始日期
-        {source("start_date")}
-        <input
-          type="date"
-          disabled={!!request.segments?.length}
-          value={form.start_date}
-          onChange={(e) => change("start_date", e.target.value)}
-        />
-      </label>
-      <label onClick={openDatePicker}>
-        结束日期
-        {source("end_date")}
-        <input
-          type="date"
-          disabled={!!request.segments?.length}
-          min={form.start_date}
-          value={form.end_date}
-          onChange={(e) => change("end_date", e.target.value)}
-        />
-      </label>
+      {rows?.length ? (
+        <fieldset disabled={disabled} className="segment-edit">
+          <legend>行程日期{source("segments")}</legend>
+          {dates.map((day, i) => {
+            const before = i === 0 ? rows[0].arrive : rows[i - 1].depart;
+            const title =
+              i === 0
+                ? rows[0].city + " 入住"
+                : i === rows.length
+                  ? rows[i - 1].city + " 离开"
+                  : rows[i - 1].city + " → " + rows[i].city;
+            return (
+              <label key={i} onClick={openDatePicker}>
+                {title}
+                {day !== before && (
+                  <span className="muted small">　原定 {before}</span>
+                )}
+                <input
+                  type="date"
+                  required
+                  value={day}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setFormError("");
+                    setForm((old) => ({
+                      ...old,
+                      segmentDates: (old.segmentDates ?? []).map(
+                        (date, index) => (i === index ? value : date),
+                      ),
+                    }));
+                  }}
+                />
+              </label>
+            );
+          })}
+          <div aria-live="polite">
+            {preview ? (
+              <p className="small">
+                {rows
+                  .map((s, i) => s.city + " " + preview.nights[i] + " 晚")
+                  .join(" · ")}
+                <strong>　共 {preview.total} 晚</strong>
+              </p>
+            ) : (
+              <p className="error small">
+                请核对日期，除最后一站外每站至少住一晚。
+              </p>
+            )}
+          </div>
+          {edited && (
+            <>
+              <p className="muted small">
+                仅预览。保存会使原报价和草稿失效，已有订单不变。
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setForm((old) => ({
+                    ...old,
+                    segmentDates: conditionsForm(request).segmentDates,
+                  }));
+                  setFormError("");
+                }}
+              >
+                恢复原日期
+              </button>
+            </>
+          )}
+        </fieldset>
+      ) : (
+        <>
+          <label>
+            目的地
+            {source("city")}
+            <input
+              maxLength={40}
+              value={form.city}
+              placeholder="目的地待补充"
+              onChange={(event) => change("city", event.target.value)}
+            />
+          </label>
+          <label onClick={openDatePicker}>
+            开始日期
+            {source("start_date")}
+            <input
+              type="date"
+              value={form.start_date}
+              onChange={(e) => change("start_date", e.target.value)}
+            />
+          </label>
+          <label onClick={openDatePicker}>
+            结束日期
+            {source("end_date")}
+            <input
+              type="date"
+              min={form.start_date}
+              value={form.end_date}
+              onChange={(e) => change("end_date", e.target.value)}
+            />
+          </label>
+        </>
+      )}
       <div className="pair">
         <label>
           成人
@@ -274,13 +347,21 @@ export function Conditions({
           ))}
         </select>
       </label>
+      {submitted && saveError && !formError && (
+        <p role="alert" className="error">
+          {saveError}
+        </p>
+      )}
       {formError && (
         <p role="alert" className="error">
           {formError}
         </p>
       )}
-      <Button disabled={disabled} className="primary">
-        保存条件
+      <Button
+        disabled={disabled || (!!rows?.length && !preview)}
+        className="primary"
+      >
+        {edited ? "确认日期并保存条件" : "保存条件"}
       </Button>
       <p className="muted small">
         修改条件会使旧报价和草稿不再适用；未知信息会显示警告。

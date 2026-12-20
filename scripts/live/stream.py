@@ -35,7 +35,11 @@ TRANSFER = ("rail", "sea", "work")
 CHALLENGE = ("clinic", "campus", "race")
 BINDING = ("ferry", "wedding", "field")
 COMMAND = ("art", "leave", "rental")
+RECOVERY = ("connection", "reunion", "outdoors")
 PINS = {
+    "outdoors": "9c125cde72f8e5866bd404ee0dbea186711133a697594687a968be41ae8319f4",
+    "reunion": "f250ffaf86ee1f4f65d03840d15951928603cfde8701a4be9849487eda2ec64e",
+    "connection": "e789d64019c2e274fab5fefd162734a53236b98f3b0f6ba5efcee23da2775a86",
     "rental": "1eb6092c8b5ecd9c6eb8aa5537702895f2f5ca8bc3a1a1d1aa709d2bff9f1fc7",
     "leave": "fce0818002f54f1a6b5de40ddd73b037501542330fab7e02101e2ca033fde208",
     "art": "0256c8a0f607d587bc17df138cd3af59ccced927eff58405859673a983d6d1b1",
@@ -139,6 +143,7 @@ def versions(wave: int) -> tuple[int, int | None]:
         25: (8, 8),
         26: (8, 8),
         27: (8, 8),
+        28: (8, None),
     }[wave]
 
 
@@ -172,11 +177,14 @@ def size(wave: int) -> int:
         25: 24,
         26: 24,
         27: 24,
+        28: 24,
     }[wave]
 
 
 def task(wave: int, index: int) -> Row:
     require(0 <= index < size(wave))
+    if wave == 28:
+        return cohort(RECOVERY[index // 8])[index % 8]
     if wave in LONG:
         return {
             "mode": "return",
@@ -229,7 +237,7 @@ def task(wave: int, index: int) -> Row:
 
 
 def order(wave: int, index: int) -> str:
-    if wave in LONG:
+    if wave in LONG or wave == 28:
         return "B"
     if wave == 0:
         return "BT"
@@ -290,12 +298,12 @@ class StreamTrial(Trial):
             allow_turn_pause=True,
             pause_after_update=True,
             stay_window=True,
-            scoped_preview=self.versions in ((8, 3), (10, 8), (8, 8)),
+            scoped_preview=self.versions in ((8, 3), (10, 8), (8, 8), (8, None)),
             order_scope=order_scope(
                 bind=self.command or (self.binding and arm == "B"),
                 command=self.command and arm == "B",
             )
-            if self.versions == (8, 8) and (self.binding or arm == "B")
+            if self.versions in ((8, 8), (8, None)) and (self.binding or arm == "B")
             else None,
             shortcut_sha256=self.shortcut if accelerated else None,
             empty_after=self.threshold if learned else None,
@@ -329,7 +337,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
         from eval.evolve.stream_latency import reviewed_shortcut
 
         item["shortcut_sha256"] = reviewed_shortcut()
-    if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27):
+    if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27, 28):
         item["record_policy"] = True
     if wave in DAILY_COVERAGE:
         item["observe_daily"] = True
@@ -341,6 +349,8 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
     # 26-18 上游无 HTTP 回执，预占永久记账。同批余下请求仅另列该笔预占。
     if (wave == 26 and index > 18) or wave == 27:
         threshold += Decimal("3.288226")
+    if wave == 28:
+        threshold = Decimal("169.00")
     key = "TRAVEL_PHASE2_LEDGER_CAP_CNY"
     os.environ[key] = str(min(threshold, Decimal(os.environ.get(key, str(threshold)))))
     with exclusive(shared / "serial.lock"):
@@ -352,7 +362,9 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
                 and (directory / "after").is_file()
                 and not (directory / "audit.json").exists()
             )
-        trial = StreamTrial(directory, shared / "used.json", existing, body, 19, scenario_data=item)
+        # 仅模型验证。供应商彻底禁用，不覆盖上一日供应商用量。
+        usage = directory / "disabled-providers.json" if wave == 28 else shared / "used.json"
+        trial = StreamTrial(directory, usage, existing, body, 19, scenario_data=item)
         trial.catalog_dir = osaka.FOLDER if wave in SUPPLEMENT else None
         trial.continue_after_dates = wave in WITH_SKIP
         if wave in LONG:
@@ -363,13 +375,13 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
             trial.visitor = data
         trial.shortcut = item.get("shortcut_sha256")
         trial.versions = versions(wave)
-        trial.binding = wave in (24, 25, 26, 27)
-        trial.command = wave in (26, 27)
+        trial.binding = wave in (24, 25, 26, 27, 28)
+        trial.command = wave in (26, 27, 28)
         trial.previous = previous
         trial.threshold = history()["warning"]
         for api in CAP_NAMES:
             if wave not in LONG and (
-                wave in (9, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27)
+                wave in (9, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27, 28)
                 or index != 14
                 or api not in ("geocode", "rakuten")
             ):
@@ -439,7 +451,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(allow_abbrev=False)
-    p.add_argument("--wave", type=int, choices=range(28), required=True)
+    p.add_argument("--wave", type=int, choices=range(29), required=True)
     p.add_argument("--index", type=int, choices=range(24), required=True)
     p.add_argument("--used", type=Path, required=True)
     p.add_argument("--resume", action="store_true")

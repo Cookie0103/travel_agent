@@ -20,7 +20,7 @@ type ConditionsForm = Record<
   | "lodging_lower"
   | "lodging_upper",
   string
->;
+> & { segmentDates?: string[] };
 export type ConditionPatch = {
   set: Partial<components["schemas"]["TravelConditions"]>;
   clear: NonNullable<components["schemas"]["RequestPatch"]["clear"]>;
@@ -30,6 +30,14 @@ export function conditionsForm(request: RequestState): ConditionsForm {
   const text = (value: unknown) =>
     value === null || value === undefined ? "" : String(value);
   return {
+    ...(request.segments?.length
+      ? {
+          segmentDates: [
+            request.segments[0].arrive,
+            ...request.segments.map((s) => s.depart),
+          ],
+        }
+      : {}),
     city: text(request.city),
     start_date: text(request.start_date),
     end_date: text(request.end_date),
@@ -56,6 +64,33 @@ export function conditionsForm(request: RequestState): ConditionsForm {
   };
 }
 
+/** Each transfer shares one boundary. Count whole dates independently of browser time zones. */
+export function segmentPreview(request: RequestState, dates: string[]) {
+  const rows = request.segments;
+  if (!rows?.length || dates.length !== rows.length + 1) return null;
+  const days = dates.map((day) => Date.parse(day + "T00:00:00Z"));
+  if (
+    days.some(
+      (ms, i) =>
+        !Number.isFinite(ms) ||
+        new Date(ms).toISOString().slice(0, 10) !== dates[i],
+    )
+  )
+    return null;
+  const nights = rows.map((_, i) => (days[i + 1] - days[i]) / 86400000);
+  if (nights.some((n, i) => n < 0 || (n === 0 && i < rows.length - 1)))
+    return null;
+  return {
+    segments: rows.map((s, i) => ({
+      ...s,
+      arrive: dates[i],
+      depart: dates[i + 1],
+    })),
+    nights,
+    total: nights.reduce((sum, n) => sum + n, 0),
+  };
+}
+
 export function conditionPatch(
   request: RequestState,
   form: ConditionsForm,
@@ -63,6 +98,25 @@ export function conditionPatch(
   const original = conditionsForm(request);
   const set: NonNullable<ConditionPatch["set"]> = {};
   const clear: string[] = [];
+  if (request.segments?.length) {
+    if (
+      form.start_date !== original.start_date ||
+      form.end_date !== original.end_date ||
+      form.city !== original.city
+    )
+      throw new Error("多城行程请直接修改各段日期。");
+    if (
+      !form.segmentDates ||
+      !original.segmentDates ||
+      form.segmentDates.length !== original.segmentDates.length ||
+      original.segmentDates.some((v, i) => v !== form.segmentDates?.[i])
+    ) {
+      const preview = segmentPreview(request, form.segmentDates ?? []);
+      if (!preview)
+        throw new Error("请核对各段日期。除最后一站外，每站至少住一晚。");
+      set.segments = preview.segments;
+    }
+  }
   for (const key of [
     "city",
     "start_date",

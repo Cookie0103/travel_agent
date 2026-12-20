@@ -187,7 +187,7 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
         "input": inputs,
         "billing": check,
     }
-    if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27):
+    if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27, 28):
         actual = {r["arm"]: r["policy_input"] for r in rows}
         require(all(actual[r["arm"]] == r["policy_input"] for r in rows))
         result["policy_inputs"] = actual
@@ -251,7 +251,11 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
             require(capped)
         require(not capped or (row["requests"] == 12 and row["status"] == "failed"))
         result[arm] = {**evaluate(data, before, row, events), "ceiling_failed": capped}
-        if "visitor" in row:
+        if wave == 28:
+            # 旧确认器在首次取样时无卡可点。只允许独立模拟旅客后续自填。
+            require(row.get("visitor", "none") == "none" and "post_confirm" not in row)
+            result[arm].update(visitor="none", confirmed_state=False)
+        elif "visitor" in row:
             require(
                 wave in (9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27)
                 or (wave in (3, 4, 6) and index < 12)
@@ -519,10 +523,14 @@ def archive(wave: int) -> list[Row]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--wave", type=int, choices=range(28), required=True)
+    parser.add_argument("--wave", type=int, choices=range(29), required=True)
     parser.add_argument("--learn", action="store_true")
     args = parser.parse_args()
     rows = archive(args.wave)
+    if args.wave == 28:
+        require(not args.learn)
+        print(dict(completed=len(rows), requests=sum(r["B"]["requests"] for r in rows)))
+        return
     print(
         rows[0]["diagnosis"]
         if args.wave in LONG

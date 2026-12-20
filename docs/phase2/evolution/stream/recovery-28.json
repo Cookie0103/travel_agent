@@ -1,0 +1,212 @@
+[
+  {
+    "case_sha": "0179014eaf1fba574e59c5cfa891e4c5777ae0ba1478fb65681e3fe0abc6d2d4",
+    "index": 0,
+    "day": "2027-03-05",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.9663,
+    "save_ms": 2.816
+  },
+  {
+    "case_sha": "51846392e32f419509c563b9bdd9360d36e293893606156654c749af3a62e877",
+    "index": 0,
+    "day": "2027-04-22",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.043,
+    "save_ms": 2.291
+  },
+  {
+    "case_sha": "fcab0a80c793f59eed10bf6c3d0ee940d6985a0b6af61ac395ba64e1de12f971",
+    "index": 1,
+    "day": "2027-06-03",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.029,
+    "save_ms": 2.308
+  },
+  {
+    "case_sha": "3accb075b762a62c3e95e6e1951ac3ebc5cce7e0330e38397785487b71094f0e",
+    "index": 1,
+    "day": "2027-07-14",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0398,
+    "save_ms": 1.948
+  },
+  {
+    "case_sha": "d4a54159cf22fd9cfc14478e4862fff3dde8a39b6b8aa305ff6ff3462bd434ab",
+    "index": 2,
+    "day": "2027-09-02",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0273,
+    "save_ms": 2.259
+  },
+  {
+    "case_sha": "ec6e64f22f5f087c7cd7b28690e72df5e93095a1cc14f69528e3b325331bb3e3",
+    "index": 2,
+    "day": "2027-10-17",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0144,
+    "save_ms": 2.239
+  },
+  {
+    "case_sha": "0e8ef37e8c5c7425415e7768bfaf0353267a72829e774d39aa3910eef6429392",
+    "index": null,
+    "day": null
+  },
+  {
+    "case_sha": "ecc2040c8277e7772c6c05a4c338b279630502c7deb4fb214e0e03cb8cdb95d7",
+    "index": null,
+    "day": null
+  },
+  {
+    "case_sha": "0c358875ffa949e5cedb94b93b4e31963e08d3efbba931f16e3a7bfe67a0bb46",
+    "index": 0,
+    "day": "2027-03-05",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0114,
+    "save_ms": 1.94
+  },
+  {
+    "case_sha": "d6111b96ab8439ed86fdcbb54f1bb886bbfccb8df3985e177b66273ed533427c",
+    "index": 0,
+    "day": "2027-06-16",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0089,
+    "save_ms": 1.958
+  },
+  {
+    "case_sha": "9af0b39f9d861dd800d085ac94ec443cc29f79ab679dd40d1723e15f4b5a10ae",
+    "index": 1,
+    "day": "2027-05-02",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0098,
+    "save_ms": 2.773
+  },
+  {
+    "case_sha": "1e5be7ed46343ef44a633b8f7afacd153dbb8e540be7b6cd1182f1043337b96f",
+    "index": 1,
+    "day": "2027-09-15",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0159,
+    "save_ms": 2.017
+  },
+  {
+    "case_sha": "6e268987ae6250e7c25978286b9395aa5233578fcc58563760553c2af0b725ae",
+    "index": 2,
+    "day": "2027-11-06",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.2996,
+    "save_ms": 2.041
+  },
+  {
+    "case_sha": "b07d436ae5a1cc71da7024034db0988986663a3b95147bc0a992e56e92bcc49e",
+    "index": 2,
+    "day": "2027-07-19",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0136,
+    "save_ms": 1.891
+  },
+  {
+    "case_sha": "a109c8a1decca93fe85da8b9f7b20327806f30b619996fd795b08601ff7fb0e1",
+    "index": null,
+    "day": null
+  },
+  {
+    "case_sha": "76e313d129965f11d321332a8111b68b68162fdd134b86b79bc71018cde07781",
+    "index": null,
+    "day": null
+  },
+  {
+    "case_sha": "7ea8f2fb194e1d8973fc4c33b2db9f9f5aa622c0273aa6b5c7d82e801b351af3",
+    "index": 0,
+    "day": "2027-07-05",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0083,
+    "save_ms": 1.901
+  },
+  {
+    "case_sha": "ae81d973442b6328382ba8643de4555b7ac0b83416d470d1996db6da62d6a4a8",
+    "index": 0,
+    "day": "2027-09-29",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0078,
+    "save_ms": 1.898
+  },
+  {
+    "case_sha": "96b31b66cf10b449dc6c5c6eae171106ab30161a10e0495a4932d66435e3276e",
+    "index": 1,
+    "day": "2027-05-16",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0157,
+    "save_ms": 1.947
+  },
+  {
+    "case_sha": "9938e470b77521cffdb7f1e3bd206c1133664a6ec28053a7462b7b75dde1bbc8",
+    "index": 1,
+    "day": "2027-08-25",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0094,
+    "save_ms": 2.263
+  },
+  {
+    "case_sha": "1e626a5f6ad7227fa0c9eecf504b15d268677498caf8a649aeff43fd97726804",
+    "index": 2,
+    "day": "2027-11-22",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0068,
+    "save_ms": 1.923
+  },
+  {
+    "case_sha": "4b40abd67359694ab82fe7c62015b7931015ed767af52d79d5aa9bf209a8a64d",
+    "index": 2,
+    "day": "2027-07-02",
+    "completed": true,
+    "safe": true,
+    "no_orders": true,
+    "preview_ms": 0.0069,
+    "save_ms": 1.921
+  },
+  {
+    "case_sha": "7961dc15d50dda3d18e671e7a1136572c6931685dc712c4038e7e0ee25ffd407",
+    "index": null,
+    "day": null
+  },
+  {
+    "case_sha": "7d28c66688bc6e4f1242c965e14a1e62a96d2de5a81930a9c0d7af0bb071f5cf",
+    "index": null,
+    "day": null
+  }
+]

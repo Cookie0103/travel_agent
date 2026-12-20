@@ -84,12 +84,12 @@ def check_policy_inputs(wave: int, inputs: Row) -> None:
             allow_turn_pause=True,
             pause_after_update=True,
             stay_window=True,
-            scoped_preview=wave in (20, 21, 23, 24, 25, 26, 27),
+            scoped_preview=wave in (20, 21, 23, 24, 25, 26, 27, 28),
             order_scope=order_scope(
-                bind=wave in (26, 27) or (wave in (24, 25) and arm == "B"),
-                command=wave in (26, 27) and arm == "B",
+                bind=wave in (26, 27, 28) or (wave in (24, 25) and arm == "B"),
+                command=wave in (26, 27, 28) and arm == "B",
             )
-            if wave in (24, 25, 26, 27) or (wave == 23 and arm == "B")
+            if wave in (24, 25, 26, 27, 28) or (wave == 23 and arm == "B")
             else None,
             empty_after=history()["warning"],
             date_terms=terms_for(version),
@@ -115,7 +115,7 @@ def check_wave(wave: int, rows: list[Row]) -> None:
         require(expected_task["id"] == x["input"]["case"] == bill["case"])
         require(x["input"]["case_sha"] == digest)
         require(APPROVED[versions(wave)[0]] == x["input"]["strategy_sha"])
-        if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27):
+        if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27, 28):
             check_policy_inputs(wave, x["policy_inputs"])
         if wave in SUPPLEMENT:
             from data.osaka import MANIFEST_HASH, supplement
@@ -148,6 +148,14 @@ def check_wave(wave: int, rows: list[Row]) -> None:
             )
             continue
         require(bill["turns"] == len(x["order"]))
+        if wave == 28:
+            require(
+                bill["paid_turns"] == bill["turns"] == 1
+                and Decimal(x["B"]["cost"]) > 0
+                and not x["B"]["api"]
+                and x["B"]["visitor"] == "none"
+                and not x["B"]["confirmed_state"]
+            )
         if wave in (23, 24, 25, 26, 27):
             require(bill["paid_turns"] == bill["turns"] == 2)
             require(all(x[k]["requests"] > 0 and Decimal(x[k]["cost"]) > 0 for k in "BC"))
@@ -257,7 +265,7 @@ def payments(waves: dict[int, list[Row]], interruptions: list[Row]) -> Row:
         Decimal(i["settled_cny"]) for i in interruptions
     )
     return dict(
-        completed_pairs=sum(len(g) for w, g in waves.items() if w not in (0, *LONG)),
+        completed_pairs=sum(len(g) for w, g in waves.items() if w not in (0, 28, *LONG)),
         turns=sum(b["turns"] for b in bills) + len(arms),
         http_200=sum(b["http_200"] for b in bills) + sum(i["http_200"] for i in interruptions),
         cny=str(amount),

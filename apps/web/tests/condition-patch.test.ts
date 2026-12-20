@@ -1,7 +1,11 @@
 /** The visible form must not invent conditions or submit semantic no-ops. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { conditionsForm, conditionPatch } from "../src/lib/condition-patch.ts";
+import {
+  conditionsForm,
+  conditionPatch,
+  segmentPreview,
+} from "../src/lib/condition-patch.ts";
 import type { RequestState } from "../src/lib/api";
 const request = {
   revision: 7,
@@ -275,4 +279,90 @@ test("pace editing preserves prototype names in free hard conditions", () => {
   assert.equal(patch.set.hard_constraints, undefined);
   assert.deepEqual(patch.set.soft_constraints, ["少走路", "节奏：标准"]);
   assert.deepEqual(current.hard_constraints, hard_constraints);
+});
+
+const multi = {
+  ...request,
+  end_date: "2026-11-12",
+  segments: [
+    {
+      city: "京都",
+      arrive: "2026-11-03",
+      depart: "2026-11-07",
+      hotel_search_location: "京都站",
+    },
+    {
+      city: "大阪",
+      arrive: "2026-11-07",
+      depart: "2026-11-12",
+      hotel_search_location: "难波",
+    },
+  ],
+};
+
+test("a transfer is one local edit, never two independent check-in dates", () => {
+  const form = conditionsForm(multi);
+  assert.deepEqual(conditionPatch(multi, form), { set: {}, clear: [] });
+  assert.ok(form.segmentDates);
+  form.segmentDates[1] = "2026-11-06";
+  assert.deepEqual(conditionPatch(multi, form), {
+    set: {
+      segments: [
+        { ...multi.segments[0], depart: "2026-11-06" },
+        { ...multi.segments[1], arrive: "2026-11-06" },
+      ],
+    },
+    clear: [],
+  });
+  assert.equal(multi.segments[0].depart, "2026-11-07");
+});
+test("reject gaps, invalid dates and zero nights before the last stop", () => {
+  for (const dates of [
+    ["2026-11-03", "2026-11-03", "2026-11-09"],
+    ["2026-11-03", "2026-11-13", "2026-11-09"],
+    ["2026-11-03", "2026-11-31", "2026-12-04"],
+    ["2026-11-03", "2026-11-12"],
+    ["2026-11-03", "", "2026-11-12"],
+  ]) {
+    assert.throws(
+      () =>
+        conditionPatch(multi, {
+          ...conditionsForm(multi),
+          segmentDates: dates,
+        }),
+      /日期/,
+    );
+  }
+});
+
+test("nights cross leap day and keep the final day-trip with no hotel", () => {
+  const fact = segmentPreview(multi, [
+    "2028-02-28",
+    "2028-03-01",
+    "2028-03-01",
+  ]);
+  assert.deepEqual(fact?.nights, [2, 0]);
+  assert.equal(fact?.total, 2);
+  assert.throws(() =>
+    conditionPatch(multi, { ...conditionsForm(multi), city: "神户" }),
+  );
+});
+test("a third city keeps both neighbors and unrelated edits", () => {
+  const trip = {
+    ...multi,
+    end_date: "2026-11-14",
+    segments: [
+      ...multi.segments,
+      { city: "神户", arrive: "2026-11-12", depart: "2026-11-14" },
+    ],
+  };
+  const patch = conditionPatch(trip, {
+    ...conditionsForm(trip),
+    adults: "4",
+    segmentDates: ["2026-11-02", "2026-11-07", "2026-11-10", "2026-11-13"],
+  });
+  assert.equal(patch.set.adults, 4);
+  assert.equal(patch.set.segments?.[1].depart, "2026-11-10");
+  assert.equal(patch.set.segments?.[2].arrive, "2026-11-10");
+  assert.equal(patch.set.segments?.[2].depart, "2026-11-13");
 });
