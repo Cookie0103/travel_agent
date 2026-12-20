@@ -6,6 +6,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from threading import Thread
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import make_url
@@ -74,6 +75,8 @@ class DatabaseTools:
     _unverified = False
     _shortcut = False
     _scoped_preview = False
+    _recheck: tuple[str, ...] = ()
+    _evidence_preview: bool | Literal["delta"] = False
     _order_scope: str | None = None
     _prior_stay: dict[str, object] | None = None
     _preview_run: RunContext | None = None
@@ -161,6 +164,8 @@ class DatabaseTools:
         *,
         shortcut: bool = False,
         scoped_preview: bool = False,
+        evidence_preview: bool | Literal["delta"] = False,
+        recheck: tuple[str, ...] = (),
         order_scope: str | None = None,
     ) -> None:
         if isinstance(getattr(self, "executor", None), TravelToolExecutor):
@@ -168,6 +173,8 @@ class DatabaseTools:
         self._date_terms = terms
         self._shortcut = shortcut
         self._scoped_preview = scoped_preview
+        self._evidence_preview = evidence_preview
+        self._recheck = recheck
         self._order_scope = order_scope
         self._stream = context
         lookup = (
@@ -211,6 +218,12 @@ class DatabaseTools:
     ) -> ToolResult:
         if self._resolving:
             return ToolResult({}, code="blocked", suggestion="请等待日期操作结果。")
+        if (
+            self._stream == context
+            and self._evidence_preview == "delta"
+            and name == "update_travel_request"
+        ):
+            return ToolResult({}, code="blocked", suggestion="本轮只能预览日期，等待用户点击确认。")
         if name == "resolve_stay_dates":
             if self._stream != context or self._business_calls or self._consultation == context:
                 return ToolResult({}, code="blocked", suggestion="日期操作仅限本轮第一项业务操作。")
@@ -228,6 +241,8 @@ class DatabaseTools:
                             preview_on_refusal=self._shortcut,
                             scoped_preview=self._scoped_preview,
                             order_scope=self._order_scope,
+                            evidence_preview=self._evidence_preview,
+                            recheck=self._recheck,
                         ),
                         self.loop,
                     )
@@ -242,6 +257,9 @@ class DatabaseTools:
                     if "unverified_change" in result.detail
                     else result.code or result.data.get("status"),
                     same_parameters=self._prior_stay == params,
+                    supplied_evidence=bool(arguments.get("evidence")),
+                    supplied_previous=bool(arguments.get("previous_day")),
+                    rechecked="recovered_preview" in result.detail,
                 )
                 self._prior_stay = params
                 if result.code is None:

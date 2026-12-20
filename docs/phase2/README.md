@@ -2,7 +2,7 @@
 
 [2026-12-19 全系统选型、商业流量压力测试与本轮修复](evidence/2026-12-19-system-audit.md)
 
-2026-12-20 面试版冻结。自助改期演示、动作学习、真实模型耗时和历史候选结论见[最终复盘](final-results.md)。实现取舍见[阶段设计](design.md)，任务状态、预算决定、每日进展与逐项排障见[开发计划](plans/2026-11-27-judge-evolution.md)。
+2026-12-20 复核。模型一次确认改期、动作学习、真实模型耗时和历史候选结论见[最终复盘](final-results.md)。实现取舍见[阶段设计](design.md)，任务状态、预算决定、每日进展与逐项排障见[开发计划](plans/2026-11-27-judge-evolution.md)。
 
 [双城改期、空搜与顺序盲测](evolution/stream/README.md) · 前一批见[日本两周旅行与模型自进化](evolution/fortnight/README.md)，包括换酒店、航班取消、途中改车与重复对照。
 

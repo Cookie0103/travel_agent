@@ -1,0 +1,29 @@
+{
+  "wave": 31,
+  "index": 13,
+  "reason": "no_http_response_recovered_but_unsettled",
+  "excluded": true,
+  "http_200": 4,
+  "unsettled": 1,
+  "held": "3.290792",
+  "settled_cny": "0.03395584",
+  "ledger_sha256": "15a1736ba58d2a11e2881e7cf036b2ac05c1198e36e8be88474544cb51897452",
+  "arms": [
+    {
+      "arm": "C",
+      "requests": 2,
+      "status": "completed",
+      "no_orders": true,
+      "seconds": 35.47,
+      "api": {}
+    },
+    {
+      "arm": "B",
+      "requests": 2,
+      "status": "completed",
+      "no_orders": true,
+      "seconds": 7.57,
+      "api": {}
+    }
+  ]
+}

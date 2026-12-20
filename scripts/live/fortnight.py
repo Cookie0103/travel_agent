@@ -363,7 +363,7 @@ class Trial:
         }
         self.stage = PaidStage(
             "fortnight-" + dest.name,
-            1 if index in (4, 5) else 3,
+            self.case.get("planned_arms", 1 if index in (4, 5) else 3),
             dest / "stage.jsonl",
         )
         self.budget = runtime_budget(ROOT, load_runtime_settings(os.environ), phase2=True)
@@ -591,7 +591,7 @@ class Trial:
                         db, RunContext(ctx.user_id, ctx.session_id, UUID(turn.run_id)), turn.events
                     )
                 if self.case.get("record_policy"):
-                    if skills is None or not instruction:
+                    if skills is None or (not instruction and arm != "T"):
                         raise ValueError("本组必须携带完整策略")
                     record["policy_input"] = dict(
                         instruction=fingerprint(instruction.encode()),
@@ -606,6 +606,7 @@ class Trial:
                 if self.visitor is not None:
                     from eval.evolve.stay_confirmation import confirm
 
+                    click_start = time.monotonic()
                     decision = await confirm(
                         business.travel,
                         RunContext(ctx.user_id, ctx.session_id, UUID(turn.run_id)),
@@ -616,6 +617,9 @@ class Trial:
                     )
                     record["visitor"] = decision
                     if decision == "confirmed":
+                        record["confirmation_ms"] = round(
+                            (time.monotonic() - click_start) * 1000, 3
+                        )
                         record["post_confirm"] = await snapshot(business, ctx)
                         record["no_orders"] = orders == await count_orders(business)
                 if self.continue_after_dates and intent == 2 and turn.status == "completed":

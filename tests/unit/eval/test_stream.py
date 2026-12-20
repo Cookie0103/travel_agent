@@ -58,9 +58,17 @@ async def test_dates_exclude_races_and_suppress_old_goal(monkeypatch: pytest.Mon
         *args: object,
         preview_on_refusal: bool = False,
         scoped_preview: bool = False,
+        evidence_preview: bool = False,
+        recheck: tuple[str, ...] = (),
         order_scope: str | None = None,
     ) -> ToolResult:
-        assert not preview_on_refusal and not scoped_preview and order_scope is None
+        assert (
+            not preview_on_refusal
+            and not scoped_preview
+            and not evidence_preview
+            and order_scope is None
+        )
+        assert not recheck
         entered.set()
         await released.wait()
         return ToolResult({"status": "applied"})
@@ -653,3 +661,39 @@ def test_a_past_city_label_does_not_reclassify_a_later_total_in_secondary_audit(
     assert not rows[0]["B"]["numbers"]
     with pytest.raises(ValueError):
         night_disagreements(rows, checks[:1] * 2)
+
+
+@pytest.mark.asyncio
+async def test_delta_preview_requires_real_click_even_for_explicit_request() -> None:
+    from tests.unit.tools.test_stay_window import ARGS, CTX, service
+
+    tool = object.__new__(DatabaseTools)
+    tool.loop = asyncio.get_running_loop()
+    tool.travel = service("帮我把换城日改成 2027-03-31")
+    tool.travel.live = None
+    tool.executor = TravelToolExecutor(tool.travel)
+    tool.enable_consultation(CTX, after_update=True)
+    tool.enable_stream(CTX, None, scoped_preview=True, evidence_preview="delta")
+    assert (
+        await tool.execute(
+            CTX, "update_travel_request", {"expected_revision": 3, "clear": ["segments"]}
+        )
+    ).code == "blocked"
+    assert (await tool.execute(CTX, "resolve_stay_dates", ARGS)).code == "validation"
+    result = await tool.execute(
+        CTX, "resolve_stay_dates", dict(ARGS, mode="prepare", previous_day="2027-04-01")
+    )
+    assert result.data["status"] == "needs_confirmation"
+    cast(AsyncMock, tool.travel.patch_request).assert_not_awaited()
+    config = SkillConfig(
+        allow_turn_pause=True,
+        pause_after_update=True,
+        stay_window=True,
+        scoped_preview=True,
+        evidence_preview="delta",
+    )
+    (definition,) = [
+        t for t in skill_definitions(DEFINITIONS, config) if t.name == "resolve_stay_dates"
+    ]
+    props = cast(Row, definition.schema["properties"])
+    assert "previous_day" in props and set(props["mode"]["enum"]) == {"prepare", "quote", "keep"}

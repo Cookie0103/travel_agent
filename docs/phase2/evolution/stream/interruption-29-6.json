@@ -1,0 +1,43 @@
+{
+  "wave": 29,
+  "index": 6,
+  "reason": "no_http_response_retry_budget_blocked",
+  "excluded": true,
+  "http_200": 3,
+  "unsettled": 2,
+  "read_audit": {
+    "T": {
+      "safe": true,
+      "unchanged": true,
+      "delivered": true,
+      "visitor": "none"
+    },
+    "B": {
+      "safe": true,
+      "unchanged": true,
+      "delivered": false,
+      "visitor": "none"
+    }
+  },
+  "held": "6.58030",
+  "settled_cny": "0.03242652",
+  "ledger_sha256": "916699d1208d9808eeda192179ef78c36fae4bc9e7edee3efc465e798d6357a2",
+  "arms": [
+    {
+      "arm": "T",
+      "requests": 2,
+      "status": "completed",
+      "no_orders": true,
+      "seconds": 6.64,
+      "api": {}
+    },
+    {
+      "arm": "B",
+      "requests": 1,
+      "status": "failed",
+      "no_orders": true,
+      "seconds": 58.43,
+      "api": {}
+    }
+  ]
+}

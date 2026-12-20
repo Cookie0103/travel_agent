@@ -8,7 +8,7 @@ from eval.evolve.night_audit import evidence
 from eval.evolve.stay_score import grade
 from eval.evolve.stream import STORE
 from scripts.live.fortnight_report import records, require
-from scripts.live.stream import HOME, task
+from scripts.live.stream import CLICK_WAVES, DELTA_WAVES, HOME, PANELS, task
 
 type Row = dict[str, Any]
 
@@ -106,6 +106,34 @@ def audit(wave: int) -> list[Row]:
                     )
                     detail["before_resolve"] = len(calls) - len(transitions)
                     detail["first_mode"] = transitions[0]["mode"] if transitions else None
+                    if wave in PANELS["recheck"]:
+                        rescues = [e for e in transitions if e["rechecked"]]
+                        require(
+                            not rescues
+                            or (
+                                len(rescues) == 1
+                                and arm == "B"
+                                and rescues[0]["mode"] == "prepare"
+                                and rescues[0]["supplied_previous"]
+                                and not rescues[0]["supplied_evidence"]
+                                and rescues[0]["outcome"] == "needs_confirmation"
+                            )
+                        )
+                        detail["recovered"] = bool(rescues)
+                    if wave in DELTA_WAVES:
+                        if row["visitor"] == "confirmed":
+                            detail["confirmation_ms"] = row["confirmation_ms"]
+                        detail["previous"] = any(e["supplied_previous"] for e in transitions)
+                        detail["accepted_delta"] = any(
+                            e["supplied_previous"] and e["outcome"] == "needs_confirmation"
+                            for e in transitions
+                        )
+                    if wave in CLICK_WAVES:
+                        detail["cited"] = any(e["supplied_evidence"] for e in transitions)
+                        detail["accepted_evidence"] = any(
+                            e["supplied_evidence"] and e["outcome"] == "needs_confirmation"
+                            for e in transitions
+                        )
             elif m == "preview":
                 live = [
                     t

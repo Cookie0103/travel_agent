@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from dataclasses import replace
 from datetime import date
 from typing import Literal
 
@@ -46,6 +47,20 @@ DEFINITION = ToolDefinition(
     "prepare 可将一个待确认的日期变动及晚数交给用户复核，未写入。禁止代确认。"
     "核对原安排用 keep、boundary=none，省略 day。返回两城晚数与合计后直接回答。",
     StayInput.model_json_schema(),
+    kind="state",
+)
+
+
+# 只有只读预览和试算接收原文证据。截图或模型的解释不能代替用户原话。
+class EvidenceInput(StayInput):
+    evidence: str | None = Field(default=None, min_length=1, max_length=512)
+
+
+EVIDENCE_DEFINITION = ToolDefinition(
+    DEFINITION.name,
+    DEFINITION.description + " prepare/quote 可选 evidence 为本轮用户连续原文，复杂或多日期时请提供"
+    "包含调整对象与目标日期的原句。不能摘背景或改写。仅预览，不能凭引文写入。",
+    EvidenceInput.model_json_schema(),
     kind="state",
 )
 
@@ -350,6 +365,172 @@ def _grounded(
     return all(compatible(part) for part in clauses[:begin] + clauses[end:])
 
 
+# 只用于原文定位的只读路径。全文检查先于摘录，避免裁掉末尾撤回。
+_UNDO = re.compile(
+    r"无效|撤消|再想想|先等等|别按|改错|说过|转告|(?:不要|勿|禁止|别|不许|先别|不用)(?:帮我|替我)?(?:把|将)|"
+    r"撤回|作废|反悔|作罢|收回|不算数|发错|转发|取消(?:改|调|刚|这|上|吧)|请取消|"
+    r"还是(?:按|照|先|\d)|改回|不改了|先等等|等一下|等我|别保存|更正|不执行|"
+    r"(?:^|[,。!?;])(?:照旧|按原计划|取消|先不|维持原样)(?:了|吧)?(?:[,。!?;]|$)|"
+    r"(?:或者?|还是|二选一|待定|也可能)(?:改到|改成|换成)?(?:[0-9一二三四五六七八九十])"
+)
+_OTHER_ACTION = re.compile(
+    r"(?:先不|不要|不用|别|不必|无需|不|暂不)(?:帮我|替我|再|去|给我|给我们|另外)?(?:上网)?"
+    r"(?:查询?|搜索?|订|预订|下单|买|排|代订|安排)(?:酒店|住宿|房间?|机票|车票|票|景点|日程|行程|路线|攻略|资料|价格|房价|交通)?"
+    r"|(?:别|不要|不用|不)(?:去)?(?:动|改|操作|碰|处理)(?:已有|现有|原有|任何|实际|我的|已订的|真实|我手上的)?(?:订单|预订|机票|车票|酒店订单)"
+)
+_CHANGE = re.compile(
+    r"改|更新|调|挪|推迟|延后|提前|提到(?=[0-9])|顺延|顺到|推到|换成|换到|写入|记[到成]|推后|填写|移到|定在|变更"
+)
+_DAY_ONLY = re.compile(rf"(?<![年月./\d零〇一二三四五六七八九十])({_NUMBER})[日号]")
+
+
+def _reviewable(text: str, cue: str, boundary: str) -> bool:
+    if _UNDO.search(text):
+        return False
+    for part in re.split(r"[,。;!?]", text):
+        # 只过滤有明确其他宾语的否定。不能过滤“别动订单和行程”等共享动词。
+        if re.search(
+            r"(?:订单|机票|车票)(?:和|与|以及|及|、)(?:行程|日期|计划|安排|入住|退房|换城)", part
+        ):
+            return False
+        if (
+            _ORDER_CLAUSE.fullmatch(part)
+            or _PRESERVE.fullmatch(part)
+            or re.fullmatch(
+                r"(?:所有|任何|已有|现有|原有)?(?:机票|车票|酒店|订单)(?:全留着|全|一张)?(?:也|都|全都|也都)?(?:别|不要|不)(?:动|操作|改|碰)",
+                part,
+            )
+        ):
+            continue
+        if re.fullmatch(
+            r"(?:其他|其余|别的|剩下的)(?:日期|日子|时间|安排)?(?:都)?(?:不动|不变|别改|别动|照旧)",
+            part,
+        ):
+            continue
+        if re.search(cue, part) and re.search(
+            r"照旧|不能变|不许变|不变|不改|不动|保留原|别变", part
+        ):
+            return False
+        if not re.search(cue, part):
+            other = {
+                "arrival": "换城|离开|最后退房|末站",
+                "transfer": "头尾|首尾|两头",
+                "departure": "换城|首日|首站",
+            }[boundary]
+            if re.search(rf"(?:{other}).{{0,12}}(?:照旧|按原来的走|别改|别动)$", part):
+                continue
+        checked = _OTHER_ACTION.sub("", part)
+        if _PREVIEW_VETO.search(checked):
+            return False
+    return True
+
+
+def _date_in_source(text: str, snippet: str, current: date, day: date) -> bool:
+    start = text.find(snippet)
+    end = start + len(snippet)
+    # 从全文取日期，不能将 13 号裁成 3 号，或截去年份偷换年份。
+    matches = list(_DATE.finditer(text))
+    for match in matches:
+        if start <= match.start() and match.end() <= end:
+            y, m, d = match.groups()
+            if (int(y.translate(_DIGITS)) if y else current.year, _number(m), _number(d)) == (
+                day.year,
+                day.month,
+                day.day,
+            ):
+                return True
+    # 只允许沿用本边界同年同月的日号。跨月要求给出月份。
+    if (current.year, current.month) != (day.year, day.month):
+        return False
+    return any(
+        start <= m.start()
+        and m.end() <= end
+        and _number(m[1]) == day.day
+        and not any(d.start() <= m.start() < d.end() for d in matches)
+        for m in _DAY_ONLY.finditer(text)
+    )
+
+
+def _evidence_matches(
+    text: str, args: EvidenceInput, day: date, left: TripSegment, right: TripSegment
+) -> bool:
+    if args.mode not in ("prepare", "quote") or not args.evidence or args.evidence not in text:
+        return False
+
+    def clean(value: str) -> str:
+        return "".join(unicodedata.normalize("NFKC", value).split())
+
+    source = clean(text)
+    excerpt = clean(args.evidence)
+    if not excerpt or len(source) > 4096 or source.count(excerpt) != 1:
+        return False
+    a, b = re.escape(left.city), re.escape(right.city)
+    current, cue = {
+        "arrival": (
+            left.arrive,
+            rf"首(?:城|晚|站|日)(?!的?退房)|第一(?:天|晚|站)(?!的?退房)|起始|开始日|抵达日|出发日|去程|到达日|{a}.{{0,8}}(?:入住|住进|住下|抵达|到达)|(?:到|抵达|入住|住进|到达|去){a}",
+        ),
+        "transfer": (
+            right.arrive,
+            rf"换城|转场|转城|交接|第二(?:城|站)(?!的?退房)|首站的?退房|{a}.{{0,7}}退房|{b}.{{0,7}}入住|(?:去|到|转|住进|入住|前往|搬去|换住){b}|从{a}.{{0,6}}(?:走|离开|出发)",
+        ),
+        "departure": (
+            right.depart,
+            rf"离开日|末日|最后|末站|第二(?:城|站)的?退房|回程|返程|回国|回家|离境|结束日|{b}.{{0,9}}(?:退房|离开|出发|走|回去)|离开{b}",
+        ),
+    }[args.boundary]
+    if day == current or not _date_in_source(source, excerpt, current, day):
+        return False
+    if not re.search(cue, excerpt):
+        return False
+    if re.search(r"明年|去年|后年", source) or any(
+        int(y.translate(_DIGITS)) != current.year
+        for y in re.findall(r"([\d零〇一二三四五六七八九]{4})年", source)
+    ):
+        return False
+    if args.mode == "prepare":
+        if not _reviewable(source, cue, args.boundary):
+            return False
+        action = _OTHER_ACTION.sub("", excerpt)
+        if not _CHANGE.search(action):
+            return False
+        # 一次只允许一处变化。不得借其它边界的动词制造改动。
+        slots = r"(?:首日|入住日|换城|回程|返程|离开日)"
+        if re.search(rf"{slots}.{{0,3}}(?:和|与|以及|、|及){slots}.{{0,3}}(?:改|调|挪)", action):
+            return False
+        for match in re.finditer(rf"(?:修改|更新|调整|改){slots}", action):
+            if not re.search(cue, match[0]):
+                return False
+        # 用户明确引用“从旧值改到新值”时，旧值必须与当前版本一致。
+        for match in _DATE.finditer(action):
+            if (
+                action[: match.start()].endswith(("从", "由"))
+                and re.match(
+                    r"(?:往[前后])?(?:改|挪|调|延|推迟|提前|推后|换|提)(?:到|为|成|至)",
+                    action[match.end() :],
+                )
+                and not _date_in_source(match[0], match[0], current, current)
+            ):
+                return False
+    # 若用户指定了明确的替换值，不能挑选同段背景日期或忽略后面的更正。
+    targets = list(
+        re.finditer(
+            r"(?:改|挪|调|换|推迟|提前|延后)(?:到|为|成|至)(?=[0-9一二三四五六七八九十])", source
+        )
+    )
+    for hit in targets:
+        tail = source[hit.end() :]
+        token = _DATE.match(tail) or _DAY_ONLY.match(tail)
+        if token and not _date_in_source(tail, token[0], current, day):
+            return False
+    # 变更宾语为其他事项时，提到住宿/日期不构成变更。
+    return not re.search(
+        r"(?:改|挪|调整)(?:一下)?(?:酒店)?(?:备注|联系人|房型)|"
+        r"(?:餐厅|午饭|晚餐|晚饭|早餐|会议|门票|预约|上课|集合|备注|航班|订单)(?:日期|时间|那天)?(?:从.{1,10})?(?:改|挪|调|推迟|提前)",
+        excerpt,
+    )
+
+
 async def resolve(
     travel: TravelService,
     context: RunContext,
@@ -359,9 +540,29 @@ async def resolve(
     preview_on_refusal: bool = False,
     scoped_preview: bool = False,
     order_scope: str | None = None,
+    evidence_preview: bool | Literal["delta"] = False,
+    recheck: tuple[str, ...] = (),
 ) -> ToolResult:
     try:
-        args = StayInput.model_validate(arguments)
+        recovered = False
+        if evidence_preview == "delta" and arguments.get("mode") == "apply":
+            raise ValueError
+        args: StayInput
+        if evidence_preview == "delta":
+            from backend.tools.stay_delta import DeltaInput, bound_target, matches_delta
+
+            delta = DeltaInput.model_validate(arguments)
+            if "previous_day" in arguments and (not delta.previous_day or delta.mode == "keep"):
+                raise ValueError
+            args = delta
+        else:
+            args = (EvidenceInput if evidence_preview else StayInput).model_validate(arguments)
+        if (
+            isinstance(args, EvidenceInput)
+            and "evidence" in arguments
+            and args.mode not in ("prepare", "quote")
+        ):
+            raise ValueError
         current = await travel.read_request(context)
         require_revision(current, args.expected_revision)
         if not current.segments or len(current.segments) != 2:
@@ -373,16 +574,33 @@ async def resolve(
         if args.day:
             day = date.fromisoformat(args.day)
             text = await travel.trusted_user_text(context)
-            if not _grounded(
-                text,
-                args,
-                day,
-                left,
-                right,
-                terms,
-                scoped_preview=scoped_preview,
-                order_scope=order_scope,
-            ):
+            # 提供引文后不得在核对失败时回退到无引文路径。
+            if evidence_preview == "delta" and delta.previous_day:
+                accepted = matches_delta(text, delta, left, right)
+                if not accepted and recheck:
+                    from backend.tools.skill_config import REVIEWED_RECHECK
+                    from backend.tools.stay_recheck import reconsider
+
+                    if recheck != REVIEWED_RECHECK:
+                        raise ValueError
+                    recovered = reconsider(text, delta, left, right, recheck)
+                    accepted = recovered
+            elif isinstance(args, EvidenceInput) and args.evidence is not None:
+                accepted = _evidence_matches(text, args, day, left, right)
+            else:
+                accepted = _grounded(
+                    text,
+                    args,
+                    day,
+                    left,
+                    right,
+                    terms,
+                    scoped_preview=scoped_preview,
+                    order_scope=order_scope,
+                )
+            if accepted and evidence_preview == "delta" and not delta.previous_day:
+                accepted = bound_target(text, delta, left, right)
+            if not accepted:
                 preview_args = args.model_copy(update={"mode": "prepare"})
                 if (
                     preview_on_refusal
@@ -428,6 +646,8 @@ async def resolve(
         result = _report(status, message, current.revision, current.segments)
         if status == "needs_confirmation":
             result.data["component"] = "stay_preview"
+            if recovered:
+                result = replace(result, detail=("recovered_preview",))
         return result
     except ServiceError as error:
         return ToolResult({}, code=error.code, suggestion=str(error), detail=(error.reason,))

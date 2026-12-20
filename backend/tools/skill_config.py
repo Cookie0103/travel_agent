@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, TypeAdapter
 
 from backend.adapters.evaluation_faults import is_eval_database
 from backend.domain.draft_feedback import FeedbackSignal
@@ -22,6 +22,7 @@ type SkillPlacement = Literal["layered", "all_inline", "model_load"]
 BUILTIN_SKILLS = Path(__file__).resolve().parent / "skills"
 
 
+REVIEWED_RECHECK = ("locks", "context", "bookings")
 REVIEWED_SHORTCUT = "f0a80184189a499721d4f769c57556ddd573b9a8dfa18396f4fa3674760e3c7d"
 
 
@@ -38,6 +39,10 @@ class SkillConfig(BaseModel):
 
     stay_window: bool = False
     scoped_preview: bool = False
+    evidence_preview: StrictBool | Literal["delta"] = Field(
+        default=False, exclude_if=lambda flag: not flag
+    )
+    recheck: tuple[str, ...] = Field(default=(), exclude_if=lambda actions: not actions)
     order_scope: str | None = Field(default=None, max_length=1200, exclude_if=lambda v: v is None)
     shortcut_sha256: str | None = None
     date_terms: StayTerms | None = None
@@ -49,6 +54,8 @@ class SkillConfig(BaseModel):
             pause_after_update=True,
             stay_window=True,
             scoped_preview=self.scoped_preview,
+            evidence_preview=self.evidence_preview,
+            recheck=self.recheck,
             order_scope=self.order_scope,
             date_terms=self.date_terms,
             shortcut_sha256=self.shortcut_sha256,
@@ -71,6 +78,12 @@ class SkillConfig(BaseModel):
             self.shortcut_sha256 != REVIEWED_SHORTCUT or not self.only_stream()
         ):
             raise ValueError("未审查的变更转移")
+        if self.recheck and (self.recheck != REVIEWED_RECHECK or self.evidence_preview != "delta"):
+            raise ValueError("仅允许已审查的只读差异复核组合")
+        if self.evidence_preview and (
+            not self.only_stream() or not self.scoped_preview or self.shortcut_sha256
+        ):
+            raise ValueError("原话证据仅用于隔离的只读日期预览")
         if self.order_scope is not None and (
             not self.scoped_preview
             or not self.only_stream()

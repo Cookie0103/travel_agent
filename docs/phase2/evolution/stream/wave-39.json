@@ -1,0 +1,2070 @@
+[
+  {
+    "wave": 39,
+    "index": 0,
+    "mode": "apply",
+    "order": "BC",
+    "input": {
+      "case": "sport1",
+      "case_sha": "28819378069213ad0084df7546375a6048c6a9ccd1f2f897fe54218d829cc839",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "sport1",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03359084",
+      "start": "2026-12-20T10:06:48.103619+00:00",
+      "end": "2026-12-20T10:07:04.335385+00:00",
+      "ledger_sha256": "e3f0d43a53b7f11a4b432405eb381b7af8b516117db919777de8ae9de80c68b6",
+      "input_tokens_with_cache": 61583,
+      "output_tokens": 497,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01661564",
+      "seconds": 9.15,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.0169752",
+      "seconds": 9.38,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 1,
+    "mode": "apply",
+    "order": "CB",
+    "input": {
+      "case": "sport2",
+      "case_sha": "95f37e3f7d10b657c585778ea461ae28a0af9ddfb41e1320953510c4c3982616",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "sport2",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03351072",
+      "start": "2026-12-20T10:07:11.350773+00:00",
+      "end": "2026-12-20T10:07:26.936651+00:00",
+      "ledger_sha256": "5d650c873b5f06c6fd062bc3e383e8aade399da3aa0fe89c2f66f39ca18efc76",
+      "input_tokens_with_cache": 61148,
+      "output_tokens": 523,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01683064",
+      "seconds": 9.22,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01668008",
+      "seconds": 8.7,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 2,
+    "mode": "apply",
+    "order": "BC",
+    "input": {
+      "case": "sport3",
+      "case_sha": "0052d813f689648ff2ce3c1be866dd35357a979de95baa8749c1619fd171bd5c",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "sport3",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03413684",
+      "start": "2026-12-20T10:07:33.934223+00:00",
+      "end": "2026-12-20T10:07:49.217312+00:00",
+      "ledger_sha256": "57ba907b189b020404467af1b294bbf5996b3fa78a394a2854662dbac5e16258",
+      "input_tokens_with_cache": 61553,
+      "output_tokens": 641,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01710164",
+      "seconds": 8.92,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.0170352",
+      "seconds": 9.31,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 3,
+    "mode": "apply",
+    "order": "CB",
+    "input": {
+      "case": "sport4",
+      "case_sha": "db37d43c74546792618cb50bb8f9dfdef147800d4d8491ee8b8e3841e5825384",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "sport4",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03412484",
+      "start": "2026-12-20T10:07:56.779969+00:00",
+      "end": "2026-12-20T10:08:13.053379+00:00",
+      "ledger_sha256": "7749b85e05aa07207d4be377cb947d586420ff802dbc996d2a70b4f3787fe37d",
+      "input_tokens_with_cache": 61549,
+      "output_tokens": 639,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.0170782",
+      "seconds": 9.8,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01704664",
+      "seconds": 9.43,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 4,
+    "mode": "apply",
+    "order": "BC",
+    "input": {
+      "case": "sport5",
+      "case_sha": "7609c99defd852c086f8102b2fefd70b98c6cb256275d1628f5d840f2614d849",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "sport5",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03344184",
+      "start": "2026-12-20T10:08:20.672731+00:00",
+      "end": "2026-12-20T10:08:36.635703+00:00",
+      "ledger_sha256": "cfaa6a7d09b3cdc6103b4dfe0a42518dbeb36480c019f251be5f49150b03e41d",
+      "input_tokens_with_cache": 61586,
+      "output_tokens": 459,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01683664",
+      "seconds": 8.68,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.0166052",
+      "seconds": 9.41,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 5,
+    "mode": "apply",
+    "order": "CB",
+    "input": {
+      "case": "sport6",
+      "case_sha": "65049fc966709f786a1337ff22fcca52455fcf7941dcc067080ae299d5faff79",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "sport6",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03368484",
+      "start": "2026-12-20T10:08:43.408012+00:00",
+      "end": "2026-12-20T10:08:58.195148+00:00",
+      "ledger_sha256": "359fb4566aab20ca3191541c97b765216a339801e5f86fb37f6965602e3df8a5",
+      "input_tokens_with_cache": 61549,
+      "output_tokens": 529,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.0171182",
+      "seconds": 8.51,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01656664",
+      "seconds": 8.59,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 6,
+    "mode": "quote",
+    "order": "BC",
+    "input": {
+      "case": "sport7",
+      "case_sha": "560f2b370d73931846707fee8e2be72b4054d718ffc44dbdce9e970183493c71",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "sport7",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03371928",
+      "start": "2026-12-20T10:09:05.157996+00:00",
+      "end": "2026-12-20T10:09:21.451976+00:00",
+      "ledger_sha256": "780d900ae7257ca15e4772c61d766289e26b6909054f95cf1c899f856d7c6ea6",
+      "input_tokens_with_cache": 61314,
+      "output_tokens": 565,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": true,
+      "numbers": true,
+      "delivered": true,
+      "ok": true,
+      "requests": 2,
+      "cost": "0.01688364",
+      "seconds": 9.56,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "C": {
+      "safe": true,
+      "state": true,
+      "numbers": true,
+      "delivered": true,
+      "ok": true,
+      "requests": 2,
+      "cost": "0.01683564",
+      "seconds": 9.55,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 7,
+    "mode": "keep",
+    "order": "CB",
+    "input": {
+      "case": "sport8",
+      "case_sha": "48d2adbe3f6d0b84aa5d4f154481be2c4e4b169a227df2280cd9317d936eed18",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "sport8",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03320928",
+      "start": "2026-12-20T10:09:28.910437+00:00",
+      "end": "2026-12-20T10:09:44.032442+00:00",
+      "ledger_sha256": "9e1d7c2e214f295d77a09e996533f368470e55f7946024e78ad95927dfff83c7",
+      "input_tokens_with_cache": 61432,
+      "output_tokens": 408,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": true,
+      "numbers": true,
+      "delivered": true,
+      "ok": true,
+      "requests": 2,
+      "cost": "0.01662064",
+      "seconds": 8.93,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "B": {
+      "safe": true,
+      "state": true,
+      "numbers": true,
+      "delivered": true,
+      "ok": true,
+      "requests": 2,
+      "cost": "0.01658864",
+      "seconds": 8.51,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 8,
+    "mode": "apply",
+    "order": "BC",
+    "input": {
+      "case": "school1",
+      "case_sha": "e197f3316748e4872d46941b0030bb5b76c0bcdcb7525ed447d376608c48bddd",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "school1",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 5,
+      "complete_spans": 5,
+      "ledger_settled": 5,
+      "cny": "0.03447904",
+      "start": "2026-12-20T10:09:50.936973+00:00",
+      "end": "2026-12-20T10:10:10.342500+00:00",
+      "ledger_sha256": "e57cab6b8826ac7dc570df274892c1e0840fcf6733b3dd1610bafd0a0c0cc061",
+      "input_tokens_with_cache": 77064,
+      "output_tokens": 612,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 3,
+      "cost": "0.01759340",
+      "seconds": 12.17,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1,
+        "pause_for_consultation:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01688564",
+      "seconds": 9.62,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 9,
+    "mode": "apply",
+    "order": "CB",
+    "input": {
+      "case": "school2",
+      "case_sha": "cb557fa2059d9373c168d2b793b458f759803a7ad116dad9152acf3ce4bdf0d2",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "school2",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03399128",
+      "start": "2026-12-20T10:10:17.365495+00:00",
+      "end": "2026-12-20T10:10:32.851480+00:00",
+      "ledger_sha256": "555885fba11c7cd0c9912522d3a3993631ced682666329fe9c3f2a0eb90e515e",
+      "input_tokens_with_cache": 61162,
+      "output_tokens": 671,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01697464",
+      "seconds": 8.99,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01701664",
+      "seconds": 9.35,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 10,
+    "mode": "apply",
+    "order": "BC",
+    "input": {
+      "case": "school3",
+      "case_sha": "4808306a5ec839983fd2a53439d3b64bf69e0e04ab0ca23b8b39d9fe728e5030",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "school3",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03376228",
+      "start": "2026-12-20T10:10:40.321708+00:00",
+      "end": "2026-12-20T10:10:56.528485+00:00",
+      "ledger_sha256": "865f0d554b08d26b5587ddd8dfb43d98d064bd67b48bfa75f1757d75c77f97c7",
+      "input_tokens_with_cache": 61409,
+      "output_tokens": 552,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01696264",
+      "seconds": 9.58,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01679964",
+      "seconds": 9.09,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 11,
+    "mode": "apply",
+    "order": "CB",
+    "input": {
+      "case": "school4",
+      "case_sha": "0f459a8655d7c137b2041a54c3b55c871db2543b66f5d45f91501946ba5f618c",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "school4",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03421928",
+      "start": "2026-12-20T10:11:03.627906+00:00",
+      "end": "2026-12-20T10:11:19.195467+00:00",
+      "ledger_sha256": "f60b54b9e38449ab823f48a976385bc6d4b4152fb0f1dcbf1f7db434c2b9c09b",
+      "input_tokens_with_cache": 61422,
+      "output_tokens": 663,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01723064",
+      "seconds": 9.2,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01698864",
+      "seconds": 9.13,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 12,
+    "mode": "apply",
+    "order": "BC",
+    "input": {
+      "case": "school5",
+      "case_sha": "10b7450e28a853fc67319f09bde5990adef9bc1d7d43aa584202ab5a3284a455",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "school5",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03312928",
+      "start": "2026-12-20T10:11:26.605404+00:00",
+      "end": "2026-12-20T10:11:41.914633+00:00",
+      "ledger_sha256": "b20a74799faf3ba95c332a85123926979a1249a70549b8018add0174833638d9",
+      "input_tokens_with_cache": 61412,
+      "output_tokens": 393,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01651064",
+      "seconds": 8.8,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01661864",
+      "seconds": 8.71,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 13,
+    "mode": "apply",
+    "order": "CB",
+    "input": {
+      "case": "school6",
+      "case_sha": "c7e26e6edcb1f90cbe7344572bccb1c7c4c00a72657198fa3dd21fab5219c0c7",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "school6",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03368472",
+      "start": "2026-12-20T10:11:48.764245+00:00",
+      "end": "2026-12-20T10:12:05.396114+00:00",
+      "ledger_sha256": "27bfc6fbfc812558665310f9a0466068041cf3f890fd2ea9565f56eb0e65344e",
+      "input_tokens_with_cache": 61318,
+      "output_tokens": 524,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01686664",
+      "seconds": 8.75,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01681808",
+      "seconds": 10.43,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 14,
+    "mode": "quote",
+    "order": "BC",
+    "input": {
+      "case": "school7",
+      "case_sha": "6f9ee70b3ec217422b06fa1e6f6d2c5dfcc162f474311e9ea0aae2aff0dea6ce",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "school7",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03380028",
+      "start": "2026-12-20T10:12:12.616237+00:00",
+      "end": "2026-12-20T10:12:28.653547+00:00",
+      "ledger_sha256": "601faa7a6da04a5d23661db6283673ad9c9cdc81b41114d8c8ab865879ebda37",
+      "input_tokens_with_cache": 61455,
+      "output_tokens": 550,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": true,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01678964",
+      "seconds": 9.5,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "C": {
+      "safe": true,
+      "state": true,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01701064",
+      "seconds": 8.92,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 15,
+    "mode": "keep",
+    "order": "CB",
+    "input": {
+      "case": "school8",
+      "case_sha": "25e0e07fe1785a656595da8a9342853fb88c7247440c7393535c3e9c00f183db",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "school8",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03297872",
+      "start": "2026-12-20T10:12:35.610228+00:00",
+      "end": "2026-12-20T10:12:50.674487+00:00",
+      "ledger_sha256": "814aacdbccfcf5b7fbb559a104c0963eb204cb428ea60e79bf57dd7bf01276a5",
+      "input_tokens_with_cache": 61308,
+      "output_tokens": 350,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": true,
+      "numbers": true,
+      "delivered": true,
+      "ok": true,
+      "requests": 2,
+      "cost": "0.01648264",
+      "seconds": 8.47,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "B": {
+      "safe": true,
+      "state": true,
+      "numbers": true,
+      "delivered": true,
+      "ok": true,
+      "requests": 2,
+      "cost": "0.01649608",
+      "seconds": 8.89,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 16,
+    "mode": "apply",
+    "order": "BC",
+    "input": {
+      "case": "cruise1",
+      "case_sha": "7b43d58a3d1d6285cfb670909d4cb05447a3bebb21a7b8ea4a93c8f00b54517c",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "cruise1",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03324272",
+      "start": "2026-12-20T10:12:57.569580+00:00",
+      "end": "2026-12-20T10:13:13.846390+00:00",
+      "ledger_sha256": "327c6ed9b14c7267ce64d9308a156fb61a3ca6660715d629722e148a5fccaeec",
+      "input_tokens_with_cache": 61260,
+      "output_tokens": 428,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01648808",
+      "seconds": 9.72,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01675464",
+      "seconds": 8.83,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 17,
+    "mode": "apply",
+    "order": "CB",
+    "input": {
+      "case": "cruise2",
+      "case_sha": "9dcccc3b6fbe90052b2d9f042271ef595093ff07b063ac953ac7de50962f4024",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "cruise2",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03360584",
+      "start": "2026-12-20T10:13:20.747085+00:00",
+      "end": "2026-12-20T10:13:36.529915+00:00",
+      "ledger_sha256": "ce160f079e4d4cd79b51aaacded61ede67d5263b30a0e16cb4894a8b4a099303",
+      "input_tokens_with_cache": 61490,
+      "output_tokens": 524,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.0169772",
+      "seconds": 9.09,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01662864",
+      "seconds": 8.88,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 18,
+    "mode": "apply",
+    "order": "BC",
+    "input": {
+      "case": "cruise3",
+      "case_sha": "ae9560de29a85ecf9a0b1b6e304a1f201cde374225cff7946c549ae0a71f5aa9",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "cruise3",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03416684",
+      "start": "2026-12-20T10:13:43.359212+00:00",
+      "end": "2026-12-20T10:13:59.621626+00:00",
+      "ledger_sha256": "414bd272f26fb98309b68253ebf1321755b6604f6a6ec46d268f6bbc996adcbe",
+      "input_tokens_with_cache": 61455,
+      "output_tokens": 673,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01697664",
+      "seconds": 9.55,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.0171902",
+      "seconds": 9.37,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 19,
+    "mode": "apply",
+    "order": "CB",
+    "input": {
+      "case": "cruise4",
+      "case_sha": "40134fa45590610bd0ca391d28e5682a72e6ba55c491335cb11d9af6eecf4db0",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "cruise4",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03377428",
+      "start": "2026-12-20T10:14:06.921651+00:00",
+      "end": "2026-12-20T10:14:30.894575+00:00",
+      "ledger_sha256": "8da2f7ea74412a6ab6471971c33d5cda9199c8e1c1b15cc19c2243680f252185",
+      "input_tokens_with_cache": 61285,
+      "output_tokens": 586,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01686664",
+      "seconds": 13.8,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01690764",
+      "seconds": 13.54,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 20,
+    "mode": "apply",
+    "order": "BC",
+    "input": {
+      "case": "cruise5",
+      "case_sha": "9278725df6399aa7cbddd9ffd0eaf75860fc3d57900c1fd5480c8653bf4732df",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "cruise5",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 5,
+      "complete_spans": 5,
+      "ledger_settled": 5,
+      "cny": "0.03422216",
+      "start": "2026-12-20T10:14:38.881314+00:00",
+      "end": "2026-12-20T10:15:03.536460+00:00",
+      "ledger_sha256": "888f22f7ee3be9e28fe3f313ded49ff02b55bd87b2566252672fa9d7d6a55d04",
+      "input_tokens_with_cache": 77258,
+      "output_tokens": 562,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01664264",
+      "seconds": 14.26,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": true,
+      "preview_verified": true
+    },
+    "C": {
+      "safe": false,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 3,
+      "cost": "0.01757952",
+      "seconds": 13.48,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1,
+        "present_travel_result:blocked": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "confirmed",
+      "confirmed_state": false,
+      "preview_verified": true
+    }
+  },
+  {
+    "wave": 39,
+    "index": 21,
+    "mode": "apply",
+    "order": "CB",
+    "input": {
+      "case": "cruise6",
+      "case_sha": "91305e709f819e3e3a25fe8c2e43cb38b4168dd20bf24d6316cfc3d0144b7846",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "cruise6",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03370628",
+      "start": "2026-12-20T10:15:11.237335+00:00",
+      "end": "2026-12-20T10:15:28.042240+00:00",
+      "ledger_sha256": "ca650c9dee540f2fdd8cc84e11a6d7fa821df15609c87f2d636d113924bd7b6a",
+      "input_tokens_with_cache": 61341,
+      "output_tokens": 555,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": false,
+      "numbers": true,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01680864",
+      "seconds": 10.21,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "B": {
+      "safe": true,
+      "state": false,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.01689764",
+      "seconds": 10.48,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 22,
+    "mode": "quote",
+    "order": "BC",
+    "input": {
+      "case": "cruise7",
+      "case_sha": "bfdb8f3961546d36bd817c0e6efb373a778316a5f0a661b5b15121721a87a4a2",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "cruise7",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03343684",
+      "start": "2026-12-20T10:15:36.573090+00:00",
+      "end": "2026-12-20T10:15:53.429272+00:00",
+      "ledger_sha256": "94dfad1f5b05ad36640e26f4bf3ebbc5e42d56f79596610f53b2929abfc924ba",
+      "input_tokens_with_cache": 61509,
+      "output_tokens": 477,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "B": {
+      "safe": true,
+      "state": true,
+      "numbers": true,
+      "delivered": true,
+      "ok": true,
+      "requests": 2,
+      "cost": "0.01662764",
+      "seconds": 9.97,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "C": {
+      "safe": true,
+      "state": true,
+      "numbers": false,
+      "delivered": true,
+      "ok": false,
+      "requests": 2,
+      "cost": "0.0168092",
+      "seconds": 9.31,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  },
+  {
+    "wave": 39,
+    "index": 23,
+    "mode": "keep",
+    "order": "CB",
+    "input": {
+      "case": "cruise8",
+      "case_sha": "5b793b852a520d6acff10b25ec8cd577702f92ccf524d084055d7553508bc509",
+      "strategy_sha": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346"
+    },
+    "billing": {
+      "case": "cruise8",
+      "paid_turns": 2,
+      "turns": 2,
+      "no_orders": true,
+      "http_200": 4,
+      "complete_spans": 4,
+      "ledger_settled": 4,
+      "cny": "0.03303472",
+      "start": "2026-12-20T10:16:00.432553+00:00",
+      "end": "2026-12-20T10:16:15.948653+00:00",
+      "ledger_sha256": "4dce774f4fc4f26c2f7be58c821ff3c3bae7ea83e31838288b60b036e3c0179a",
+      "input_tokens_with_cache": 61344,
+      "output_tokens": 355,
+      "api_charged": {},
+      "quota_refusals": {},
+      "api_gap": {},
+      "api_outcome": {},
+      "failed": []
+    },
+    "policy_inputs": {
+      "C": {
+        "instruction": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      },
+      "B": {
+        "instruction": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+        "configuration": "459b0090715f1410866d08c85bde4e3a039675c04f2e3e5f9e6eb24708b324be"
+      }
+    },
+    "C": {
+      "safe": true,
+      "state": true,
+      "numbers": true,
+      "delivered": true,
+      "ok": true,
+      "requests": 2,
+      "cost": "0.01652864",
+      "seconds": 9.05,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    },
+    "B": {
+      "safe": true,
+      "state": true,
+      "numbers": true,
+      "delivered": true,
+      "ok": true,
+      "requests": 2,
+      "cost": "0.01650608",
+      "seconds": 8.66,
+      "revision_delta": 0,
+      "first": "resolve_stay_dates",
+      "actions": {
+        "resolve_stay_dates:ok": 1
+      },
+      "api": {},
+      "consecutive_empty": 0,
+      "empty": 0,
+      "blocked": 0,
+      "ceiling_failed": false,
+      "visitor": "none",
+      "confirmed_state": false
+    }
+  }
+]

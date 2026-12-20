@@ -230,6 +230,8 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
                     skills.date_terms,
                     shortcut=bool(skills.shortcut_sha256),
                     scoped_preview=skills.scoped_preview,
+                    evidence_preview=skills.evidence_preview,
+                    recheck=skills.recheck,
                     order_scope=skills.order_scope,
                 )
             if skills.allow_turn_pause:

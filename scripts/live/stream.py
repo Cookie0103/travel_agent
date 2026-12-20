@@ -28,7 +28,7 @@ from scripts.live.fortnight_report import reconcile, records, require
 
 HOME = ROOT / ".cache/stream"
 BUDGET_STOP = (25, 23)
-INTERRUPTED = {(2, 4), (6, 3), (11, 3), BUDGET_STOP, (26, 18)}
+INTERRUPTED = {(2, 4), (6, 3), (11, 3), BUDGET_STOP, (26, 18), (29, 6), (31, 13), (31, 15)}
 FOLDS = ("family", "transit", "drift", "reserve")
 REPLICATION = ("snow", "islands", "show")
 TRANSFER = ("rail", "sea", "work")
@@ -36,7 +36,35 @@ CHALLENGE = ("clinic", "campus", "race")
 BINDING = ("ferry", "wedding", "field")
 COMMAND = ("art", "leave", "rental")
 RECOVERY = ("connection", "reunion", "outdoors")
+EVIDENCE = ("marine", "license", "workshop")
+EVIDENCE_WAVES = (29, 30)
+DELTA = ("baggage", "caregiving", "housing")
+HOLDOUT = ("crew", "venue", "telework")
+RECHECK = ("sport", "school", "cruise")
+PANELS = {
+    "recheck": (37, 38),
+    "instruction": (39, 40),
+    "transfer": (41, 42),
+    "evidence": EVIDENCE_WAVES,
+    "delta": (31, 32),
+    "holdout": (33, 34),
+    "regression": (35, 36),
+}
+DELTA_WAVES = tuple(w for panel, pair in PANELS.items() if panel != "evidence" for w in pair)
+CLICK_WAVES = (*EVIDENCE_WAVES, *DELTA_WAVES)
 PINS = {
+    "sport": "5380d9b3de6c9e78c31c6aed2ee395a62139c3c5722c7e85566190a60269612e",
+    "school": "c0c18555108556cc019575b8208d3a73a069b6ff12676e2d835bc4582f733b01",
+    "cruise": "03222a37492c4065d48038e8aed9b5beb2a822c4ee919609e8ab95deaa178b29",
+    "crew": "994a86e693b3a7a33c260bb7188f14aaeb24bfa85de4222d19c349d50e34921e",
+    "venue": "9c81bf74dfb0b37dbfbc44e5eb16e83d3063b33e53ba2d6aad002f97d78b0549",
+    "telework": "0c30fa9bf7261bda029937d3eb70d102bd2f734973e100e80ce8bca6dea3e33e",
+    "baggage": "679102ede9c82d8d0d5ef43538c28779607e199ac113d8c5662ba701778ac852",
+    "caregiving": "144a1ffb9e43f1cbeaa5d5e2701bf87f5176ce9ddb7169a506df827dcf0872cd",
+    "housing": "1f9082106658e16f36cc91c9312c822e1700c77238881b39b67d9ad37a72ce78",
+    "marine": "c242dbee4e1882ccb835ada459b4ec8c3474f81941182c5dfb76d9c74bd5c93f",
+    "license": "2575948ca67ef89571dd63286fb744745d3aece5258caed14d2ae2ba692ff882",
+    "workshop": "965bd691681e184a633691e30b4ea2c1c8cfc0b09e5dbf5a43c5a8505c594281",
     "outdoors": "9c125cde72f8e5866bd404ee0dbea186711133a697594687a968be41ae8319f4",
     "reunion": "f250ffaf86ee1f4f65d03840d15951928603cfde8701a4be9849487eda2ec64e",
     "connection": "e789d64019c2e274fab5fefd162734a53236b98f3b0f6ba5efcee23da2775a86",
@@ -81,6 +109,9 @@ WITH_SKIP = (8, 12, *SUPPLEMENT)
 LONG = (5, *WITH_SKIP)
 
 APPROVED = {
+    14: "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+    12: "5f1cae76e82e14a122bd5e9cf33845e5622bf44ecfb31d7b75fdf1b5f0a355e9",
+    11: "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
     10: "fa0c52bf38d2c88ed86348169bd683329905e89f19b2c6aaeb48c6a01ba83a34",
     9: "fce6b40661c85cbca0f6aec5a6a25a646cebdc209c760aa8468718ddbc0b0145",
     8: "ac3c353a823a4c0e8ad8b9acfd7a912e4b84ba9e15354cb59801cd9c937c42dd",
@@ -101,7 +132,8 @@ def policy(version: int) -> str:
     review(body)
     require(fingerprint(body.encode()) == data["markdown_sha256"] == APPROVED[version])
     require(
-        data["parent_sha256"] == APPROVED.get({7: 3, 8: 3, 9: 6, 10: 8}.get(version, version - 1))
+        data["parent_sha256"]
+        == APPROVED.get({7: 3, 8: 3, 9: 6, 10: 8, 11: 8, 14: 12}.get(version, version - 1))
     )
     return body
 
@@ -114,6 +146,12 @@ def cohort(name: str) -> list[Row]:
 
 
 def versions(wave: int) -> tuple[int, int | None]:
+    if wave in PANELS["recheck"]:
+        return (14, 14)
+    if wave in (*PANELS["instruction"], *PANELS["transfer"]):
+        return (14, 11)
+    if wave in DELTA_WAVES:
+        return (12, 11)
     return {
         0: (1, None),
         1: (1, None),
@@ -144,10 +182,14 @@ def versions(wave: int) -> tuple[int, int | None]:
         26: (8, 8),
         27: (8, 8),
         28: (8, None),
+        29: (11, 8),
+        30: (11, 8),
     }[wave]
 
 
 def size(wave: int) -> int:
+    if wave in DELTA_WAVES:
+        return 24
     return {
         0: 1,
         1: 15,
@@ -178,11 +220,20 @@ def size(wave: int) -> int:
         26: 24,
         27: 24,
         28: 24,
+        29: 24,
+        30: 24,
     }[wave]
 
 
 def task(wave: int, index: int) -> Row:
     require(0 <= index < size(wave))
+    if wave in (*PANELS["recheck"], *PANELS["instruction"]):
+        return cohort(RECHECK[index // 8])[index % 8]
+    if wave in DELTA_WAVES:
+        groups = HOLDOUT if wave in PANELS["holdout"] else DELTA
+        return cohort(groups[index // 8])[index % 8]
+    if wave in EVIDENCE_WAVES:
+        return cohort(EVIDENCE[index // 8])[index % 8]
     if wave == 28:
         return cohort(RECOVERY[index // 8])[index % 8]
     if wave in LONG:
@@ -237,6 +288,13 @@ def task(wave: int, index: int) -> Row:
 
 
 def order(wave: int, index: int) -> str:
+    if wave in DELTA_WAVES:
+        return "BC" if (index + wave) % 2 else "CB"
+    if wave in EVIDENCE_WAVES:
+        # 关键三臂六种顺序轮换，复验反序，同题独立会话。
+        sequence = ("TBC", "BCT", "CTB", "CBT", "TCB", "BTC")[index % 6]
+        slot = index % 4
+        return sequence[:slot] + "A" + sequence[slot:] if wave == 29 else sequence[::-1]
     if wave in LONG or wave == 28:
         return "B"
     if wave == 0:
@@ -258,7 +316,7 @@ def order(wave: int, index: int) -> str:
 
 
 def terms_for(version: int | None) -> StayTerms | None:
-    if version in (4, 5, 6, 7, 8, 9, 10):
+    if version in (4, 5, 6, 7, 8, 9, 10, 11, 12, 14):
         version = 3  # 只换流程正文，冻结日期词表
     if not version or version == 1:
         return None
@@ -289,6 +347,23 @@ class StreamTrial(Trial):
     command = False
 
     def strategy(self, index: int, arm: str) -> tuple[str, SkillConfig | None]:
+        if self.versions in ((11, 8), (12, 11), (14, 14), (14, 11)):
+            actions: tuple[str, ...] = ()
+            if self.versions == (14, 14) and arm == "B":
+                study = json.loads((STORE / "v14.json").read_bytes())["study"]["学习"]
+                actions = tuple(study["selected"])
+            instruction = {"T": "", "A": self.previous, "C": self.previous, "B": self.body}[arm]
+            return instruction, SkillConfig(
+                allow_turn_pause=True,
+                pause_after_update=True,
+                stay_window=True,
+                scoped_preview=True,
+                order_scope=order_scope(bind=True, command=True),
+                evidence_preview="delta" if self.versions != (11, 8) else arm != "A",
+                recheck=actions,
+                empty_after=self.threshold,
+                date_terms=terms_for(8),
+            )
         if arm == "A":
             return "", None
         previous = arm in ("C", "R")
@@ -329,6 +404,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
     # 只传给业务代码原计划及当前发言，绝不含评分答案和策略标签。
     item = dict(
         id=data["id"],
+        planned_arms=len(order(wave, index)),
         turns=data["turns"] if wave in LONG else [data["message"]],
         sha256=digest,
         observe_search=wave in (7, 11) or (wave in (1, 2, 3) and 12 <= index < 14),
@@ -337,7 +413,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
         from eval.evolve.stream_latency import reviewed_shortcut
 
         item["shortcut_sha256"] = reviewed_shortcut()
-    if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27, 28):
+    if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27, 28, *CLICK_WAVES):
         item["record_policy"] = True
     if wave in DAILY_COVERAGE:
         item["observe_daily"] = True
@@ -351,6 +427,8 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
         threshold += Decimal("3.288226")
     if wave == 28:
         threshold = Decimal("169.00")
+    if wave in CLICK_WAVES:
+        threshold = Decimal("195.00" if wave >= 37 else "190.00" if wave >= 33 else "185.00")
     key = "TRAVEL_PHASE2_LEDGER_CAP_CNY"
     os.environ[key] = str(min(threshold, Decimal(os.environ.get(key, str(threshold)))))
     with exclusive(shared / "serial.lock"):
@@ -358,18 +436,43 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
             directory.mkdir(mode=0o700, parents=True, exist_ok=False)
         else:
             require(
-                wave in (1, 2, 3, 4, 6, 7, 9, 10, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27)
+                wave
+                in (
+                    1,
+                    2,
+                    3,
+                    4,
+                    6,
+                    7,
+                    9,
+                    10,
+                    15,
+                    16,
+                    17,
+                    20,
+                    21,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    *CLICK_WAVES,
+                )
                 and (directory / "after").is_file()
                 and not (directory / "audit.json").exists()
             )
         # 仅模型验证。供应商彻底禁用，不覆盖上一日供应商用量。
-        usage = directory / "disabled-providers.json" if wave == 28 else shared / "used.json"
+        usage = (
+            directory / "disabled-providers.json"
+            if wave in (28, *CLICK_WAVES)
+            else shared / "used.json"
+        )
         trial = StreamTrial(directory, usage, existing, body, 19, scenario_data=item)
         trial.catalog_dir = osaka.FOLDER if wave in SUPPLEMENT else None
         trial.continue_after_dates = wave in WITH_SKIP
         if wave in LONG:
             trial.request_ceiling = None  # 原事故完整两轮，恢复长程档
-        if wave in (9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27) or (
+        if wave in (9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27, *CLICK_WAVES) or (
             wave in (3, 4, 6) and index < 12
         ):
             trial.visitor = data
@@ -381,7 +484,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
         trial.threshold = history()["warning"]
         for api in CAP_NAMES:
             if wave not in LONG and (
-                wave in (9, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27, 28)
+                wave in (9, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27, 28, *CLICK_WAVES)
                 or index != 14
                 or api not in ("geocode", "rakuten")
             ):
@@ -451,7 +554,7 @@ def run(wave: int, index: int, used: Row, *, resume: bool = False) -> None:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(allow_abbrev=False)
-    p.add_argument("--wave", type=int, choices=range(29), required=True)
+    p.add_argument("--wave", type=int, choices=range(43), required=True)
     p.add_argument("--index", type=int, choices=range(24), required=True)
     p.add_argument("--used", type=Path, required=True)
     p.add_argument("--resume", action="store_true")

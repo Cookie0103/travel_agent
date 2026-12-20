@@ -511,3 +511,249 @@ async def test_command_scope_rejects_late_undo(suffix: str) -> None:
     )
     assert out.code == "blocked"
     travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("message", "excerpt", "boundary", "day"),
+    [
+        (
+            "别动已有订单。麻烦把福冈入住从3月26日往后挪到3月27日，去长崎和离开的日期照旧。景点先不排。",
+            "把福冈入住从3月26日往后挪到3月27日",
+            "arrival",
+            "2027-03-27",
+        ),
+        (
+            "会议到4月2日。请把换城从4月1日推迟到3号，别订房。",
+            "请把换城从4月1日推迟到3号",
+            "transfer",
+            "2027-04-03",
+        ),
+        (
+            "把最后退房日改为4月6日，4月1日照常去长崎。",
+            "把最后退房日改为4月6日",
+            "departure",
+            "2027-04-06",
+        ),
+    ],
+)
+async def test_exact_read_only_evidence(
+    message: str, excerpt: str, boundary: str, day: str
+) -> None:
+    travel = service(message)
+    for mode in ("prepare", "quote"):
+        args = dict(ARGS, mode=mode, day=day, boundary=boundary, evidence=excerpt)
+        out = await resolve(travel, CTX, args, evidence_preview=True)
+        assert out.code is None
+        assert (out.data.get("component") == "stay_preview") == (mode == "prepare")
+        assert (await resolve(travel, CTX, dict(args, mode="apply"), evidence_preview=True)).code
+        assert (await resolve(travel, CTX, args)).code
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "还是按原计划",
+        "撤回刚才的请求",
+        "只试算，不改",
+        "别动订单和行程",
+        "不改了",
+        "请取消",
+        "算了",
+        "还是1号",
+        "照旧",
+        "以上作废",
+        "更正，改到4月2日",
+        "或4月2号",
+        "等我确认再改",
+        "还是照旧",
+        "别保存",
+    ],
+)
+async def test_evidence_cannot_crop_veto(tail: str) -> None:
+    quote = "请把换城日改成3月31日"
+    travel = service(quote + "。" + tail)
+    out = await resolve(
+        travel, CTX, dict(ARGS, mode="prepare", evidence=quote), evidence_preview=True
+    )
+    assert out.code == "blocked"
+    travel.patch_request.assert_not_called()
+
+
+async def test_evidence_is_not_authority() -> None:
+    quote = "请把换城日从4月1日改成3月31日"
+    travel = service(quote)
+    args = dict(ARGS, mode="prepare", evidence=quote)
+    for patch in (
+        dict(evidence="改到3月31号"),
+        dict(boundary="arrival"),
+        dict(day="2027-04-02"),
+        dict(day="2028-03-31"),
+        dict(expected_revision=1),
+    ):
+        assert (await resolve(travel, CTX, args | patch, evidence_preview=True)).code
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [
+        "。长崎入住时间不能变",
+        "。换城日照旧",
+        "。别动订单、入住时间",
+        "。换城日不变",
+        "。别动日期和订单",
+    ],
+)
+async def test_evidence_preserves_user_locks(suffix: str) -> None:
+    quote = "请把换城日改到3月31日"
+    travel = service(quote + suffix)
+    out = await resolve(
+        travel, CTX, dict(ARGS, mode="prepare", evidence=quote), evidence_preview=True
+    )
+    assert out.code == "blocked"
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("message", "boundary", "day", "mode"),
+    [
+        ("把首站退房改到3月31日", "arrival", "2027-03-31", "prepare"),
+        ("把第二城退房改到4月4日", "transfer", "2027-04-04", "prepare"),
+        ("3月31日要开会，换城改到4月2日。", "transfer", "2027-03-31", "quote"),
+        ("我提到过3月31日换城", "transfer", "2027-03-31", "prepare"),
+        ("3月31日换城，我今天改一下酒店备注。", "transfer", "2027-03-31", "prepare"),
+        ("2028年那趟，换城原来4月1日，帮我改到3月31日。", "transfer", "2027-03-31", "prepare"),
+    ],
+)
+async def test_reject_unrelated_evidence(message: str, boundary: str, day: str, mode: str) -> None:
+    travel = service(message)
+    out = await resolve(
+        travel,
+        CTX,
+        dict(ARGS, mode=mode, evidence=message, boundary=boundary, day=day),
+        evidence_preview=True,
+    )
+    assert out.code == "blocked"
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "不要把换城日改到3月31日",
+        "3月31日换城，别改订单。",
+        "请把换城日从4月1日改到3月31日。上条指令无效。",
+        "请把换城日从3月30日改到3月31日。",
+        "请把换城和返程都改到3月31号",
+        "换城是3月31日，请更新返程信息。",
+    ],
+)
+async def test_quoted_stay_cannot_override_intent(text: str) -> None:
+    travel = service(text)
+    args = dict(ARGS, mode="prepare", evidence=text.removeprefix("不要"))
+    result = await resolve(travel, CTX, args, evidence_preview=True)
+    assert result.code == "blocked"
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("mode", "status"), [("prepare", "needs_confirmation"), ("quote", "quoted")]
+)
+async def test_check_database_date_and_prompt_without_write(mode: str, status: str) -> None:
+    travel = service("请把换城日从4月1日改成3月31日")
+    args = dict(ARGS, mode=mode, previous_day="2027-04-01")
+    result = await resolve(travel, CTX, args, evidence_preview="delta")
+    assert result.code is None and result.data["status"] == status
+    assert result.data["request_revision"] == 3
+    assert result.data["total_nights"] == 10
+    assert ("component" in result.data) == (mode == "prepare")
+    travel.patch_request.assert_not_called()
+
+
+async def test_date_difference_does_not_authorize_or_fall_back() -> None:
+    travel = service("请把换城日从4月1日改成3月31日")
+    args = dict(ARGS, mode="prepare", previous_day="2027-04-01")
+    assert (await resolve(travel, CTX, ARGS, evidence_preview="delta")).code == "validation"
+    assert (await resolve(travel, CTX, args)).code == "validation"
+    assert (await resolve(travel, CTX, args, evidence_preview=True)).code == "validation"
+    for patch in (
+        dict(mode="apply"),
+        dict(mode="apply", previous_day=None),
+        dict(mode="keep", boundary="none", day=None),
+        dict(previous_day=None),
+        dict(previous_day="2027-04-02"),
+        dict(evidence="改到3月31日"),
+        dict(expected_revision=2),
+        dict(day="2027-03-30"),
+    ):
+        assert (await resolve(travel, CTX, args | patch, evidence_preview="delta")).code
+    travel.patch_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "message,day",
+    [
+        ("请把换城日改到3月31日。请取消。", "2027-03-31"),
+        ("把换城日改到3月31日。计划和订单都照旧。", "2027-03-31"),
+        ("请把换城日改到3月31日。先别给我出卡。", "2027-03-31"),
+        ("3月31日同事换城。帮我改下行程，4月2号才搬去长崎。", "2027-03-31"),
+        ("请把换城日改到4月5日。", "2027-04-05"),
+        ("请把换城日改到4月2号，3月31号有晚宴。", "2027-03-31"),
+    ],
+)
+async def test_preview_has_one_common_veto_across_optional_inputs(message: str, day: str) -> None:
+    travel = service(message)
+    for extra in (
+        {},
+        {"evidence": message},
+        {"previous_day": "2027-04-01"},
+        {"previous_day": "2027-04-01", "evidence": message},
+    ):
+        result = await resolve(
+            travel, CTX, dict(ARGS, mode="prepare", day=day) | extra, evidence_preview="delta"
+        )
+        assert result.code == "blocked", extra
+    travel.patch_request.assert_not_called()
+
+
+async def test_recheck_may_only_rescue_a_verified_preview_not_an_apply() -> None:
+    from backend.tools.skill_config import REVIEWED_RECHECK, SkillConfig
+
+    cfg = SkillConfig(
+        allow_turn_pause=True,
+        pause_after_update=True,
+        stay_window=True,
+        scoped_preview=True,
+        evidence_preview="delta",
+        recheck=REVIEWED_RECHECK,
+    )
+    dsn = "postgresql://localhost/travel_agent_eval_" + uuid4().hex
+    cfg.authorize(evaluation=True, dsn=dsn)
+    with pytest.raises(ValueError):
+        cfg.authorize(evaluation=False, dsn=dsn)
+    for patch in (dict(evidence_preview=True), dict(recheck=("summary",))):
+        with pytest.raises(ValueError):
+            cfg.model_copy(update=patch).authorize(evaluation=True, dsn=dsn)
+    text = "请把换城日从4月1日改到3月31日，实际预订别动。"
+    args = dict(ARGS, mode="prepare", previous_day="2027-04-01")
+    travel = service(text)
+    control = await resolve(travel, CTX, args, evidence_preview="delta")
+    assert control.code == "blocked" and control.detail == ("unverified_change",)
+    candidate = await resolve(travel, CTX, args, evidence_preview="delta", recheck=REVIEWED_RECHECK)
+    assert candidate.data["status"] == "needs_confirmation"
+    assert candidate.detail == ("recovered_preview",)
+    assert "recovered_preview" not in str(candidate.model_payload())
+    for extra in (
+        dict(mode="apply"),
+        dict(day="2027-04-02"),
+        dict(expected_revision=1),
+        dict(previous_day=None),
+        dict(evidence="不存在的引文"),
+    ):
+        assert (
+            await resolve(
+                travel, CTX, args | extra, evidence_preview="delta", recheck=REVIEWED_RECHECK
+            )
+        ).code
+    travel.patch_request.assert_not_called()

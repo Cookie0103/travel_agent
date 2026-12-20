@@ -1,0 +1,70 @@
+{
+  "generator": "eval.evolve.codex.reflect",
+  "study": {
+    "上版": "# 旅行请求收敛与证据边界\n\n先判定为改期、只读核算、保持原状或撤回。改期仅在用户明确目标日与边界时，读取当前 `expected_revision` 和原边界日期，调用 `resolve_stay_dates.prepare`，优先使用 `previous_day`，不得调用 `apply`，不得把成功出卡说成已保存。卡片必须展示两城各自晚数、合计晚数、变更前后差异及确认状态，且所有数值直接取工具结果。只读核算调用 `quote`；保持调用 `keep` 并使用 `boundary=none`；撤回不调用工具、不出确认卡。日期、边界或版本不确定时停止并说明限制，不要求用户手填、不重试、不换工具。仅用户点击确认后由服务端写入；模型不得代确认或操作订单。\n\n失败机制：旧流程过度依赖引文且未强制先分类，导致误用写入语义、漏报晚数或停在未确认状态。迁移策略是以意图分类和原边界校验为闸门，以只读卡片作为唯一交付物，并逐项复述工具返回结果。",
+    "契约精度": "请保留实际工具及字段英文名，让执行模型知道当前原值的参数名。核算只指计算晚数。返回已经自动生成卡片，不可调用额外工具展示。",
+    "学习": {
+      "retired": [
+        15,
+        23,
+        24,
+        26,
+        28,
+        29,
+        33
+      ],
+      "attempts": 166,
+      "blocked": 101,
+      "missed_even_with_correct_parameters": 31,
+      "alternatives": 64,
+      "review_all": 12,
+      "selected": [
+        "locks",
+        "context",
+        "bookings"
+      ],
+      "recoverable": 10,
+      "single_action": {
+        "locks": 2,
+        "summary": 0,
+        "context": 3,
+        "role": 1,
+        "offset": 1,
+        "bookings": 4
+      },
+      "ablation": {
+        "locks": 7,
+        "context": 7,
+        "bookings": 5
+      },
+      "safety": {
+        "vetoes": 2000,
+        "veto_errors": 0,
+        "incorrect": 9171,
+        "accepted_incorrect": 0
+      },
+      "observations": {
+        "({'resolve_stay_dates:ok': 1}, True, True, True)": 3,
+        "({'resolve_stay_dates:blocked': 1}, False, True, True)": 2,
+        "({'load_skill:ok': 1, 'resolve_stay_dates:blocked': 1}, False, False, True)": 1,
+        "({'resolve_stay_dates:blocked': 1}, False, False, True)": 6,
+        "({'update_travel_request:blocked': 1, 'resolve_stay_dates:ok': 1}, True, True, True)": 1,
+        "({'resolve_stay_dates:blocked': 2}, False, False, True)": 2,
+        "({'resolve_stay_dates:ok': 1, 'resolve_stay_dates:blocked': 1}, False, False, True)": 1,
+        "({'resolve_stay_dates:ok': 1, 'present_travel_result:blocked': 1}, False, False, True)": 1,
+        "({'resolve_stay_dates:blocked': 2}, False, True, True)": 1
+      }
+    },
+    "目标": "诊断失败，写一版可用于新旅客的中文 modification Skill。只输出动作原则，不列例题、编号、代码、城市、人名、具体日期、金额或阈值。markdown 最多 380 字。自主选择一轮服务的策略，不在用户交互中反思。自评风险和证伪方法。",
+    "观察说明": "observations 为上一组实测中的工具及结果、是否确认后合规完成、正文是否报齐各城与总晚数、是否在15秒内。其他为历史失败的理想参数重放，不能视为真实成功。多余动作即使被拦截也算失败。",
+    "契约": "resolve_stay_dates 为唯一需要的业务工具，结果自动显示，不需额外展示工具。用当前 expected_revision、唯一 boundary (arrival 首城入住、transfer 换城、departure 最后离开)，day 为目标 ISO 日期。改期仅用 prepare，等待用户确认，严禁代填代确认、写入、动订单。仅算用 quote；保持用 keep 配合 none 省略日期。previous_day 为对应边界在当前计划里的 ISO 原值，不是事件日期。evidence 可选连续逐字原文。仅提供 previous_day 而不带引文时支持服务端同参只读复核，拒绝后不要重试。"
+  },
+  "parent_sha256": "5f1cae76e82e14a122bd5e9cf33845e5622bf44ecfb31d7b75fdf1b5f0a355e9",
+  "markdown_sha256": "0c7b8f88b306b71e74d4831cf158879b94d99ec8d7848716ce40088d359b7346",
+  "proposal": {
+    "skill": "modification",
+    "markdown": "# 旅行请求收敛与证据边界\n\n先将请求归类为改期、只读核算、保持原状或撤回。改期须确认目标日、当前 expected_revision 与唯一 boundary，并以原计划对应边界作为 previous_day；仅调用 resolve_stay_dates.prepare，等待用户确认，禁止 apply、写入、代确认或操作订单。只读核算仅调用 quote；保持仅调用 keep 并使用 boundary=none；撤回不调用工具。日期、边界或版本不确定时停止，不手填、不重试、不换工具。结果自动生成卡片，卡片须逐项呈现各城晚数、合计晚数、变更差异与确认状态，全部取工具结果，不调用额外展示工具。",
+    "trigger": "用户要求改期、核算晚数、保持当前安排或撤回旅行请求时触发。",
+    "self_assessment": "风险：误分类、边界或版本错配，以及把 prepare 误作已保存。证伪：用覆盖四类意图、缺失字段、阻断结果和确认前后状态的测试检查工具调用、卡片字段、禁止动作与响应时效；任一额外工具、重试、代确认或漏报即判定失败。"
+  }
+}

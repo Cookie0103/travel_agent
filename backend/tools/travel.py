@@ -359,9 +359,14 @@ def skill_definitions(
     definitions: tuple[ToolDefinition, ...], skills: SkillConfig
 ) -> tuple[ToolDefinition, ...]:
     if skills.stay_window:
-        from backend.tools.stay_window import DEFINITION
+        from backend.tools.stay_window import DEFINITION, EVIDENCE_DEFINITION
 
-        definitions = (*definitions, DEFINITION)
+        definition = EVIDENCE_DEFINITION if skills.evidence_preview else DEFINITION
+        if skills.evidence_preview == "delta":
+            from backend.tools.stay_delta import DELTA_DEFINITION
+
+            definition = DELTA_DEFINITION
+        definitions = (*definitions, definition)
     if skills.allow_turn_pause:
         definitions = (
             *definitions,

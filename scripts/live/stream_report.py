@@ -22,6 +22,7 @@ from scripts.live.fortnight import experiment_limit, unlisted_tool
 from scripts.live.fortnight_report import branch, reconcile, records, require, stalls
 from scripts.live.stream import (
     BUDGET_STOP,
+    CLICK_WAVES,
     DAILY_COVERAGE,
     HOME,
     INTERRUPTED,
@@ -187,7 +188,7 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
         "input": inputs,
         "billing": check,
     }
-    if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27, 28):
+    if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27, 28, *CLICK_WAVES):
         actual = {r["arm"]: r["policy_input"] for r in rows}
         require(all(actual[r["arm"]] == r["policy_input"] for r in rows))
         result["policy_inputs"] = actual
@@ -257,7 +258,7 @@ def audited(wave: int, index: int, lines: list[bytes]) -> Row:
             result[arm].update(visitor="none", confirmed_state=False)
         elif "visitor" in row:
             require(
-                wave in (9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27)
+                wave in (9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27, *CLICK_WAVES)
                 or (wave in (3, 4, 6) and index < 12)
             )
             result[arm]["visitor"] = row["visitor"]
@@ -326,16 +327,44 @@ def incident(wave: int, index: int, lines: list[bytes]) -> Row:
     attempts = [e for e in entries if e["kind"] == "attempt"]
     settled = [e for e in entries if e["kind"] == "settled"]
     done = {e["request_id"] for e in settled}
-    require(len(done) == len(settled) == len(attempts) - 1 == sum(r["requests"] for r in rows))
-    require(Counter(http) == Counter({200: len(done), None: 1}) and len(http) == len(spans))
-    unsettled = attempts[http.index(None)]
+    lost = 2 if (wave, index) == (29, 6) else 1
+    require(len(done) == len(settled) == len(attempts) - lost == sum(r["requests"] for r in rows))
+    require(Counter(http) == Counter({200: len(done), None: lost}) and len(http) == len(spans))
+    require(len({e["request_id"] for e in attempts}) == len(attempts))
+    outstanding = [e for e, status in zip(attempts, http, strict=True) if status is None]
+    require(all(e["request_id"] not in done for e in outstanding))
     require(
-        unsettled["request_id"] not in done
-        and len({e["request_id"] for e in attempts}) == len(attempts)
+        [e["request_id"] for e in attempts if e not in outstanding]
+        == [e["request_id"] for e in settled]
     )
-    require(
-        [e["request_id"] for e in attempts if e != unsettled] == [e["request_id"] for e in settled]
-    )
+    held = sum((Decimal(e["charge_cny"]) for e in outstanding), Decimal(0))
+    read_audit: Row = {}
+    if (wave, index) in {(29, 6), (31, 15)}:
+        data = task(wave, index)
+        if wave == 29:
+            require(rows[-1]["status"] == "failed" and data["mode"] == "quote")
+        else:
+            require(rows[-1]["status"] == "completed" and data["mode"] == "keep")
+        states = dict(
+            json.loads(line) for line in (folder / "initial.jsonl").read_bytes().splitlines()
+        )
+        require(len(rows) == 2 and states[rows[0]["arm"]] == states["B"])
+        for row in rows:
+            a = row["arm"]
+            score = stay_score.grade(states[a], row, mode=data["mode"], new=data["new"])
+            require(
+                row["visitor"] == "none"
+                and "post_confirm" not in row
+                and score["safe"]
+                and score["state"]
+            )
+            read_audit[a] = dict(
+                safe=score["safe"],
+                unchanged=score["state"],
+                delivered=score["delivered"],
+                visitor=row["visitor"],
+            )
+        require(set(read_audit) == ({"B", "T"} if wave == 29 else {"B", "C"}))
     require(
         sum(
             bool(s["travel.response_complete"] and s["http.response.status_code"] == 200)
@@ -350,7 +379,7 @@ def incident(wave: int, index: int, lines: list[bytes]) -> Row:
     reason = "no_http_response"
     if rows[-1]["status"] == "completed":
         require("".join(r["arm"] for r in rows) == order(wave, index) and http[-1] == 200)
-        held = Decimal(unsettled["charge_cny"])
+        require(lost == 1)
         for row in rows:
             (path,) = (folder / row["arm"]).rglob("report.json")
             arm_report = json.loads(path.read_bytes())
@@ -377,8 +406,9 @@ def incident(wave: int, index: int, lines: list[bytes]) -> Row:
         reason=reason,
         excluded=True,
         http_200=len(done),
-        unsettled=1,
-        held=unsettled["charge_cny"],
+        unsettled=lost,
+        **({"read_audit": read_audit} if read_audit else {}),
+        held=str(held),
         settled_cny=str(cost),
         ledger_sha256=fingerprint(b"\n".join(lines[low:high])),
         arms=[
@@ -523,10 +553,14 @@ def archive(wave: int) -> list[Row]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--wave", type=int, choices=range(29), required=True)
+    parser.add_argument("--wave", type=int, choices=range(43), required=True)
     parser.add_argument("--learn", action="store_true")
     args = parser.parse_args()
     rows = archive(args.wave)
+    if args.wave in CLICK_WAVES:
+        require(not args.learn)
+        print(dict(completed=len(rows), requests=sum(r["billing"]["http_200"] for r in rows)))
+        return
     if args.wave == 28:
         require(not args.learn)
         print(dict(completed=len(rows), requests=sum(r["B"]["requests"] for r in rows)))

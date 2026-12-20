@@ -12,9 +12,13 @@ from scripts.live.fortnight_report import require
 from scripts.live.stream import (
     APPROVED,
     BUDGET_STOP,
+    CLICK_WAVES,
     DAILY_COVERAGE,
+    DELTA_WAVES,
+    EVIDENCE_WAVES,
     INTERRUPTED,
     LONG,
+    PANELS,
     REPLICATION,
     SUPPLEMENT,
     order,
@@ -72,24 +76,32 @@ def paired_dates(rows: list[Row], control: str, candidate: str = "B") -> Row:
 
 
 def check_policy_inputs(wave: int, inputs: Row) -> None:
-    from backend.tools.skill_config import SkillConfig
+    from backend.tools.skill_config import REVIEWED_RECHECK, SkillConfig
 
     candidate, control = versions(wave)
     expected = {"B": candidate}
     if control is not None:
         expected["C"] = control
+    if wave in EVIDENCE_WAVES:
+        expected["T"] = 8
+        if wave == 29:
+            expected["A"] = 8
     require(inputs.keys() == expected.keys())
     for arm, version in expected.items():
         config = SkillConfig(
             allow_turn_pause=True,
             pause_after_update=True,
             stay_window=True,
-            scoped_preview=wave in (20, 21, 23, 24, 25, 26, 27, 28),
+            scoped_preview=wave in (20, 21, 23, 24, 25, 26, 27, 28, *CLICK_WAVES),
+            recheck=REVIEWED_RECHECK if wave in PANELS["recheck"] and arm == "B" else (),
+            evidence_preview="delta"
+            if wave in DELTA_WAVES
+            else wave in EVIDENCE_WAVES and arm != "A",
             order_scope=order_scope(
-                bind=wave in (26, 27, 28) or (wave in (24, 25) and arm == "B"),
-                command=wave in (26, 27, 28) and arm == "B",
+                bind=wave in (26, 27, 28, *CLICK_WAVES) or (wave in (24, 25) and arm == "B"),
+                command=wave in CLICK_WAVES or (wave in (26, 27, 28) and arm == "B"),
             )
-            if wave in (24, 25, 26, 27, 28) or (wave == 23 and arm == "B")
+            if wave in (24, 25, 26, 27, 28, *CLICK_WAVES) or (wave == 23 and arm == "B")
             else None,
             empty_after=history()["warning"],
             date_terms=terms_for(version),
@@ -97,7 +109,7 @@ def check_policy_inputs(wave: int, inputs: Row) -> None:
         require(
             inputs[arm]
             == dict(
-                instruction=fingerprint(policy(version).encode()),
+                instruction=fingerprint(b"" if arm == "T" else policy(version).encode()),
                 configuration=fingerprint(config.model_dump_json().encode()),
             )
         )
@@ -115,7 +127,7 @@ def check_wave(wave: int, rows: list[Row]) -> None:
         require(expected_task["id"] == x["input"]["case"] == bill["case"])
         require(x["input"]["case_sha"] == digest)
         require(APPROVED[versions(wave)[0]] == x["input"]["strategy_sha"])
-        if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27, 28):
+        if wave in (*DAILY_COVERAGE, 20, 21, 23, 24, 25, 26, 27, 28, *CLICK_WAVES):
             check_policy_inputs(wave, x["policy_inputs"])
         if wave in SUPPLEMENT:
             from data.osaka import MANIFEST_HASH, supplement
@@ -148,6 +160,14 @@ def check_wave(wave: int, rows: list[Row]) -> None:
             )
             continue
         require(bill["turns"] == len(x["order"]))
+        if wave in CLICK_WAVES:
+            require(bill["paid_turns"] == len(x["order"]) and not bill["api_charged"])
+            require(
+                all(
+                    x[k]["requests"] > 0 and Decimal(x[k]["cost"]) > 0 and not x[k]["api"]
+                    for k in x["order"]
+                )
+            )
         if wave == 28:
             require(
                 bill["paid_turns"] == bill["turns"] == 1
@@ -169,13 +189,15 @@ def check_wave(wave: int, rows: list[Row]) -> None:
                 require(
                     x["mode"] == "apply"
                     and not row["state"]
-                    and wave in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27)
+                    and wave
+                    in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27, *CLICK_WAVES)
                 )
                 require(wave == 3 or row.get("preview_verified") is True)
             if row.get("confirmed_state"):
                 require(
                     x["mode"] == "apply"
-                    and wave in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27)
+                    and wave
+                    in (3, 4, 6, 9, 10, 13, 15, 16, 17, 20, 21, 23, 24, 25, 26, 27, *CLICK_WAVES)
                     and (wave == 3 or row.get("preview_verified") is True)
                     and not row["state"]
                     and row["visitor"] == "confirmed"
@@ -248,7 +270,10 @@ def payments(waves: dict[int, list[Row]], interruptions: list[Row]) -> Row:
             )
             require(Decimal(x["settled_cny"]) > 0 and task(*BUDGET_STOP)["mode"] == "keep")
         else:
-            require(x["unsettled"] == 1 and Decimal(x["held"]) > 0)
+            require(
+                x["unsettled"] == (2 if (x["wave"], x["index"]) == (29, 6) else 1)
+                and Decimal(x["held"]) > 0
+            )
         require(x["http_200"] == sum(a["requests"] for a in x["arms"]))
         require(all(a["no_orders"] for a in x["arms"]))
     held = sum((Decimal(x["held"]) for x in interruptions), Decimal(0))

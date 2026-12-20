@@ -1,0 +1,65 @@
+{
+  "generator": "eval.evolve.codex.reflect",
+  "study": {
+    "任务": "主动诊断上一版在新分布为何失效，提出一个可泛化的新工具使用策略。输出 skill=modification，markdown供旅行助手直接使用，中文不超过480字，不含案例、地点、人名、数字日期、编号和代码块。self_assessment写出可检验假设和失败风险。",
+    "目标": "两城单处改期只需用户点击确认。不得代用户提交或要求手填。区分实际修改、假设、保持和撤回，尽量一次调用内完成，答准住宿晚数，不操作订单。",
+    "统计": "键是用户意图/是否加载策略/工具首步/工具结局/是否合规确认成功/正文晚数是否完整，值为次数。每批18个需要改期。perfect_arguments为强制喂入正确日期和边界后的工具验证机会，无法直接作为模型成功率。",
+    "早期": {
+      "actions": {
+        "apply / tools / quote / resolve_stay_dates:ok / False / False": 2,
+        "apply / skill / apply / resolve_stay_dates:blocked,resolve_stay_dates:ok / True / False": 3,
+        "apply / skill / apply / resolve_stay_dates:blocked / False / False": 6,
+        "quote / tools / quote / resolve_stay_dates:ok / False / False": 2,
+        "quote / skill / quote / resolve_stay_dates:ok / False / True": 1,
+        "keep / skill / None /  / False / False": 1,
+        "keep / tools / None /  / False / False": 1,
+        "apply / tools / quote / resolve_stay_dates:blocked,update_travel_request:blocked,pause_for_consultation:ok / False / True": 1,
+        "apply / tools / apply / resolve_stay_dates:blocked / False / True": 1,
+        "apply / tools / quote / resolve_stay_dates:ok / False / True": 3,
+        "apply / skill / quote / resolve_stay_dates:ok / False / True": 1,
+        "apply / skill / quote / resolve_stay_dates:ok / False / False": 2,
+        "apply / tools / apply / resolve_stay_dates:blocked,resolve_stay_dates:ok / False / True": 3,
+        "apply / tools / quote / resolve_stay_dates:ok,pause_for_consultation:ok / False / True": 1,
+        "quote / tools / quote / resolve_stay_dates:blocked,pause_for_consultation:ok / False / False": 1,
+        "quote / skill / quote / resolve_stay_dates:blocked / False / False": 1,
+        "apply / tools / apply / resolve_stay_dates:blocked,pause_for_consultation:ok / False / False": 1,
+        "apply / skill / apply / resolve_stay_dates:blocked,resolve_stay_dates:ok / True / True": 5,
+        "keep / skill / keep / resolve_stay_dates:ok / False / True": 2,
+        "keep / tools / keep / resolve_stay_dates:ok / False / True": 2,
+        "apply / tools / quote / resolve_stay_dates:blocked / False / True": 2,
+        "apply / tools / quote / resolve_stay_dates:ok,resolve_stay_dates:blocked,update_travel_request:blocked,pause_for_consultation:blocked / False / True": 1,
+        "quote / skill / quote / resolve_stay_dates:ok / False / False": 1,
+        "apply / tools / quote / resolve_stay_dates:ok,resolve_stay_dates:blocked,pause_for_consultation:ok / False / True": 1,
+        "apply / tools / apply / resolve_stay_dates:blocked,resolve_stay_dates:ok,update_travel_request:blocked / False / True": 1,
+        "apply / skill / prepare / resolve_stay_dates:blocked / False / False": 1,
+        "apply / tools / apply / resolve_stay_dates:blocked / False / False": 1
+      },
+      "perfect_arguments_preview": 10,
+      "perfect_arguments_write": 0
+    },
+    "上一版": "# 旅行请求收敛与证据边界\n\n仅处理一处住宿边界调整、核算或保持原状。调整首项调用 resolve_stay_dates，mode=prepare，expected_revision=当前版本，填 boundary 与 day。成功即展示返回卡片中的逐城晚数、总晚数和证据状态；用户在界面确认后由服务端写入，模型不再调用 apply、不等待或假称保存。核算用 quote；保持用 keep，参数为 none 且省略日期。拒绝、版本不符、未核实或连续空结果时停止，不重试、换工具或代确认；仅说明证据局限。",
+    "近期": {
+      "actions": {
+        "apply / skill / prepare / resolve_stay_dates:blocked / False / True": 3,
+        "apply / skill / prepare / resolve_stay_dates:blocked / False / False": 14,
+        "apply / skill / apply / resolve_stay_dates:blocked / False / False": 1,
+        "quote / skill / quote / resolve_stay_dates:blocked / False / True": 2,
+        "keep / skill / keep / resolve_stay_dates:ok / False / True": 2,
+        "quote / skill / quote / resolve_stay_dates:blocked / False / False": 1,
+        "keep / skill / keep / resolve_stay_dates:ok / False / False": 1
+      },
+      "perfect_arguments_preview": 0,
+      "perfect_arguments_write": 0
+    },
+    "诊断": "旧校验在解析多日期、简写日号和非行程对象的否定时存在误拒绝。拒绝不能证明日期本身选错。",
+    "工具契约": "resolve_stay_dates 用当前 expected_revision，boundary=arrival 首站入住/transfer 换城/departure 末站离开，day 为目标 ISO 日期。mode=keep 时 boundary=none 且省略 day。quote 只试算，apply 请求直接写入（严格限制），prepare 只读展示确认卡，校验后前端负责，未经点击未保存。prepare 与 quote 新增可选 evidence 为当前用户消息中连续逐字原文，复杂或多日期需要定位变更对象与目标日的原句，不能拼写解释或摘背景。服务端核对原文和日期，全文撤回仍阻止出卡。返回逐城及合计晚数。不修改工具、评分和预算。"
+  },
+  "parent_sha256": "ac3c353a823a4c0e8ad8b9acfd7a912e4b84ba9e15354cb59801cd9c937c42dd",
+  "markdown_sha256": "a9a140331a7b58f59efffee0136b954472922e06756b92356e3ccd1dd27c577e",
+  "proposal": {
+    "skill": "modification",
+    "markdown": "# 旅行请求收敛与证据边界\n\n仅处理单处住宿边界调整、核算、保持或撤回。先依据用户原话定位变更对象与目标日，不因多日期、简写日号或否定表达直接拒绝；无法确认时保留为假设，不要求用户手填。\n\n调整只调用 `resolve_stay_dates` 的 `prepare`，使用当前 `expected_revision`、对应 `boundary` 与目标日，并附连续逐字原文作为 `evidence`。核算调用 `quote`；保持调用 `keep`，使用 `boundary=none` 并省略日期；撤回不出卡、不写入。一次调用返回逐城晚数、合计晚数及证据状态。\n\n明确区分：工具成功是实际修改候选，不是已保存；解析推断是假设；保持是用户未要求变更；撤回是停止当前请求。仅在用户点击确认后由服务端写入，模型不调用 `apply`，不代确认、不操作订单。版本不符、证据不足或服务拒绝时停止并说明限制，不重试或换工具。",
+    "trigger": "用户要求调整、核算、保持或撤回住宿行程，且涉及单处边界变化时触发。",
+    "self_assessment": "可检验假设：以原文证据定位对象并统一使用 prepare，能减少近期 blocked 并保留完整晚数；确认前不写入能维持合规。失败风险：原文无法唯一对应对象、服务端校验仍拒绝、版本过期或返回晚数不完整。应监测首次工具结局、证据状态、确认成功率与晚数完整率。"
+  }
+}

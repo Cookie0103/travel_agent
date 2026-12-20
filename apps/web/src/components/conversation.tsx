@@ -23,6 +23,7 @@ import { Loading, Skeleton } from "./ui/loading";
 import { Button } from "./ui/button";
 import { ChoiceCard } from "./choice-card";
 import { MemoryChoices } from "./memory-choices";
+import { stayChange } from "@/lib/stay-preview";
 import { isNearBottom } from "@/lib/scroll";
 import { inactiveHotelReason } from "@/lib/availability";
 import {
@@ -368,6 +369,10 @@ function TurnCards({
   openPanel: () => void;
 }) {
   const references = runCards(run);
+  const change =
+    latest && !workspace.identity?.pending_message
+      ? stayChange(run, workspace.request, workspace.identity?.session_id)
+      : null;
   const plan = matchesRun(workspace.planOrigin, run)
     ? workspace.plan
     : undefined;
@@ -403,6 +408,28 @@ function TurnCards({
   };
   return (
     <>
+      {change && (
+        <section className="panel-block" aria-label="确认行程改期">
+          <h3>
+            待确认 · {change.original} 改为 {change.changed}
+          </h3>
+          {change.segments.map((row, i) => (
+            <p key={row.city}>
+              {row.city}　{row.arrive} 至 {row.depart}　{change.nights[i]} 晚
+            </p>
+          ))}
+          <p className="small muted">
+            合计 {change.total} 晚。确认后原报价和草稿失效，已有订单不变。
+          </p>
+          <Button
+            type="button"
+            disabled={workspace.busy || workspace.restoring}
+            onClick={() => void workspace.saveConditions(change.patch)}
+          >
+            确认改期
+          </Button>
+        </section>
+      )}
       {resolvedChoices
         .filter((card) => card.kind !== "memory_confirm")
         .map((card) => (
