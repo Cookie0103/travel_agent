@@ -517,3 +517,14 @@ def test_limits_only_check_changed_aspects_so_legacy_rows_stay_editable() -> Non
     assert _apply({"interests": ["寺庙"]}, legacy).interests == ("寺庙",)
     with pytest.raises(RequestLimitError):
         _apply({"adults": 1}, legacy)
+
+
+@pytest.mark.parametrize("field", ["hard_constraints", "soft_constraints"])
+def test_last_pace_in_one_constraint_list_wins_and_other_text_does_not(field: str) -> None:
+    request = TravelRequest.model_validate(
+        {field: ["节奏：慢节奏", "旅行节奏: 标准节奏", "不要按特种兵排"]}
+    )
+    assert conditions.pace_of(request) == "标准"
+    assert (
+        conditions.pace_of(TravelRequest(hard_constraints=("节奏：慢节奏", "特种兵"))) == "特种兵"
+    )

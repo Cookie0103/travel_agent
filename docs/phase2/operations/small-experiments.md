@@ -57,3 +57,18 @@ PY
 ```
 
 进一步核对时按题号和试次连接检查项。亲子游对照 `wish_0` 与 `must_visit`。京都人数按每次 `hotel_presentations` 的首项读取 `stay.adults`。记忆题对照本机 `transcript_path` 末尾的服务端摘要 `request.pace` 与 `active_memory`。节奏可能取自会话默认，不能单凭这个字段断定是哪个写入动作引发了问题。
+
+## 局部改程执行策略
+
+默认离线。用原有开发环境与独立测试库，先核对冻结搜索产物、合成反例及真实事务，再看模型抽查。以下操作不调用模型。
+
+```sh
+uv run python scripts/dev.py test --path tests/unit/eval/test_edit_program.py --path tests/unit/domain/test_edit_recovery.py --path tests/integration/plans/test_edit_seed.py --path tests/integration/plans/test_edit_recovery.py
+uv run python -m scripts.live.edit_program
+```
+
+[候选记录](../evolution/edit-program/v3.json)中 generations 是静态路网搜索，correction 是加入变化反例后的搜索，rejected 保留变体、损失样本和代价。支持编号为相应开发批次的零基位置。实验用每组相同的旅客脚本、初稿语义和工具，不复用旧草稿标识。[第一版](../evolution/edit-program/v1.json)为历史归档，早于两端共享授权预检。开发种子 0 与 6000，最新的独立复核种子 7000 与 8000。冻结单测直接重新生成 v3 并逐项比对。
+
+付费运行需要有效的 D1 授权、预算和未见任务。当前抽查已登记，勿重复付费刷样本。运行器只有明确传入 `--live` 才连接 DeepSeek，输出目录在本机 `.cache`，保留该次控制台 TRACE 到本机私有日志。复核已有批次用 `uv run python -m scripts.live.edit_program_report 运行目录 控制台日志`。它只读 SDK 元数据、模型完成回执、工具恢复事件与本机共享账本。不能以模型自述、人工修正或不完整分组替代真实交付。原始日志和用户话语不提交。
+
+P-332 的第 33 次触发请求版本异常。常规审计必须拒绝该批次。复核停机需在上面的报告命令后加 `--incident`。仅接受预注册顺序、首组完整、第二组中断，且最后一次有成功更新条件后暂存返回 `revision_stale`、版本改变、原稿保留、订单不变和失败记录的情况。只汇总完整首组，费用、逐次回执和中断原因覆盖全部已执行试次。公开的[脱敏记录](../evidence/edit-program.json)支持离线核算，原始对话与账本仅在本机核验。已跑协议为 edit-prefix-v2，后续 v3 收紧换点否认表达，旧分数不重算。

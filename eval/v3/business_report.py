@@ -12,6 +12,7 @@ from backend.tools.skill_config import SkillConfig
 from eval.core.report import distribution, reliability
 from eval.v3.business_suite import file_hash, inputs, locked
 from eval.v3.cases import ROOT, V3Case
+from eval.v3.edit_observation import INTERACTION_VERSION
 from eval.v3.feedback_delivery import trial_deliveries
 from eval.v3.score import SCORING_VERSION
 
@@ -114,9 +115,19 @@ def consistent_success(row: Row, case: V3Case) -> bool:
     )
 
 
+def _interaction_version(rows: list[Row], *, partial: bool = False) -> str | None:
+    # 旧批次缺少该字段，只允许整批按原值复算。续跑会追加新版试次，必须先拒绝。
+    if not rows or (not partial and all("interaction_version" not in row for row in rows)):
+        return None
+    if any(row.get("interaction_version") != INTERACTION_VERSION for row in rows):
+        raise ValueError("局改交互协议混用或版本不符")
+    return INTERACTION_VERSION
+
+
 def reviewed_rows(
     cases: list[V3Case], rows: list[Row], ledger: list[Any], version: str, *, partial: bool = False
 ) -> None:
+    _interaction_version(rows, partial=partial)
     expected = list(schedule(cases))
     if len(rows) > len(expected) or (not partial and len(rows) != len(expected)):
         raise ValueError("任务未跑齐或额外重采")
@@ -252,6 +263,7 @@ def _arm(rows: list[Row]) -> Row:
 
 
 def paired(rows: list[Row]) -> Row:
+    protocol = _interaction_version(rows)
     scores: dict[str, dict[str, list[int]]] = defaultdict(dict)
     for row in rows:
         scores[row["case_id"]].setdefault(row["arm"], []).append(int(row["success"]))
@@ -265,7 +277,10 @@ def paired(rows: list[Row]) -> Row:
             both=len(left & right),
             neither=len(scores) - len(left | right),
         )
-    return {"arms": arms, "delta": delta, "outcomes": dict(scores)}
+    result: Row = {"arms": arms, "delta": delta, "outcomes": dict(scores)}
+    if protocol:
+        result["interaction_version"] = protocol
+    return result
 
 
 def load_rows(directory: Path) -> list[Row]:
@@ -297,6 +312,9 @@ def report(directory: Path, pilot: bool, *, sample: bool = False) -> Row:
         raise ValueError("评分版本不同")
     reviewed_rows(cases, rows, manifest["ledger"], version)
     results = paired(rows)
+    legacy = object()  # 只允许两边都未登记的完整历史批次，显式 null 不算旧版。
+    if manifest.get("interaction_version", legacy) != results.get("interaction_version", legacy):
+        raise ValueError("清单与试次的局改交互协议不符")
     if not pilot:
         results["by_group"] = {
             p.stem: paired([r for r in rows if r["case_id"].startswith(f"biz-{p.stem}-")])["arms"]

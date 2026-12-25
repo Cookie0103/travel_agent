@@ -14,10 +14,10 @@ from backend.domain.room_choices import (
     recognized_room_choices,
 )
 from backend.domain.travel_request import (
-    PACE_ALIASES,
     RequestPatch,
     Text,
     TravelRequest,
+    pace_constraint,
     pace_of,
     trip_segments,
 )
@@ -210,7 +210,7 @@ def pace_options() -> tuple[ChoiceOption, ...]:
 
 
 def without_pace(values: tuple[str, ...]) -> tuple[str, ...]:
-    return tuple(text for text in values if text.removeprefix("节奏：").strip() not in PACE_ALIASES)
+    return tuple(text for text in values if pace_constraint(text) is None)
 
 
 def pace_patch(request: TravelRequest, value: str) -> RequestPatch:
@@ -482,7 +482,7 @@ _CLOCK_LABEL = re.compile(r"(?:[01]?\d|2[0-3])[:：][0-5]\d")
 def recognized_constraint_group(text: str) -> str | None:
     """复用卡片及房型词表识别结构化约束。"""
     text = text.strip()
-    if text.removeprefix("节奏：").strip() in PACE_ALIASES:
+    if pace_constraint(text) is not None:
         return "pace"
     if (room := canonical_choice(text)) is not None:
         return next(group for group, values in ROOM_CHOICES.items() if room in values)

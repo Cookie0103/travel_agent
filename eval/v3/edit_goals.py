@@ -3,7 +3,7 @@
 import re
 from collections import Counter
 from collections.abc import Mapping
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -119,6 +119,31 @@ def achieved(goal: EditGoal, old: Place | None, new: Place | None) -> bool:
     return True
 
 
+def in_target(item: PlanItem, target: date, check: DraftDiffCheck) -> bool:
+    start = item.start.astimezone(TOKYO)
+    midpoint = start + (item.end.astimezone(TOKYO) - start) / 2
+    part = "morning" if midpoint.hour < 12 else "afternoon" if midpoint.hour < 18 else "evening"
+    return start.date() == target and part == check.part
+
+
+def target_items(
+    check: DraftDiffCheck,
+    goal: EditGoal,
+    target: date,
+    items: tuple[PlanItem, ...],
+    places: Mapping[UUID, Place],
+) -> list[PlanItem]:
+    # “减掉一个点”未授权代选。按可改项目数判歧义，途经车站不构成第二个景点。
+    eligible = _DINING if goal == "ramen_dinner" else SIGHTSEEING_CATEGORIES
+    if goal == "rest_stop":
+        eligible = eligible | {"cafe", "coffee_shop"}
+    return [
+        i
+        for i in items
+        if in_target(i, target, check) and places[i.place_evidence_id].category in eligible
+    ]
+
+
 def edit_goal(
     check: DraftDiffCheck, text: str, baseline: Snapshot | None, final: Snapshot | None
 ) -> tuple[Literal["pass", "fail", "unknown"], str]:
@@ -149,21 +174,9 @@ def edit_goal(
     ):
         return "fail", "before_requested_start"
 
-    def in_target(item: PlanItem) -> bool:
-        start = item.start.astimezone(TOKYO)
-        midpoint = start + (item.end.astimezone(TOKYO) - start) / 2
-        part = "morning" if midpoint.hour < 12 else "afternoon" if midpoint.hour < 18 else "evening"
-        return start.date() == target and part == check.part
-
-    if any(not in_target(item) or item.locked for item in (*removed, *added)):
+    if any(not in_target(item, target, check) or item.locked for item in (*removed, *added)):
         return "fail", "wrong_target"
-    # “减掉一个点”未授权代选。按可改项目数判歧义，途经车站不构成第二个景点。
-    eligible = _DINING if goal == "ramen_dinner" else SIGHTSEEING_CATEGORIES
-    if goal == "rest_stop":
-        eligible = eligible | {"cafe", "coffee_shop"}
-    candidates = sum(
-        in_target(i) and places[i.place_evidence_id].category in eligible for i in before
-    )
+    candidates = len(target_items(check, goal, target, before, places))
     if candidates > 1:
         return "fail", "ambiguous_target"
     if removed and added and (removed[0].start, removed[0].end) != (added[0].start, added[0].end):

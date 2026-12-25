@@ -23,6 +23,7 @@ from backend.domain.itinerary import (
     ValidationCheck,
     ValidationReport,
 )
+from backend.domain.itinerary_revision import _scope_window, _slot, _within, paired_visits
 from backend.domain.opening_hours import TOKYO
 from backend.domain.place_interests import interest_checks
 from backend.domain.plans import stays_of
@@ -165,6 +166,8 @@ def constraint_checks(request: TravelRequest, measured: set[str]) -> list[Valida
                 ),
                 None,
             )
+        if paired_visits(text) and text in hard and request.start_date and request.end_date:
+            continue  # 时段数量由 sightseeing_checks 单独核验
         if group is not None:
             pending = (
                 text in hard
@@ -217,6 +220,39 @@ def sightseeing_checks(
         incomplete = {request.start_date, request.end_date} | {
             segment.arrive for segment in trip_segments(request)[1:]
         }
+        # 显式数量优先于平均密度建议。按与后续局改一致的东京时段中点核对。
+        for phrase in request.hard_constraints:
+            if not (pair := paired_visits(phrase)):
+                continue
+            for part in pair:
+                window = _scope_window(part, request)
+                if window is None:
+                    checks.append(
+                        check(
+                            "visit_times",
+                            "unknown",
+                            "pace_warning",
+                            f"{part}不在当前日期范围内，请核对。",
+                        )
+                    )
+                    continue
+                day = window[0].date()
+                incomplete.add(day)
+                count = sum(
+                    p is not None
+                    and p.category.strip().casefold() in SIGHTSEEING_CATEGORIES
+                    and _within(_slot(item, {}), window)
+                    for item, p in zip(proposal.items, places, strict=True)
+                )
+                if count != 1:
+                    checks.append(
+                        check(
+                            f"day:{day.isoformat()}",
+                            "unknown",
+                            "pace_warning",
+                            f"{part}明确要求 1 个景点，当前可核实 {count} 个。请核对该时段。",
+                        )
+                    )
         minimum = {"慢节奏": 2, "标准": 4, "特种兵": 6}.get(pace)
         if minimum is not None:
             # 空白完整日按区间汇总，工作量只随项目/段数增长，不随无上限日期跨度增长。

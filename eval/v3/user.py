@@ -37,6 +37,7 @@ from eval.v3.cases import (
     Step,
     V3Case,
 )
+from eval.v3.edit_observation import scoped_edits
 from eval.v3.facts import (
     Snapshot,
     hotel_presentations,
@@ -72,6 +73,7 @@ class ScriptResult:
     context: RunContext | None = None
     sessions: list[RunContext] = field(default_factory=list)
     before_steps: dict[int, Snapshot] = field(default_factory=dict)
+    after_edits: dict[int, Snapshot] = field(default_factory=dict)
     step_requests: list[tuple[int, TravelRequest]] = field(default_factory=list)
     step_saved_plans: list[tuple[int, bool]] = field(default_factory=list)
     card_payloads: list[dict[str, object]] = field(default_factory=list)
@@ -191,6 +193,8 @@ class ScriptRunner:
         self.before_steps = {
             check.after_step for check in case.checks if isinstance(check, DraftDiffCheck)
         }
+        self.edit_steps = {check.after_step for check in scoped_edits(case)}
+        self.last_edit = 0
         self.through_step = max(
             (
                 check.through_step
@@ -237,6 +241,7 @@ class ScriptRunner:
         self.fresh = True
         self.picks.clear()
         self.skipped.clear()
+        self.last_edit = 0
 
     async def switch_user(self, label: str) -> None:
         if label not in self.result.users:
@@ -251,6 +256,7 @@ class ScriptRunner:
         self.fresh = True
         self.picks.clear()
         self.skipped.clear()
+        self.last_edit = 0
 
     async def run(self) -> ScriptResult:
         try:
@@ -263,7 +269,11 @@ class ScriptRunner:
                     and len(self.case.user_script) not in self.skipped
                 ):
                     return self.result  # 末步已确认，不回放之前跳过的选店或补齐提示。
-                if await self.finish_script() and not self.case.requires_draft:
+                if (
+                    await self.finish_script()
+                    and not self.case.requires_draft
+                    and not self.last_edit
+                ):
                     await self.extra_turns()
         except StepUnavailable as error:
             self.result.step_unavailable = self.step_number
@@ -288,6 +298,14 @@ class ScriptRunner:
                     return True
             if number in self.before_steps:
                 self.result.before_steps[number] = snapshot
+        completed = await self.perform(number, action, step)
+        if completed and number in self.edit_steps and number not in self.skipped:
+            # 必须在后续脚本或补答之前取证，后来的修复不能倒算成本轮成功。
+            self.result.after_edits[number] = await read_snapshot(self.business, self.context)
+            self.last_edit = number
+        return completed
+
+    async def perform(self, number: int, action: str, step: Step) -> bool:
         match action:
             case "say":
                 assert step.say is not None
@@ -444,7 +462,8 @@ class ScriptRunner:
         for cycle in range(1, 4):
             acted = False
             self.replaying = True
-            for number in sorted(self.skipped):
+            # 局改后不再代用户追认旧提示、点默认表单或授权整稿重排。保留后续显式步骤。
+            for number in sorted(n for n in self.skipped if n > self.last_edit):
                 step = self.skipped.pop(number)
                 if not await self.step(number, step.action, step):
                     return False
@@ -456,7 +475,7 @@ class ScriptRunner:
                     acted = True
             self.replaying = False
             self.step_number = 0
-            if self.case.requires_draft and tails < 2:
+            if self.case.requires_draft and tails < 2 and not self.last_edit:
                 try:
                     tail = await self.tail_action()
                 except StepUnavailable:

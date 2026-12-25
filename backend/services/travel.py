@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.adapters.live_data import LiveData
 from backend.domain.booking import Booking
+from backend.domain.catalog import Place
 from backend.domain.commerce_market import ScoringMarket
 from backend.domain.conversation import (
     ConversationState,
@@ -19,7 +20,7 @@ from backend.domain.conversation import (
     Task,
     conversation_view,
 )
-from backend.domain.draft_edits import edit_goal, edit_items
+from backend.domain.draft_edits import edit_anchor, edit_goal, edit_items, local_edit_only
 from backend.domain.evidence import EvidenceKind, EvidenceRecord
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalDataError
@@ -219,9 +220,12 @@ class TravelService:
             ):
                 try:
                     ids = draft.content.proposal(current.revision).evidence_ids()
+                    resolved: list[EvidenceRecord] = []
                     for offset in range(0, len(ids), 50):
-                        await resolve_records(
-                            db, context, current, ids[offset : offset + 50], observed_at
+                        resolved.extend(
+                            await resolve_records(
+                                db, context, current, ids[offset : offset + 50], observed_at
+                            )
                         )
                     pending_draft = draft.model_dump(
                         mode="json",
@@ -241,6 +245,17 @@ class TravelService:
                             and (goal := edit_goal(source.user_text or ""))
                         ):
                             pending_draft["edit_items"] = edit_items(goal, current, draft.content)
+                            # 仅使用已经解析的可信证据，禁止为补全锚点产生外部查询。
+                            facts = {}
+                            for r in resolved:
+                                if r.kind == "place" and r.status == "verified":
+                                    try:
+                                        facts[r.evidence_id] = Place.model_validate(r.value)
+                                    except ValidationError:
+                                        continue  # 真实地图落库可能只有 ID，未知时交给原校验链。
+                            pending_draft["edit_anchor"] = edit_anchor(
+                                goal, current, draft.content, facts
+                            )
                 except ServiceError:
                     pass  # 旧草稿不作为当前断点；正式历史仍可由用户API读取。
             booking_rows = await bookings.for_session(db, context.user_id, context.session_id)
@@ -612,6 +627,26 @@ class TravelService:
                     "若手填字段缺少明确依据，请说明未更新，勿重复提交。"
                 )
             raise ServiceError(422, "validation", message, "request_merge_invalid") from None
+        if changed and source == "conversation":
+            # 在会话锁内依据原话和未确认原稿判定，模型声明 explicit_fields 不能扩大权限。
+            turn = await runs.owned(db, context.user_id, context.run_id)
+            if (
+                turn
+                and turn.session_id == context.session_id
+                and local_edit_only(turn.user_text or "")
+                and (pending := await plans.latest_draft(db, context))
+            ):
+                draft = PlanDraft.model_validate(pending.payload)
+                if draft.request_revision == current.revision and draft.expires_at > datetime.now(
+                    UTC
+                ):
+                    raise ServiceError(
+                        422,
+                        "blocked",
+                        f"本轮只允许局部修改，旅行条件未写入。沿用请求版本 {current.revision} "
+                        "和原草稿，仅核对相邻路线并按原授权提交局部修改，勿重试更新全程条件。",
+                        "local_edit_only",
+                    )
         if changed:
             await travel.update_request(
                 db, row, updated, invalidated_kinds(changed), context.run_id
@@ -623,7 +658,14 @@ class TravelService:
             if not (
                 source == "conversation"
                 and sources.get(name) == "user_form"
-                and name not in changed
+                and (
+                    name not in changed
+                    or (
+                        name in {"hard_constraints", "soft_constraints"}
+                        # 来源按字段保存。仍有手填条目时，下一轮也需要明确授权。
+                        and set(getattr(current, name)).intersection(getattr(updated, name))
+                    )
+                )
             ):
                 new_sources[name] = source
         for name in accepted.clear:

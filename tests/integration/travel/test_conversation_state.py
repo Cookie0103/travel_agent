@@ -999,3 +999,88 @@ def test_old_writer_revision_cannot_resurrect_untrusted_hotel_location(
             )  # 原文保留，但不冒充当前有效值。
 
     runner.run(exercise())
+
+
+def test_pace_change_keeps_other_manual_constraints_protected_across_turns(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+) -> None:
+    runner, travel, context = travel_setup
+
+    async def exercise() -> None:
+        await travel.patch_request(
+            context,
+            RequestPatch.model_validate(
+                {
+                    "expected_revision": 1,
+                    "set": {
+                        "hard_constraints": ["节奏：慢节奏", "不登山"],
+                        "soft_constraints": ["摄影"],
+                    },
+                }
+            ),
+        )
+        turn = await create_run(travel, context, "这次按特种兵排。")
+        changed = await TravelToolExecutor(travel).execute(
+            turn,
+            "update_travel_request",
+            {"expected_revision": 2, "set": {"soft_constraints": ["特种兵", "温泉"]}},
+        )
+        assert not changed.code, changed
+        current = await travel.get_request_view(turn)
+        assert pace_of(current) == "特种兵" and "不登山" in current.hard_constraints
+        assert current.soft_constraints == ("摄影",)
+        assert current.field_sources["hard_constraints"] == "user_form"
+        await finish(travel, turn)
+        next_turn = await create_run(travel, context, "接着排吧。")
+        await TravelToolExecutor(travel).execute(
+            next_turn,
+            "update_travel_request",
+            {
+                "expected_revision": current.revision,
+                "set": {"hard_constraints": ["允许登山"]},
+                "remove_hard_constraints": ["不登山"],
+            },
+        )
+        retained = await travel.get_request_view(next_turn)
+        assert retained.hard_constraints == current.hard_constraints
+        assert pace_of(retained) == "特种兵"
+
+    runner.run(exercise())
+
+
+@pytest.mark.parametrize("echo", [True, False])
+def test_visits_preserve_manual_room_and_other_conditions_in_pg(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    echo: bool,
+) -> None:
+    runner, travel, context = travel_setup
+
+    async def exercise() -> None:
+        await travel.patch_request(
+            context,
+            RequestPatch.model_validate(
+                {"expected_revision": 1, "set": {"hard_constraints": ["床型：大床", "不登山"]}}
+            ),
+        )
+        phrase = "第二天上午和下午各一个景点"
+        turn = await create_run(travel, context, phrase + "。")
+        result = await TravelToolExecutor(travel).execute(
+            turn,
+            "update_travel_request",
+            {"expected_revision": 2, "set": {"hard_constraints": [phrase]} if echo else {}},
+        )
+        assert not result.code, result
+        current = await travel.get_request_view(turn)
+        assert set(current.hard_constraints) == {"床型：大床", "不登山", phrase}
+        assert current.field_sources["hard_constraints"] == "user_form"
+        await finish(travel, turn)
+        more = await create_run(travel, context, "继续吧。")
+        await TravelToolExecutor(travel).execute(
+            more,
+            "update_travel_request",
+            {"expected_revision": current.revision, "set": {}, "room_preferences": {"bed": "twin"}},
+        )
+        retained = await travel.get_request_view(more)
+        assert retained.hard_constraints == current.hard_constraints
+
+    runner.run(exercise())

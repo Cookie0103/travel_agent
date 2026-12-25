@@ -90,6 +90,7 @@ from eval.core.state import prepare_state, snapshot
 from eval.grading.claims import ClaimFacts
 from eval.grading.memory_metrics import memory_scores, proposal_failures
 from eval.v3.cases import ROOT, DraftDiffCheck, RequestFieldCheck, V3Case, load_cases
+from eval.v3.edit_observation import INTERACTION_VERSION, edit_observations
 from eval.v3.facts import (
     Snapshot,
     draft_coverage,
@@ -802,6 +803,7 @@ async def run_trial(
         judge=judge,
         transcript=transcript,
         cache=cache_totals(usage) if config.live else None,
+        after_edits=result.after_edits,
     )
     row.update(card_clicks=result.card_clicks, form_submissions=result.form_submissions)
     if monitor_delivery:
@@ -871,6 +873,7 @@ def trial_row(
     judge: dict[str, object] | None = None,
     transcript: str | None = None,
     cache: dict[str, object] | None = None,
+    after_edits: Mapping[int, Snapshot] | None = None,
 ) -> dict[str, object]:
     turns: list[TurnObs] = list(observation.turns)
     return {
@@ -879,6 +882,8 @@ def trial_row(
         "trial": repeat,
         "repeat": repeat,
         "scoring_version": SCORING_VERSION,
+        "interaction_version": INTERACTION_VERSION,
+        "edit_observations": edit_observations(case, observation, after_edits or {}),
         "status": "passed" if score.success else "failed",
         "success": score.success,
         "first_pass": score.success
@@ -971,6 +976,8 @@ def holdout_row(row: dict[str, object]) -> dict[str, object]:
         "case_id",
         "category",
         "seed_id",
+        "scoring_version",
+        "interaction_version",
         "trial",
         "repeat",
         "success",
@@ -1519,6 +1526,10 @@ def run_main(
         if previous.get("scoring_version") != SCORING_VERSION:
             print("拒绝续跑：评分口径已更改，保留原始结果并新开评测")
             return 2
+        # 节奏解释也会改变非局改题的事实和后续脚本。不能按题型绕过协议核对。
+        if previous.get("interaction_version") != INTERACTION_VERSION:
+            print("拒绝续跑：局改交互协议已更改，保留原始结果并新开评测")
+            return 2
         if (previous.get("case_split") == "holdout") != holdout:
             print("拒绝续跑：盲测和公开评测不能混用")
             return 2
@@ -1560,6 +1571,13 @@ def run_main(
             print(f"拒绝续跑：{mismatch}{hint}")
             return 2
         old_rows = read_rows(directory)
+        if any(
+            row.get("interaction_version") != INTERACTION_VERSION
+            or row.get("scoring_version") != SCORING_VERSION
+            for row in old_rows
+        ):
+            print("拒绝续跑：试次与清单的交互协议或评分口径不符")
+            return 2
         run_name = str(previous.get("run_name", directory.name))
         if paid_stage is not None:
             # 结果先落盘。若上次还没同步阶段计数就中断，只补计数，不重新付费。
@@ -1663,6 +1681,7 @@ def run_main(
     manifest: dict[str, object] = {
         **previous,
         "scoring_version": SCORING_VERSION,
+        "interaction_version": INTERACTION_VERSION,
         "run_name": run_name,
         "live": args.live,
         "local_model": args.local_model,

@@ -70,6 +70,18 @@ def limited_edit_target(text: str) -> str | None:
     return clause if prefix else None
 
 
+_VISIT_PAIR = re.compile(
+    r"(第(?:[1-9]\d?|[一二三四五六七八九十])天)(上午|下午|晚上)(?:、|和|及)?(上午|下午|晚上)各(?:安排|去|排)?[一1]个景点"
+)
+
+
+def paired_visits(text: str) -> tuple[str, str] | None:
+    """精确双时段约束，不从一般偏好推断数量。"""
+    if (match := _VISIT_PAIR.fullmatch(text)) and match[2] != match[3]:
+        return match[1] + match[2], match[1] + match[3]
+    return None
+
+
 def _scope_window(target: str, request: TravelRequest) -> tuple[datetime, datetime] | None:
     if request.start_date is None or request.end_date is None:
         return None

@@ -13,6 +13,8 @@ import pytest
 from backend.domain.execution import RunContext
 from backend.providers.claude_agent import live
 from eval.v3 import phase2_split, run
+from eval.v3.edit_observation import INTERACTION_VERSION
+from eval.v3.score import SCORING_VERSION
 
 SENSITIVE = "自制盲测正文标记"
 
@@ -90,6 +92,8 @@ def test_holdout_results_only_keep_outcomes_and_resume_metadata() -> None:
         "success": False,
         "first_pass": False,
         "paid_stage": "D",
+        "scoring_version": SCORING_VERSION,
+        "interaction_version": INTERACTION_VERSION,
         "infra_error": None,
         "turns": [{"user": SENSITIVE, "answer": SENSITIVE}],
         "reason": SENSITIVE,
@@ -105,6 +109,8 @@ def test_holdout_results_only_keep_outcomes_and_resume_metadata() -> None:
     }
     redacted = run.holdout_row(raw)
     assert redacted["failed_check_ids"] == ["failed"]
+    assert redacted["scoring_version"] == SCORING_VERSION
+    assert redacted["interaction_version"] == INTERACTION_VERSION
     assert redacted["conditional_reply_predicates"] == [["tail:no_draft"]]
     assert "cost_cny" not in redacted and "turns" not in redacted
     assert SENSITIVE not in repr(redacted)

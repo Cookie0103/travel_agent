@@ -413,6 +413,7 @@ PACE_ALIASES: dict[str, Pace] = {
     "标准": "标准",
     "标准节奏": "标准",
     "正常": "标准",
+    "正常节奏": "标准",
     "慢节奏": "慢节奏",
     "轻松": "慢节奏",
     "佛系": "慢节奏",
@@ -421,12 +422,18 @@ PACE_ALIASES: dict[str, Pace] = {
 }
 
 
+def pace_constraint(text: str) -> Pace | None:
+    """只认独立的规范值或带标签的有限别名，不从任意约束中截取关键词。"""
+    key = text.strip().replace(":", "：")
+    return PACE_ALIASES.get(key.removeprefix("旅行节奏：").removeprefix("节奏：").strip())
+
+
 def pace_of(request: TravelRequest) -> Pace | None:
-    """仅识别确认过的规范值及有限别名，硬条件优先，不推测任意自由文本。"""
-    for text in (*request.hard_constraints, *request.soft_constraints):
-        pace = PACE_ALIASES.get(text.removeprefix("节奏：").strip())
-        if pace:
-            return pace
+    """硬条件优先。同一列表中有历史重复键时取最后一次追加的值。"""
+    for values in (request.hard_constraints, request.soft_constraints):
+        for text in reversed(values):
+            if pace := pace_constraint(text):
+                return pace
     return None
 
 

@@ -24,6 +24,7 @@ from eval.core.guard import refuse_live_under_pytest
 from eval.v3.business_report import ARMS, POLICIES, load_rows, report, reviewed_rows, schedule
 from eval.v3.business_suite import LOCK, audit, file_hash, inputs, locked
 from eval.v3.cases import ROOT, V3Case
+from eval.v3.edit_observation import INTERACTION_VERSION
 from eval.v3.feasibility import check_cases
 from eval.v3.run import (
     PROMPT_ENV,
@@ -89,6 +90,7 @@ def execute(
     expected = dict(
         git_sha=head,
         scoring_version=SCORING_VERSION,
+        interaction_version=INTERACTION_VERSION,
         model="deepseek-flash",
         profile="human",
         live=True,

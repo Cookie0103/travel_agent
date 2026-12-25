@@ -7,8 +7,11 @@ from uuid import UUID
 from backend.domain.catalog import CATEGORIES, SIGHTSEEING_CATEGORIES, Place, inferred_indoor
 from backend.domain.itinerary import ItineraryProposal, ProposedItem, ValidationCheck
 from backend.domain.itinerary_revision import (
+    _DATE,
+    _KEEP_REST,
     _MEAL,
     _MEAL_WINDOWS,
+    _ONLY_CHANGE,
     _scope_window,
     _slot,
     _within,
@@ -31,11 +34,17 @@ class EditGoal:
     categories: frozenset[str]
     cafe: bool
     ramen: bool
+    keep_note: bool
+    exclusive_name: str
 
 
 def edit_goal(text: str) -> EditGoal | None:
     target = limited_edit_target(text)
-    if not target or target in {"住宿", "酒店"} or "重排" in text:
+    if (
+        not target
+        or target in {"住宿", "酒店"}
+        or "重排" in re.sub(r"(?:不要|不用|不必|别|禁止)(?:再)?重排", "", text)
+    ):
         return None
     meal = _MEAL.search(target)
     # 单项动作才适用。纯时间调整、整日重排和更换酒店仍沿用原范围检查。
@@ -55,6 +64,10 @@ def edit_goal(text: str) -> EditGoal | None:
         categories.add("aquarium")
     if "咖啡馆" in requirement:
         categories.update(("cafe", "coffee_shop"))
+    exclusive = re.search(
+        r"(?:换成|改成|改为|换为)([^，。；！？,;!?]{1,60})[，。；！？,;!?].{0,45}?(?:只去这家|仅限这家|只接受这家)",
+        text,
+    )
     return EditGoal(
         target,
         remove,
@@ -63,6 +76,28 @@ def edit_goal(text: str) -> EditGoal | None:
         frozenset(categories),
         "咖啡馆" in goal,
         bool(re.search("拉面|拉麵|ラーメン|ramen", requirement)),
+        bool(
+            re.search(
+                r"(?:^|[。，,！；;])(?:请)?(?:(?:沿用|保留|保持)(?:原来|原有|原|之前)?的?(?:(?:起止)?(?:时间|时刻|时段)(?:和|及|、))?备注|备注(?:也)?(?:保留|不变|别动|照旧))",
+                text,
+            )
+        ),
+        place_name_key(exclusive[1]) if exclusive and not remove else "",
+    )
+
+
+def local_edit_only(text: str) -> bool:
+    """用户只允许改某一项时，不得借全程条件更新使原稿失效。"""
+    if not (_ONLY_CHANGE.search(text) or _KEEP_REST.search(text)):
+        return False
+    goal = edit_goal(text)
+    return bool(
+        goal
+        and (
+            goal.meal
+            or _DATE.fullmatch(goal.target)
+            or re.fullmatch(r"(?:上午|下午|晚上)(?:的)?(?:景点|安排|活动)?", goal.target)
+        )
     )
 
 
@@ -105,6 +140,26 @@ def _slots(
         ):
             indices.append(i)
     return indices
+
+
+def edit_anchor(
+    goal: EditGoal, request: TravelRequest, content: PlanContent, places: dict[UUID, Place]
+) -> dict[str, object]:
+    """只发送已核实的匹配数和可用引用。未知、零项与多项严格分开。"""
+    indices = _slots(goal, request, content.proposal(request.revision), places)
+    if indices is None or len(indices) != 1:
+        return {"matches": None if indices is None else len(indices)}
+    i = indices[0]
+    target = content.items[i]
+    anchor: dict[str, object] = {"matches": 1, "locked": target.locked}
+    if not target.locked:
+        anchor["item_id"] = str(target.item_id)
+        for label, j in (("previous", i - 1), ("next", i + 1)):
+            if 0 <= j < len(content.items):
+                other = content.items[j]
+                if other.start.astimezone(TOKYO).date() == target.start.astimezone(TOKYO).date():
+                    anchor[label] = str(other.place_evidence_id)
+    return anchor
 
 
 def _satisfies(goal: EditGoal, place: Place) -> bool:
@@ -161,8 +216,10 @@ def check_edit_goal(
         and not old
         and not goal.remove
     )
-    if not insert and len(old) != 1:
-        return reject("ambiguous", "原稿中未找到唯一可改项目，请先让用户明确日期、时段或项目。")
+    if not insert and not old:
+        return reject("absent", "原稿指定时段没有对应项目。请核对原时段，未经允许不要新增项目。")
+    if len(old) > 1:
+        return reject("ambiguous", f"指定时段有{len(old)}个匹配项，请先让用户明确要改的项目。")
     if len(new) != (0 if goal.remove else 1):
         return reject("action", "必须按要求删除或替换指定的一项，不能用其他动作代替。")
     if new:
@@ -174,12 +231,18 @@ def check_edit_goal(
             for i in before.items
         ):
             return reject("same_place", "请更换为不同地点，重新查询同一地点不能算替换。")
+        if goal.exclusive_name and goal.exclusive_name not in {
+            place_name_key(n) for n in (place.name, *place.aliases)
+        }:
+            return reject("destination", "用户指定了唯一地点，请核实名称，不要擅自换成同类地点。")
         if not _satisfies(goal, place):
             return reject("category", "新地点证据不满足指定的类别、室内属性或拉面要求，请换候选。")
         if old:
             original = before.items[old[0]]
             if old != new or (original.start, original.end) != (candidate.start, candidate.end):
                 return reject("time", "请保留原位置与起止时刻，仅替换用户指定的地点。")
+            if goal.keep_note and original.note != candidate.note:
+                return reject("note", "用户要求保留原备注，请原样沿用。")
     left = tuple(v for i, v in enumerate(before.items) if i not in old)
     right = tuple(v for i, v in enumerate(after.items) if i not in new)
     index = (old or new)[0]

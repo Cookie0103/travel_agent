@@ -8,6 +8,7 @@ import pytest
 
 from eval.v3.business_report import ARMS, paired, read_traces, reviewed_rows, schedule
 from eval.v3.business_suite import locked
+from eval.v3.edit_observation import INTERACTION_VERSION
 from eval.v3.score import SCORING_VERSION
 
 
@@ -196,3 +197,81 @@ def test_delivery_gaps_do_not_double_count_failed_trials_or_change_scores() -> N
     assert gaps["facts-only"] == {"request": 4, "draft_checks": 1}
     assert gaps["b2"] == {"lodging": 1, "no_draft": 1, "request": 2}
     assert json.dumps(rows) == before
+
+
+def test_both_arms_must_use_the_same_interaction_protocol() -> None:
+    rows = samples()
+    cases = locked(True)[:2]
+    for row in rows:
+        if row["arm"] == ARMS[1]:
+            row["interaction_version"] = INTERACTION_VERSION
+    with pytest.raises(ValueError, match="交互协议"):
+        reviewed_rows(cases, rows, ["0", "0"], SCORING_VERSION)
+    with pytest.raises(ValueError, match="交互协议"):
+        paired(rows)
+    for row in rows:
+        row["interaction_version"] = INTERACTION_VERSION
+    reviewed_rows(cases, rows, ["0", "0"], SCORING_VERSION)
+    assert paired(rows)["interaction_version"] == INTERACTION_VERSION
+    rows[-1]["interaction_version"] = "future"
+    with pytest.raises(ValueError, match="交互协议"):
+        reviewed_rows(cases, rows, ["0", "0"], SCORING_VERSION)
+
+
+def test_legacy_interactions_can_be_recomputed_but_never_extended() -> None:
+    rows = samples()
+    cases = locked(True)[:2]
+    reviewed_rows(cases, rows, ["0", "0"], SCORING_VERSION)
+    assert "interaction_version" not in paired(rows)
+    with pytest.raises(ValueError, match="交互协议"):
+        reviewed_rows(cases, rows[:1], ["0", "0"], SCORING_VERSION, partial=True)
+    rows[0]["interaction_version"] = INTERACTION_VERSION
+    reviewed_rows(cases, rows[:1], ["0", "0"], SCORING_VERSION, partial=True)
+
+
+def test_business_manifest_and_each_row_must_agree_on_protocol(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from decimal import Decimal
+    from unittest.mock import Mock
+
+    from eval.v3 import business_report
+    from scripts.live import business
+
+    # 只走新批次清单生成。建库前截停，不能通过测试访问供应商。
+    directory = tmp_path / "run"
+    cases = locked(True)[:2]
+    budget = Mock()
+    budget.totals.return_value = (0, Decimal(0))
+    monkeypatch.setattr(business, "_database_url", Mock(return_value=Mock(host="127.0.0.1")))
+    monkeypatch.setattr(business, "git_sha", lambda: "test")
+    process = Mock()
+    process.run.return_value = Mock(returncode=0, stdout=b"")
+    monkeypatch.setattr(business, "subprocess", process)
+    monkeypatch.setattr(
+        business, "temporary_database", Mock(side_effect=RuntimeError("停在建库前"))
+    )
+    with pytest.raises(RuntimeError, match="停在建库前"):
+        business.execute(cases, directory, budget, Decimal(0), pilot=True, resume=False)
+    path = directory / "manifest.json"
+    manifest = json.loads(path.read_bytes())
+    assert manifest["interaction_version"] == INTERACTION_VERSION
+
+    monkeypatch.setattr(business_report, "locked", Mock(return_value=cases))
+    monkeypatch.setattr(business_report, "read_traces", Mock(return_value={}))
+    rows = samples()
+    monkeypatch.setattr(business_report, "load_rows", Mock(return_value=rows))
+    with pytest.raises(ValueError, match="交互协议"):
+        business_report.report(directory, True)
+    for row in rows:
+        row["interaction_version"] = INTERACTION_VERSION
+    assert business_report.report(directory, True)["interaction_version"] == INTERACTION_VERSION
+    del manifest["interaction_version"]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="交互协议"):
+        business_report.report(directory, True)
+    for row in rows:
+        del row["interaction_version"]
+    assert "interaction_version" not in business_report.report(directory, True)
+    with pytest.raises(ValueError, match="拒绝拼接"):
+        business.execute(cases, directory, budget, Decimal(0), pilot=True, resume=True)

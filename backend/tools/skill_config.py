@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, TypeAdapter
 
 from backend.adapters.evaluation_faults import is_eval_database
 from backend.domain.draft_feedback import FeedbackSignal
+from backend.domain.edit_recovery import Program
 from backend.domain.tool_facts import (
     EXPERIMENTAL_SKILLS,
     EvaluationSkillName,
@@ -37,6 +38,7 @@ class SkillConfig(BaseModel):
     pause_after_update: bool = False
     pause_reminder: str | None = Field(default=None, max_length=650)
 
+    edit_recovery: Program | None = Field(default=None, exclude_if=lambda v: v is None)
     stay_window: bool = False
     scoped_preview: bool = False
     evidence_preview: StrictBool | Literal["delta"] = Field(
@@ -74,6 +76,8 @@ class SkillConfig(BaseModel):
             return
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
+        if self.edit_recovery is not None and self != SkillConfig(edit_recovery=self.edit_recovery):
+            raise ValueError("局部改程候选不得混用其他实验配置")
         if self.shortcut_sha256 is not None and (
             self.shortcut_sha256 != REVIEWED_SHORTCUT or not self.only_stream()
         ):
@@ -166,6 +170,12 @@ class SkillConfig(BaseModel):
         return {str(signal): value for signal, value in parsed.items()}
 
     def versions(self) -> dict[str, str]:
+        if self.edit_recovery is not None:
+            return {
+                "edit_recovery": hashlib.sha256(
+                    self.edit_recovery.model_dump_json().encode()
+                ).hexdigest()
+            }
         if self.directory is None:
             return {}
         names = (*get_args(SkillName), *self.candidate_names())

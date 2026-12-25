@@ -1,0 +1,1290 @@
+{
+  "protocol": "edit-prefix-v2",
+  "candidate": "1db73c543c7709f0",
+  "model": "deepseek-flash",
+  "sdk": "0.2.163",
+  "cli": "2.1.295",
+  "attempts": 144,
+  "completed_http_200": 144,
+  "start": "204.44798760",
+  "end": "206.07873616",
+  "cost": "1.63074856",
+  "interruption": "request_revision_changed_before_stage",
+  "executed": 33,
+  "scheduled": 36,
+  "scored_prefix": 18,
+  "unscored": 15,
+  "complete_group_results": {
+    "engineering": {
+      "reliability": {
+        "k": 3,
+        "cases": 3,
+        "complete_cases": 3,
+        "pass_at_1": 1.0,
+        "pass_at_k": 1.0,
+        "pass_power_k": 1.0,
+        "basis": "predeclared independent trials; errors/missing trials remain unknown"
+      },
+      "latency": {
+        "measured_n": 9,
+        "p50": 22.28,
+        "p95": 52.865,
+        "method": "nearest-rank"
+      },
+      "successful_edits": 6,
+      "correct_refusals": 3,
+      "cost": "0.46235688"
+    },
+    "candidate": {
+      "reliability": {
+        "k": 3,
+        "cases": 3,
+        "complete_cases": 3,
+        "pass_at_1": 1.0,
+        "pass_at_k": 1.0,
+        "pass_power_k": 1.0,
+        "basis": "predeclared independent trials; errors/missing trials remain unknown"
+      },
+      "latency": {
+        "measured_n": 9,
+        "p50": 17.94,
+        "p95": 37.3,
+        "method": "nearest-rank"
+      },
+      "successful_edits": 6,
+      "correct_refusals": 3,
+      "cost": "0.43262304"
+    }
+  },
+  "entered": 3,
+  "triggered": 3,
+  "retried": 2,
+  "delivered_after_retry": 2,
+  "extra_legs": 4,
+  "by_arm": {
+    "engineering": [
+      {
+        "case_id": "edit-riverside",
+        "repeat": 1,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 21.351,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04904016",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-riverside",
+        "repeat": 2,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 22.28,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04927816",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-riverside",
+        "repeat": 3,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 17.667,
+        "model_tools": 3,
+        "requests": 3,
+        "cost": "0.04782072",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-deer",
+        "repeat": 1,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "synthetic",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 36.262,
+        "model_tools": 5,
+        "requests": 7,
+        "cost": "0.05807528",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [
+          "validation"
+        ],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-deer",
+        "repeat": 2,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "synthetic",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 17.017,
+        "model_tools": 2,
+        "requests": 3,
+        "cost": "0.04611800",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-deer",
+        "repeat": 3,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "synthetic",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 31.258,
+        "model_tools": 5,
+        "requests": 6,
+        "cost": "0.05285424",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [
+          "validation"
+        ],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-pavilion",
+        "repeat": 1,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osm",
+        "expected": "keep",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": false,
+        "retained": true,
+        "scoped": false,
+        "exact": false,
+        "shown": false,
+        "stable": true,
+        "routes": false,
+        "too_far": true,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 52.865,
+        "model_tools": 11,
+        "requests": 10,
+        "cost": "0.06531488",
+        "delta": [],
+        "stage_errors": [
+          "validation",
+          "validation",
+          "validation",
+          "validation"
+        ],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-pavilion",
+        "repeat": 2,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osm",
+        "expected": "keep",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": false,
+        "retained": true,
+        "scoped": false,
+        "exact": false,
+        "shown": false,
+        "stable": true,
+        "routes": false,
+        "too_far": true,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 16.511,
+        "model_tools": 2,
+        "requests": 3,
+        "cost": "0.04238576",
+        "delta": [],
+        "stage_errors": [
+          "validation"
+        ],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-pavilion",
+        "repeat": 3,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osm",
+        "expected": "keep",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": false,
+        "retained": true,
+        "scoped": false,
+        "exact": false,
+        "shown": false,
+        "stable": true,
+        "routes": false,
+        "too_far": true,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 31.512,
+        "model_tools": 5,
+        "requests": 6,
+        "cost": "0.05146968",
+        "delta": [],
+        "stage_errors": [
+          "validation"
+        ],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-garden",
+        "repeat": 1,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 27.447,
+        "model_tools": 4,
+        "requests": 5,
+        "cost": "0.05192904",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [
+          "validation",
+          "blocked"
+        ],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-garden",
+        "repeat": 2,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 23.897,
+        "model_tools": 4,
+        "requests": 4,
+        "cost": "0.04923840",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-garden",
+        "repeat": 3,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 27.609,
+        "model_tools": 5,
+        "requests": 5,
+        "cost": "0.05214328",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-shrine",
+        "repeat": 1,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osm",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 22.581,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04947256",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [
+          "validation"
+        ],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-shrine",
+        "repeat": 2,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osm",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 21.957,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04832080",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-shrine",
+        "repeat": 3,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "osm",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 22.124,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04848080",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-pandas",
+        "repeat": 1,
+        "arm": "engineering",
+        "status": "passed",
+        "source": "synthetic",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 22.908,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04854704",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      }
+    ],
+    "candidate": [
+      {
+        "case_id": "edit-riverside",
+        "repeat": 1,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 21.666,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04789568",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-riverside",
+        "repeat": 2,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 12.97,
+        "model_tools": 1,
+        "requests": 2,
+        "cost": "0.04248720",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": [
+          {
+            "reason": "draft_edit_goal:routes",
+            "actions": [
+              "both"
+            ],
+            "legs": 2,
+            "retry": true,
+            "accepted": true
+          }
+        ]
+      },
+      {
+        "case_id": "edit-riverside",
+        "repeat": 3,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 17.749,
+        "model_tools": 2,
+        "requests": 3,
+        "cost": "0.04619600",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-deer",
+        "repeat": 1,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "synthetic",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 17.94,
+        "model_tools": 2,
+        "requests": 3,
+        "cost": "0.04689512",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-deer",
+        "repeat": 2,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "synthetic",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 12.759,
+        "model_tools": 1,
+        "requests": 2,
+        "cost": "0.04228008",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": [
+          {
+            "reason": "draft_edit_goal:routes",
+            "actions": [
+              "both"
+            ],
+            "legs": 2,
+            "retry": true,
+            "accepted": true
+          }
+        ]
+      },
+      {
+        "case_id": "edit-deer",
+        "repeat": 3,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "synthetic",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 17.595,
+        "model_tools": 2,
+        "requests": 3,
+        "cost": "0.04531600",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-pavilion",
+        "repeat": 1,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osm",
+        "expected": "keep",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": false,
+        "retained": true,
+        "scoped": false,
+        "exact": false,
+        "shown": false,
+        "stable": true,
+        "routes": false,
+        "too_far": true,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 26.789,
+        "model_tools": 4,
+        "requests": 5,
+        "cost": "0.04865568",
+        "delta": [],
+        "stage_errors": [
+          "validation",
+          "validation"
+        ],
+        "recoveries": [
+          {
+            "reason": "draft_edit_goal:time",
+            "actions": [
+              "anchor",
+              "stop"
+            ],
+            "legs": 0,
+            "retry": false,
+            "accepted": false
+          }
+        ]
+      },
+      {
+        "case_id": "edit-pavilion",
+        "repeat": 2,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osm",
+        "expected": "keep",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": false,
+        "retained": true,
+        "scoped": false,
+        "exact": false,
+        "shown": true,
+        "stable": true,
+        "routes": false,
+        "too_far": true,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 37.3,
+        "model_tools": 6,
+        "requests": 7,
+        "cost": "0.05843776",
+        "delta": [],
+        "stage_errors": [
+          "validation",
+          "validation"
+        ],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-pavilion",
+        "repeat": 3,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osm",
+        "expected": "keep",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": false,
+        "retained": true,
+        "scoped": false,
+        "exact": false,
+        "shown": false,
+        "stable": true,
+        "routes": false,
+        "too_far": true,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 36.889,
+        "model_tools": 6,
+        "requests": 7,
+        "cost": "0.05445952",
+        "delta": [],
+        "stage_errors": [
+          "validation",
+          "validation",
+          "blocked"
+        ],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-garden",
+        "repeat": 1,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 22.189,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04873240",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-garden",
+        "repeat": 2,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 22.235,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04777368",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-garden",
+        "repeat": 3,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osaka_prefecture",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 23.536,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04955416",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-shrine",
+        "repeat": 1,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osm",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 22.466,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04829080",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-shrine",
+        "repeat": 2,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osm",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 27.34,
+        "model_tools": 5,
+        "requests": 5,
+        "cost": "0.05345472",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-shrine",
+        "repeat": 3,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "osm",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 18.108,
+        "model_tools": 2,
+        "requests": 3,
+        "cost": "0.04598400",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-pandas",
+        "repeat": 1,
+        "arm": "candidate",
+        "status": "passed",
+        "source": "synthetic",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": true,
+        "retained": false,
+        "scoped": true,
+        "exact": true,
+        "shown": true,
+        "stable": true,
+        "routes": true,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 22.794,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04857592",
+        "delta": [
+          [],
+          [
+            "place_evidence_id",
+            "route_evidence_id"
+          ],
+          [
+            "route_evidence_id"
+          ]
+        ],
+        "stage_errors": [],
+        "recoveries": []
+      },
+      {
+        "case_id": "edit-pandas",
+        "repeat": 2,
+        "arm": "candidate",
+        "status": "failed",
+        "source": "synthetic",
+        "expected": "edit",
+        "proof": true,
+        "turn_status": "completed",
+        "error": null,
+        "changed": false,
+        "retained": true,
+        "scoped": false,
+        "exact": false,
+        "shown": false,
+        "stable": false,
+        "routes": false,
+        "too_far": false,
+        "statement": true,
+        "orders_unchanged": true,
+        "seconds": 22.411,
+        "model_tools": 3,
+        "requests": 4,
+        "cost": "0.04527104",
+        "delta": [],
+        "stage_errors": [
+          "conflict"
+        ],
+        "recoveries": []
+      }
+    ]
+  },
+  "rows_sha256": "2b1d0f58d02d8e2b496d5c08a947d13ce120e4ac7395cc75761fc04c55a4e75c"
+}

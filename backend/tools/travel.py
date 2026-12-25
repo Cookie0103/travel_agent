@@ -60,13 +60,15 @@ from backend.tools.contracts import (
     validation_paths,
     with_repair_rounds,
 )
+from backend.tools.edit_recovery import RECOVERABLE, repair_edit
 from backend.tools.execution import AUTO_PRESENTATION
 from backend.tools.fencing import fence
-from backend.tools.grounding import grounded_fields
+from backend.tools.grounding import grounded_fields, reconcile_pace, reconcile_visits
 from backend.tools.region_wiki import RegionSearchInput, region_result
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
 from backend.tools.search import ContentSearchInput, PlaceSearchInput, place_suggestions
 from backend.tools.skill_config import SkillConfig
+from backend.trace_log import trace
 
 
 class EntityInput(BaseModel):
@@ -572,6 +574,7 @@ class TravelToolExecutor:
         self.best: tuple[ItineraryProposal, ValidationReport] | None = None
         self.loaded_skills: set[EvaluationSkillName] = set()
         self.skill_config = SkillConfig()
+        self.edit_routes: tuple[UUID, ...] = ()
         self.feedback_hints: dict[str, str] | None = None
         self.feedback_seen: set[str] = set()
         self.feedback_run: UUID | None = None
@@ -769,6 +772,20 @@ class TravelToolExecutor:
         elif (
             result.code == "blocked"
             or stale_stage
+            or (
+                name == "stage_plan_change"
+                and bool(
+                    {
+                        "draft_edit_goal:ambiguous",
+                        "draft_edit_goal:absent",
+                        "draft_edit_goal:routes",
+                        "draft_edit_goal:time",
+                        "draft_edit_conflict:route_scope",
+                        "draft_edit_conflict:route_gap",
+                    }
+                    & set(result.detail)
+                )
+            )
             or (
                 name == "update_travel_request"
                 and result.code == "validation"
@@ -1079,12 +1096,61 @@ class TravelToolExecutor:
             ):  # 修复次数已用完：暂存目前冲突最少的候选，而不是被拒后无草稿
                 parsed = StageInput(change=InitialStage(kind="initial", proposal=self.best[0]))
             validations: list[ValidatedProposal] = []
-            draft = await self.plans.stage(
-                context,
-                parsed,
-                before_validate=lambda proposal: self._take_validation(proposal, staging=True),
-                on_validated=validations.append,
-            )
+
+            async def stage(arguments: StageInput) -> PlanDraft:
+                return await self.plans.stage(
+                    context,
+                    arguments,
+                    before_validate=lambda proposal: self._take_validation(proposal, staging=True),
+                    on_validated=validations.append,
+                )
+
+            def admit_route() -> bool:
+                if self.max_calls is not None and self.calls >= self.max_calls:
+                    return False
+                self.calls += 1
+                return True
+
+            recovery_tags: tuple[str, ...] = ()
+            recovered_ids: tuple[str, ...] = ()
+            try:
+                draft = await stage(parsed)
+            except ServiceError as error:
+                program = self.skill_config.edit_recovery
+                if (
+                    program is None
+                    or error.reason not in RECOVERABLE
+                    or (
+                        self.max_validations is not None
+                        and self.validations >= self.max_validations
+                    )
+                ):
+                    raise
+                try:
+                    recovery = await repair_edit(
+                        self.planning, context, parsed, program, self.edit_routes, admit_route
+                    )
+                except (ServiceError, ValidationError):
+                    raise error from None
+                actions = [a for _, a in recovery.steps]
+                trace(
+                    "edit_recovery",
+                    context.run_id,
+                    reason=error.reason,
+                    policy=self.skill_config.versions()["edit_recovery"][:16],
+                    actions=actions,
+                    legs=recovery.queries,
+                    retry=bool(recovery.patch),
+                )
+                if recovery.patch is None:
+                    raise
+                draft = await stage(StageInput(change=recovery.patch))
+                recovery_tags = (error.reason, "recovered_edit", *actions)
+                recovered_ids = tuple(
+                    str(k)
+                    for k in draft.content.proposal(draft.request_revision).evidence_ids()
+                    if k not in validations[0].records
+                )
             self._remember(draft.content.proposal(draft.request_revision), draft.validation)
             data = draft.summary()
             if draft.validation.status != "conflict":
@@ -1103,7 +1169,8 @@ class TravelToolExecutor:
                 self.feedback_staged = draft
             return ToolResult(
                 data,
-                detail=report_detail(draft.validation),
+                detail=(*recovery_tags, *report_detail(draft.validation)),
+                evidence_ids=recovered_ids,
                 staged_validation=validations[-1] if validations else None,
             )
         if isinstance(parsed, PlanInput):
@@ -1143,6 +1210,8 @@ class TravelToolExecutor:
             )
         if isinstance(parsed, RouteInput):
             records = await self.planning.routes(context, parsed)
+            if self.skill_config.edit_recovery is not None:
+                self.edit_routes = (*self.edit_routes, *(f.evidence_id for f in records))[-12:]
             return ToolResult(
                 {
                     "routes": [
@@ -1191,6 +1260,8 @@ class TravelToolExecutor:
             # explicit_fields由模型自填：新值须在本轮用户原话里有出处，否则按未声明处理。
             text = await self.travel.trusted_user_text(context)
             current_request = await self.travel.read_request(context)
+            parsed = reconcile_pace(parsed, text, current_request)
+            parsed = reconcile_visits(parsed, text, current_request)
             grounded = grounded_fields(
                 parsed,
                 parsed.explicit_fields,

@@ -50,7 +50,7 @@ class SessionDefaults:
 
     def schedule(self, request: TravelRequest) -> TravelRequest:
         hard = request.hard_constraints
-        if pace := self.values.get("pace"):
+        if (pace := self.values.get("pace")) and pace_of(request) is None:
             hard = (*hard, "节奏：" + pace[0])
         soft = [*request.soft_constraints]
         for key, role in (("wake_time", "wake"), ("evening_end", "evening")):

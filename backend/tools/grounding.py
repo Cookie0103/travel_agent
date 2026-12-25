@@ -13,13 +13,18 @@ from datetime import date, time, timedelta
 from decimal import Decimal
 from typing import Any
 
+from backend.domain.choices import without_pace
+from backend.domain.itinerary_revision import paired_visits
 from backend.domain.room_choices import recognized_room_choices
 from backend.domain.travel_request import (
     CITY_ALIASES,
+    PACE_ALIASES,
     ConversationRequestPatch,
     LodgingBudget,
+    Pace,
     TravelRequest,
     TripSegment,
+    pace_constraint,
 )
 
 _DIGITS = {c: i for i, c in enumerate("零一二三四五六七八九")} | {"〇": 0, "两": 2}
@@ -305,6 +310,216 @@ _ROOM_CUE = re.compile(
 )
 
 
+_PACE_CLAUSE = re.compile(
+    r"(?:但(?:是)?|不过)?(?:请|帮我|给我)?(?:我们?)?(?:只|就|仅限?)?"
+    r"(?P<scope>这一次|这次|本次|这趟|此次|这回|这次旅行|全程|这天|当天)?"
+    r"(?:我(?:们)?)?(?:想要?|要|请|就)?(?:(?:旅行)?节奏)?(?:按|用|选|改成|改为|换成|:|是|为)?"
+    rf"(?P<pace>{'|'.join(map(re.escape, PACE_ALIASES))})"
+    r"(?:的?节奏|式|一点|点)?(?:来|排|安排|来排|走)?"
+    r"(?:地?(?P<density>多|少)(?:跑|逛|去|走|玩|看|打卡)(?:几|一)个?(?:景点|点|站|地方))?吧?"
+)
+_PACE_UNCERTAIN = re.compile(
+    r"""[?"'“”‘’「」『』]|如果|假如|要是|否则|万一|提议|建议|说|听|攻略|朋友想|同事想"""
+    r"|不确定|还没定|先别|还是(?:按|用)?(?:特种兵|慢节奏|标准节奏)"
+)
+_PARTIAL_DAY = re.compile(
+    r"(?:第|最后|前|后|头|最初|这|那)[一二两三四五六七八九十几\d]+[天日]"
+    r"|(?:明后?|大?后|今|那|这|当)天|[首末今明当]日|(?:周|星期|礼拜)[一二三四五六日天末]"
+)
+# 单个日期作为独立限定语，区别于“3 月 8 日到 12 日”这类全程起止。
+_DAY_ONLY = re.compile(
+    rf"(?:只|仅|就)?(?:限于?|在)?(?:{_PARTIAL_DAY.pattern}|(?:\d{{1,2}}月)?\d{{1,2}}[日号]"
+    r"|\d{1,2}[/-]\d{1,2})(?:上午|下午|晚上)?"
+)
+
+
+def _pace_clause(clause: str) -> Pace | None:
+    # “标准”“正常”“轻松”也可能指房间、交通等，单独出现不能推断节奏。
+    match = _PACE_CLAUSE.fullmatch(clause)
+    if not match:
+        return None
+    # 只接受与明确节奏同向的补充说明。“多跑几个点”单独出现不推断节奏。
+    if density := match["density"]:
+        implied = "特种兵" if density == "多" else "慢节奏"
+        if PACE_ALIASES[match["pace"]] != implied:
+            return None
+    if "节奏" in clause or "特种兵" in clause or clause.endswith(("排", "安排")):
+        return PACE_ALIASES[match["pace"]]
+    if match["scope"] and match["pace"] == "轻松" and clause.endswith("点"):
+        return "慢节奏"
+    return None
+
+
+def _turn_pace(
+    text: str, patch: ConversationRequestPatch, current: TravelRequest | None
+) -> Pace | None:
+    """只补独立、肯定、无歧义的本次指令，日级要求不能放大到多日行程。"""
+    if re.search(r"算了|撤回|还是别改|先不改|取消刚才", text):
+        return None
+    fields = patch.set_fields
+    start = fields.start_date or (current.start_date if current else None)
+    end = fields.end_date or (current.end_date if current else None)
+    single = (
+        start is not None
+        and start == end
+        and not fields.segments
+        and not (
+            current
+            and current.start_date
+            and current.end_date
+            and current.start_date != current.end_date
+        )
+        and not ({"start_date", "end_date"} & set(patch.clear))
+    )
+    # 引文中可能有独立句号，先整体遮住再分句，避免把内部句子当成指令。
+    text = re.sub(r"""["'“‘「『][^"'“”‘’「」『』]*["'”’」』]""", "…", text)
+    found: set[Pace] = set()
+    for sentence in re.split(r"[。!;]", text):
+        if _PACE_UNCERTAIN.search(sentence):
+            continue
+        for clause in re.split(r"[,、]", sentence):
+            # 限定也可能后置，例如“按特种兵排，只限最后两天”。
+            if not single and _DAY_ONLY.fullmatch(clause):
+                return None
+            if clause in ("以后", "今后", "下次", "平时") or (
+                not single and _PARTIAL_DAY.search(clause)
+            ):
+                break
+            if pace := _pace_clause(clause):
+                found.add(pace)
+    return next(iter(found)) if len(found) == 1 else None
+
+
+def reconcile_visits(
+    patch: ConversationRequestPatch, text: str, current: TravelRequest
+) -> ConversationRequestPatch:
+    """用户逐时段规定数量时保留原句。合并走现有硬条件及字段授权，不推断地点。"""
+    key = "hard_constraints"
+    incoming = patch.set_fields.hard_constraints
+    if key in patch.clear or ("景点" not in text and not any(paired_visits(p) for p in incoming)):
+        return patch
+    existing = current.hard_constraints
+    clauses = [p.strip() for p in re.split("[。，；！,;!]", text)]
+    stated = tuple(dict.fromkeys(p for p in clauses if paired_visits(p)))
+    if re.search(
+        r"如果|假如|假设|[?？“”「」『』]|能否|是否|比如|例如|建议|[说问]|不要|不用|取消"
+        r"|先别|别改|不改|暂不|无需|只看|只查|仅看|预览|等我|撤回|算了",
+        text,
+    ):
+        stated = ()
+    kept = tuple(p for p in incoming if not paired_visits(p) or p in stated or p in existing)
+    added = tuple(p for p in stated if p not in (*existing, *kept))
+    if (
+        patch.remove_hard_constraints
+        or len(kept) + len(added) > 20
+        or len(set((*existing, *kept, *added))) > 20
+    ):
+        added = ()
+    authorize = (
+        not patch.remove_hard_constraints
+        and bool(set((*kept, *added)) - set(existing))
+        and (set(kept) - set(existing)).issubset(stated)
+        and key not in patch.explicit_fields
+        and len(patch.explicit_fields) < 15
+    )
+    if not authorize and not added and kept == incoming:
+        return patch
+    # 不可把房型等旧值重新写回补丁。服务层会按字段组合并未提及的硬条件。
+    fields = patch.set_fields.model_dump(exclude_unset=True)
+    explicit = patch.explicit_fields
+    if not kept and not added and not patch.remove_hard_constraints:
+        fields.pop(key, None)
+        explicit = tuple(k for k in explicit if k != key)
+    else:
+        fields[key] = (*kept, *added)
+        if authorize:
+            explicit = (*explicit, key)
+    return ConversationRequestPatch.model_validate(
+        {
+            **patch.model_dump(by_alias=True, exclude_unset=True),
+            "set": fields,
+            "explicit_fields": explicit,
+        }
+    )
+
+
+def reconcile_pace(
+    patch: ConversationRequestPatch, user_text: str, current: TravelRequest
+) -> ConversationRequestPatch:
+    """在原有来源校验和合并之前修正本次节奏。只修改请求，不写偏好记忆。"""
+    text = _compact(user_text)
+    pace = _turn_pace(text, patch, current)
+    hard, soft = "hard_constraints", "soft_constraints"
+    # 无手填来源时，服务也会接受非 explicit 的字段。必须检查模型实际提交的值。
+    if not pace and not {hard, soft}.intersection(patch.set_fields.model_fields_set):
+        return patch
+    fields = patch.set_fields.model_dump(exclude_unset=True)
+    explicit = list(patch.explicit_fields)
+    removed = list(patch.remove_hard_constraints)
+    old_hard = [v for v in current.hard_constraints if pace_constraint(v)]
+    new_hard = any(pace_constraint(v) for v in patch.set_fields.hard_constraints)
+    new_soft = any(pace_constraint(v) for v in patch.set_fields.soft_constraints)
+    # 服务会按字段独立跳过未授权修改。只有两边都明确且仅做节奏迁移时才能移到软条件。
+    transfer = (
+        new_soft
+        and soft in explicit
+        and set(old_hard) <= set(removed)
+        and without_pace(patch.set_fields.soft_constraints)
+        == without_pace(current.soft_constraints)
+    )
+    use_hard = new_hard or (old_hard and not transfer) or soft in patch.clear
+    target = hard if use_hard and hard not in patch.clear else soft
+    if not pace:
+        # 否定、转述、选择题或局部要求不能被模型截成全程节奏。
+        removed = [v for v in removed if not pace_constraint(v)]
+    for name in (hard, soft):
+        if name in patch.clear or (not pace and name not in fields):
+            continue
+        prior: tuple[str, ...] = getattr(current, name)
+        incoming = fields.get(name, prior)
+        previous = tuple(v for v in prior if pace_constraint(v))
+        if not pace and tuple(v for v in incoming if pace_constraint(v)) == previous:
+            continue  # 未改节奏的正常更新（包括删除其他软条件）原样保留。
+        body = without_pace(incoming)
+        if pace:
+            # 模型可能照抄整句，不将同一指令再存为一项未核验的自由文本。
+            body = tuple(v for v in body if v in prior or _pace_clause(_compact(v)) != pace)
+        if not (previous or len(body) < len(incoming) or (pace and name == target)):
+            continue
+        # 补录节奏不能为其他新增或删除项提升来源权限，已有手填项继续走原守卫。
+        unchanged = set(body) <= set(prior) and not (name == hard and set(removed) - set(previous))
+        if not pace:
+            values = (*body, *previous)
+            if unchanged or len(values) > 20:
+                # 被拒绝的节奏不应留下空列表写入或把来源改成 conversation。
+                fields.pop(name)
+                if name == hard:
+                    removed.clear()
+                explicit = [field for field in explicit if field != name]
+                continue
+        else:
+            if unchanged:
+                body = without_pace(prior)
+            values = (*body, f"节奏：{pace}") if name == target else body
+            if len(values) > 20:
+                return patch
+        fields[name] = values
+        if pace and unchanged and name not in explicit:
+            explicit.append(name)
+        if pace and name == hard and hard in explicit:
+            removed.extend(v for v in previous if v not in values and v not in removed)
+    if len(explicit) > 15 or len(removed) > 20:
+        return patch
+    return ConversationRequestPatch.model_validate(
+        {
+            **patch.model_dump(by_alias=True, exclude_unset=True),
+            "set": fields,
+            "explicit_fields": explicit,
+            "remove_hard_constraints": removed,
+        }
+    )
+
+
 def _free_text(values: tuple[str, ...], text: str, existing: tuple[str, ...] = ()) -> bool:
     """自由文本无法精确核对：模型会把已有条目一并回传，所以只核对新增条目——每项与用户原话至少
     共享一个两字(ASCII三字)片段；房型规范值（如“住宿：无要求”）来自服务端词表，用户谈及
@@ -407,7 +622,16 @@ def grounded_fields(
                 keep.append(name)
         elif name in _FREE_TEXT:
             existing = getattr(current, name) if current else ()
-            if _free_text(getattr(patch.set_fields, name), text, existing):
+            values = getattr(patch.set_fields, name)
+            if name != "interests":
+                # 有限枚举按用户指令核对，不能凭“不要特种兵”中的两个字授权。
+                pace = _turn_pace(text, patch, current)
+                if any(
+                    v not in existing and pace_constraint(v) not in (None, pace) for v in values
+                ):
+                    continue
+                values = without_pace(values)
+            if _free_text(values, text, existing):
                 keep.append(name)
         elif name in _CHECKS:
             source = user_text if name in {"budget", "lodging_budget"} else text

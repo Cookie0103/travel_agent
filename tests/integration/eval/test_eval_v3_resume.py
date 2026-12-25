@@ -13,7 +13,9 @@ from typing import Any
 import pytest
 from sqlalchemy import URL
 
+from eval.v3.edit_observation import INTERACTION_VERSION
 from eval.v3.run import completed_keys, latest_rows, main, resume_command
+from eval.v3.score import SCORING_VERSION
 
 pytestmark = pytest.mark.integration
 
@@ -33,6 +35,8 @@ def fake_row(case_id: str, trial: int, infra: str | None = None) -> dict[str, ob
     success = infra is None
     return {
         "case_id": case_id,
+        "scoring_version": SCORING_VERSION,
+        "interaction_version": INTERACTION_VERSION,
         "category": "main_flow" if case_id == "case-a" else "memory",
         "trial": trial,
         "repeat": trial,

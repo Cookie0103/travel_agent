@@ -108,6 +108,9 @@ def verify(
     candidate: int,
     observed: dict[int, int],
     transport: Transport = "transit",
+    *,
+    patch: DraftEditStage | None = None,
+    instruction: str = "只把第一天上午换成室内博物馆，其他都别动",
 ) -> bool:
     """只使用已付出查询代价的结果，实际应用差量并执行产品范围及路线检查。"""
     target = before.items[1]
@@ -133,7 +136,9 @@ def verify(
         ),
         next_route_evidence_id=UUID(int=9),
     )
-    result = apply_draft_edit(before, change).proposal(1)
+    if patch is not None and patch != change:
+        return False
+    result = apply_draft_edit(before, patch or change).proposal(1)
     places = {k: venue(scene, k, now) for k in (UUID(int=1), UUID(int=2), UUID(int=3), ref)}
     facts: dict[UUID, EvidenceRecord] = {}
 
@@ -176,7 +181,7 @@ def verify(
         request, result, tuple(facts[k] for k in result.evidence_ids()), now
     )
     checks = report.checks
-    goal = edit_goal("只把第一天上午换成室内博物馆，其他都别动")
+    goal = edit_goal(instruction)
     assert goal is not None
     checked = check_edit_goal(goal, request, before.proposal(1), result, places, checks)
     return (

@@ -51,6 +51,11 @@ def test_edit_only_current_draft_rejects_invalid_goal_and_commits_once(
 
         pending = (await travel.business_context(editing))["pending_draft"]
         assert isinstance(pending, dict)
+        assert pending["edit_anchor"] == {
+            "matches": 1,
+            "item_id": str(base.content.items[0].item_id),
+            "locked": False,
+        }
         assert pending["edit_items"] == [
             base.content.items[0].model_dump(
                 mode="json", include={"item_id", "place_evidence_id", "start", "end", "locked"}
