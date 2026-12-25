@@ -190,6 +190,7 @@ def test_messages_card_click_new_session_and_switch_user(postgres_url: URL) -> N
         # 点击后第一个会话里不再有未答的节奏卡，且点击确实产生了一轮run
         assert (await page(business, result.sessions[0]))["choices"] == []
         assert result.turns[2].session_id == result.turns[1].session_id
+        assert result.card_clicks == 1 and result.form_submissions == 0
 
     in_eval_db(postgres_url, body)
 
@@ -430,7 +431,8 @@ def judged_rows(
     monkeypatch.setattr("eval.v3.run.push_scores", capture)
     monkeypatch.setattr("eval.v3.run.cloud_exporter", lambda environment: None)
     rows: list[dict[str, object]] = []
-    target = case or make(user_script=[{"say": "演示：比较酒店"}])
+    # 判分器异常测试需要一条独立可成功的路径。默认库存缺少明确的禁烟房型证据。
+    target = case or make(world="phase2", user_script=[{"say": "演示：比较酒店"}])
 
     async def body(business: DatabaseEvaluation) -> None:
         meta = {"git_sha": "x", "run_name": "t", "trial_group": "t", "profile": "offline"}
@@ -479,6 +481,17 @@ def test_judge_error_never_changes_success(
     judge_result: Any = rows[0]["judge"]
     assert judge_result["error"] == "judge_error:RuntimeError" and rows[0]["judge_yes_rate"] is None
     assert not any(k.startswith("judge_") for k in pushed[0])
+
+
+def test_text_with_failed_hotel_presentation_cannot_pass(postgres_url: URL) -> None:
+    async def body(business: DatabaseEvaluation) -> None:
+        case = make(user_script=[{"say": "演示：比较酒店"}])
+        result, events, orders = await play(business, case)
+        final = result.turns[-1]
+        assert final.answer.strip() and final.status == "failed"
+        assert not score_trial(case, await collect(business, case, result, events, orders)).success
+
+    in_eval_db(postgres_url, body)
 
 
 def test_provider_rate_limit_is_an_infra_error_that_stops_the_script(postgres_url: URL) -> None:

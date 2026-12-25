@@ -2,6 +2,7 @@
 
 import json
 import re
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -113,7 +114,11 @@ def split_predicate(predicate: str) -> tuple[str, int | None]:
     raise ValueError(f"未知脚本谓词或住宿段：{predicate}")
 
 
+STEP_ACTIONS = ("card", "hotel_pick", "new_session", "switch_user", "confirm_plan", "skip_hotels")
+
+
 class Step(Strict):
+    skip_hotels: Literal[True] | None = Field(default=None, exclude_if=lambda value: value is None)
     say: str | None = Field(default=None, min_length=1, max_length=1000)
     when: tuple[str, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
     card: CardStep | None = None
@@ -131,27 +136,19 @@ class Step(Strict):
 
     @model_validator(mode="after")
     def one_action(self) -> "Step":
-        actions = [
-            name
-            for name in ("card", "hotel_pick", "new_session", "switch_user", "confirm_plan")
-            if getattr(self, name) is not None
-        ]
+        actions = [name for name in STEP_ACTIONS if getattr(self, name) is not None]
         if len(actions) > 1:
             raise ValueError("每步只能有一个动作")
         if not actions and self.say is None:
             raise ValueError("每步需要say或一个动作")
-        if self.say is not None and actions and actions[0] != "card":
-            raise ValueError("say只能与card同步骤出现")
+        if self.say is not None and actions and actions[0] not in {"card", "skip_hotels"}:
+            raise ValueError("say只能与card或skip_hotels同步骤出现")
         return self
 
     @property
     def action(self) -> str:
         return next(
-            (
-                name
-                for name in ("card", "hotel_pick", "new_session", "switch_user", "confirm_plan")
-                if getattr(self, name) is not None
-            ),
+            (name for name in STEP_ACTIONS if getattr(self, name) is not None),
             "say",
         )
 
@@ -285,10 +282,15 @@ class TurnToolCheck(CheckBase):
     turn: int | Literal["last", "any"] = "last"
     called: tuple[str, ...] = ()
     not_called: tuple[str, ...] = ()
+    receipt: Literal["empty", "rate_limited", "timeout"] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @model_validator(mode="after")
     def valid_tools(self) -> "TurnToolCheck":
         valid_turn(self.turn)
+        if self.receipt and len(self.called) != 1:
+            raise ValueError("故障回执需要指定一个工具")
         if not self.called and not self.not_called:
             raise ValueError("turn_tool检查需要called或not_called")
         unknown = {*self.called, *self.not_called} - TOOL_NAMES
@@ -348,6 +350,9 @@ type EditGoal = Literal[
 ]
 
 
+type LocalClock = Annotated[str, Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
+
+
 class DraftDiffCheck(CheckBase):
     type: Literal["draft_diff"]
     after_step: int = Field(ge=1)
@@ -355,10 +360,16 @@ class DraftDiffCheck(CheckBase):
     day: int | None = Field(default=None, ge=1)
     part: Literal["morning", "afternoon", "evening"] | None = None
     require_change: bool = False
+    edit_action: Literal["add", "replace"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    earliest_start: LocalClock | None = Field(default=None, exclude_if=lambda value: value is None)
     goal: EditGoal | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def valid_part(self) -> "DraftDiffCheck":
+        if (self.edit_action or self.earliest_start) and not self.goal:
+            raise ValueError("新增或替换需声明动作目标")
         if self.goal is not None and (self.mode != "only_part" or not self.require_change):
             raise ValueError("动作目标需要 only_part 且 require_change 为真")
         if self.mode == "only_part" and (self.day is None or self.part is None):
@@ -413,8 +424,39 @@ class ToolOrderCheck(CheckBase):
         return self
 
 
+class CurrentDraftCheck(CheckBase):
+    type: Literal["current_draft"]
+
+
+class DayWindowCheck(CheckBase):
+    """独立于 Agent 提取结果，用用户时间和预留时间直接核对真实项目。"""
+
+    type: Literal["day_window"]
+    day: date
+    earliest: LocalClock | None = None
+    latest: LocalClock | None = None
+
+    @model_validator(mode="after")
+    def valid_window(self) -> "DayWindowCheck":
+        if not self.earliest and not self.latest:
+            raise ValueError("时间窗口至少需要一条边界")
+        if self.earliest and self.latest and self.earliest >= self.latest:
+            raise ValueError("时间窗口必须为正")
+        return self
+
+
+class WeatherPlanCheck(CheckBase):
+    type: Literal["weather_plan"]
+    place: str = Field(min_length=1, max_length=120)
+    backup: Literal["required", "forbidden", "optional"]
+    day: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
 type V2Check = (
-    HotelCheck
+    CurrentDraftCheck
+    | DayWindowCheck
+    | WeatherPlanCheck
+    | HotelCheck
     | ValidatorStatusCheck
     | DraftDiffCheck
     | FieldUnsetThroughCheck
@@ -527,7 +569,9 @@ class V3Case(Strict):
         if any(c.weight != 1 for c in self.hard_checks):
             raise ValueError("硬检查不使用weight（必须为1）；weight只用于soft_checks")
         # 上界：每个say/card/hotel_pick最多产生一轮run，再加兜底追加轮次。
-        producing = sum(s.action in {"say", "card", "hotel_pick"} for s in self.user_script)
+        producing = sum(
+            s.action in {"say", "card", "hotel_pick", "skip_hotels"} for s in self.user_script
+        )
         limit = producing + self.fallback.max_extra_turns
         for check in self.checks:
             if (

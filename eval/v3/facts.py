@@ -109,28 +109,33 @@ async def selected_cards(
     return PickedOffers(len(picks), recorded, available)
 
 
+async def latest_draft(
+    db: AsyncSession, context: RunContext
+) -> tuple[PlanDraft | None, Mapping[str, object] | None]:
+    expiration = PlanDraftRow.payload["expires_at"].astext
+    row = await db.scalar(
+        select(PlanDraftRow)
+        .where(
+            PlanDraftRow.user_id == context.user_id,
+            PlanDraftRow.session_id == context.session_id,
+        )
+        .order_by(expiration.desc(), PlanDraftRow.id)
+        .limit(1)
+    )
+    draft = PlanDraft.model_validate(row.payload) if row else None
+    scope = (
+        await operations.result(db, context.session_id, EVALUATION_DRAFT_SCOPE, str(draft.draft_id))
+        if draft
+        else None
+    )
+    return draft, scope
+
+
 async def read_snapshot(business: DatabaseEvaluation, context: RunContext) -> Snapshot:
     async with transaction(business.sessions.database) as db:
         request = request_from_row(await travel.read_request(db, context))
-        expiration = PlanDraftRow.payload["expires_at"].astext
-        row = await db.scalar(
-            select(PlanDraftRow)
-            .where(
-                PlanDraftRow.user_id == context.user_id,
-                PlanDraftRow.session_id == context.session_id,
-            )
-            .order_by(expiration.desc(), PlanDraftRow.id)
-            .limit(1)
-        )
-        draft = PlanDraft.model_validate(row.payload) if row else None
+        draft, scope = await latest_draft(db, context)
         plan = await plans.for_session(db, context)
-        scope = (
-            await operations.result(
-                db, context.session_id, EVALUATION_DRAFT_SCOPE, str(draft.draft_id)
-            )
-            if draft
-            else None
-        )
         picked = await selected_cards(db, context, request)
         evidence = (
             await travel.find_evidence(

@@ -43,6 +43,7 @@ def evaluate(
     prepend: bool = False,
     route_code: str | None = "route_estimate",
     route_index: int = 1,
+    edit: dict[str, str] | None = None,
 ) -> Score:
     part, hour = (
         ("afternoon", 5)
@@ -65,6 +66,7 @@ def evaluate(
                 "part": part,
                 "after_step": 1,
                 "id": "edit",
+                **(edit or {}),
             }
         ],
     )
@@ -367,3 +369,14 @@ def test_only_distinct_valid_sights_count_for_full_days_and_prompt() -> None:
         assert daily == {"2026-11-11": 2 if complete else 1}
         assert draft_has_min_places(daily, dates, 2) is complete
         assert bool(minimum_place_gaps(DAY, end, visits, ids)) is not complete
+
+
+def test_requested_dinner_addition_is_not_a_replacement_and_checks_start() -> None:
+    add = {"edit_action": "add", "earliest_start": "19:00", "goal": "ramen_dinner"}
+    assert evaluate(DINNER, "ramen", old=None, edit=add).success
+    assert not evaluate(DINNER, "ramen", old=None, edit=dict(add, earliest_start="19:01")).success
+    assert not evaluate(DINNER, "ramen", old="restaurant", edit=add).success
+    assert not evaluate(DINNER, "ramen", old=None, edit=dict(add, edit_action="replace")).success
+    assert evaluate(
+        DINNER, "ramen", old="restaurant", edit=dict(add, edit_action="replace")
+    ).success

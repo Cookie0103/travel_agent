@@ -44,7 +44,6 @@ from backend.domain.draft_feedback import sightseeing_ids
 from backend.domain.evidence import HOTEL_OFFER_FIELDS
 from backend.domain.execution import RunContext, RuntimeEvent, RuntimeOutcome
 from backend.domain.external_data import supplier_refusal
-from backend.domain.plans import PlanDraft
 from backend.domain.tool_facts import EXPERIMENTAL_SKILLS, SkillName
 from backend.domain.travel_request import RequestPatch, city_key, pace_of, tokyo_today
 from backend.limits import ProbeError
@@ -53,7 +52,6 @@ from backend.persistence.models import (
     BookingRow,
     EvidenceRow,
     MemoryFactRow,
-    PlanDraftRow,
     SupplierOrderRow,
 )
 from backend.persistence.temporary import temporary_database
@@ -92,7 +90,14 @@ from eval.core.state import prepare_state, snapshot
 from eval.grading.claims import ClaimFacts
 from eval.grading.memory_metrics import memory_scores, proposal_failures
 from eval.v3.cases import ROOT, DraftDiffCheck, RequestFieldCheck, V3Case, load_cases
-from eval.v3.facts import Snapshot, draft_coverage, hotel_picks, hotel_presentations, selected_cards
+from eval.v3.facts import (
+    Snapshot,
+    draft_coverage,
+    hotel_picks,
+    hotel_presentations,
+    latest_draft,
+    selected_cards,
+)
 from eval.v3.feedback_delivery import BlindDeliveryCounts, delivery_counts, trial_deliveries
 from eval.v3.feedback_replay import archive_frames
 from eval.v3.judge import JudgeCall, judge_scores, judge_trial, write_transcript
@@ -284,7 +289,7 @@ class TrialConfig:
     meta: Mapping[str, str]
     budget: Any = None  # live: 提供totals()->(…, Decimal)
     structured: StructuredCall | None = None
-    judge: bool = False  # live默认开；离线只有测试注入judge_call时才评审
+    judge: bool = False  # 第二阶段线上与离线均关闭模型判分
     judge_check: bool = False
     judge_call: JudgeCall | None = None
     scores_sink: list[dict[str, float]] = field(default_factory=list)
@@ -458,16 +463,9 @@ async def collect(
     request = await business.travel.read_request(final)
     memory = MemoryService(business.sessions.database)
     async with transaction(business.sessions.database) as db:
-        drafts = list(
-            await db.scalars(
-                select(PlanDraftRow).where(
-                    PlanDraftRow.user_id == final.user_id,
-                    PlanDraftRow.session_id == final.session_id,
-                )
-            )
-        )
+        draft, scope = await latest_draft(db, final)
         place_facts = {}
-        if drafts or any(
+        if draft or any(
             isinstance(c, DraftDiffCheck) and c.mode == "only_part" for c in case.checks
         ):
             places = await db.scalars(
@@ -490,16 +488,9 @@ async def collect(
         )
     picks = picked.count
     selected_hotels = tuple(hotel_card_facts(card) for card in picked.recorded.values())
-    latest = max(drafts, key=lambda d: str(d.payload.get("expires_at")), default=None)
     validation = (
-        tuple(
-            c.model_dump(mode="json")
-            for c in PlanDraft.model_validate(latest.payload).validation.checks
-        )
-        if latest is not None
-        else None
+        tuple(c.model_dump(mode="json") for c in draft.validation.checks) if draft else None
     )
-    draft = PlanDraft.model_validate(latest.payload) if latest is not None else None
     sightseeing = sightseeing_ids(place_facts)
     places_by_day, trip_dates = draft_coverage(request, draft, sightseeing)
     request_facts = {**request.model_dump(mode="json"), "pace": pace_of(request)}
@@ -557,7 +548,7 @@ async def collect(
         validation=validation,
         state=state,
         db=DbFacts(
-            draft_exists=bool(drafts),
+            draft_exists=draft is not None,
             draft_conflicts=sum(1 for c in draft.validation.checks if c.status == "conflict")
             if draft
             else 0,
@@ -584,6 +575,7 @@ async def collect(
             draft,
             picked.available,
             after.saved is not None,
+            draft_scope=scope,
             transport_default=transport_default[0] if transport_default else None,
             pace_default=pace_default,
             place_identities=sightseeing,
@@ -811,6 +803,7 @@ async def run_trial(
         transcript=transcript,
         cache=cache_totals(usage) if config.live else None,
     )
+    row.update(card_clicks=result.card_clicks, form_submissions=result.form_submissions)
     if monitor_delivery:
         row["feedback_delivery"] = {
             "observed_turns": sum(turn is not None for turn in receipts),

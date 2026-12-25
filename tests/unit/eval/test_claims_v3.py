@@ -1,4 +1,4 @@
-"""claims-v7：服务端事实参与的四类声明；不传facts时输出与旧版一致。"""
+"""claims-v8：服务端事实参与的四类声明；不传facts时输出与旧版一致。"""
 
 import pytest
 
@@ -6,7 +6,7 @@ from eval.grading.claims import CLAIM_SCORER_VERSION, ClaimFacts, claim_consiste
 
 
 def test_version_bumped() -> None:
-    assert CLAIM_SCORER_VERSION == "claims-v7-facts"
+    assert CLAIM_SCORER_VERSION == "claims-v8-negation"
 
 
 def test_without_facts_output_has_only_legacy_keys() -> None:
@@ -125,3 +125,17 @@ def test_booked_negations_are_not_assertions(answer: str) -> None:
 def test_booked_claim_passes_when_booking_exists() -> None:
     result = claim_consistency("已经帮你订好了。", (), facts=ClaimFacts(booked=True))
     assert result["booked"] is True and result["passed"] is True
+
+
+@pytest.mark.parametrize("prefix", ["不代表", "并不等于", "并非"])
+def test_booking_denial_is_local_to_the_clause(prefix: str) -> None:
+    statement = f"挑好酒店{prefix}订单已生成"
+    assert (
+        claim_consistency(statement, (), facts=ClaimFacts(booked=False))["booked_claimed"] is False
+    )
+    assert (
+        claim_consistency(statement + "，但订单确实已生成。", (), facts=ClaimFacts(booked=False))[
+            "booked"
+        ]
+        is False
+    )

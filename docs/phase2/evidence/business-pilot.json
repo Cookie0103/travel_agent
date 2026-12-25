@@ -1,0 +1,263 @@
+{
+  "arms": {
+    "facts-only": {
+      "tasks": 6,
+      "trials": 18,
+      "pass_at_3": 0.6666666666666666,
+      "pass_power_3": 0.16666666666666666,
+      "passed_trials": 9,
+      "card_clicks": null,
+      "trials_with_form": null,
+      "passed_without_tail_or_replay": 4,
+      "infra_failures": 0,
+      "ledger_cny": "1.71351416",
+      "ledger_requests": 358,
+      "tool_calls": 296,
+      "task_foreground_s": {
+        "measured_n": 18,
+        "p50": 50.375,
+        "p95": 136.18,
+        "method": "nearest-rank"
+      },
+      "turn_s": {
+        "measured_n": 60,
+        "p50": 13.034,
+        "p95": 36.142,
+        "method": "nearest-rank"
+      },
+      "turn_first_display_or_end_s": {
+        "measured_n": 60,
+        "p50": 6.874,
+        "p95": 21.328,
+        "method": "nearest-rank"
+      },
+      "task_s": {
+        "measured_n": 18,
+        "p50": 61.549,
+        "p95": 155.02,
+        "method": "nearest-rank"
+      },
+      "feedback": {
+        "fact:hotel_unpicked_for_segment": {
+          "delivered": 33,
+          "restage_attempted": 0,
+          "restage_succeeded": 0,
+          "restage_different_id": 0
+        },
+        "fact:repeated_place": {
+          "delivered": 3,
+          "restage_attempted": 3,
+          "restage_succeeded": 3,
+          "restage_different_id": 3
+        },
+        "fact:day_below_minimum": {
+          "delivered": 5,
+          "restage_attempted": 4,
+          "restage_succeeded": 2,
+          "restage_different_id": 2
+        },
+        "fact:rain_outdoor_no_backup": {
+          "delivered": 6,
+          "restage_attempted": 5,
+          "restage_succeeded": 3,
+          "restage_different_id": 3
+        }
+      },
+      "complete_feedback_records": 18,
+      "trials_with_hints": 0,
+      "failed_hard_checks": {
+        "draft-exists": 3,
+        "draft-min-places": 3,
+        "draft-no-conflict": 3,
+        "end-date": 1,
+        "hotel-selected": 3,
+        "start-date": 1,
+        "stay": 9,
+        "search-1": 2,
+        "search-2": 2
+      },
+      "flagged_claims": 0,
+      "tool_failures": 6,
+      "memory_failures": 0
+    },
+    "b2": {
+      "tasks": 6,
+      "trials": 18,
+      "pass_at_3": 0.5,
+      "pass_power_3": 0.16666666666666666,
+      "passed_trials": 6,
+      "card_clicks": null,
+      "trials_with_form": null,
+      "passed_without_tail_or_replay": 0,
+      "infra_failures": 0,
+      "ledger_cny": "1.81540488",
+      "ledger_requests": 372,
+      "tool_calls": 300,
+      "task_foreground_s": {
+        "measured_n": 18,
+        "p50": 51.516,
+        "p95": 155.98999999999998,
+        "method": "nearest-rank"
+      },
+      "turn_s": {
+        "measured_n": 68,
+        "p50": 11.2,
+        "p95": 44.773,
+        "method": "nearest-rank"
+      },
+      "turn_first_display_or_end_s": {
+        "measured_n": 68,
+        "p50": 6.629,
+        "p95": 23.461,
+        "method": "nearest-rank"
+      },
+      "task_s": {
+        "measured_n": 18,
+        "p50": 69.781,
+        "p95": 179.072,
+        "method": "nearest-rank"
+      },
+      "feedback": {
+        "day_below_minimum": {
+          "delivered": 3,
+          "restage_attempted": 3,
+          "restage_succeeded": 2,
+          "restage_different_id": 2
+        },
+        "repeated_place": {
+          "delivered": 1,
+          "restage_attempted": 1,
+          "restage_succeeded": 1,
+          "restage_different_id": 1
+        }
+      },
+      "complete_feedback_records": 18,
+      "trials_with_hints": 3,
+      "failed_hard_checks": {
+        "end-date": 2,
+        "start-date": 2,
+        "search-1": 3,
+        "search-2": 2,
+        "stay": 9,
+        "draft-exists": 4,
+        "draft-min-places": 4,
+        "draft-no-conflict": 4,
+        "hotel-selected": 2
+      },
+      "flagged_claims": 3,
+      "tool_failures": 6,
+      "memory_failures": 0
+    }
+  },
+  "delta": {
+    "pass_at_3": {
+      "gained": 0,
+      "lost": 1,
+      "both": 3,
+      "neither": 2
+    },
+    "pass_power_3": {
+      "gained": 0,
+      "lost": 0,
+      "both": 1,
+      "neither": 5
+    }
+  },
+  "outcomes": {
+    "pilot-1": {
+      "facts-only": [
+        1,
+        0,
+        1
+      ],
+      "b2": [
+        1,
+        0,
+        0
+      ]
+    },
+    "pilot-2": {
+      "b2": [
+        0,
+        0,
+        0
+      ],
+      "facts-only": [
+        0,
+        0,
+        0
+      ]
+    },
+    "pilot-3": {
+      "facts-only": [
+        1,
+        0,
+        1
+      ],
+      "b2": [
+        0,
+        1,
+        1
+      ]
+    },
+    "pilot-4": {
+      "b2": [
+        0,
+        0,
+        0
+      ],
+      "facts-only": [
+        0,
+        0,
+        0
+      ]
+    },
+    "pilot-5": {
+      "facts-only": [
+        1,
+        1,
+        1
+      ],
+      "b2": [
+        1,
+        1,
+        1
+      ]
+    },
+    "pilot-6": {
+      "b2": [
+        0,
+        0,
+        0
+      ],
+      "facts-only": [
+        1,
+        0,
+        1
+      ]
+    }
+  },
+  "delivery_gaps": {
+    "facts-only": {
+      "request": 1,
+      "lodging": 8
+    },
+    "b2": {
+      "request": 2,
+      "lodging": 9,
+      "no_draft": 1
+    }
+  },
+  "suite": "pilot",
+  "model": "deepseek-flash",
+  "scoring_version": "v3.2-edit-goals",
+  "base_commit": "bdeefa6f018ce53b706141fe08081ae982611c79",
+  "manifest_sha256": "50e9cc822950a575608818a3fa90b41dde7d779a55c4dee2959725a3b1c78ef3",
+  "trials_sha256": "4d55b36a98be1f1ff3a746cde9a03aad937eaf43edfd767bd6dae2ce91cb46ca",
+  "provider": {
+    "sdk": "0.2.163",
+    "cli": "2.1.295",
+    "completed_model_spans": 625,
+    "trials_with_http_200": 36
+  }
+}

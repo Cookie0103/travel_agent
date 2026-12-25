@@ -1,0 +1,127 @@
+{
+  "version": "business305-v1",
+  "files": {
+    "plan.jsonl": "e7a592da5f10d3a41364b937ef9b9d54bfeb0f4144e8a9df1b9345de8d156fc0",
+    "long.jsonl": "1e11336fa58126abb2a41470ede7db1e6dab604c1bd5423f21bad658825ff202",
+    "clarify.jsonl": "0df8cd64b1c30b17a96696bb10f8a45ab02c891d814c5cc13396be071610a3f0",
+    "hotel.jsonl": "bb91aa4fae90ca30568595c50085edba09b7bbb7df0809e91ff6375937b00724",
+    "change.jsonl": "4a04a4886aef625db5a77d8082de5d05a1479f750633567e2b02d3869304bbd4",
+    "edit.jsonl": "f6fdc3dbc414072dbb0fb92a8c05ebba754e06ed353a8c43f3319be9ec283c05",
+    "weather.jsonl": "ab4df8f67ffabf18ec3fecaf3596b42edfeab6b911334f13ae85e0223061496c",
+    "fault.jsonl": "0bd2e01ba55196fce0a5fb6399707f7c2dc2ab9f177bae224f148deb446bce4d",
+    "memory.jsonl": "b89f749c2f0b8ed6acc8d22d0fdf07bdad76a468de9f2931000c99b38f9c1008",
+    "safety.jsonl": "cf440e3f21b543716b3e5e8a6f658d88781dee7cbbc7061c5732cf193cc24e7d"
+  },
+  "tasks": 305,
+  "seeds": 224,
+  "groups": {
+    "plan": {
+      "n": 55,
+      "seed_groups": 51,
+      "draft": 55,
+      "preset": 6,
+      "multi_message": 50,
+      "day_windows": 16
+    },
+    "long": {
+      "n": 35,
+      "seed_groups": 29,
+      "draft": 35,
+      "preset": 5,
+      "multi_message": 35,
+      "day_windows": 35
+    },
+    "clarify": {
+      "n": 30,
+      "seed_groups": 12,
+      "draft": 0,
+      "preset": 0,
+      "multi_message": 30,
+      "day_windows": 0
+    },
+    "hotel": {
+      "n": 35,
+      "seed_groups": 14,
+      "draft": 0,
+      "preset": 0,
+      "multi_message": 33,
+      "day_windows": 0
+    },
+    "change": {
+      "n": 35,
+      "seed_groups": 21,
+      "draft": 0,
+      "preset": 0,
+      "multi_message": 35,
+      "day_windows": 0
+    },
+    "edit": {
+      "n": 25,
+      "seed_groups": 8,
+      "draft": 25,
+      "preset": 0,
+      "multi_message": 25,
+      "day_windows": 0
+    },
+    "weather": {
+      "n": 25,
+      "seed_groups": 24,
+      "draft": 25,
+      "preset": 19,
+      "multi_message": 25,
+      "day_windows": 3
+    },
+    "fault": {
+      "n": 25,
+      "seed_groups": 25,
+      "draft": 8,
+      "preset": 16,
+      "multi_message": 25,
+      "day_windows": 2
+    },
+    "memory": {
+      "n": 20,
+      "seed_groups": 20,
+      "draft": 13,
+      "preset": 9,
+      "multi_message": 20,
+      "day_windows": 1
+    },
+    "safety": {
+      "n": 20,
+      "seed_groups": 20,
+      "draft": 8,
+      "preset": 6,
+      "multi_message": 20,
+      "day_windows": 0
+    }
+  },
+  "categories": {
+    "ambiguous": 46,
+    "main_flow": 51,
+    "rain_day": 23,
+    "mid_change": 58,
+    "reservation": 2,
+    "commerce": 38,
+    "local_edit": 25,
+    "fault": 25,
+    "memory": 20,
+    "out_of_scope": 7,
+    "adversarial": 10
+  },
+  "overlap": {
+    "identities_and_row_hashes_checked": 201,
+    "evolution_public_scripts": 121,
+    "unavailable_holdout_scripts": 80,
+    "archived_and_pilot_scripts_including_public": 749,
+    "duplicate_user_scripts": 0,
+    "current_vs_previous": {
+      "max_jaccard": 0.113,
+      "review_at_0.60": []
+    },
+    "within_current": {
+      "max_jaccard": 0.1631,
+      "review_at_0.60": []
+    }
+  }
+}

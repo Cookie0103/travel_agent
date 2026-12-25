@@ -40,9 +40,10 @@ def cost_of(row: dict[str, object]) -> Decimal | None:
 
 def pass_power(rows: list[dict[str, object]], k: int, repeat: int) -> dict[str, object]:
     """只用前k次重复；重复数不足k时为None（不是0）。"""
-    if repeat < k:
-        return {"k": k, "pass_power_k": None, "cases": 0, "complete_cases": 0}
-    return reliability([r for r in rows if int(str(r.get("repeat"))) <= k], k)
+    subset = [r for r in rows if isinstance(t := r.get("repeat"), int) and 1 <= t <= k]
+    if repeat < k or {r.get("case_id") for r in subset} != {r.get("case_id") for r in rows}:
+        return {"k": k, "pass_at_k": None, "pass_power_k": None, "cases": 0, "complete_cases": 0}
+    return reliability(subset, k)
 
 
 def success_at(rows: list[dict[str, object]], limit: int) -> float | None:
@@ -141,6 +142,7 @@ def commerce_summary(rows: list[dict[str, object]]) -> dict[str, object] | None:
 def summarize(
     rows: list[dict[str, object]], repeat: int, stopped: str | None = None
 ) -> dict[str, object]:
+    triple = pass_power(rows, 3, repeat)
     costs = [c for c in (cost_of(r) for r in rows) if c is not None]
     unknown_claims = sum(int(str(r.get("claim_unknown") or 0)) for r in rows)
     categories = sorted({str(r["category"]) for r in rows})
@@ -151,7 +153,8 @@ def summarize(
         "success_rate": sum(bool(r["success"]) for r in rows) / len(rows) if rows else None,
         "first_pass_rate": first_pass_rate(rows),
         "pass_power_1": pass_power(rows, 1, repeat)["pass_power_k"],
-        "pass_power_3": pass_power(rows, 3, repeat)["pass_power_k"],
+        "pass_at_3": triple["pass_at_k"],
+        "pass_power_3": triple["pass_power_k"],
         "success_at_note": "仅供参考：如果设了时间上限T会怎样；时延不参与success",
         "success_at": {str(t): success_at(rows, t) for t in THRESHOLDS},
         "by_category": {
@@ -240,7 +243,8 @@ def render_markdown(manifest: dict[str, object], summary: dict[str, object]) -> 
     lines += [
         "",
         f"- success：{pct(summary['success_rate'])}；pass^1：{pct(summary['pass_power_1'])}；"
-        f"pass^3：{pct(summary['pass_power_3'])}",
+        f"pass@3（三次至少一次） {pct(summary['pass_at_3'])}，"
+        f"pass^3（三次全过） {pct(summary['pass_power_3'])}",
         "- Success@T（仅供参考，时延不参与success；表示“若设上限T秒”的假想成功率）："
         + "，".join(f"@{t}s {pct(v)}" for t, v in at.items()),
         "",
@@ -323,6 +327,11 @@ def write_reports(
     stopped: str | None,
 ) -> dict[str, object]:
     summary = summarize(rows, repeat, stopped)
+    expected = manifest.get("cases")
+    if isinstance(expected, list) and (
+        len(set(expected)) != len(expected) or set(expected) != {r["case_id"] for r in rows}
+    ):
+        summary.update(pass_power_1=None, pass_at_3=None, pass_power_3=None)
     (directory / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8"
     )

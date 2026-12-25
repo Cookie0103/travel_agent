@@ -3,7 +3,7 @@
 import re
 from collections import Counter
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -140,6 +140,14 @@ def edit_goal(
     removed, added = changed(before, after, places), changed(after, before, places)
     if len(removed) > 1 or len(added) > 1 or (not removed and not added):
         return "fail", "wrong_edit_count"
+
+    if check.edit_action and (not added or (check.edit_action == "replace") != bool(removed)):
+        return "fail", "wrong_edit_action"
+    if check.earliest_start and (
+        not added
+        or added[0].start.astimezone(TOKYO).time() < time.fromisoformat(check.earliest_start)
+    ):
+        return "fail", "before_requested_start"
 
     def in_target(item: PlanItem) -> bool:
         start = item.start.astimezone(TOKYO)

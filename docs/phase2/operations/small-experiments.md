@@ -12,3 +12,21 @@ D5、F2 与 F4 使用隔离 PostgreSQL 和合成供应商世界。模型线路�
 本机软项使用 `eval.commerce.soft_replay` 和 C5 固定模型版本。命令输入为已保存的 `trials.jsonl`，采用 C4 冻结的 `eval/commerce/parameters-rakuten-v1.json`，输出新的 `trials-with-soft.jsonl`。缺少可核对推荐证据的试验保留原硬分。
 
 以上命令可从保存结果复核。重新发起模型批次前，先核对阶段账本和原有预算约束。[基线报告](../evidence/small-baseline-v1.md) · [两版对照](../evidence/evolution-comparison-small-v1.md)
+
+## 独立评测
+
+从仓库根目录执行。下面四条命令不调用付费模型，后两条依赖本机私有回执。
+
+```sh
+uv run python scripts/dev.py eval-business --audit
+uv run python scripts/dev.py eval-business --sample --audit
+uv run python scripts/dev.py eval-business --pilot --report p326-live
+uv run python scripts/dev.py eval-business --sample --report p328-sample
+```
+
+- 审计比对冻结指纹、旧题、数量、硬约束和可静态判断的供给。供给检查数按断言计，同一题可能有多项，也可能不满足静态分析的前提。通过这一步不能推断任务可完成。
+- `--pilot` 独立六题，首批 v3.2 在开发中执行，保留原判。福冈补点条件卡的三次排障独立执行。正式 `--sample` 用 v3.3，依冻结清单顺序在每组取 SHA-256(`business305-v1:` + 题号) 最小者，共十题。去掉样本开关表示全部 305 题，两版各三次要 1,830 次任务。
+- 需要付费时将 `--report` 改为 `--live` 并用全新的运行名。核对 D1 的模型、剩余阶段预算、当日额度和本机测试库。代码与题库需已提交。仅使用 DeepSeek Flash、Claude Agent SDK 和本机隔离库，关闭付费判分和外部旅行服务。运行前串行加锁，每次任务后核对账本，阶段保护线前预留 3.50 元。中断后同一版用 `--resume` 继续，试次缺口、配置变化或未归属费用拒绝拼接。
+- 固定 `human` 档，沿用产品采样方式，未强制被测模型 temperature=0。自动规划每个 run 最多 256 次工具调用、272 次上游尝试，未另限 SDK 回合，运行超时 900 秒。对照只替换 `docs/phase2/evolution/p2v2/{facts-only,b2}`，后者增加地点不足和场馆重复两项修复提示。该历史候选未发布，两组都不能直接代指当前线上产品。
+- 回看以本机清单、逐次记录、模型 HTTP 200 完整响应和账本增量核对。请求总数可包含辅助请求。任务前台等待是各轮耗时之和，全程还包括脚本等待和后台收尾。首个展示或结束事件不能当作首 token。原始对话、密钥、完整轨迹与账本不入库。
+- `delivery_gaps` 只给失败试次做互斥诊断。依次检查基础设施、需求字段、住宿交付、缺少必需草稿、草稿约束，最后为其余问题。按优先级记一项，不能将其解释为已证明的根因。`failed_hard_checks` 保留所有失败项，可能重叠。

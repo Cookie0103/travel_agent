@@ -1,5 +1,7 @@
 # 旅行 Agent 评测与自进化
 
+2026-12-25 新评测先看[结果与简历口径](final-results.md)，再看[305 题设计](design.md#独立端到端评测)和[复算命令](operations/small-experiments.md#独立评测)。
+
 [2026-12-19 全系统选型、商业流量压力测试与本轮修复](evidence/2026-12-19-system-audit.md)
 
 2026-12-20 复核。模型一次确认改期、动作学习、真实模型耗时和历史候选结论见[最终复盘](final-results.md)。实现取舍见[阶段设计](design.md)，任务状态、预算决定、每日进展与逐项排障见[开发计划](plans/2026-11-27-judge-evolution.md)。

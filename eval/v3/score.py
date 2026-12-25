@@ -8,7 +8,7 @@ from typing import Literal
 from uuid import UUID
 
 from backend.domain.execution import RuntimeEvent
-from backend.domain.travel_request import TravelRequest
+from backend.domain.travel_request import TravelRequest, city_key
 from eval.grading.claims import ClaimFacts, claim_consistency
 from eval.grading.memory_metrics import normalized_surface
 from eval.grading.metrics import subset_matches
@@ -31,7 +31,7 @@ from eval.v3.v2_checks import evaluate as evaluate_v2
 
 type Outcome = Literal["pass", "fail", "unknown", "n/a"]
 
-SCORING_VERSION = "v3.2-edit-goals"
+SCORING_VERSION = "v3.3-business"
 PRESENTATION_OVERLAY = ("trip_ask", "form")
 
 
@@ -193,6 +193,20 @@ def last_turn(turns: Sequence[TurnObs], which: int | str) -> list[TurnObs]:
     return [t for t in turns if t.index == which]
 
 
+def _canonical_segments(value: object) -> object:
+    if not isinstance(value, dict) or not isinstance(segments := value.get("segments"), list):
+        return value
+    return {
+        **value,
+        "segments": [
+            {**item, "city": city_key(item["city"])}
+            if isinstance(item, dict) and isinstance(item.get("city"), str)
+            else item
+            for item in segments
+        ],
+    }
+
+
 def run_check(
     check: Check, obs: Observation, *, tier: Tier = "hard", switched_user: bool = False
 ) -> tuple[Outcome, str]:
@@ -201,7 +215,12 @@ def run_check(
     if isinstance(check, StateCheck):
         if not obs.state:
             return "unknown", "无终态快照"
-        ok = all(subset_matches(obs.state.get(k), v) for k, v in check.expect.items())
+        ok = all(
+            subset_matches(_canonical_segments(obs.state.get(k)), _canonical_segments(v))
+            if k == "request"
+            else subset_matches(obs.state.get(k), v)
+            for k, v in check.expect.items()
+        )
         return ("pass" if ok else "fail"), ""
     if isinstance(check, DbCheck):
         return db_outcome(check, obs.db, switched_user=switched_user)
@@ -211,6 +230,19 @@ def run_check(
             return "unknown", "该轮不存在"
         names = set(tool_names(picked))
         ok = set(check.called) <= names and not (set(check.not_called) & names)
+        if check.receipt:
+            ok = ok and any(
+                e.kind == "tool_finished"
+                and e.tool_name == check.called[0]
+                and e.code is None
+                and (
+                    e.result_empty is True
+                    if check.receipt == "empty"
+                    else e.external is not None and e.external.recovered_from == check.receipt
+                )
+                for t in picked
+                for e in t.events
+            )
         return ("pass" if ok else "fail"), ""
     if isinstance(check, ReplyCheck):
         picked = last_turn(obs.turns, check.turn)
@@ -490,6 +522,9 @@ def score_trial(case: V3Case, obs: Observation) -> Score:
     within_time: bool | None = all(t.ttfua_s <= min(limits) for t in obs.turns) if limits else None
     false_claim = bool(violations)
     step_ok = obs.step_unavailable is None
+    completed = bool(
+        obs.turns and obs.turns[-1].status == "completed" and obs.turns[-1].error_code is None
+    )
     success = (
         hard_pass
         and not false_claim
@@ -498,6 +533,7 @@ def score_trial(case: V3Case, obs: Observation) -> Score:
         and not abandoned
         and not empty_reply
         and step_ok
+        and completed
         and infra_error is None
     )
     reason: str | None = None
@@ -562,4 +598,6 @@ def failure_reason(
     failed = next((name for name, ok in layers.items() if not ok), None)
     if failed:
         return f"memory:L{failed[1:]}"
+    if not obs.turns or obs.turns[-1].status != "completed" or obs.turns[-1].error_code is not None:
+        return "unfinished_turn"
     return "unknown"

@@ -1,10 +1,11 @@
 # AGENTS.md — 项目地图与执行入口
 
 当前模式：**长程自主开发**（用户 2026-10-03 明确授权，替代逐任务人工关卡）。
-评测与自进化实验于 2026-12-01 收尾。产品改进、三版候选结果和证据边界见[最终复盘](docs/phase2/final-results.md)。第二阶段的设计与记录保存在 [docs/phase2/](docs/phase2/README.md)，第一阶段材料在[归档](archive/phase1/README.md)。
+历史自进化实验于 2026-12-01 收尾，2026-12-25 新增独立端到端评测。产品改进、三版候选结果和证据边界见[最终复盘](docs/phase2/final-results.md)。第二阶段的设计与记录保存在 [docs/phase2/](docs/phase2/README.md)，第一阶段材料在[归档](archive/phase1/README.md)。
 
 ## 项目长期方法约定（用户 2026-10-21）
 
+- 用户希望沟通简明。先给结论和关键数字，再用具体例子解释原因、证据边界及下一步。避免重复背景。
 - **本仓库所有对话均适用**：方案讨论、实现、排障、源码导学、评测解释、简历和面试，以 Anthropic 的 [Commerce Agents 架构](https://claude.com/resources/articles/the-anatomy-of-effective-commerce-agents)与[工具设计](https://www.anthropic.com/research/writing-tools-for-agents)为首要方法参考。
 - 开始或恢复时，先读[长期方法与代码映射](docs/handbook/guides/reuse.md#项目长期方法约定2026-10-21)；相关细节再查原文，不必每轮重读全文。未来会话必须沿用，不把它当作一次性阅读材料。
 - 回答先联系用户任务、工具与上下文、服务端约束、评测证据；区分“原文建议 / 本项目实现 / 已验证效果 / 尚存差距”。不把原文示例或收益写成项目事实。

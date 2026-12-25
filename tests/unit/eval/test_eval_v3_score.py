@@ -476,22 +476,30 @@ def test_draft_completeness_and_conflict_asserts() -> None:
         draft_places_by_day={"2026-12-11": 1, "2026-12-12": 3, "2026-12-13": 0},
         draft_trip_dates=dates,
     )
-    assert score_trial(case(hard_checks=checks), Observation(db=good)).success
+    assert score_trial(case(hard_checks=checks), Observation(turns=(turn(),), db=good)).success
     # 两晚只有一个景点：中间整天不足2个
     sparse = DbFacts(
         draft_exists=True,
         draft_places_by_day={"2026-12-12": 1},
         draft_trip_dates=dates,
     )
-    assert score_trial(case(hard_checks=checks), Observation(db=sparse)).reason == "hard:p"
+    assert (
+        score_trial(case(hard_checks=checks), Observation(turns=(turn(),), db=sparse)).reason
+        == "hard:p"
+    )
     conflicted = DbFacts(
         draft_exists=True,
         draft_conflicts=1,
         draft_places_by_day=good.draft_places_by_day,
         draft_trip_dates=dates,
     )
-    assert score_trial(case(hard_checks=checks), Observation(db=conflicted)).reason == "hard:c"
-    assert not score_trial(case(hard_checks=checks), Observation(db=DbFacts())).success
+    assert (
+        score_trial(case(hard_checks=checks), Observation(turns=(turn(),), db=conflicted)).reason
+        == "hard:c"
+    )
+    assert not score_trial(
+        case(hard_checks=checks), Observation(turns=(turn(),), db=DbFacts())
+    ).success
 
 
 def test_trial_row_captures_decision_evidence_without_internal_card_ids() -> None:
@@ -551,3 +559,12 @@ def test_trial_row_captures_decision_evidence_without_internal_card_ids() -> Non
         },
     ]
     assert reference not in str(row["hotel_presentations"])
+
+
+def test_failed_or_nonexistent_final_turn_cannot_be_a_success() -> None:
+    from dataclasses import replace
+
+    assert not score_trial(case(), Observation()).success
+    for final in (replace(turn(), status="failed"), turn(error_code="validation")):
+        result = score_trial(case(), Observation(turns=(turn(), final)))
+        assert not result.success and result.reason == "unfinished_turn"

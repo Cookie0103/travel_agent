@@ -581,3 +581,52 @@ def test_only_part_uses_place_identity_and_thirty_minute_tolerance(
         }
     )
     assert run_check(check, obs)[0] == expected
+
+
+def test_clean_old_draft_cannot_satisfy_changed_conditions_or_hotel() -> None:
+    from eval.v3.score import DbFacts
+
+    check = EVIDENCE.validate_python({"type": "current_draft", "id": "clean"})
+    current = Snapshot(REQUEST, draft(3), draft_scope=draft_request_scope(REQUEST))
+
+    def matches(state: Snapshot) -> str:
+        return run_check(
+            check,
+            Observation(db=DbFacts(draft_exists=True, draft_conflicts=0), final_snapshot=state),
+        )[0]
+
+    assert matches(current) == "pass"
+    assert matches(replace(current, picked={DAY: OFFER})) == "fail"
+    assert (
+        matches(replace(current, request=REQUEST.model_copy(update={"transport": "taxi"})))
+        == "fail"
+    )
+    assert matches(replace(current, request=REQUEST.model_copy(update={"revision": 1}))) == "fail"
+
+
+def test_day_window_checks_actual_japan_time_not_a_self_reported_arrival() -> None:
+    def grade(day: str, start: str, end: str) -> str:
+        q = EVIDENCE.validate_python(
+            dict(type="day_window", id="last_train", day=day, earliest=start, latest=end)
+        )
+        return run_check(q, Observation(final_snapshot=Snapshot(REQUEST, draft(3, 7))))[0]
+
+    # UTC 03:00-04:00 and 07:00-08:00 in November are 12:00-13:00 and 16:00-17:00 in Japan.
+    date = DAY.isoformat()
+    assert grade(date, "12:00", "17:00") == "pass"
+    assert grade(date, "12:01", "17:00") == "fail"
+    assert grade(date, "12:00", "16:59") == "fail"
+    assert grade(END.isoformat(), "12:00", "17:00") == "fail"
+    with pytest.raises(ValueError):
+        grade(date, "17:00", "12:00")
+
+
+@pytest.mark.parametrize("receipt", ["empty", "rate_limited", "timeout"])
+def test_starting_a_tool_is_not_evidence_of_a_supplier_fault(receipt: str) -> None:
+    q = EVIDENCE.validate_python(
+        dict(type="turn_tool", id="fault", called=["search_places"], receipt=receipt)
+    )
+    obs = Observation(
+        turns=turns(event("tool_started", "search_places"), event("tool_finished", "search_places"))
+    )
+    assert run_check(q, obs)[0] == "fail"

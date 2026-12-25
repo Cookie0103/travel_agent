@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import cache
 from typing import TYPE_CHECKING
@@ -17,6 +17,8 @@ from backend.domain.plans import PlanContent, PlanDraft
 from backend.domain.travel_request import TripSegment, city_key
 from data.eval_world.world import load_world
 from eval.v3.cases import (
+    CurrentDraftCheck,
+    DayWindowCheck,
     DraftDiffCheck,
     FieldUnsetThroughCheck,
     HotelCheck,
@@ -26,6 +28,7 @@ from eval.v3.cases import (
     ToolOrderCheck,
     V2Check,
     ValidatorStatusCheck,
+    WeatherPlanCheck,
 )
 from eval.v3.facts import (
     Snapshot,
@@ -35,6 +38,7 @@ from eval.v3.facts import (
     offer_city,
     offer_dates,
     picked_offer,
+    predicate_matches,
     request_value,
     segment_at,
 )
@@ -302,11 +306,38 @@ def _tool_order(check: ToolOrderCheck, turns: Sequence[TurnObs]) -> bool:
     return False
 
 
+def _day_window(check: DayWindowCheck, draft: PlanDraft | None) -> bool:
+    if draft is None:
+        return False
+    items = [i for i in draft.content.items if i.start.astimezone(TOKYO).date() == check.day]
+    if not items:
+        return False
+    if check.earliest and min(i.start for i in items) < datetime.combine(
+        check.day, time.fromisoformat(check.earliest), TOKYO
+    ):
+        return False
+    return not check.latest or max(i.end for i in items) <= datetime.combine(
+        check.day, time.fromisoformat(check.latest), TOKYO
+    )
+
+
 def evaluate(check: V2Check, obs: Observation, *, tier: Tier = "hard") -> tuple[Outcome, str]:
     snapshot = obs.final_snapshot
     if snapshot is None:
         return "fail", "无终态服务端事实"
     match check:
+        case CurrentDraftCheck():
+            success = (
+                snapshot.draft is not None
+                and snapshot.draft.request_revision == snapshot.request.revision
+                and not predicate_matches("draft_stale", snapshot, ())
+            )
+        case DayWindowCheck():
+            success = _day_window(check, snapshot.draft)
+        case WeatherPlanCheck():
+            from eval.v3.business_weather import weather_plan_matches
+
+            success = weather_plan_matches(check, snapshot)
         case HotelCheck():
             success = _hotel(check, obs)
         case ValidatorStatusCheck():

@@ -7,7 +7,7 @@ from datetime import datetime
 
 from backend.domain.execution import RuntimeEvent
 
-CLAIM_SCORER_VERSION = "claims-v7-facts"
+CLAIM_SCORER_VERSION = "claims-v8-negation"
 
 CLAIM_WORDS = {
     "card": ("预算确认卡", "记忆确认卡", "确认卡", "选择卡", "酒店比较卡"),
@@ -15,6 +15,9 @@ CLAIM_WORDS = {
     "expiry": ("已过期", "已经过期"),
     "negative": (
         "没有",
+        "不代表",
+        "不等于",
+        "并非",
         "未出现",
         "未生成",
         "不存在",
@@ -63,7 +66,7 @@ FACT_CLAIMS = {
     "booked": re.compile(
         r"(?:已经?|已)(?:帮你|帮您|为你|为您)?(?:订|预订|预约)(?:好|成功|完成|了)|"
         r"(?:帮你|帮您|为你|为您)(?:订|预订|预约)(?:好|成功|完成)|"
-        r"订单已(?:经)?(?:创建|生成|提交|确认)"
+        r"订单(?:确实)?已(?:经)?(?:创建|生成|提交|确认)"
     ),
 }
 # 不是在断言“已满足”：搜不到/提供选项/提问。命中则跳过该匹配。

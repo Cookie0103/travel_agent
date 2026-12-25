@@ -482,3 +482,61 @@ def test_replay_executes_late_steps_in_order_and_keeps_their_original_numbers(
         ]
 
     asyncio.run(play())
+
+
+def test_confirmed_final_step_does_not_replay_or_prompt_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runner = ScriptRunner(
+        case(user_script=[{"confirm_plan": True}], requires_draft=True),
+        cast(DatabaseEvaluation, None),
+        cast(RunService, None),
+        {},
+        mode="offline",
+        root=Path("."),
+        prompt_reader=AsyncMock(return_value=None),
+    )
+    confirm, finish = AsyncMock(), AsyncMock(return_value=True)
+    monkeypatch.setattr(runner, "confirm_plan", confirm)
+    monkeypatch.setattr(runner, "finish_script", finish)
+    asyncio.run(runner.run())
+    confirm.assert_awaited_once()
+    finish.assert_not_awaited()
+
+
+def test_script_can_explicitly_skip_lodging_at_current_revision(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with pytest.raises(ValueError):
+        case(user_script=[{"hotel_pick": {}, "skip_hotels": True}])
+    db = SimpleNamespace(
+        travel=SimpleNamespace(
+            read_request=AsyncMock(
+                return_value=TravelRequest.model_validate(
+                    dict(revision=2, city="东京", start_date="2026-11-01", end_date="2026-11-02")
+                )
+            )
+        )
+    )
+    runner = ScriptRunner(
+        case(user_script=[{"say": "已经有住处了", "skip_hotels": True}]),
+        cast(DatabaseEvaluation, db),
+        cast(RunService, None),
+        {},
+        mode="offline",
+        root=Path("."),
+        prompt_reader=AsyncMock(return_value=None),
+    )
+    submit = AsyncMock(return_value=True)
+    monkeypatch.setattr(runner, "submit", submit)
+
+    async def play() -> None:
+        await runner.start(uuid4(), uuid4())
+        await runner.run()
+
+    asyncio.run(play())
+    assert (
+        submit.await_args
+        and submit.await_args.kwargs["skip_hotels"] is True
+        and submit.await_args.kwargs["expected_revision"] == 2
+    )

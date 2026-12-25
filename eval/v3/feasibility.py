@@ -44,6 +44,7 @@ from eval.v3.cases import (
     HotelCheck,
     HotelWhere,
     RequestFieldCheck,
+    StateCheck,
     V3Case,
     ValidatorCheck,
     ValidatorStatusCheck,
@@ -81,7 +82,24 @@ def scopes(case: V3Case) -> tuple[TravelRequest, TravelRequest | None]:
         {} if any(step.new_session or step.switch_user for step in case.user_script) else dict(data)
     )
     upper = None
+    price_unit: dict[str, object] = {}
     for check in case.hard_checks:
+        if isinstance(check, StateCheck) and isinstance(
+            request := check.expect.get("request"), dict
+        ):
+            if isinstance(budget := request.get("lodging_budget"), dict):
+                price_unit = {k: budget[k] for k in ("currency", "basis") if k in budget}
+            if isinstance(items := request.get("segments"), list) and items:
+                try:
+                    stays = tuple(TripSegment.model_validate(item) for item in items)
+                except ValidationError:
+                    return initial, None
+                final.update(
+                    segments=stays,
+                    city=stays[0].city,
+                    start_date=stays[0].arrive,
+                    end_date=stays[-1].depart,
+                )
         if not isinstance(check, RequestFieldCheck):
             continue
         if check.field in _STATIC_FIELDS and check.op in {"equals", "unset"}:
@@ -101,10 +119,13 @@ def scopes(case: V3Case) -> tuple[TravelRequest, TravelRequest | None]:
             lodging = initial.lodging_budget or LodgingBudget(
                 amount=BudgetRange(upper=upper), basis="per_room_night", currency=initial.currency
             )
-            final["lodging_budget"] = LodgingBudget(
-                amount=BudgetRange(lower=lodging.amount.lower, upper=upper),
-                basis=lodging.basis,
-                currency=lodging.currency,
+            final["lodging_budget"] = LodgingBudget.model_validate(
+                {
+                    "amount": BudgetRange(lower=lodging.amount.lower, upper=upper),
+                    "basis": lodging.basis,
+                    "currency": lodging.currency,
+                    **price_unit,
+                }
             )
             final["lodging_budget_unlimited"] = False
         return initial, TravelRequest.model_validate(final)

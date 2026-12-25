@@ -239,6 +239,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     capture_mode.add_argument("--assemble", action="store_true")
     for demand in ("weekday", "weekend", "event"):
         capture_hotels.add_argument(f"--{demand}")
+    business = commands.add_parser("eval-business", help="固定题库审计、三次真实模型配对和复算")
+    suite = business.add_mutually_exclusive_group()
+    suite.add_argument("--pilot", action="store_true")
+    suite.add_argument("--sample", action="store_true")
+    mode = business.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--audit", action="store_true")
+    for action in ("live", "resume", "report"):
+        mode.add_argument(f"--{action}", metavar="RUN")
     v3 = commands.add_parser("eval-v3")
     v3_modes = v3.add_mutually_exclusive_group()
     v3_modes.add_argument("--live", action="store_true")
@@ -406,6 +414,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if day := getattr(args, demand):
                     command.extend([f"--{demand}", day])
             return run_command(command)
+        case "eval-business":
+            command = [python, "-m", "scripts.live.business"]
+            if args.pilot:
+                command.append("--pilot")
+            if args.sample:
+                command.append("--sample")
+            if args.audit:
+                command.append("--audit")
+            elif args.report:
+                command.extend(["--report", args.report])
+            else:
+                command.extend(["--resume" if args.resume else "--live", args.resume or args.live])
+            return run_command(command, timeout=None)
         case "eval-v3":
             if (args.trace_cloud and not args.live) or (args.judge_check and not args.live):
                 return 2

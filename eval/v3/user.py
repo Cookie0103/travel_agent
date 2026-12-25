@@ -61,6 +61,8 @@ type PromptReader = Callable[[RunContext], Awaitable[str | None]]
 
 @dataclass
 class ScriptResult:
+    card_clicks: int = 0
+    form_submissions: int = 0
     turns: list[TurnObs] = field(default_factory=list)
     step_unavailable: int | None = None
     step_unavailable_detail: str | None = None
@@ -151,6 +153,14 @@ def effective_answers(
         present = set(answers) | {
             str(g["key"]) for g in groups or [] if isinstance(g, dict) and "key" in g
         }
+        for group in groups or []:
+            if not isinstance(group, dict) or not group.get("allow_text") or "key" not in group:
+                continue
+            name = str(group["key"])
+            typed = f"{name}_text"
+            present.add(typed)
+            if typed in scripted:
+                answers.pop(name, None)  # 自填与预选互斥，明确双填仍交给服务端校验
         for key, values in scripted.items():
             if str(key) in present:
                 answers[str(key)] = tuple(str(v) for v in values)
@@ -248,6 +258,11 @@ class ScriptRunner:
                 if not await self.step(number, step.action, step):
                     break
             else:
+                if (
+                    self.case.user_script[-1].confirm_plan
+                    and len(self.case.user_script) not in self.skipped
+                ):
+                    return self.result  # 末步已确认，不回放之前跳过的选店或补齐提示。
                 if await self.finish_script() and not self.case.requires_draft:
                     await self.extra_turns()
         except StepUnavailable as error:
@@ -282,6 +297,17 @@ class ScriptRunner:
             case "card":
                 assert step.card is not None
                 return await self.click_card(step.card, step.say, number)
+            case "skip_hotels":
+                request = await self.business.travel.read_request(self.context)
+                if not lodging_segments(request):
+                    raise StepUnavailable("skip_hotels:no_stay")
+                return await self.submit(
+                    step.say or "我自己解决住宿，先跳过选店。",
+                    skip_hotels=True,
+                    expected_revision=request.revision,
+                    rejected_is_step=True,
+                    note="跳过住宿",
+                )
             case "hotel_pick":
                 assert step.hotel_pick is not None
                 return await self.pick_hotel(
@@ -518,9 +544,19 @@ class ScriptRunner:
             view = await self.service.submit(context.user_id, context.session_id, message)
         except ServiceError as error:
             if rejected_is_step:
-                action = "hotel_pick" if hotel_stays is not None else "card"
+                action = (
+                    "skip_hotels"
+                    if skip_hotels
+                    else "hotel_pick"
+                    if hotel_stays is not None
+                    else "card"
+                )
                 raise StepUnavailable.rejected(action, error) from error
             raise
+        if selection is not None:
+            self.result.card_clicks += 1
+            if selection.answers is not None:
+                self.result.form_submissions += 1
         if conditional_predicates:
             self.result.conditional_reply_predicates.append(conditional_predicates)
         run_context = RunContext(context.user_id, context.session_id, view.run_id)

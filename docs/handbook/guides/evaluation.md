@@ -1,6 +1,6 @@
 # 评测与可恢复报告
 
-当前评测套件的离线入口与报告工具见[第二阶段命令](#第二阶段命令)。实验已收尾，历次 DeepSeek 预算决定以[开发计划 §2 D1](../../phase2/plans/2026-11-27-judge-evolution.md#2-待用户决定) 为准。
+独立 305 题用 `eval-business` 做端到端配对，详见[结果](../../phase2/final-results.md)与[复算](../../phase2/operations/small-experiments.md#独立评测)。历史自进化套件仍见[第二阶段命令](#第二阶段命令)。历次 DeepSeek 预算决定以[开发计划 §2 D1](../../phase2/plans/2026-11-27-judge-evolution.md#2-待用户决定) 为准。
 
 ## 旧版套件与运行记录
 
