@@ -1,10 +1,15 @@
 # 旅行 Agent 评测与自进化
 
-2026-12-25 新评测先看[结果与简历口径](final-results.md)，再看[305 题设计](design.md#独立端到端评测)和[复算命令](operations/small-experiments.md#独立评测)。
+**先读[评测总览](final-results.md)**，了解 201 题如何生成和筛选策略、305 题如何验收、实际抽了哪些任务，以及哪些结果能用于面试。
 
-[2026-12-19 全系统选型、商业流量压力测试与本轮修复](evidence/2026-12-19-system-audit.md)
+- [题库与判分规则](design.md#独立端到端评测)说明每道题的判据和防泄漏做法。
+- [历史对照复算](operations/small-experiments.md#p-335-历史系统对照)说明如何核对版本、真实请求和分母。
+- [开发计划](plans/2026-11-27-judge-evolution.md)记录实施顺序、预算与故障。
 
-2026-12-20 复核。模型一次确认改期、动作学习、真实模型耗时和历史候选结论见[最终复盘](final-results.md)。实现取舍见[阶段设计](design.md)，任务状态、预算决定、每日进展与逐项排障见[开发计划](plans/2026-11-27-judge-evolution.md)。
+<details>
+<summary>历史实验与专项排障索引（单独统计）</summary>
+
+[各次历史结论](experiment-history.md) · [全系统选型与压力测试](evidence/2026-12-19-system-audit.md)
 
 [双城改期、空搜与顺序盲测](evolution/stream/README.md) · 前一批见[日本两周旅行与模型自进化](evolution/fortnight/README.md)，包括换酒店、航班取消、途中改车与重复对照。
 
@@ -12,7 +17,7 @@
 
 | 想核对的问题 | 从哪里读起 |
 | --- | --- |
-| 酒店为什么这样排序？为什么有效报价一度选不上？ | [排序回放](evidence/phase3-hotel-display.md) · [HTTP 422 诊断](evidence/phase3b-hotel-422.md)及[受控重放数据](evidence/phase3b-hotel-422.json)。最终修复和实库回归见[复盘](final-results.md)。 |
+| 酒店为什么这样排序？为什么有效报价一度选不上？ | [排序回放](evidence/phase3-hotel-display.md) · [HTTP 422 诊断](evidence/phase3b-hotel-422.md)及[受控重放数据](evidence/phase3b-hotel-422.json)。最终修复和实库回归见[复盘](experiment-history.md)。 |
 | 规则是否既能拦住错误也能放过合规行程？本机模型能承担哪些任务？ | [离线规则题](evidence/rules-v1.md) · [本机模型作为 Agent 的验证](evidence/local-agent-a7-v1.md) · [中文软性条目的决策模型体检](evidence/local-decision-health-v1.md) |
 | 怎么读 Skill 的加载率，哪些步骤适合按需加载？ | [标签与统计口径](../handbook/guides/evaluation.md#怎样读-skill-的命中率) · [早期触发体检](evidence/skill-trigger-fixture-v1.md) · [三组各 22 题的放置对照](evidence/p2v2-skill-placement.md) |
 | 商业期望分的口味参数怎样定，能解释到什么程度？ | [合成数据试算](evidence/commerce-calibration-synthetic-v1.md) · 乐天快照[初版校准](evidence/commerce-calibration-rakuten-v1.md)、[v2](evidence/commerce-calibration-rakuten-v2.md)和[最终参数溯源与 v3 验收](evidence/commerce-calibration-rakuten-v3.md) |
@@ -31,3 +36,5 @@
 | 5. B2 如何判定停在关卡一？ | [续跑结果与基线波动](evidence/phase3b-results.md) · [关卡逐项结果](evidence/phase3b-p3-results.json) · [终态失败归因](evidence/phase3b-final-diagnosis.json) · [实测 B2 候选包](evolution/p2v2/b2/README.md)。B2 的验证和留出均未启动。 |
 
 [阶段案例](cases/2026-11-27-judge-evolution.md)串起可复述的工程问题与证据。[评分调研笔记](../../archive/phase1/research/judge-scoring-notes/)保存了设计参考，[候选审核说明](evolution/README.md)解释了审核材料的用途。
+
+</details>

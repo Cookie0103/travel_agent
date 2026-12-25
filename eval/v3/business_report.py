@@ -22,10 +22,12 @@ type Row = dict[str, Any]
 type Identity = tuple[str, str, int]
 
 
-def schedule(cases: list[V3Case]) -> Iterator[tuple[str, V3Case, int]]:
+def schedule(
+    cases: list[V3Case], arms: tuple[str, str] = ARMS
+) -> Iterator[tuple[str, V3Case, int]]:
     for index, case in enumerate(cases):
         for trial in (1, 2, 3):
-            for arm in ARMS if (index + trial) % 2 else ARMS[::-1]:
+            for arm in arms if (index + trial) % 2 else arms[::-1]:
                 yield arm, case, trial
 
 
@@ -45,10 +47,12 @@ def failed_checks(row: Row) -> set[str]:
     }
 
 
-def delivery_gaps(cases: list[V3Case], rows: list[Row]) -> dict[str, Counter[str]]:
+def delivery_gaps(
+    cases: list[V3Case], rows: list[Row], arms: tuple[str, str] = ARMS
+) -> dict[str, Counter[str]]:
     """仅作排障，按固定优先级每个失败试次记一次，不推断故障原因或改判。"""
     by_id = {c.case_id: c for c in cases}
-    gaps: dict[str, Counter[str]] = {arm: Counter() for arm in ARMS}
+    gaps: dict[str, Counter[str]] = {arm: Counter() for arm in arms}
     for row in rows:
         if row["success"]:
             continue
@@ -125,10 +129,26 @@ def _interaction_version(rows: list[Row], *, partial: bool = False) -> str | Non
 
 
 def reviewed_rows(
-    cases: list[V3Case], rows: list[Row], ledger: list[Any], version: str, *, partial: bool = False
+    cases: list[V3Case],
+    rows: list[Row],
+    ledger: list[Any],
+    version: str,
+    *,
+    partial: bool = False,
+    arms: tuple[str, str] = ARMS,
+) -> None:
+    review_ordered(list(schedule(cases, arms)), rows, ledger, version, partial=partial)
+
+
+def review_ordered(
+    expected: list[tuple[str, V3Case, int]],
+    rows: list[Row],
+    ledger: list[Any],
+    version: str,
+    *,
+    partial: bool = False,
 ) -> None:
     _interaction_version(rows, partial=partial)
-    expected = list(schedule(cases))
     if len(rows) > len(expected) or (not partial and len(rows) != len(expected)):
         raise ValueError("任务未跑齐或额外重采")
     seen = set()
@@ -162,14 +182,15 @@ def reviewed_rows(
         seen.add(row["trace_id"])
 
 
-def read_traces(directory: Path, rows: list[Row], head: str) -> Row:
+def read_traces(directory: Path, rows: list[Row], head: str | dict[str, str]) -> Row:
     # 只读当前批次本机的模型调用元数据。脚本、答复、原始 trace 和凭据均不外发。
     expected = {identity(r): r for r in rows}
     receipts: Counter[Identity] = Counter()
     runs: dict[Identity, set[str]] = defaultdict(set)
     versions = set()
     seen = set()
-    for arm in ARMS:
+    heads = dict.fromkeys(ARMS, head) if isinstance(head, str) else head
+    for arm, revision in heads.items():
         for file in (directory / arm / "traces").rglob("*.jsonl"):
             for line in file.read_text(encoding="utf-8").splitlines():
                 span = json.loads(line)
@@ -188,7 +209,7 @@ def read_traces(directory: Path, rows: list[Row], head: str) -> Row:
                     k not in expected
                     or trace != expected[k]["trace_id"]
                     or span_key in seen
-                    or a["langfuse.trace.metadata.git_sha"] != head
+                    or a["langfuse.trace.metadata.git_sha"] != revision
                     or a["travel.provider"] != "deepseek"
                     or a["gen_ai.request.model"] != "deepseek-flash"
                 ):
@@ -262,15 +283,17 @@ def _arm(rows: list[Row]) -> Row:
     }
 
 
-def paired(rows: list[Row]) -> Row:
+def paired(rows: list[Row], labels: tuple[str, str] = ARMS) -> Row:
     protocol = _interaction_version(rows)
     scores: dict[str, dict[str, list[int]]] = defaultdict(dict)
     for row in rows:
         scores[row["case_id"]].setdefault(row["arm"], []).append(int(row["success"]))
-    arms = {arm: _arm([r for r in rows if r["arm"] == arm]) for arm in ARMS}
+    arms = {arm: _arm([r for r in rows if r["arm"] == arm]) for arm in labels}
     delta = {}
     for name, minimum in (("pass_at_3", 1), ("pass_power_3", 3)):
-        left, right = ({key for key, w in scores.items() if sum(w[arm]) >= minimum} for arm in ARMS)
+        left, right = (
+            {key for key, w in scores.items() if sum(w[arm]) >= minimum} for arm in labels
+        )
         delta[name] = dict(
             gained=len(right - left),
             lost=len(left - right),

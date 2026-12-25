@@ -134,6 +134,13 @@ One agent in a standard tool loop, with no intent router. Three chains are kept 
 
 ## Evaluation
 
+We use 201 multi-turn tasks to develop and screen agent policies. A separate bank of 305 end-to-end tasks tests delivery. Each sampled task runs three times per version with a live model and simulated suppliers. Checks compare the saved state and tool receipts with the user's constraints.
+
+[Actual sample and pass@3 / pass^3](docs/phase2/final-results.md) · [Run the evaluation](eval/README.md) · [Experiment history](docs/phase2/experiment-history.md)
+
+<details>
+<summary>Earlier live supplier tests and regression checks (separate cohort)</summary>
+
 - **30 multi-turn tasks × 3 trials, against real services.** Main flow, clarification, mid-conversation changes, 9 injected failure modes, out-of-scope, adversarial (fake system prompts, "skip confirmation") and long-term memory, all on real DeepSeek, Rakuten, Google and Open-Meteo.
 - **Graded by state, not by the model.** Pass or fail comes from the final database state and the tool-call trace. A claim auditor checks 7 kinds of statements ("card sent", "retried twice", "within budget", "booked", "remembered", …) against what actually happened.
 - **The harness is tested too.** Harness bugs are fixed separately from the agent, and every task must fail when the agent does nothing right. Ablation variants (no tools, no skills, no memory, no repair, no compaction) are built in.
@@ -154,11 +161,7 @@ Every incident became a permanent guardrail:
 | A supposedly offline test made a real paid call | `--live` is refused outright inside pytest |
 | The model occasionally called a tool that does not exist | The guard terminates the turn instead of loosening the boundary |
 
-### Phase 2 evaluation
-
-The frozen suite has 61 reflection cases, 60 validation cases and 80 holdout cases. Two edits to the itinerary-revision Skill improved public validation scores. On the holdout, the baseline passed 53/80, the full rewrite 42/80 and the one-sentence edit 43/80. [Validation and holdout results](docs/phase2/evidence/p2v2-evolution-comparison.md)
-
-A third candidate (B2) delivered feedback when a draft showed a problem. Across two runs of the reflection cases, the baseline passed 87/122 trials and B2 passed 88/122. Target failures fell from 19 to 15, above the acceptance limit of 11. The experiment closed on 2026-12-01. [Final results and cost](docs/phase2/final-results.md) · [Evidence by question](docs/phase2/README.md)
+</details>
 
 ## Operations
 

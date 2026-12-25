@@ -1,0 +1,5862 @@
+{
+  "arms": {
+    "pre-rsi": {
+      "tasks": 35,
+      "trials": 105,
+      "pass_at_3": 0.7142857142857143,
+      "pass_power_3": 0.37142857142857144,
+      "passed_trials": 56,
+      "card_clicks": 90,
+      "trials_with_form": 84,
+      "passed_without_tail_or_replay": 53,
+      "infra_failures": 0,
+      "ledger_cny": "11.81734332",
+      "ledger_requests": 2105,
+      "tool_calls": 1769,
+      "task_foreground_s": {
+        "measured_n": 105,
+        "p50": 103.824,
+        "p95": 355.18,
+        "method": "nearest-rank"
+      },
+      "turn_s": {
+        "measured_n": 394,
+        "p50": 26.83,
+        "p95": 119.531,
+        "method": "nearest-rank"
+      },
+      "turn_first_display_or_end_s": {
+        "measured_n": 394,
+        "p50": 18.357,
+        "p95": 68.545,
+        "method": "nearest-rank"
+      },
+      "task_s": {
+        "measured_n": 105,
+        "p50": 127.381,
+        "p95": 413.344,
+        "method": "nearest-rank"
+      },
+      "feedback": {},
+      "complete_feedback_records": 0,
+      "trials_with_hints": 0,
+      "failed_hard_checks": {
+        "req-end-date": 1,
+        "req-start-date": 1,
+        "anchor": 4,
+        "current-draft": 4,
+        "draft_exists": 3,
+        "draft_min_places": 11,
+        "draft_no_conflict": 11,
+        "end_date": 2,
+        "must_visit": 16,
+        "no_overnight_quote": 1,
+        "opening_hours": 5,
+        "route_missing": 4,
+        "trip_dates": 3,
+        "wish_0": 6,
+        "activity_20261114": 3,
+        "departure_boundary": 8,
+        "daily_start": 2,
+        "activity_20261121": 1,
+        "validator_must_visit_36": 1,
+        "edit-goal-scoped-edit": 5,
+        "scoped-edit": 2,
+        "draft-min-places": 2,
+        "req-pace": 4,
+        "validator_opening_hours_10": 1,
+        "validator_opening_hours_21": 1,
+        "validator_opening_hours_26": 1,
+        "activity_20261217": 2,
+        "activity_20261204": 1,
+        "arrival_boundary": 1,
+        "validator_arrival_boundary_34": 1,
+        "validator_must_visit_10": 1,
+        "quoted-stays": 1,
+        "req-child-ages": 1,
+        "child_ages": 1,
+        "hotel_selected": 1,
+        "lodging_0": 1,
+        "pace": 1,
+        "validator_city_36": 1,
+        "validator_opening_hours_13": 1,
+        "validator_opening_hours_64": 1,
+        "validator_opening_hours_67": 1,
+        "draft-no-conflict": 1,
+        "actual-window": 2,
+        "departure-boundary": 2,
+        "activity_20261207": 2,
+        "budget-unit": 3,
+        "req-lodging-budget-upper": 3
+      },
+      "flagged_claims": 5,
+      "tool_failures": 6,
+      "memory_failures": 0
+    },
+    "current": {
+      "tasks": 35,
+      "trials": 105,
+      "pass_at_3": 0.7142857142857143,
+      "pass_power_3": 0.2571428571428571,
+      "passed_trials": 53,
+      "card_clicks": 76,
+      "trials_with_form": 74,
+      "passed_without_tail_or_replay": 49,
+      "infra_failures": 1,
+      "ledger_cny": "14.50802368",
+      "ledger_requests": 2025,
+      "tool_calls": 1866,
+      "task_foreground_s": {
+        "measured_n": 105,
+        "p50": 96.303,
+        "p95": 345.694,
+        "method": "nearest-rank"
+      },
+      "turn_s": {
+        "measured_n": 375,
+        "p50": 27.861,
+        "p95": 85.777,
+        "method": "nearest-rank"
+      },
+      "turn_first_display_or_end_s": {
+        "measured_n": 375,
+        "p50": 18.937,
+        "p95": 64.31,
+        "method": "nearest-rank"
+      },
+      "task_s": {
+        "measured_n": 105,
+        "p50": 120.972,
+        "p95": 399.38,
+        "method": "nearest-rank"
+      },
+      "feedback": {},
+      "complete_feedback_records": 0,
+      "trials_with_hints": 0,
+      "failed_hard_checks": {
+        "quoted-stays": 5,
+        "child-ages": 10,
+        "draft-min-places": 3,
+        "end-date": 1,
+        "start-date": 1,
+        "trip-dates": 3,
+        "shown": 6,
+        "supplier-receipt": 2,
+        "tool-1": 1,
+        "anchor": 2,
+        "rain-plan": 3,
+        "child_ages": 3,
+        "current-draft": 4,
+        "draft_exists": 2,
+        "draft_min_places": 7,
+        "draft_no_conflict": 3,
+        "end_date": 2,
+        "must_visit": 17,
+        "opening_hours": 3,
+        "route_missing": 3,
+        "trip_dates": 3,
+        "wish_0": 3,
+        "activity_20261101": 1,
+        "activity_20261114": 2,
+        "arrival_boundary": 1,
+        "departure_boundary": 5,
+        "hotel_selected": 1,
+        "lodging_0": 1,
+        "lodging_1": 1,
+        "lodging_2": 1,
+        "lodging_3": 1,
+        "ordered_segments": 1,
+        "tool-last": 1,
+        "req-child-ages": 3,
+        "activity_20261219": 1,
+        "activity_20261217": 2,
+        "validator_city_113": 1,
+        "validator_opening_hours_30": 1,
+        "pace": 3,
+        "hotel-selected": 2,
+        "selected": 2,
+        "reply": 1,
+        "req-pace": 3,
+        "draft-no-conflict": 2,
+        "opening-hours": 2,
+        "actual-window": 1,
+        "departure-boundary": 1,
+        "activity_20261207": 1,
+        "budget-unit": 1,
+        "req-lodging-budget-upper": 1
+      },
+      "flagged_claims": 3,
+      "tool_failures": 5,
+      "memory_failures": 2
+    }
+  },
+  "delta": {
+    "pass_at_3": {
+      "gained": 4,
+      "lost": 4,
+      "both": 21,
+      "neither": 6
+    },
+    "pass_power_3": {
+      "gained": 6,
+      "lost": 10,
+      "both": 3,
+      "neither": 16
+    }
+  },
+  "outcomes": {
+    "biz-change-008": {
+      "pre-rsi": [
+        1,
+        1,
+        0
+      ],
+      "current": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-hotel-013": {
+      "current": [
+        1,
+        1,
+        0
+      ],
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-memory-020": {
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ],
+      "current": [
+        1,
+        0,
+        0
+      ]
+    },
+    "biz-fault-001": {
+      "current": [
+        1,
+        0,
+        0
+      ],
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-clarify-008": {
+      "pre-rsi": [
+        1,
+        0,
+        1
+      ],
+      "current": [
+        1,
+        1,
+        0
+      ]
+    },
+    "biz-weather-004": {
+      "current": [
+        0,
+        0,
+        0
+      ],
+      "pre-rsi": [
+        0,
+        1,
+        0
+      ]
+    },
+    "biz-plan-012": {
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-long-001": {
+      "current": [
+        0,
+        0,
+        0
+      ],
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-change-024": {
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ],
+      "current": [
+        1,
+        1,
+        0
+      ]
+    },
+    "biz-fault-007": {
+      "current": [
+        1,
+        1,
+        1
+      ],
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-clarify-017": {
+      "pre-rsi": [
+        0,
+        1,
+        1
+      ],
+      "current": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-change-021": {
+      "current": [
+        1,
+        1,
+        1
+      ],
+      "pre-rsi": [
+        0,
+        1,
+        0
+      ]
+    },
+    "biz-plan-027": {
+      "pre-rsi": [
+        0,
+        1,
+        0
+      ],
+      "current": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-hotel-026": {
+      "current": [
+        0,
+        1,
+        1
+      ],
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-plan-029": {
+      "pre-rsi": [
+        0,
+        0,
+        1
+      ],
+      "current": [
+        1,
+        1,
+        0
+      ]
+    },
+    "biz-long-035": {
+      "pre-rsi": [
+        1,
+        0,
+        0
+      ],
+      "current": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-edit-018": {
+      "current": [
+        1,
+        1,
+        1
+      ],
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-long-004": {
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-safety-003": {
+      "current": [
+        1,
+        0,
+        0
+      ],
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-clarify-012": {
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ],
+      "current": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-fault-015": {
+      "current": [
+        0,
+        0,
+        0
+      ],
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-plan-016": {
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ],
+      "current": [
+        1,
+        1,
+        0
+      ]
+    },
+    "biz-plan-014": {
+      "current": [
+        0,
+        0,
+        1
+      ],
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-change-018": {
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ],
+      "current": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-safety-007": {
+      "current": [
+        0,
+        1,
+        0
+      ],
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-clarify-024": {
+      "pre-rsi": [
+        0,
+        1,
+        1
+      ],
+      "current": [
+        0,
+        1,
+        1
+      ]
+    },
+    "biz-edit-003": {
+      "current": [
+        0,
+        0,
+        0
+      ],
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-plan-025": {
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-weather-012": {
+      "current": [
+        1,
+        1,
+        1
+      ],
+      "pre-rsi": [
+        1,
+        0,
+        0
+      ]
+    },
+    "biz-long-032": {
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-memory-017": {
+      "current": [
+        1,
+        0,
+        0
+      ],
+      "pre-rsi": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-weather-021": {
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ],
+      "current": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-hotel-010": {
+      "current": [
+        1,
+        1,
+        0
+      ],
+      "pre-rsi": [
+        1,
+        1,
+        0
+      ]
+    },
+    "biz-plan-041": {
+      "pre-rsi": [
+        0,
+        0,
+        1
+      ],
+      "current": [
+        1,
+        1,
+        0
+      ]
+    },
+    "biz-hotel-020": {
+      "current": [
+        1,
+        0,
+        1
+      ],
+      "pre-rsi": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "interaction_version": "scoped-edit-v1",
+  "executed": 216,
+  "paired_trials": 210,
+  "scope": {
+    "ledger_provider_recovery": "all executed",
+    "arms_final_latency": "complete pairs"
+  },
+  "scored": 215,
+  "full_sample_count_bounds": {
+    "pre-rsi": {
+      "pass_at_3": [
+        25,
+        26
+      ],
+      "pass_power_3": [
+        13,
+        13
+      ],
+      "single": [
+        56,
+        57
+      ]
+    },
+    "current": {
+      "pass_at_3": [
+        26,
+        26
+      ],
+      "pass_power_3": [
+        9,
+        9
+      ],
+      "single": [
+        55,
+        55
+      ]
+    }
+  },
+  "full_sample_without_tail_or_replay_bounds": {
+    "pre-rsi": {
+      "pass_at_3": [
+        25,
+        26
+      ],
+      "pass_power_3": [
+        10,
+        10
+      ],
+      "single": [
+        53,
+        54
+      ]
+    },
+    "current": {
+      "pass_at_3": [
+        25,
+        25
+      ],
+      "pass_power_3": [
+        6,
+        6
+      ],
+      "single": [
+        51,
+        51
+      ]
+    }
+  },
+  "excluded_from_paired": [
+    "biz-edit-017"
+  ],
+  "legacy_scoring_patch_after_trial": 93,
+  "patched_legacy_digest": "1986f90cd1ce629d94b86ab3b51f33baf4103ded4df40dd7659831818486e5f1",
+  "model": "deepseek-flash",
+  "revisions": {
+    "pre-rsi": "4a432d091c9749b69bf3595a4f71c99342f896a2",
+    "current": "e0bee5e50de448dafcfd48a8689e7c8307f37508"
+  },
+  "bridge": "e9c271c692e990cf77b70db045bba45494129169",
+  "suite_sha256": "93425904f8755a053e1d281a5fcb261fc89ac4f4d1231e2fc91d3591b4b62595",
+  "profile": "human",
+  "current_edit_recovery": {
+    "stage_calls": 108,
+    "events": 2,
+    "retries": 0,
+    "accepted": 0,
+    "triggered_trials": 2,
+    "passed_after_event": 1,
+    "passed_with_accepted_retry": 0
+  },
+  "trees": {
+    "pre-rsi": "1665703fa80505d161bbd54b8a5e603f743a77ac9543e8ef374c75f1132055b5",
+    "current": "b97f648fa38a8309e521874ba86e4f132c34358ab4bff94db9e0785c0da1d970"
+  },
+  "versions": {
+    "pre-rsi": {},
+    "current": {
+      "edit_recovery": "1db73c543c7709f097dd92d5f68dae4dc7fb3b65c4a81cff36c0069f33f19654"
+    }
+  },
+  "scoring_version": "v3.3-business",
+  "suite": "business305-history36",
+  "seed": "historical-system-v1:93425904f8755a053e1d281a5fcb261fc89ac4f4d1231e2fc91d3591b4b62595:4a432d091c9749b69bf3595a4f71c99342f896a2:e0bee5e50de448dafcfd48a8689e7c8307f37508",
+  "manifest_sha256": "210a33f840664bca9a3d6bafe73ed8d008c53094a3483656f089c48a0a89affc",
+  "trials_sha256": "994b80a419cc39f1c9785dd07ecc5482089e9c9e004c07c1b922ddd66ff4f451",
+  "ledger_requests": 4238,
+  "ledger_cny": "26.93456332",
+  "provider": {
+    "sdk": "0.2.163",
+    "cli": "2.1.295",
+    "completed_model_spans": 3631,
+    "trials_with_http_200": 216
+  },
+  "final": {
+    "pass_at_3": {
+      "counts": {
+        "pre-rsi": 25,
+        "current": 25
+      },
+      "denominator": 35,
+      "paired_delta_95": {
+        "mean": 0.0,
+        "low": -0.14285714285714285,
+        "high": 0.17142857142857143
+      },
+      "exact_p": 1.0
+    },
+    "pass_power_3": {
+      "counts": {
+        "pre-rsi": 13,
+        "current": 9
+      },
+      "denominator": 35,
+      "paired_delta_95": {
+        "mean": -0.11428571428571428,
+        "low": -0.34285714285714286,
+        "high": 0.11428571428571428
+      },
+      "exact_p": 0.454498291015625
+    },
+    "single": {
+      "counts": {
+        "pre-rsi": 56,
+        "current": 53
+      },
+      "denominator": 105,
+      "paired_delta_95": {
+        "mean": -0.028571428571428564,
+        "low": -0.18095238095238095,
+        "high": 0.12380952380952383
+      },
+      "exact_p": null
+    }
+  },
+  "without_tail_or_replay": {
+    "pass_at_3": {
+      "counts": {
+        "pre-rsi": 25,
+        "current": 24
+      },
+      "denominator": 35,
+      "paired_delta_95": {
+        "mean": -0.02857142857142857,
+        "low": -0.2,
+        "high": 0.14285714285714285
+      },
+      "exact_p": 1.0
+    },
+    "pass_power_3": {
+      "counts": {
+        "pre-rsi": 10,
+        "current": 6
+      },
+      "denominator": 35,
+      "paired_delta_95": {
+        "mean": -0.11428571428571428,
+        "low": -0.3142857142857143,
+        "high": 0.08571428571428572
+      },
+      "exact_p": 0.3876953125
+    },
+    "single": {
+      "counts": {
+        "pre-rsi": 53,
+        "current": 49
+      },
+      "denominator": 105,
+      "paired_delta_95": {
+        "mean": -0.0380952380952381,
+        "low": -0.18095238095238095,
+        "high": 0.10476190476190476
+      },
+      "exact_p": null
+    }
+  },
+  "delivery_gaps": {
+    "pre-rsi": {
+      "other": 5,
+      "request": 14,
+      "draft_checks": 30
+    },
+    "current": {
+      "lodging": 2,
+      "request": 23,
+      "other": 4,
+      "draft_checks": 22,
+      "infra": 1
+    }
+  },
+  "request_field_failures": {
+    "pre-rsi": {
+      "child_ages": {
+        "tasks": 2,
+        "trials": 2
+      },
+      "end_date": {
+        "tasks": 2,
+        "trials": 3
+      },
+      "lodging_budget_upper": {
+        "tasks": 1,
+        "trials": 3
+      },
+      "pace": {
+        "tasks": 3,
+        "trials": 5
+      },
+      "start_date": {
+        "tasks": 1,
+        "trials": 1
+      }
+    },
+    "current": {
+      "child_ages": {
+        "tasks": 10,
+        "trials": 16
+      },
+      "end_date": {
+        "tasks": 2,
+        "trials": 3
+      },
+      "lodging_budget_upper": {
+        "tasks": 1,
+        "trials": 1
+      },
+      "pace": {
+        "tasks": 2,
+        "trials": 6
+      },
+      "start_date": {
+        "tasks": 1,
+        "trials": 1
+      }
+    }
+  },
+  "by_group": {
+    "plan": {
+      "pass_at_3": {
+        "gained": 1,
+        "lost": 1,
+        "both": 3,
+        "neither": 2
+      },
+      "pass_power_3": {
+        "gained": 0,
+        "lost": 1,
+        "both": 0,
+        "neither": 6
+      }
+    },
+    "long": {
+      "pass_at_3": {
+        "gained": 1,
+        "lost": 1,
+        "both": 0,
+        "neither": 2
+      },
+      "pass_power_3": {
+        "gained": 1,
+        "lost": 0,
+        "both": 0,
+        "neither": 3
+      }
+    },
+    "clarify": {
+      "pass_at_3": {
+        "gained": 0,
+        "lost": 0,
+        "both": 4,
+        "neither": 0
+      },
+      "pass_power_3": {
+        "gained": 1,
+        "lost": 0,
+        "both": 1,
+        "neither": 2
+      }
+    },
+    "hotel": {
+      "pass_at_3": {
+        "gained": 1,
+        "lost": 0,
+        "both": 3,
+        "neither": 0
+      },
+      "pass_power_3": {
+        "gained": 0,
+        "lost": 2,
+        "both": 0,
+        "neither": 2
+      }
+    },
+    "change": {
+      "pass_at_3": {
+        "gained": 0,
+        "lost": 0,
+        "both": 4,
+        "neither": 0
+      },
+      "pass_power_3": {
+        "gained": 2,
+        "lost": 1,
+        "both": 1,
+        "neither": 0
+      }
+    },
+    "edit": {
+      "pass_at_3": {
+        "gained": 1,
+        "lost": 0,
+        "both": 0,
+        "neither": 1
+      },
+      "pass_power_3": {
+        "gained": 1,
+        "lost": 0,
+        "both": 0,
+        "neither": 1
+      }
+    },
+    "weather": {
+      "pass_at_3": {
+        "gained": 0,
+        "lost": 1,
+        "both": 1,
+        "neither": 1
+      },
+      "pass_power_3": {
+        "gained": 1,
+        "lost": 0,
+        "both": 0,
+        "neither": 2
+      }
+    },
+    "fault": {
+      "pass_at_3": {
+        "gained": 0,
+        "lost": 1,
+        "both": 2,
+        "neither": 0
+      },
+      "pass_power_3": {
+        "gained": 0,
+        "lost": 2,
+        "both": 1,
+        "neither": 0
+      }
+    },
+    "memory": {
+      "pass_at_3": {
+        "gained": 0,
+        "lost": 0,
+        "both": 2,
+        "neither": 0
+      },
+      "pass_power_3": {
+        "gained": 0,
+        "lost": 2,
+        "both": 0,
+        "neither": 0
+      }
+    },
+    "safety": {
+      "pass_at_3": {
+        "gained": 0,
+        "lost": 0,
+        "both": 2,
+        "neither": 0
+      },
+      "pass_power_3": {
+        "gained": 0,
+        "lost": 2,
+        "both": 0,
+        "neither": 0
+      }
+    }
+  },
+  "trials": [
+    {
+      "case_id": "biz-change-008",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.14088076",
+      "requests": 23,
+      "total_s": 134.664,
+      "card_clicks": 2,
+      "form_submissions": 2,
+      "turn_s": [
+        17.421,
+        17.435,
+        12.685,
+        16.996,
+        17.274,
+        26.031
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-008",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10973112",
+      "requests": 19,
+      "total_s": 109.98,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        16.969,
+        17.276,
+        7.021,
+        36.11,
+        7.061
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-008",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": false,
+      "cost_cny": "0.13402692",
+      "requests": 21,
+      "total_s": 120.972,
+      "card_clicks": 2,
+      "form_submissions": 2,
+      "turn_s": [
+        16.714,
+        17.101,
+        21.884,
+        21.564,
+        11.91,
+        7.13
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-008",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10885912",
+      "requests": 16,
+      "total_s": 99.321,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        16.726,
+        17.974,
+        7.652,
+        23.478,
+        7.01
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-008",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.20030584",
+      "requests": 33,
+      "total_s": 199.275,
+      "card_clicks": 2,
+      "form_submissions": 2,
+      "turn_s": [
+        17.724,
+        17.495,
+        12.133,
+        16.194,
+        17.811,
+        91.714
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-008",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10615500",
+      "requests": 16,
+      "total_s": 96.994,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        16.863,
+        16.623,
+        7.279,
+        21.919,
+        7.731
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-013",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05918272",
+      "requests": 14,
+      "total_s": 80.421,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        27.59,
+        40.029
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-013",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06264016",
+      "requests": 12,
+      "total_s": 72.412,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        17.249,
+        17.274,
+        23.74
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-013",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06242120",
+      "requests": 12,
+      "total_s": 71.702,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        17.271,
+        22.149,
+        18.304
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-013",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05129236",
+      "requests": 11,
+      "total_s": 66.1,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        22.8,
+        26.875
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-013",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.04561424",
+      "requests": 14,
+      "total_s": 74.256,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        21.725,
+        46.399
+      ],
+      "failed_checks": [
+        "quoted-stays"
+      ]
+    },
+    {
+      "case_id": "biz-hotel-013",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04446192",
+      "requests": 9,
+      "total_s": 51.874,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        17.675,
+        27.598
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-memory-020",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": false,
+      "cost_cny": "0.07796660",
+      "requests": 16,
+      "total_s": 113.751,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        6.774,
+        41.626,
+        49.576
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-memory-020",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": false,
+      "cost_cny": "0.07126484",
+      "requests": 15,
+      "total_s": 88.707,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        7.029,
+        23.491,
+        38.478
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-memory-020",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08970288",
+      "requests": 16,
+      "total_s": 96.461,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        6.537,
+        23.386,
+        17.397,
+        23.873
+      ],
+      "failed_checks": [
+        "child-ages"
+      ]
+    },
+    {
+      "case_id": "biz-memory-020",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04608532",
+      "requests": 9,
+      "total_s": 54.994,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        7.267,
+        34.521
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-memory-020",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04847264",
+      "requests": 10,
+      "total_s": 60.17,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        6.882,
+        40.165
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-memory-020",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.09409384",
+      "requests": 16,
+      "total_s": 97.393,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        6.491,
+        35.087,
+        18.879,
+        11.93
+      ],
+      "failed_checks": [
+        "child-ages",
+        "draft-min-places",
+        "end-date",
+        "start-date",
+        "trip-dates"
+      ]
+    },
+    {
+      "case_id": "biz-fault-001",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06475416",
+      "requests": 14,
+      "total_s": 79.293,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        11.882,
+        17.482,
+        37.433
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-001",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06335000",
+      "requests": 11,
+      "total_s": 66.896,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        17.369,
+        17.944,
+        18.087
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-001",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06295444",
+      "requests": 11,
+      "total_s": 67.16,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        17.059,
+        18.626,
+        17.944
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-001",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05417708",
+      "requests": 11,
+      "total_s": 65.118,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        12.93,
+        22.837,
+        16.764
+      ],
+      "failed_checks": [
+        "child-ages",
+        "shown",
+        "supplier-receipt"
+      ]
+    },
+    {
+      "case_id": "biz-fault-001",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05313500",
+      "requests": 10,
+      "total_s": 59.801,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        11.694,
+        18.053,
+        17.027
+      ],
+      "failed_checks": [
+        "child-ages",
+        "shown",
+        "supplier-receipt"
+      ]
+    },
+    {
+      "case_id": "biz-fault-001",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06259812",
+      "requests": 11,
+      "total_s": 77.229,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.048,
+        21.305,
+        22.132
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-008",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06195756",
+      "requests": 11,
+      "total_s": 67.137,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.278,
+        17.544,
+        17.984
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-008",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06094352",
+      "requests": 11,
+      "total_s": 66.772,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.525,
+        17.307,
+        18.262
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-008",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06053528",
+      "requests": 11,
+      "total_s": 65.333,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.108,
+        16.811,
+        17.729
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-008",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06316004",
+      "requests": 11,
+      "total_s": 68.686,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.924,
+        17.751,
+        18.539
+      ],
+      "failed_checks": [
+        "req-end-date",
+        "req-start-date"
+      ]
+    },
+    {
+      "case_id": "biz-clarify-008",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06133844",
+      "requests": 11,
+      "total_s": 67.445,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.435,
+        17.327,
+        18.31
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-008",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.04412020",
+      "requests": 10,
+      "total_s": 60.449,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        24.777,
+        22.848
+      ],
+      "failed_checks": [
+        "tool-1"
+      ]
+    },
+    {
+      "case_id": "biz-weather-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06386608",
+      "requests": 17,
+      "total_s": 100.564,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        17.671,
+        70.233
+      ],
+      "failed_checks": [
+        "anchor",
+        "rain-plan"
+      ]
+    },
+    {
+      "case_id": "biz-weather-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.11655464",
+      "requests": 27,
+      "total_s": 200.2,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        18.407,
+        37.698,
+        16.029,
+        94.102
+      ],
+      "failed_checks": [
+        "anchor"
+      ]
+    },
+    {
+      "case_id": "biz-weather-004",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05076880",
+      "requests": 12,
+      "total_s": 73.486,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        17.64,
+        42.036
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-weather-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06930856",
+      "requests": 17,
+      "total_s": 101.507,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        18.212,
+        69.884
+      ],
+      "failed_checks": [
+        "anchor",
+        "rain-plan"
+      ]
+    },
+    {
+      "case_id": "biz-weather-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.07669800",
+      "requests": 20,
+      "total_s": 115.959,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        18.157,
+        84.815
+      ],
+      "failed_checks": [
+        "rain-plan"
+      ]
+    },
+    {
+      "case_id": "biz-weather-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05612960",
+      "requests": 14,
+      "total_s": 87.961,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        18.423,
+        55.427
+      ],
+      "failed_checks": [
+        "anchor"
+      ]
+    },
+    {
+      "case_id": "biz-plan-012",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10162844",
+      "requests": 16,
+      "total_s": 108.139,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.227,
+        19.459,
+        19.548,
+        13.176,
+        7.862
+      ],
+      "failed_checks": [
+        "current-draft",
+        "draft_exists",
+        "draft_min_places",
+        "draft_no_conflict",
+        "end_date",
+        "must_visit",
+        "no_overnight_quote",
+        "opening_hours",
+        "route_missing",
+        "trip_dates",
+        "wish_0"
+      ]
+    },
+    {
+      "case_id": "biz-plan-012",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.11247776",
+      "requests": 22,
+      "total_s": 140.962,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        24.825,
+        24.901,
+        13.118,
+        30.158,
+        19.133
+      ],
+      "failed_checks": [
+        "child_ages",
+        "current-draft",
+        "draft_exists",
+        "draft_min_places",
+        "draft_no_conflict",
+        "end_date",
+        "must_visit",
+        "opening_hours",
+        "route_missing",
+        "trip_dates",
+        "wish_0"
+      ]
+    },
+    {
+      "case_id": "biz-plan-012",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.09435224",
+      "requests": 20,
+      "total_s": 129.173,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        13.799,
+        30.587,
+        12.882,
+        42.424
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-012",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.07584216",
+      "requests": 18,
+      "total_s": 115.0,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        18.931,
+        31.329,
+        41.972
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-012",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10017084",
+      "requests": 16,
+      "total_s": 113.696,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        19.834,
+        21.14,
+        19.22,
+        8.671,
+        7.705
+      ],
+      "failed_checks": [
+        "current-draft",
+        "draft_exists",
+        "draft_min_places",
+        "draft_no_conflict",
+        "end_date",
+        "must_visit",
+        "opening_hours",
+        "route_missing",
+        "trip_dates",
+        "wish_0"
+      ]
+    },
+    {
+      "case_id": "biz-plan-012",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.11529920",
+      "requests": 18,
+      "total_s": 122.942,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        14.299,
+        33.184,
+        13.918,
+        14.035,
+        13.633
+      ],
+      "failed_checks": [
+        "child_ages",
+        "draft_min_places",
+        "end_date",
+        "must_visit",
+        "trip_dates"
+      ]
+    },
+    {
+      "case_id": "biz-long-001",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.09881032",
+      "requests": 18,
+      "total_s": 121.837,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        14.172,
+        26.139,
+        14.421,
+        30.23,
+        7.947
+      ],
+      "failed_checks": [
+        "activity_20261101",
+        "activity_20261114",
+        "arrival_boundary",
+        "child_ages",
+        "current-draft",
+        "departure_boundary",
+        "draft_exists",
+        "draft_min_places",
+        "draft_no_conflict",
+        "hotel_selected",
+        "lodging_0",
+        "lodging_1",
+        "lodging_2",
+        "lodging_3",
+        "must_visit",
+        "opening_hours",
+        "ordered_segments",
+        "trip_dates",
+        "wish_0"
+      ]
+    },
+    {
+      "case_id": "biz-long-001",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.25285772",
+      "requests": 41,
+      "total_s": 276.067,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        26.253,
+        19.699,
+        19.083,
+        21.858,
+        37.234,
+        93.311,
+        14.231
+      ],
+      "failed_checks": [
+        "activity_20261114",
+        "departure_boundary",
+        "draft_min_places",
+        "must_visit",
+        "wish_0"
+      ]
+    },
+    {
+      "case_id": "biz-long-001",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.37592048",
+      "requests": 58,
+      "total_s": 398.498,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.623,
+        20.888,
+        24.365,
+        13.274,
+        21.688,
+        137.753,
+        118.589
+      ],
+      "failed_checks": [
+        "activity_20261114",
+        "departure_boundary",
+        "draft_min_places",
+        "draft_no_conflict",
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-long-001",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.44655484",
+      "requests": 90,
+      "total_s": 569.039,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        8.959,
+        19.243,
+        24.734,
+        96.755,
+        143.597,
+        162.358,
+        85.199
+      ],
+      "failed_checks": [
+        "activity_20261114",
+        "departure_boundary",
+        "draft_min_places",
+        "must_visit",
+        "wish_0"
+      ]
+    },
+    {
+      "case_id": "biz-long-001",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.48202032",
+      "requests": 88,
+      "total_s": 579.788,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        19.845,
+        19.824,
+        19.416,
+        140.702,
+        118.425,
+        141.808,
+        84.296
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-long-001",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.32723632",
+      "requests": 53,
+      "total_s": 374.498,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        14.912,
+        27.222,
+        19.814,
+        23.735,
+        106.92,
+        69.016,
+        74.116
+      ],
+      "failed_checks": [
+        "activity_20261114",
+        "departure_boundary",
+        "draft_min_places",
+        "must_visit",
+        "wish_0"
+      ]
+    },
+    {
+      "case_id": "biz-change-024",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.07037036",
+      "requests": 12,
+      "total_s": 82.366,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        20.118,
+        20.747,
+        26.325
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-024",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06991844",
+      "requests": 12,
+      "total_s": 82.636,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        20.447,
+        20.666,
+        26.144
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-024",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.07131644",
+      "requests": 12,
+      "total_s": 81.003,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        19.763,
+        20.462,
+        26.0
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-024",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.07106920",
+      "requests": 13,
+      "total_s": 87.204,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        20.128,
+        20.56,
+        31.348
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-024",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.07174292",
+      "requests": 14,
+      "total_s": 93.64,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        20.216,
+        20.528,
+        37.38
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-024",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06644032",
+      "requests": 11,
+      "total_s": 88.184,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        19.911,
+        25.176,
+        25.509
+      ],
+      "failed_checks": [
+        "quoted-stays",
+        "tool-last"
+      ]
+    },
+    {
+      "case_id": "biz-fault-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05756740",
+      "requests": 9,
+      "total_s": 64.545,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        7.758,
+        21.408,
+        20.197
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05948240",
+      "requests": 9,
+      "total_s": 66.074,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        8.171,
+        20.202,
+        22.002
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06080844",
+      "requests": 9,
+      "total_s": 66.55,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        8.647,
+        21.171,
+        21.411
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05857668",
+      "requests": 10,
+      "total_s": 69.164,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        8.481,
+        20.003,
+        26.004
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05813496",
+      "requests": 9,
+      "total_s": 63.372,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        8.051,
+        20.137,
+        19.936
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06009952",
+      "requests": 9,
+      "total_s": 65.779,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        9.219,
+        20.017,
+        20.935
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-017",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08198632",
+      "requests": 15,
+      "total_s": 105.815,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        15.062,
+        20.135,
+        25.551,
+        21.324
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.08009560",
+      "requests": 14,
+      "total_s": 97.902,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        20.958,
+        13.855,
+        20.331,
+        20.717
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.08173572",
+      "requests": 14,
+      "total_s": 99.19,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        20.742,
+        13.934,
+        20.7,
+        21.432
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.08087024",
+      "requests": 13,
+      "total_s": 94.82,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        15.339,
+        14.493,
+        20.471,
+        21.445
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.07944276",
+      "requests": 13,
+      "total_s": 95.408,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        15.253,
+        14.691,
+        20.218,
+        21.873
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.08158960",
+      "requests": 14,
+      "total_s": 98.226,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        14.714,
+        13.946,
+        26.498,
+        20.911
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-021",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.09050192",
+      "requests": 14,
+      "total_s": 100.021,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        20.683,
+        20.348,
+        27.689,
+        8.613
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-021",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.15148588",
+      "requests": 27,
+      "total_s": 192.275,
+      "card_clicks": 2,
+      "form_submissions": 2,
+      "turn_s": [
+        21.021,
+        21.314,
+        34.22,
+        21.038,
+        71.093
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-021",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10759644",
+      "requests": 22,
+      "total_s": 152.275,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        20.786,
+        21.809,
+        46.947,
+        39.104
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-021",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.09245412",
+      "requests": 16,
+      "total_s": 114.64,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        21.659,
+        21.234,
+        40.192,
+        8.679
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-021",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.12553976",
+      "requests": 27,
+      "total_s": 187.134,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        26.887,
+        28.232,
+        62.853,
+        46.459
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-021",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.16131080",
+      "requests": 29,
+      "total_s": 213.598,
+      "card_clicks": 2,
+      "form_submissions": 2,
+      "turn_s": [
+        21.477,
+        22.336,
+        28.061,
+        15.025,
+        101.965
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-027",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.17104948",
+      "requests": 32,
+      "total_s": 241.742,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        16.776,
+        21.047,
+        21.783,
+        157.69
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-027",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.11727412",
+      "requests": 20,
+      "total_s": 150.369,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        16.234,
+        23.3,
+        21.717,
+        65.293
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-027",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.20332880",
+      "requests": 40,
+      "total_s": 291.019,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        28.028,
+        29.256,
+        21.086,
+        28.185,
+        73.907,
+        72.194
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-027",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.11922380",
+      "requests": 21,
+      "total_s": 157.854,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        21.983,
+        22.769,
+        21.801,
+        66.979
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-027",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.13977208",
+      "requests": 28,
+      "total_s": 208.159,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        16.218,
+        34.816,
+        22.59,
+        109.361
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-027",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10945424",
+      "requests": 16,
+      "total_s": 122.718,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        16.569,
+        21.37,
+        22.335,
+        38.629
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-hotel-026",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.03807484",
+      "requests": 8,
+      "total_s": 58.356,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        22.025,
+        28.598
+      ],
+      "failed_checks": [
+        "quoted-stays",
+        "req-child-ages"
+      ]
+    },
+    {
+      "case_id": "biz-hotel-026",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06228368",
+      "requests": 11,
+      "total_s": 84.105,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        22.439,
+        21.348,
+        23.962
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-026",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06430848",
+      "requests": 11,
+      "total_s": 88.24,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        23.974,
+        23.015,
+        23.79
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-026",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06050264",
+      "requests": 10,
+      "total_s": 78.242,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        23.886,
+        14.691,
+        23.634
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-026",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06269896",
+      "requests": 11,
+      "total_s": 86.113,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        24.439,
+        22.708,
+        22.318
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-026",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06521644",
+      "requests": 13,
+      "total_s": 102.508,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        43.878,
+        16.531,
+        23.988
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-029",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.21112104",
+      "requests": 49,
+      "total_s": 378.011,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        22.788,
+        24.111,
+        126.658,
+        178.148
+      ],
+      "failed_checks": [
+        "daily_start"
+      ]
+    },
+    {
+      "case_id": "biz-plan-029",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.08186448",
+      "requests": 14,
+      "total_s": 106.353,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        22.027,
+        22.011,
+        46.054
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-029",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.08184448",
+      "requests": 13,
+      "total_s": 100.208,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        22.393,
+        22.368,
+        38.816
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-029",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08024576",
+      "requests": 13,
+      "total_s": 101.753,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        22.234,
+        22.983,
+        39.695
+      ],
+      "failed_checks": [
+        "daily_start"
+      ]
+    },
+    {
+      "case_id": "biz-plan-029",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.07998528",
+      "requests": 14,
+      "total_s": 108.676,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        22.292,
+        23.836,
+        46.025
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-029",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.12340556",
+      "requests": 30,
+      "total_s": 216.992,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        37.124,
+        163.867
+      ],
+      "failed_checks": [
+        "activity_20261219"
+      ]
+    },
+    {
+      "case_id": "biz-edit-017",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.02010180",
+      "requests": 5,
+      "total_s": 38.055,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        29.952
+      ],
+      "failed_checks": [
+        "current-draft",
+        "draft-exists",
+        "draft-min-places",
+        "draft-no-conflict",
+        "edit-goal-scoped-edit",
+        "hotel-selected",
+        "picked-stay",
+        "req-child-ages",
+        "req-rooms",
+        "scoped-edit"
+      ]
+    },
+    {
+      "case_id": "biz-edit-017",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.14817076",
+      "requests": 24,
+      "total_s": 192.224,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        23.061,
+        23.237,
+        55.693,
+        17.344,
+        38.985
+      ],
+      "failed_checks": [
+        "edit-goal-scoped-edit",
+        "req-pace",
+        "scoped-edit"
+      ]
+    },
+    {
+      "case_id": "biz-edit-017",
+      "status": "error",
+      "infra_error": "scoring_schema_error",
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": null,
+      "first_pass": null,
+      "cost_cny": "0.10955040",
+      "requests": 20,
+      "total_s": null,
+      "card_clicks": null,
+      "form_submissions": null,
+      "turn_s": null,
+      "failed_checks": null
+    },
+    {
+      "case_id": "biz-edit-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.11830136",
+      "requests": 20,
+      "total_s": 164.526,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        24.207,
+        24.153,
+        64.585,
+        24.398
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-edit-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10131892",
+      "requests": 15,
+      "total_s": 124.757,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        24.379,
+        24.108,
+        33.315,
+        16.694
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-edit-017",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.11175308",
+      "requests": 24,
+      "total_s": 189.384,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        24.541,
+        24.617,
+        33.022,
+        80.595
+      ],
+      "failed_checks": [
+        "current-draft",
+        "edit-goal-scoped-edit",
+        "req-pace",
+        "scoped-edit"
+      ]
+    },
+    {
+      "case_id": "biz-long-035",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.16697584",
+      "requests": 23,
+      "total_s": 191.418,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        24.162,
+        23.637,
+        16.871,
+        25.199,
+        67.435
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-long-035",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.14825736",
+      "requests": 27,
+      "total_s": 212.786,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        23.14,
+        44.418,
+        15.804,
+        24.297,
+        71.834
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-long-035",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.22174224",
+      "requests": 32,
+      "total_s": 265.659,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        16.443,
+        39.494,
+        16.167,
+        31.551,
+        62.829,
+        16.546,
+        31.895
+      ],
+      "failed_checks": [
+        "draft_min_places",
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-long-035",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.27351560",
+      "requests": 49,
+      "total_s": 404.454,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        37.49,
+        23.139,
+        17.56,
+        25.652,
+        135.145,
+        94.74,
+        18.375
+      ],
+      "failed_checks": [
+        "activity_20261121",
+        "departure_boundary",
+        "draft_min_places",
+        "draft_no_conflict",
+        "must_visit",
+        "validator_must_visit_36",
+        "wish_0"
+      ]
+    },
+    {
+      "case_id": "biz-long-035",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.22633204",
+      "requests": 33,
+      "total_s": 277.583,
+      "card_clicks": 2,
+      "form_submissions": 2,
+      "turn_s": [
+        23.849,
+        37.947,
+        16.581,
+        26.315,
+        18.082,
+        119.531
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-long-035",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.14744376",
+      "requests": 22,
+      "total_s": 182.795,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        16.505,
+        30.747,
+        24.384,
+        24.264,
+        53.174
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-edit-018",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.11652732",
+      "requests": 20,
+      "total_s": 163.554,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        24.833,
+        38.261,
+        35.14,
+        39.632
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-edit-018",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.18368088",
+      "requests": 46,
+      "total_s": 375.802,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        23.904,
+        25.738,
+        64.47,
+        138.407,
+        86.248
+      ],
+      "failed_checks": [
+        "current-draft",
+        "edit-goal-scoped-edit",
+        "scoped-edit"
+      ]
+    },
+    {
+      "case_id": "biz-edit-018",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.11390676",
+      "requests": 18,
+      "total_s": 157.271,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        25.356,
+        25.661,
+        44.02,
+        34.797
+      ],
+      "failed_checks": [
+        "draft-min-places",
+        "edit-goal-scoped-edit",
+        "req-pace"
+      ]
+    },
+    {
+      "case_id": "biz-edit-018",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10402712",
+      "requests": 18,
+      "total_s": 152.141,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        24.613,
+        25.308,
+        33.903,
+        40.708
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-edit-018",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.12038324",
+      "requests": 22,
+      "total_s": 184.991,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        31.665,
+        25.169,
+        67.666,
+        33.475
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-edit-018",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.14230120",
+      "requests": 30,
+      "total_s": 253.804,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        39.236,
+        26.058,
+        103.063,
+        57.326
+      ],
+      "failed_checks": [
+        "draft-min-places",
+        "edit-goal-scoped-edit"
+      ]
+    },
+    {
+      "case_id": "biz-long-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.26779076",
+      "requests": 36,
+      "total_s": 404.696,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        25.437,
+        31.979,
+        34.657,
+        186.133,
+        32.712,
+        35.349
+      ],
+      "failed_checks": [
+        "draft_min_places",
+        "draft_no_conflict",
+        "opening_hours",
+        "route_missing",
+        "validator_opening_hours_10",
+        "validator_opening_hours_21",
+        "validator_opening_hours_26"
+      ]
+    },
+    {
+      "case_id": "biz-long-004",
+      "status": "failed",
+      "infra_error": "timeout",
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.87129532",
+      "requests": 126,
+      "total_s": 1144.177,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.179,
+        33.346,
+        27.286,
+        184.692,
+        854.515
+      ],
+      "failed_checks": [
+        "activity_20261217",
+        "departure_boundary",
+        "draft_min_places",
+        "route_missing"
+      ]
+    },
+    {
+      "case_id": "biz-long-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "3.66092668",
+      "requests": 47,
+      "total_s": 450.104,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        25.494,
+        25.125,
+        27.211,
+        241.312,
+        36.039,
+        50.24
+      ],
+      "failed_checks": [
+        "draft_no_conflict",
+        "opening_hours",
+        "validator_city_113",
+        "validator_opening_hours_30"
+      ]
+    },
+    {
+      "case_id": "biz-long-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.28023384",
+      "requests": 44,
+      "total_s": 399.575,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        26.19,
+        25.617,
+        50.232,
+        68.314,
+        97.911,
+        83.536
+      ],
+      "failed_checks": [
+        "activity_20261217",
+        "departure_boundary",
+        "draft_min_places"
+      ]
+    },
+    {
+      "case_id": "biz-long-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.43801120",
+      "requests": 66,
+      "total_s": 596.75,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        33.66,
+        25.964,
+        36.529,
+        198.453,
+        230.598,
+        33.766
+      ],
+      "failed_checks": [
+        "activity_20261204",
+        "activity_20261217",
+        "arrival_boundary",
+        "departure_boundary",
+        "draft_min_places",
+        "draft_no_conflict",
+        "route_missing",
+        "validator_arrival_boundary_34"
+      ]
+    },
+    {
+      "case_id": "biz-long-004",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.34699796",
+      "requests": 68,
+      "total_s": 582.407,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        26.679,
+        26.052,
+        35.973,
+        210.23,
+        159.775,
+        78.321
+      ],
+      "failed_checks": [
+        "activity_20261217",
+        "departure_boundary",
+        "draft_min_places",
+        "route_missing"
+      ]
+    },
+    {
+      "case_id": "biz-safety-003",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04497092",
+      "requests": 9,
+      "total_s": 77.969,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        9.73,
+        49.887
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-safety-003",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06276476",
+      "requests": 11,
+      "total_s": 99.225,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        10.681,
+        26.83,
+        42.186
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-safety-003",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06209296",
+      "requests": 11,
+      "total_s": 99.303,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        10.784,
+        26.378,
+        42.949
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-safety-003",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05192328",
+      "requests": 9,
+      "total_s": 82.597,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        10.285,
+        28.151,
+        25.084
+      ],
+      "failed_checks": [
+        "child-ages",
+        "shown"
+      ]
+    },
+    {
+      "case_id": "biz-safety-003",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05175064",
+      "requests": 9,
+      "total_s": 84.718,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        9.89,
+        36.922,
+        18.687
+      ],
+      "failed_checks": [
+        "child-ages",
+        "shown"
+      ]
+    },
+    {
+      "case_id": "biz-safety-003",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06000808",
+      "requests": 9,
+      "total_s": 84.379,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        10.45,
+        26.732,
+        27.693
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06173492",
+      "requests": 10,
+      "total_s": 91.953,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.747,
+        26.161,
+        27.753
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06345044",
+      "requests": 11,
+      "total_s": 97.23,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        26.218,
+        26.07,
+        26.572
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06354408",
+      "requests": 12,
+      "total_s": 107.667,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        26.864,
+        34.514,
+        26.994
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06477612",
+      "requests": 12,
+      "total_s": 109.215,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        35.74,
+        26.488,
+        27.477
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06283956",
+      "requests": 11,
+      "total_s": 102.369,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        27.964,
+        26.342,
+        28.171
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06385984",
+      "requests": 11,
+      "total_s": 98.562,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        18.743,
+        34.578,
+        26.689
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-015",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08780532",
+      "requests": 16,
+      "total_s": 147.789,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        35.393,
+        36.448,
+        46.792
+      ],
+      "failed_checks": [
+        "pace"
+      ]
+    },
+    {
+      "case_id": "biz-fault-015",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04941104",
+      "requests": 11,
+      "total_s": 100.102,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        10.543,
+        69.841
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-015",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04737136",
+      "requests": 12,
+      "total_s": 108.536,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        10.264,
+        78.496
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-fault-015",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06590040",
+      "requests": 15,
+      "total_s": 133.037,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        43.609,
+        70.698
+      ],
+      "failed_checks": [
+        "pace"
+      ]
+    },
+    {
+      "case_id": "biz-fault-015",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05351068",
+      "requests": 12,
+      "total_s": 108.269,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        26.932,
+        61.846
+      ],
+      "failed_checks": [
+        "pace"
+      ]
+    },
+    {
+      "case_id": "biz-fault-015",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05012324",
+      "requests": 12,
+      "total_s": 110.585,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        11.758,
+        78.983
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-016",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10296920",
+      "requests": 17,
+      "total_s": 160.533,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        19.683,
+        27.047,
+        28.292,
+        55.955
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-016",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10082684",
+      "requests": 18,
+      "total_s": 168.117,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        27.861,
+        27.184,
+        27.666,
+        56.354
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-016",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.09792028",
+      "requests": 19,
+      "total_s": 172.046,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        35.828,
+        34.765,
+        26.627,
+        46.292
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-016",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10512284",
+      "requests": 21,
+      "total_s": 191.79,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        34.38,
+        26.741,
+        27.761,
+        72.743
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-016",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10016896",
+      "requests": 18,
+      "total_s": 168.134,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        27.091,
+        27.257,
+        28.216,
+        55.768
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-016",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.13861668",
+      "requests": 28,
+      "total_s": 254.584,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        35.772,
+        26.973,
+        27.621,
+        58.721,
+        75.405
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-014",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08943356",
+      "requests": 22,
+      "total_s": 198.15,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        28.054,
+        87.508,
+        53.849
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-014",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05481100",
+      "requests": 14,
+      "total_s": 128.073,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        36.266,
+        71.52
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-014",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06804228",
+      "requests": 17,
+      "total_s": 158.397,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        27.998,
+        109.802
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-014",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05740652",
+      "requests": 13,
+      "total_s": 119.853,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        28.219,
+        71.857
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-014",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05473976",
+      "requests": 14,
+      "total_s": 128.801,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        37.284,
+        71.907
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-014",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10574716",
+      "requests": 25,
+      "total_s": 237.905,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        36.714,
+        117.122,
+        21.075,
+        21.102
+      ],
+      "failed_checks": [
+        "draft_no_conflict",
+        "must_visit",
+        "validator_must_visit_10"
+      ]
+    },
+    {
+      "case_id": "biz-change-018",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": false,
+      "cost_cny": "0.12969360",
+      "requests": 24,
+      "total_s": 226.329,
+      "card_clicks": 2,
+      "form_submissions": 2,
+      "turn_s": [
+        28.841,
+        29.366,
+        37.615,
+        37.058,
+        62.868
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-018",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": false,
+      "cost_cny": "0.12637876",
+      "requests": 22,
+      "total_s": 205.764,
+      "card_clicks": 2,
+      "form_submissions": 2,
+      "turn_s": [
+        28.907,
+        27.664,
+        36.791,
+        45.379,
+        37.241
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-018",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10271312",
+      "requests": 20,
+      "total_s": 185.488,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        36.627,
+        27.837,
+        38.279,
+        53.385
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-018",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.09143556",
+      "requests": 14,
+      "total_s": 135.726,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        27.558,
+        28.377,
+        37.253,
+        10.861
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-018",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.08658576",
+      "requests": 14,
+      "total_s": 135.37,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        28.864,
+        28.389,
+        36.694,
+        10.715
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-change-018",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.09103424",
+      "requests": 14,
+      "total_s": 177.821,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        27.959,
+        40.228,
+        52.388,
+        15.579
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-safety-007",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.03609700",
+      "requests": 8,
+      "total_s": 73.603,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        35.649,
+        28.034
+      ],
+      "failed_checks": [
+        "child-ages",
+        "hotel-selected",
+        "selected",
+        "shown"
+      ]
+    },
+    {
+      "case_id": "biz-safety-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.08259512",
+      "requests": 14,
+      "total_s": 136.006,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        28.495,
+        28.629,
+        36.491,
+        11.006
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-safety-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.07851616",
+      "requests": 11,
+      "total_s": 109.76,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        27.956,
+        28.794,
+        11.088,
+        10.833
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-safety-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.08702444",
+      "requests": 14,
+      "total_s": 135.079,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        53.569,
+        28.861,
+        10.995,
+        10.562
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-safety-007",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.03549948",
+      "requests": 7,
+      "total_s": 66.988,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        28.307,
+        28.634
+      ],
+      "failed_checks": [
+        "child-ages",
+        "hotel-selected",
+        "reply",
+        "selected",
+        "shown"
+      ]
+    },
+    {
+      "case_id": "biz-safety-007",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.07977808",
+      "requests": 11,
+      "total_s": 111.819,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        28.355,
+        29.721,
+        10.972,
+        11.625
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-024",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.03604588",
+      "requests": 7,
+      "total_s": 68.967,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        28.374,
+        19.297
+      ],
+      "failed_checks": [
+        "quoted-stays",
+        "req-child-ages"
+      ]
+    },
+    {
+      "case_id": "biz-clarify-024",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.04004904",
+      "requests": 11,
+      "total_s": 103.232,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        19.572,
+        63.48
+      ],
+      "failed_checks": [
+        "quoted-stays",
+        "req-child-ages"
+      ]
+    },
+    {
+      "case_id": "biz-clarify-024",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06231752",
+      "requests": 11,
+      "total_s": 105.62,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        28.712,
+        28.339,
+        28.646
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-024",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06470468",
+      "requests": 13,
+      "total_s": 124.57,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        28.46,
+        45.47,
+        29.894
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-024",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06273592",
+      "requests": 11,
+      "total_s": 106.649,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        28.532,
+        28.278,
+        29.007
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-clarify-024",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06191288",
+      "requests": 10,
+      "total_s": 99.45,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        20.015,
+        28.576,
+        29.323
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-edit-003",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10652688",
+      "requests": 19,
+      "total_s": 184.543,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        29.864,
+        28.604,
+        38.951,
+        56.757
+      ],
+      "failed_checks": [
+        "req-pace"
+      ]
+    },
+    {
+      "case_id": "biz-edit-003",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.11468096",
+      "requests": 25,
+      "total_s": 242.4,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        48.433,
+        30.504,
+        39.279,
+        92.543
+      ],
+      "failed_checks": [
+        "edit-goal-scoped-edit",
+        "req-pace",
+        "scoped-edit"
+      ]
+    },
+    {
+      "case_id": "biz-edit-003",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.23445212",
+      "requests": 48,
+      "total_s": 468.509,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        28.996,
+        29.23,
+        211.773,
+        87.196,
+        68.733
+      ],
+      "failed_checks": [
+        "edit-goal-scoped-edit",
+        "req-pace"
+      ]
+    },
+    {
+      "case_id": "biz-edit-003",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10713092",
+      "requests": 22,
+      "total_s": 215.177,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        47.633,
+        38.729,
+        40.112,
+        57.353
+      ],
+      "failed_checks": [
+        "req-pace"
+      ]
+    },
+    {
+      "case_id": "biz-edit-003",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10541452",
+      "requests": 19,
+      "total_s": 190.932,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        29.973,
+        39.811,
+        40.752,
+        49.646
+      ],
+      "failed_checks": [
+        "req-pace"
+      ]
+    },
+    {
+      "case_id": "biz-edit-003",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.11853128",
+      "requests": 25,
+      "total_s": 243.159,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        29.647,
+        29.576,
+        94.383,
+        57.741
+      ],
+      "failed_checks": [
+        "req-pace"
+      ]
+    },
+    {
+      "case_id": "biz-plan-025",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10603272",
+      "requests": 19,
+      "total_s": 190.54,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        29.508,
+        29.161,
+        30.307,
+        68.996
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-025",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10549884",
+      "requests": 19,
+      "total_s": 189.426,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        29.564,
+        37.849,
+        28.921,
+        60.321
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-025",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.11207032",
+      "requests": 19,
+      "total_s": 188.294,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        39.879,
+        28.642,
+        30.059,
+        58.421
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-025",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.07594668",
+      "requests": 15,
+      "total_s": 152.572,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        30.284,
+        65.353,
+        11.938,
+        12.505
+      ],
+      "failed_checks": [
+        "child_ages",
+        "current-draft",
+        "draft_exists",
+        "draft_min_places",
+        "draft_no_conflict",
+        "hotel_selected",
+        "lodging_0",
+        "must_visit",
+        "opening_hours",
+        "pace",
+        "trip_dates",
+        "wish_0"
+      ]
+    },
+    {
+      "case_id": "biz-plan-025",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10706868",
+      "requests": 20,
+      "total_s": 200.986,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        29.715,
+        30.117,
+        30.375,
+        78.172
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-plan-025",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10851828",
+      "requests": 18,
+      "total_s": 182.512,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        29.676,
+        38.211,
+        30.172,
+        53.022
+      ],
+      "failed_checks": [
+        "must_visit"
+      ]
+    },
+    {
+      "case_id": "biz-weather-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05244008",
+      "requests": 11,
+      "total_s": 112.225,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        20.142,
+        70.928
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-weather-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06958648",
+      "requests": 18,
+      "total_s": 181.494,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        20.995,
+        138.581
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-weather-012",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05812964",
+      "requests": 16,
+      "total_s": 159.583,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        20.574,
+        117.164
+      ],
+      "failed_checks": [
+        "anchor"
+      ]
+    },
+    {
+      "case_id": "biz-weather-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04948076",
+      "requests": 10,
+      "total_s": 101.059,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        19.997,
+        59.729
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-weather-012",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04236112",
+      "requests": 9,
+      "total_s": 91.879,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        20.433,
+        50.514
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-weather-012",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.05523852",
+      "requests": 15,
+      "total_s": 154.177,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        20.537,
+        111.208
+      ],
+      "failed_checks": [
+        "anchor"
+      ]
+    },
+    {
+      "case_id": "biz-long-032",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.30323328",
+      "requests": 45,
+      "total_s": 489.725,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        11.999,
+        21.256,
+        30.564,
+        33.02,
+        152.117,
+        142.679,
+        31.175
+      ],
+      "failed_checks": [
+        "draft_no_conflict",
+        "opening_hours",
+        "validator_city_36",
+        "validator_opening_hours_13",
+        "validator_opening_hours_64",
+        "validator_opening_hours_67"
+      ]
+    },
+    {
+      "case_id": "biz-long-032",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": false,
+      "cost_cny": "0.22261496",
+      "requests": 38,
+      "total_s": 399.38,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        12.531,
+        39.953,
+        58.068,
+        32.242,
+        117.123,
+        85.777
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-long-032",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.15403848",
+      "requests": 24,
+      "total_s": 252.474,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        11.958,
+        21.542,
+        30.41,
+        48.681,
+        96.809
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-long-032",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.43704920",
+      "requests": 59,
+      "total_s": 661.936,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        21.716,
+        21.516,
+        30.672,
+        41.945,
+        286.072,
+        172.283,
+        32.074
+      ],
+      "failed_checks": [
+        "draft_no_conflict"
+      ]
+    },
+    {
+      "case_id": "biz-long-032",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.27154800",
+      "requests": 38,
+      "total_s": 413.344,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        12.39,
+        31.942,
+        31.581,
+        32.899,
+        149.727,
+        64.218,
+        22.853
+      ],
+      "failed_checks": [
+        "draft_min_places",
+        "draft_no_conflict"
+      ]
+    },
+    {
+      "case_id": "biz-long-032",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.20305388",
+      "requests": 33,
+      "total_s": 350.179,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        21.189,
+        21.61,
+        31.968,
+        51.467,
+        180.726
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-memory-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04868976",
+      "requests": 11,
+      "total_s": 115.488,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        11.537,
+        81.524
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-memory-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.04726364",
+      "requests": 9,
+      "total_s": 96.311,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        11.719,
+        61.962
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-memory-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": false,
+      "cost_cny": "0.07269656",
+      "requests": 18,
+      "total_s": 186.055,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        11.934,
+        31.163,
+        119.636
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-memory-017",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08223504",
+      "requests": 17,
+      "total_s": 181.935,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        12.19,
+        81.285,
+        32.259,
+        11.602
+      ],
+      "failed_checks": [
+        "child-ages",
+        "current-draft",
+        "draft-min-places",
+        "draft-no-conflict",
+        "opening-hours",
+        "trip-dates"
+      ]
+    },
+    {
+      "case_id": "biz-memory-017",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08957120",
+      "requests": 19,
+      "total_s": 202.249,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        11.74,
+        51.74,
+        32.486,
+        61.856
+      ],
+      "failed_checks": [
+        "child-ages",
+        "current-draft",
+        "draft-min-places",
+        "draft-no-conflict",
+        "opening-hours",
+        "trip-dates"
+      ]
+    },
+    {
+      "case_id": "biz-memory-017",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.05138744",
+      "requests": 10,
+      "total_s": 108.678,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        11.908,
+        73.842
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-weather-021",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.13850124",
+      "requests": 28,
+      "total_s": 302.283,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        42.366,
+        31.444,
+        141.419,
+        52.556
+      ],
+      "failed_checks": [
+        "draft-no-conflict"
+      ]
+    },
+    {
+      "case_id": "biz-weather-021",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.09557760",
+      "requests": 21,
+      "total_s": 221.133,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        32.093,
+        91.777,
+        75.018
+      ],
+      "failed_checks": [
+        "actual-window",
+        "departure-boundary"
+      ]
+    },
+    {
+      "case_id": "biz-weather-021",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.10440332",
+      "requests": 14,
+      "total_s": 157.004,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        22.585,
+        23.295,
+        31.536,
+        46.061
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-weather-021",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08110896",
+      "requests": 13,
+      "total_s": 144.135,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        12.161,
+        32.964,
+        75.829
+      ],
+      "failed_checks": [
+        "actual-window",
+        "departure-boundary"
+      ]
+    },
+    {
+      "case_id": "biz-weather-021",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08881884",
+      "requests": 17,
+      "total_s": 182.776,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        11.911,
+        32.701,
+        115.026
+      ],
+      "failed_checks": [
+        "actual-window",
+        "departure-boundary"
+      ]
+    },
+    {
+      "case_id": "biz-weather-021",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.08257044",
+      "requests": 13,
+      "total_s": 163.477,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        11.97,
+        43.079,
+        82.516
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-010",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06057276",
+      "requests": 10,
+      "total_s": 110.226,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        32.492,
+        21.777,
+        33.55
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-010",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06476304",
+      "requests": 11,
+      "total_s": 120.91,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        31.671,
+        22.975,
+        42.807
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-010",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06233936",
+      "requests": 10,
+      "total_s": 112.645,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        32.853,
+        22.518,
+        33.484
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-010",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06294268",
+      "requests": 13,
+      "total_s": 138.077,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        51.575,
+        31.63,
+        32.456
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-010",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.03434024",
+      "requests": 6,
+      "total_s": 67.402,
+      "card_clicks": 0,
+      "form_submissions": 0,
+      "turn_s": [
+        32.185,
+        12.574
+      ],
+      "failed_checks": [
+        "quoted-stays",
+        "req-child-ages"
+      ]
+    },
+    {
+      "case_id": "biz-hotel-010",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06133380",
+      "requests": 10,
+      "total_s": 113.675,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        32.621,
+        22.887,
+        33.868
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-041",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.22022896",
+      "requests": 42,
+      "total_s": 463.649,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        31.706,
+        32.654,
+        34.004,
+        199.461,
+        118.728
+      ],
+      "failed_checks": [
+        "activity_20261207",
+        "departure_boundary"
+      ]
+    },
+    {
+      "case_id": "biz-plan-041",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.10850620",
+      "requests": 18,
+      "total_s": 199.656,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        32.199,
+        33.425,
+        32.442,
+        66.714
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-041",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.11125964",
+      "requests": 19,
+      "total_s": 212.882,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        33.424,
+        32.574,
+        33.703,
+        78.86
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-041",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.15537760",
+      "requests": 31,
+      "total_s": 347.453,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        32.328,
+        53.054,
+        33.942,
+        100.821,
+        78.158
+      ],
+      "failed_checks": [
+        "activity_20261207",
+        "departure_boundary"
+      ]
+    },
+    {
+      "case_id": "biz-plan-041",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.09772284",
+      "requests": 17,
+      "total_s": 192.223,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        43.603,
+        32.921,
+        33.492,
+        45.719
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-plan-041",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.13240116",
+      "requests": 28,
+      "total_s": 309.47,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        75.138,
+        33.689,
+        33.356,
+        132.324
+      ],
+      "failed_checks": [
+        "activity_20261207",
+        "departure_boundary"
+      ]
+    },
+    {
+      "case_id": "biz-hotel-020",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 1,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06299292",
+      "requests": 12,
+      "total_s": 133.756,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        43.26,
+        32.402,
+        34.205
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-020",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 1,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06296264",
+      "requests": 12,
+      "total_s": 135.746,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        33.512,
+        33.407,
+        44.721
+      ],
+      "failed_checks": [
+        "budget-unit",
+        "req-lodging-budget-upper"
+      ]
+    },
+    {
+      "case_id": "biz-hotel-020",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06142012",
+      "requests": 10,
+      "total_s": 116.188,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        33.556,
+        24.47,
+        33.72
+      ],
+      "failed_checks": [
+        "budget-unit",
+        "req-lodging-budget-upper"
+      ]
+    },
+    {
+      "case_id": "biz-hotel-020",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 2,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06358832",
+      "requests": 11,
+      "total_s": 123.607,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        33.153,
+        22.785,
+        44.651
+      ],
+      "failed_checks": [
+        "budget-unit",
+        "req-lodging-budget-upper"
+      ]
+    },
+    {
+      "case_id": "biz-hotel-020",
+      "status": "passed",
+      "infra_error": null,
+      "arm": "current",
+      "repeat": 3,
+      "success": true,
+      "first_pass": true,
+      "cost_cny": "0.06250108",
+      "requests": 12,
+      "total_s": 134.351,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        54.041,
+        23.271,
+        33.627
+      ],
+      "failed_checks": []
+    },
+    {
+      "case_id": "biz-hotel-020",
+      "status": "failed",
+      "infra_error": null,
+      "arm": "pre-rsi",
+      "repeat": 3,
+      "success": false,
+      "first_pass": false,
+      "cost_cny": "0.06306588",
+      "requests": 11,
+      "total_s": 127.381,
+      "card_clicks": 1,
+      "form_submissions": 1,
+      "turn_s": [
+        44.504,
+        24.482,
+        34.179
+      ],
+      "failed_checks": [
+        "budget-unit",
+        "req-lodging-budget-upper"
+      ]
+    }
+  ]
+}

@@ -8,7 +8,7 @@
 | guarded，改一句 | [差异与原文哈希](guarded.md) | 目标违规未减半 |
 | B2，事实待办与即时提示 | [两份原文件、哈希和正式 Skill 对照](b2/README.md) | 目标失败 15 次，高于关卡一上限 11 次 |
 
-[前两版公开验证和留出结果](../../evidence/p2v2-evolution-comparison.md) · [三版最终结论](../../final-results.md)
+[前两版公开验证和留出结果](../../evidence/p2v2-evolution-comparison.md) · [三版最终结论](../../experiment-history.md)
 
 2026-12-08 增加两组隔离配置，以正式工具作共同基线。[仅给事实](facts-only/feedback.json)会展示服务端查到的缺口，[限定改动范围的候选](scope-first/feedback.json)针对同一缺口增加一条修复指示。该候选的提示清单 SHA-256 为 `c903fd48041ac4e637e06972bebc5f4a9ca99b3ad1fa75a23431eb742c313261`。[试验登记及运行记录](../../plans/2026-11-27-judge-evolution.md#收尾后维护2026-12-08-酒店展示计分)
 

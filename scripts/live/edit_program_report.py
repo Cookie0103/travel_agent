@@ -124,7 +124,7 @@ def receipt(row: Row, spans: list[Row], seen: set[tuple[str, str]]) -> tuple[str
     return agent["travel.sdk_version"], agent["travel.cli_version"]
 
 
-def stage_receipts(row: Row, trace: list[Row]) -> list[Row]:
+def stage_events(trace: list[Row]) -> tuple[list[str | None], list[Row]]:
     """只认同一次暂存的回执。后续模型自行重提成功不算自动恢复成功。"""
     attempts: list[Row] = []
     results = []
@@ -142,9 +142,15 @@ def stage_receipts(row: Row, trace: list[Row]) -> list[Row]:
                     raise ValueError("未重试却记为恢复成功")
                 attempts.append({**pending, "accepted": accepted})
                 pending = None
+    if pending is not None:
+        raise ValueError("缺少本次暂存结果")
+    return results, attempts
+
+
+def stage_receipts(row: Row, trace: list[Row]) -> list[Row]:
+    results, attempts = stage_events(trace)
     if (
-        pending is not None
-        or results.count(None) != int(row["changed"])
+        results.count(None) != int(row["changed"])
         or [v for v in results if v] != row["stage_errors"]
     ):
         raise ValueError("暂存回执与终态不符")

@@ -264,3 +264,29 @@ def test_foreground_and_memory_share_last_reservation_without_mixing_costs(tmp_p
     assert [b.accounting() for b in budgets] == [
         (1, Decimal("0.3"), Decimal("0.3") if rid else Decimal(0)) for rid in ids
     ]
+
+
+def test_historical_run_keeps_shared_charges_and_daily_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from backend.providers.claude_agent.budget import HISTORY_BATCH, phase2_limits
+
+    budget = Budget(tmp_path / "phase2", tmp_path / "legacy", Decimal("60"), phase2=True)
+    budget.reserve(Decimal("210"), NOW - timedelta(days=1))
+    monkeypatch.setenv("TRAVEL_PHASE2_LEDGER_CAP_CNY", "255")
+    with pytest.raises(ProbeError, match="210 元"):
+        budget.check_authorization()
+    monkeypatch.setenv("TRAVEL_HISTORY_BATCH", HISTORY_BATCH)
+    assert budget.daily_limit() == Decimal("60")
+    assert phase2_limits() == (Decimal("251"), Decimal("255"))
+    daily = Budget(budget.path, budget.legacy, Decimal("1"), phase2=True)
+    with pytest.raises(ProbeError, match="今日"):
+        daily.reserve(Decimal("2"), NOW)
+    with pytest.raises(ProbeError, match="累计"):
+        budget.reserve(Decimal("46"), NOW)
+    budget.reserve(Decimal("41"), NOW)
+    with pytest.raises(ProbeError, match="251 元"):
+        budget.check_authorization()
+    monkeypatch.delenv("TRAVEL_HISTORY_BATCH")
+    assert budget.totals() == (2, Decimal("251"))
+    assert phase2_limits() == (Decimal("210"), Decimal("215"))

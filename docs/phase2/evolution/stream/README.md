@@ -18,7 +18,7 @@
 
 运行 `uv run python -m eval.evolve.stay_repeat --panel recheck`。替换最后一个参数可复算其他组。加上 `--verify-local` 需要原机私有轨迹、账本及 Node 24，还会核验页面生成的提交补丁。`both_saved` 只核对两次确认后的实际落库，包含额外尝试被拦截的不合规轨迹。`stable.completed` 是含合规要求的原定两轮交集，`both_single_action` 额外要求只调用一次业务工具，`both_with_numbers` 检验正文是否两遍都有逐城及合计晚数。`instruction` 另列 `same_policy_four_runs`，逐条核对第 37、38 批 C 与第 39、40 批 B 的题目、指引和工具配置摘要后，计算相同任务连续四次均成功的数量。`instruction` 和 `transfer` 的 `diagnostic_previous_day` 在评分完成后用标注的理想原值、边界和新日期单独运行差异校验，按同题两次未能全部完成统计通过与阻断。这项结果不改变任何成绩，也不能代表模型实际传入的参数。`recheck_offers` 只表示经过本地复核才得以展示的卡片，不能推断发起复核的总次数。公开统计不会联网。复现动作筛选使用 `uv run python -c "from eval.evolve.stay_fit import study; print(study())"`。候选生成命令会启动模型，不属于统计复算。
 
-第 31、32 批旧校验文件摘要以 508377cb 开头，修复版为 eb550923。旧实验的轨迹及配置保留，当前源码只提供修复后的工具。旧题的拒绝不在新代码上改判。[完整结论](../../final-results.md)
+第 31、32 批旧校验文件摘要以 508377cb 开头，修复版为 eb550923。旧实验的轨迹及配置保留，当前源码只提供修复后的工具。旧题的拒绝不在新代码上改判。[完整结论](../../experiment-history.md)
 
 ## 试验设计
 

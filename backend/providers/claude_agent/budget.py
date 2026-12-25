@@ -18,6 +18,19 @@ GRANT = "2026-10-03-travel-autonomous"
 DAILY_CNY_AUTHORIZATION = Decimal("15.00")
 PHASE2_REVIEW_AT = Decimal("210")
 PHASE2_CNY_LIMIT = Decimal("215")
+# P-335 只在本轮历史对照的专用进程启用，沿用共享账本、每日额度和逐请求预占。
+HISTORY_BATCH = "history36-4a432d0-e0bee5e"
+
+
+def phase2_limits() -> tuple[Decimal, Decimal]:
+    if (
+        os.environ.get("TRAVEL_HISTORY_BATCH") == HISTORY_BATCH
+        and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == "255"
+    ):
+        return Decimal("251"), Decimal("255")
+    return PHASE2_REVIEW_AT, PHASE2_CNY_LIMIT
+
+
 _PHASE2_LEGACY_OFF_PEAK_DAY = "2026-11-28"
 LIMITS: dict[Currency, tuple[Decimal | None, int | None]] = {
     "CNY": (None, None),
@@ -32,7 +45,7 @@ class Phase2ReviewRequired(ProbeError):
         self.cumulative = cumulative
         super().__init__(
             "blocked",
-            f"第二阶段 DeepSeek 账本累计 {cumulative} 元，达到 {PHASE2_REVIEW_AT} 元复核线",
+            f"第二阶段 DeepSeek 账本累计 {cumulative} 元，达到 {phase2_limits()[0]} 元复核线",
         )
 
 
@@ -88,7 +101,7 @@ class Budget:
         if self.local:
             return
         check_authorization(self.currency)
-        if self.phase2 and (cumulative := self.totals()[1]) >= PHASE2_REVIEW_AT:
+        if self.phase2 and (cumulative := self.totals()[1]) >= phase2_limits()[0]:
             raise Phase2ReviewRequired(cumulative)
 
     def daily_limit(self) -> Decimal | None:
@@ -188,7 +201,7 @@ class Budget:
             self.append(Entry(GRANT, request_id, "attempt", day, "0", self.currency, timestamp))
             return request_id
         total = sum((value for _, value in charges.values()), Decimal(0))
-        if self.phase2 and total >= PHASE2_REVIEW_AT:
+        if self.phase2 and total >= phase2_limits()[0]:
             raise Phase2ReviewRequired(total)
         daily = sum((v for d, v in charges.values() if d == day), Decimal(0))
         daily += sum(
@@ -225,8 +238,9 @@ class Budget:
             raise ProbeError("blocked", "日预算非法或已禁用")
         total_limit, request_limit = authorization_limits(self.currency)
         if self.phase2:
+            ceiling_limit = phase2_limits()[1]
             total_limit = (
-                min(total_limit, PHASE2_CNY_LIMIT) if total_limit is not None else PHASE2_CNY_LIMIT
+                min(total_limit, ceiling_limit) if total_limit is not None else ceiling_limit
             )
             if (ceiling := os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY")) is not None:
                 total_limit = min(total_limit, read_budget(ceiling))
