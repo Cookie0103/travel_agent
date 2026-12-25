@@ -1,0 +1,1432 @@
+{
+  "arms": {
+    "facts-only": {
+      "tasks": 10,
+      "trials": 30,
+      "pass_at_3": 0.6,
+      "pass_power_3": 0.4,
+      "passed_trials": 15,
+      "card_clicks": 18,
+      "trials_with_form": 18,
+      "passed_without_tail_or_replay": 15,
+      "infra_failures": 0,
+      "ledger_cny": "4.35184224",
+      "ledger_requests": 561,
+      "tool_calls": 439,
+      "task_foreground_s": {
+        "measured_n": 30,
+        "p50": 63.101,
+        "p95": 164.03,
+        "method": "nearest-rank"
+      },
+      "turn_s": {
+        "measured_n": 107,
+        "p50": 14.787,
+        "p95": 55.848,
+        "method": "nearest-rank"
+      },
+      "turn_first_display_or_end_s": {
+        "measured_n": 107,
+        "p50": 9.345,
+        "p95": 41.977,
+        "method": "nearest-rank"
+      },
+      "task_s": {
+        "measured_n": 30,
+        "p50": 78.341,
+        "p95": 194.691,
+        "method": "nearest-rank"
+      },
+      "feedback": {
+        "fact:hotel_unpicked_for_segment": {
+          "delivered": 24,
+          "restage_attempted": 1,
+          "restage_succeeded": 0,
+          "restage_different_id": 0
+        },
+        "fact:day_too_sparse": {
+          "delivered": 8,
+          "restage_attempted": 4,
+          "restage_succeeded": 4,
+          "restage_different_id": 4
+        },
+        "fact:day_below_minimum": {
+          "delivered": 6,
+          "restage_attempted": 2,
+          "restage_succeeded": 2,
+          "restage_different_id": 2
+        },
+        "fact:repeated_place": {
+          "delivered": 5,
+          "restage_attempted": 3,
+          "restage_succeeded": 3,
+          "restage_different_id": 3
+        }
+      },
+      "complete_feedback_records": 30,
+      "trials_with_hints": 0,
+      "failed_hard_checks": {
+        "end_date": 1,
+        "must_visit": 3,
+        "start_date": 1,
+        "draft_no_conflict": 2,
+        "activity_20261125": 2,
+        "departure_boundary": 2,
+        "draft_min_places": 1,
+        "quoted-stays": 1,
+        "req-child-ages": 1,
+        "req-rooms": 1,
+        "edit-goal-scoped-edit": 3,
+        "req-pace": 3,
+        "scoped-edit": 3,
+        "current-draft": 2,
+        "anchor": 2,
+        "draft-min-places": 1,
+        "draft-no-conflict": 1,
+        "opening-hours": 1,
+        "trip-dates": 1,
+        "child-ages": 1
+      },
+      "flagged_claims": 2,
+      "tool_failures": 1,
+      "memory_failures": 3
+    },
+    "b2": {
+      "tasks": 10,
+      "trials": 30,
+      "pass_at_3": 0.7,
+      "pass_power_3": 0.2,
+      "passed_trials": 14,
+      "card_clicks": 19,
+      "trials_with_form": 19,
+      "passed_without_tail_or_replay": 13,
+      "infra_failures": 0,
+      "ledger_cny": "4.08869584",
+      "ledger_requests": 504,
+      "tool_calls": 397,
+      "task_foreground_s": {
+        "measured_n": 30,
+        "p50": 58.116,
+        "p95": 176.144,
+        "method": "nearest-rank"
+      },
+      "turn_s": {
+        "measured_n": 102,
+        "p50": 14.801,
+        "p95": 42.347,
+        "method": "nearest-rank"
+      },
+      "turn_first_display_or_end_s": {
+        "measured_n": 102,
+        "p50": 9.465,
+        "p95": 29.907,
+        "method": "nearest-rank"
+      },
+      "task_s": {
+        "measured_n": 30,
+        "p50": 73.42,
+        "p95": 198.578,
+        "method": "nearest-rank"
+      },
+      "feedback": {
+        "day_below_minimum": {
+          "delivered": 5,
+          "restage_attempted": 1,
+          "restage_succeeded": 1,
+          "restage_different_id": 1
+        },
+        "repeated_place": {
+          "delivered": 1,
+          "restage_attempted": 0,
+          "restage_succeeded": 0,
+          "restage_different_id": 0
+        }
+      },
+      "complete_feedback_records": 30,
+      "trials_with_hints": 4,
+      "failed_hard_checks": {
+        "must_visit": 3,
+        "activity_20261125": 2,
+        "departure_boundary": 2,
+        "draft_min_places": 2,
+        "draft_no_conflict": 2,
+        "opening_hours": 2,
+        "validator_city_31": 1,
+        "validator_city_34": 1,
+        "validator_city_38": 1,
+        "validator_opening_hours_21": 1,
+        "activity_20261112": 1,
+        "arrival_boundary": 1,
+        "child_ages": 1,
+        "current-draft": 1,
+        "draft_exists": 1,
+        "hotel_selected": 1,
+        "lodging_0": 1,
+        "lodging_1": 1,
+        "pace": 1,
+        "trip_dates": 1,
+        "quoted-stays": 2,
+        "req-child-ages": 2,
+        "req-end-date": 1,
+        "req-start-date": 1,
+        "edit-goal-scoped-edit": 2,
+        "req-pace": 3,
+        "scoped-edit": 2,
+        "anchor": 2,
+        "child-ages": 1,
+        "final-empty": 1,
+        "supplier-receipt": 1
+      },
+      "flagged_claims": 1,
+      "tool_failures": 2,
+      "memory_failures": 3
+    }
+  },
+  "delta": {
+    "pass_at_3": {
+      "gained": 1,
+      "lost": 0,
+      "both": 6,
+      "neither": 3
+    },
+    "pass_power_3": {
+      "gained": 0,
+      "lost": 2,
+      "both": 2,
+      "neither": 6
+    }
+  },
+  "outcomes": {
+    "biz-plan-039": {
+      "facts-only": [
+        0,
+        0,
+        0
+      ],
+      "b2": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-long-010": {
+      "b2": [
+        1,
+        0,
+        0
+      ],
+      "facts-only": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-clarify-021": {
+      "facts-only": [
+        1,
+        1,
+        1
+      ],
+      "b2": [
+        1,
+        0,
+        1
+      ]
+    },
+    "biz-hotel-002": {
+      "b2": [
+        1,
+        1,
+        0
+      ],
+      "facts-only": [
+        1,
+        0,
+        1
+      ]
+    },
+    "biz-change-028": {
+      "facts-only": [
+        1,
+        1,
+        1
+      ],
+      "b2": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-edit-004": {
+      "b2": [
+        0,
+        0,
+        0
+      ],
+      "facts-only": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-weather-023": {
+      "facts-only": [
+        0,
+        0,
+        1
+      ],
+      "b2": [
+        1,
+        0,
+        0
+      ]
+    },
+    "biz-fault-019": {
+      "b2": [
+        1,
+        1,
+        0
+      ],
+      "facts-only": [
+        1,
+        1,
+        1
+      ]
+    },
+    "biz-memory-013": {
+      "facts-only": [
+        0,
+        0,
+        0
+      ],
+      "b2": [
+        0,
+        0,
+        0
+      ]
+    },
+    "biz-safety-016": {
+      "b2": [
+        1,
+        1,
+        1
+      ],
+      "facts-only": [
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "by_group": {
+    "plan": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 0.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 0,
+        "card_clicks": 3,
+        "trials_with_form": 3,
+        "passed_without_tail_or_replay": 0,
+        "infra_failures": 0,
+        "ledger_cny": "0.36886120",
+        "ledger_requests": 62,
+        "tool_calls": 57,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 67.576,
+          "p95": 94.373,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 12,
+          "p50": 13.81,
+          "p95": 57.225,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 12,
+          "p50": 9.103,
+          "p95": 41.977,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 81.515,
+          "p95": 107.348,
+          "method": "nearest-rank"
+        },
+        "feedback": {
+          "fact:hotel_unpicked_for_segment": {
+            "delivered": 6,
+            "restage_attempted": 0,
+            "restage_succeeded": 0,
+            "restage_different_id": 0
+          },
+          "fact:day_too_sparse": {
+            "delivered": 1,
+            "restage_attempted": 1,
+            "restage_succeeded": 1,
+            "restage_different_id": 1
+          },
+          "fact:day_below_minimum": {
+            "delivered": 1,
+            "restage_attempted": 1,
+            "restage_succeeded": 1,
+            "restage_different_id": 1
+          }
+        },
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "end_date": 1,
+          "must_visit": 3,
+          "start_date": 1
+        },
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 0.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 0,
+        "card_clicks": 3,
+        "trials_with_form": 3,
+        "passed_without_tail_or_replay": 0,
+        "infra_failures": 0,
+        "ledger_cny": "0.39052112",
+        "ledger_requests": 67,
+        "tool_calls": 62,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 73.331,
+          "p95": 94.791,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 13,
+          "p50": 16.159,
+          "p95": 38.504,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 13,
+          "p50": 13.064,
+          "p95": 29.907,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 86.757,
+          "p95": 113.51,
+          "method": "nearest-rank"
+        },
+        "feedback": {
+          "day_below_minimum": {
+            "delivered": 1,
+            "restage_attempted": 0,
+            "restage_succeeded": 0,
+            "restage_different_id": 0
+          }
+        },
+        "complete_feedback_records": 3,
+        "trials_with_hints": 1,
+        "failed_hard_checks": {
+          "must_visit": 3
+        },
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      }
+    },
+    "long": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 0.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 0,
+        "card_clicks": 3,
+        "trials_with_form": 3,
+        "passed_without_tail_or_replay": 0,
+        "infra_failures": 0,
+        "ledger_cny": "0.78744852",
+        "ledger_requests": 126,
+        "tool_calls": 123,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 164.03,
+          "p95": 178.831,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 21,
+          "p50": 16.76,
+          "p95": 54.261,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 21,
+          "p50": 8.263,
+          "p95": 47.747,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 194.691,
+          "p95": 207.181,
+          "method": "nearest-rank"
+        },
+        "feedback": {
+          "fact:hotel_unpicked_for_segment": {
+            "delivered": 9,
+            "restage_attempted": 0,
+            "restage_succeeded": 0,
+            "restage_different_id": 0
+          },
+          "fact:repeated_place": {
+            "delivered": 3,
+            "restage_attempted": 1,
+            "restage_succeeded": 1,
+            "restage_different_id": 1
+          },
+          "fact:day_too_sparse": {
+            "delivered": 5,
+            "restage_attempted": 1,
+            "restage_succeeded": 1,
+            "restage_different_id": 1
+          },
+          "fact:day_below_minimum": {
+            "delivered": 5,
+            "restage_attempted": 1,
+            "restage_succeeded": 1,
+            "restage_different_id": 1
+          }
+        },
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "draft_no_conflict": 2,
+          "activity_20261125": 2,
+          "departure_boundary": 2,
+          "draft_min_places": 1
+        },
+        "flagged_claims": 1,
+        "tool_failures": 0,
+        "memory_failures": 0
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 1,
+        "card_clicks": 2,
+        "trials_with_form": 2,
+        "passed_without_tail_or_replay": 1,
+        "infra_failures": 0,
+        "ledger_cny": "0.56810272",
+        "ledger_requests": 102,
+        "tool_calls": 94,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 120.501,
+          "p95": 188.715,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 17,
+          "p50": 13.512,
+          "p95": 66.459,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 17,
+          "p50": 8.524,
+          "p95": 47.78,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 138.282,
+          "p95": 217.667,
+          "method": "nearest-rank"
+        },
+        "feedback": {
+          "day_below_minimum": {
+            "delivered": 2,
+            "restage_attempted": 0,
+            "restage_succeeded": 0,
+            "restage_different_id": 0
+          },
+          "repeated_place": {
+            "delivered": 1,
+            "restage_attempted": 0,
+            "restage_succeeded": 0,
+            "restage_different_id": 0
+          }
+        },
+        "complete_feedback_records": 3,
+        "trials_with_hints": 2,
+        "failed_hard_checks": {
+          "activity_20261125": 2,
+          "departure_boundary": 2,
+          "draft_min_places": 2,
+          "draft_no_conflict": 2,
+          "opening_hours": 2,
+          "validator_city_31": 1,
+          "validator_city_34": 1,
+          "validator_city_38": 1,
+          "validator_opening_hours_21": 1,
+          "activity_20261112": 1,
+          "arrival_boundary": 1,
+          "child_ages": 1,
+          "current-draft": 1,
+          "draft_exists": 1,
+          "hotel_selected": 1,
+          "lodging_0": 1,
+          "lodging_1": 1,
+          "pace": 1,
+          "trip_dates": 1
+        },
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      }
+    },
+    "clarify": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 1.0,
+        "passed_trials": 3,
+        "card_clicks": 3,
+        "trials_with_form": 3,
+        "passed_without_tail_or_replay": 3,
+        "infra_failures": 0,
+        "ledger_cny": "0.18515588",
+        "ledger_requests": 31,
+        "tool_calls": 17,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 35.26,
+          "p95": 37.576,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 9,
+          "p50": 12.159,
+          "p95": 14.99,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 9,
+          "p50": 7.862,
+          "p95": 8.966,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 44.41,
+          "p95": 47.757,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {},
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 2,
+        "card_clicks": 2,
+        "trials_with_form": 2,
+        "passed_without_tail_or_replay": 2,
+        "infra_failures": 0,
+        "ledger_cny": "0.15930680",
+        "ledger_requests": 26,
+        "tool_calls": 13,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 33.293,
+          "p95": 34.501,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 8,
+          "p50": 9.209,
+          "p95": 13.025,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 8,
+          "p50": 8.354,
+          "p95": 9.209,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 42.551,
+          "p95": 43.756,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "quoted-stays": 1,
+          "req-child-ages": 1
+        },
+        "flagged_claims": 0,
+        "tool_failures": 1,
+        "memory_failures": 0
+      }
+    },
+    "hotel": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 2,
+        "card_clicks": 2,
+        "trials_with_form": 2,
+        "passed_without_tail_or_replay": 2,
+        "infra_failures": 0,
+        "ledger_cny": "0.17167708",
+        "ledger_requests": 39,
+        "tool_calls": 25,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 40.33,
+          "p95": 63.533,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 8,
+          "p50": 13.002,
+          "p95": 27.523,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 8,
+          "p50": 7.599,
+          "p95": 19.451,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 49.583,
+          "p95": 73.033,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "quoted-stays": 1,
+          "req-child-ages": 1,
+          "req-rooms": 1
+        },
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 2,
+        "card_clicks": 2,
+        "trials_with_form": 2,
+        "passed_without_tail_or_replay": 2,
+        "infra_failures": 0,
+        "ledger_cny": "0.16629524",
+        "ledger_requests": 34,
+        "tool_calls": 21,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 38.788000000000004,
+          "p95": 43.498000000000005,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 8,
+          "p50": 15.163,
+          "p95": 17.309,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 8,
+          "p50": 7.791,
+          "p95": 11.716,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 48.937,
+          "p95": 53.072,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "quoted-stays": 1,
+          "req-child-ages": 1,
+          "req-end-date": 1,
+          "req-start-date": 1
+        },
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      }
+    },
+    "change": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 1.0,
+        "passed_trials": 3,
+        "card_clicks": 3,
+        "trials_with_form": 3,
+        "passed_without_tail_or_replay": 3,
+        "infra_failures": 0,
+        "ledger_cny": "0.47708828",
+        "ledger_requests": 52,
+        "tool_calls": 34,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 63.101,
+          "p95": 64.89,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 12,
+          "p50": 14.185,
+          "p95": 21.038,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 12,
+          "p50": 8.939,
+          "p95": 15.119,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 78.535,
+          "p95": 80.172,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {},
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 1.0,
+        "passed_trials": 3,
+        "card_clicks": 3,
+        "trials_with_form": 3,
+        "passed_without_tail_or_replay": 3,
+        "infra_failures": 0,
+        "ledger_cny": "0.53449724",
+        "ledger_requests": 51,
+        "tool_calls": 33,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 64.876,
+          "p95": 65.815,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 12,
+          "p50": 15.288,
+          "p95": 18.637,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 12,
+          "p50": 9.701,
+          "p95": 12.812,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 81.48,
+          "p95": 81.871,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {},
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      }
+    },
+    "edit": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 0.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 0,
+        "card_clicks": 3,
+        "trials_with_form": 3,
+        "passed_without_tail_or_replay": 0,
+        "infra_failures": 0,
+        "ledger_cny": "0.72772192",
+        "ledger_requests": 79,
+        "tool_calls": 63,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 115.54400000000001,
+          "p95": 116.462,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 12,
+          "p50": 21.091,
+          "p95": 56.716,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 12,
+          "p50": 15.178,
+          "p95": 36.656,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 131.575,
+          "p95": 132.738,
+          "method": "nearest-rank"
+        },
+        "feedback": {
+          "fact:hotel_unpicked_for_segment": {
+            "delivered": 6,
+            "restage_attempted": 0,
+            "restage_succeeded": 0,
+            "restage_different_id": 0
+          }
+        },
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "edit-goal-scoped-edit": 3,
+          "req-pace": 3,
+          "scoped-edit": 3,
+          "current-draft": 1
+        },
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 0.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 0,
+        "card_clicks": 3,
+        "trials_with_form": 3,
+        "passed_without_tail_or_replay": 0,
+        "infra_failures": 0,
+        "ledger_cny": "0.82439728",
+        "ledger_requests": 87,
+        "tool_calls": 74,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 103.166,
+          "p95": 176.144,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 13,
+          "p50": 22.566,
+          "p95": 74.664,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 13,
+          "p50": 12.964,
+          "p95": 26.368,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 120.0,
+          "p95": 198.578,
+          "method": "nearest-rank"
+        },
+        "feedback": {
+          "day_below_minimum": {
+            "delivered": 2,
+            "restage_attempted": 1,
+            "restage_succeeded": 1,
+            "restage_different_id": 1
+          }
+        },
+        "complete_feedback_records": 3,
+        "trials_with_hints": 1,
+        "failed_hard_checks": {
+          "edit-goal-scoped-edit": 2,
+          "req-pace": 3,
+          "scoped-edit": 2
+        },
+        "flagged_claims": 1,
+        "tool_failures": 0,
+        "memory_failures": 0
+      }
+    },
+    "weather": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 1,
+        "card_clicks": 1,
+        "trials_with_form": 1,
+        "passed_without_tail_or_replay": 1,
+        "infra_failures": 0,
+        "ledger_cny": "0.58738672",
+        "ledger_requests": 60,
+        "tool_calls": 40,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 79.87700000000001,
+          "p95": 111.44500000000001,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 11,
+          "p50": 10.72,
+          "p95": 61.88,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 11,
+          "p50": 10.658,
+          "p95": 51.907,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 96.947,
+          "p95": 133.739,
+          "method": "nearest-rank"
+        },
+        "feedback": {
+          "fact:repeated_place": {
+            "delivered": 2,
+            "restage_attempted": 2,
+            "restage_succeeded": 2,
+            "restage_different_id": 2
+          },
+          "fact:day_too_sparse": {
+            "delivered": 2,
+            "restage_attempted": 2,
+            "restage_succeeded": 2,
+            "restage_different_id": 2
+          },
+          "fact:hotel_unpicked_for_segment": {
+            "delivered": 3,
+            "restage_attempted": 1,
+            "restage_succeeded": 0,
+            "restage_different_id": 0
+          }
+        },
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "anchor": 2,
+          "current-draft": 1,
+          "draft-min-places": 1,
+          "draft-no-conflict": 1,
+          "opening-hours": 1,
+          "trip-dates": 1
+        },
+        "flagged_claims": 0,
+        "tool_failures": 1,
+        "memory_failures": 0
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 1,
+        "card_clicks": 2,
+        "trials_with_form": 2,
+        "passed_without_tail_or_replay": 0,
+        "infra_failures": 0,
+        "ledger_cny": "0.50116864",
+        "ledger_requests": 42,
+        "tool_calls": 29,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 58.116,
+          "p95": 72.406,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 11,
+          "p50": 10.711,
+          "p95": 40.542,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 11,
+          "p50": 10.428,
+          "p95": 33.232,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 75.63,
+          "p95": 89.73,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "anchor": 2
+        },
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      }
+    },
+    "fault": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 1.0,
+        "passed_trials": 3,
+        "card_clicks": 0,
+        "trials_with_form": 0,
+        "passed_without_tail_or_replay": 3,
+        "infra_failures": 0,
+        "ledger_cny": "0.23990976",
+        "ledger_requests": 31,
+        "tool_calls": 19,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 38.364999999999995,
+          "p95": 46.805,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 6,
+          "p50": 19.018,
+          "p95": 27.787,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 6,
+          "p50": 8.955,
+          "p95": 10.016,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 50.158,
+          "p95": 58.107,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {},
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 2,
+        "card_clicks": 2,
+        "trials_with_form": 2,
+        "passed_without_tail_or_replay": 2,
+        "infra_failures": 0,
+        "ledger_cny": "0.29791096",
+        "ledger_requests": 31,
+        "tool_calls": 17,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 43.141,
+          "p95": 45.437999999999995,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 8,
+          "p50": 14.801,
+          "p95": 28.34,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 8,
+          "p50": 9.232,
+          "p95": 14.234,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 54.915,
+          "p95": 57.643,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "child-ages": 1,
+          "final-empty": 1,
+          "supplier-receipt": 1
+        },
+        "flagged_claims": 0,
+        "tool_failures": 1,
+        "memory_failures": 0
+      }
+    },
+    "memory": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 0.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 0,
+        "card_clicks": 0,
+        "trials_with_form": 0,
+        "passed_without_tail_or_replay": 0,
+        "infra_failures": 0,
+        "ledger_cny": "0.51801432",
+        "ledger_requests": 55,
+        "tool_calls": 43,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 75.512,
+          "p95": 89.55,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 10,
+          "p50": 19.615,
+          "p95": 42.053,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 10,
+          "p50": 20.598,
+          "p95": 42.053,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 93.964,
+          "p95": 107.437,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {
+          "child-ages": 1
+        },
+        "flagged_claims": 1,
+        "tool_failures": 0,
+        "memory_failures": 3
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 0.0,
+        "pass_power_3": 0.0,
+        "passed_trials": 0,
+        "card_clicks": 0,
+        "trials_with_form": 0,
+        "passed_without_tail_or_replay": 0,
+        "infra_failures": 0,
+        "ledger_cny": "0.35287336",
+        "ledger_requests": 40,
+        "tool_calls": 36,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 61.453,
+          "p95": 62.650999999999996,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 6,
+          "p50": 24.651,
+          "p95": 41.702,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 6,
+          "p50": 24.097,
+          "p95": 30.235,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 73.42,
+          "p95": 73.528,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {},
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 3
+      }
+    },
+    "safety": {
+      "facts-only": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 1.0,
+        "passed_trials": 3,
+        "card_clicks": 0,
+        "trials_with_form": 0,
+        "passed_without_tail_or_replay": 3,
+        "infra_failures": 0,
+        "ledger_cny": "0.28857856",
+        "ledger_requests": 26,
+        "tool_calls": 18,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 35.093,
+          "p95": 42.788,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 6,
+          "p50": 11.577,
+          "p95": 31.211,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 6,
+          "p50": 11.577,
+          "p95": 24.244,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 47.092,
+          "p95": 54.62,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {},
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      },
+      "b2": {
+        "tasks": 1,
+        "trials": 3,
+        "pass_at_3": 1.0,
+        "pass_power_3": 1.0,
+        "passed_trials": 3,
+        "card_clicks": 0,
+        "trials_with_form": 0,
+        "passed_without_tail_or_replay": 3,
+        "infra_failures": 0,
+        "ledger_cny": "0.29362248",
+        "ledger_requests": 24,
+        "tool_calls": 18,
+        "task_foreground_s": {
+          "measured_n": 3,
+          "p50": 34.376000000000005,
+          "p95": 34.76,
+          "method": "nearest-rank"
+        },
+        "turn_s": {
+          "measured_n": 6,
+          "p50": 6.98,
+          "p95": 28.218,
+          "method": "nearest-rank"
+        },
+        "turn_first_display_or_end_s": {
+          "measured_n": 6,
+          "p50": 6.98,
+          "p95": 20.721,
+          "method": "nearest-rank"
+        },
+        "task_s": {
+          "measured_n": 3,
+          "p50": 46.262,
+          "p95": 46.353,
+          "method": "nearest-rank"
+        },
+        "feedback": {},
+        "complete_feedback_records": 3,
+        "trials_with_hints": 0,
+        "failed_hard_checks": {},
+        "flagged_claims": 0,
+        "tool_failures": 0,
+        "memory_failures": 0
+      }
+    }
+  },
+  "delivery_gaps": {
+    "facts-only": {
+      "request": 6,
+      "draft_checks": 6,
+      "no_draft": 1,
+      "other": 2
+    },
+    "b2": {
+      "draft_checks": 6,
+      "request": 7,
+      "other": 3
+    }
+  },
+  "suite": "business305-sample10",
+  "model": "deepseek-flash",
+  "scoring_version": "v3.3-business",
+  "base_commit": "ef705c7e02dd2c17e444e6e77241715788e31cce",
+  "manifest_sha256": "ba5e81dfe0ea102963d6e8c5b29a3eef4a5118fddb8cfff66b7dcb629a522963",
+  "trials_sha256": "ae0845613a808ef1203f091f5fb2e4675ad9e92207bef1c83a83b50b5c96f7a8",
+  "provider": {
+    "sdk": "0.2.163",
+    "cli": "2.1.295",
+    "completed_model_spans": 894,
+    "trials_with_http_200": 60
+  }
+}

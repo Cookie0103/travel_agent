@@ -30,3 +30,30 @@ uv run python scripts/dev.py eval-business --sample --report p328-sample
 - 固定 `human` 档，沿用产品采样方式，未强制被测模型 temperature=0。自动规划每个 run 最多 256 次工具调用、272 次上游尝试，未另限 SDK 回合，运行超时 900 秒。对照只替换 `docs/phase2/evolution/p2v2/{facts-only,b2}`，后者增加地点不足和场馆重复两项修复提示。该历史候选未发布，两组都不能直接代指当前线上产品。
 - 回看以本机清单、逐次记录、模型 HTTP 200 完整响应和账本增量核对。请求总数可包含辅助请求。任务前台等待是各轮耗时之和，全程还包括脚本等待和后台收尾。首个展示或结束事件不能当作首 token。原始对话、密钥、完整轨迹与账本不入库。
 - `delivery_gaps` 只给失败试次做互斥诊断。依次检查基础设施、需求字段、住宿交付、缺少必需草稿、草稿约束，最后为其余问题。按优先级记一项，不能将其解释为已证明的根因。`failed_hard_checks` 保留所有失败项，可能重叠。
+
+**追加交互的复核**　始终保留全部试次。`first_pass` 要求成功且没有追加尾轮或重放，仍允许题内安排的卡片。以下命令只读本地记录，不改原分。
+
+```sh
+uv run python - <<'PY'
+from pathlib import Path
+from eval.core.report import reliability
+from eval.v3.business_report import ARMS, load_rows, report
+
+path = Path(".cache/p328-sample")
+report(path, False, sample=True)
+rows = load_rows(path)
+for arm in ARMS:
+    subset = [
+        dict(case_id=r["case_id"], repeat=r["repeat"],
+             status="passed" if r["first_pass"] else "failed")
+        for r in rows if r["arm"] == arm
+    ]
+    rates = reliability(subset, 3)
+    print(arm, rates["pass_at_k"], rates["pass_power_k"])
+    for r in rows:
+        if r["arm"] == arm and r["success"] and not r["first_pass"]:
+            print(r["case_id"], r["trial"], r["conditional_reply_predicates"])
+PY
+```
+
+进一步核对时按题号和试次连接检查项。亲子游对照 `wish_0` 与 `must_visit`。京都人数按每次 `hotel_presentations` 的首项读取 `stay.adults`。记忆题对照本机 `transcript_path` 末尾的服务端摘要 `request.pace` 与 `active_memory`。节奏可能取自会话默认，不能单凭这个字段断定是哪个写入动作引发了问题。
