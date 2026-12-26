@@ -12,7 +12,12 @@ from dotenv import load_dotenv
 
 from backend.adapters.external_api import CAP_NAMES
 from backend.domain.commitments import APPROVED
-from backend.providers.claude_agent.budget import FOLLOWUP_BATCH, MONTHLY_BATCH, TRIANGLE_BATCH
+from backend.providers.claude_agent.budget import (
+    FOLLOWUP_BATCH,
+    MONTHLY_BATCH,
+    RELIABILITY_BATCH,
+    TRIANGLE_BATCH,
+)
 from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.live import phase2_checkout_root, runtime_budget
 from backend.providers.claude_agent.settings import load_runtime_settings
@@ -55,6 +60,8 @@ class Batch:
     cap: str = "263"
 
     def cases(self) -> list[V3Case]:
+        if self.protocol == RELIABILITY_BATCH:
+            return monthly.sample(42)[24:]
         if self.protocol == FOLLOWUP_BATCH:
             return monthly.sample(24)[12:]
         if self.protocol == MONTHLY_BATCH:
@@ -75,10 +82,34 @@ FOLLOWUP = Batch(
 )
 
 
+RELIABILITY = Batch(
+    RELIABILITY_BATCH,
+    ROOT / ".cache/p339-paired",
+    {"legacy": "p339-legacy", "off": "p339-current", "on": "p339-current"},
+    "7ff07ec940bcf84ecc2b6ab7a85de5a69bf9e1670edafb44ddab34ee1197bdb9",
+    "261.63723812",
+    "289",
+    "292",
+)
+
+
 def add_batch(parser: argparse.ArgumentParser) -> None:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--monthly", dest="batch", action="store_const", const=PILOT, default=BASE)
+    group.add_argument("--reliability", dest="batch", action="store_const", const=RELIABILITY)
     group.add_argument("--followup", dest="batch", action="store_const", const=FOLLOWUP)
+
+
+def reliability_policy() -> SkillConfig:
+    from eval.evolve.party_clause import learn as clauses
+
+    policy = followup_policy()
+    assert policy.dispatch is not None
+    updated = policy.model_copy(
+        update={"dispatch": policy.dispatch.model_copy(update={"party": clauses()})}
+    )
+    updated.authorize(evaluation=True, dsn="postgresql://127.0.0.1/travel_agent_eval_" + "0" * 32)
+    return updated
 
 
 def followup_policy() -> SkillConfig:
@@ -124,9 +155,12 @@ def detached(root: Path) -> str:
 
     if root.is_symlink() or not (root / ".git").is_file() or git("branch", "--show-current"):
         raise ValueError("需要独立分离提交")
-    if root.name in (PATHS["on"], MONTHLY_PATHS["on"], FOLLOWUP.paths["on"]) and git(
-        "status", "--porcelain"
-    ):
+    if root.name in (
+        PATHS["on"],
+        MONTHLY_PATHS["on"],
+        FOLLOWUP.paths["on"],
+        RELIABILITY.paths["on"],
+    ) and git("status", "--porcelain"):
         raise ValueError("现版候选树必须干净")
     return git("rev-parse", "HEAD")
 
@@ -140,7 +174,13 @@ def freeze(*, batch: Batch = BASE) -> dict[str, Any]:
         raise ValueError("历史树与审核版不同")
     revision = detached(new)
     tree = digest(new)
-    skills = followup_policy() if batch == FOLLOWUP else monthly_policy() if pilot else treatment()
+    select = {
+        RELIABILITY_BATCH: reliability_policy,
+        FOLLOWUP_BATCH: followup_policy,
+        MONTHLY_BATCH: monthly_policy,
+        TRIANGLE_BATCH: treatment,
+    }
+    skills = select[batch.protocol]()
     if not pilot and (skills.party_actions != learn() or skills.visit_steps != select_program()):
         raise ValueError("离线搜索无法重建已审核组合")
     skills.authorize(evaluation=True, dsn="postgresql://127.0.0.1/travel_agent_eval_" + "0" * 32)

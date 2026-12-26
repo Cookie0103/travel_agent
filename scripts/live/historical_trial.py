@@ -13,6 +13,7 @@ from backend.providers.claude_agent.budget import (
     FOLLOWUP_BATCH,
     HISTORY_BATCH,
     MONTHLY_BATCH,
+    RELIABILITY_BATCH,
     TRIANGLE_BATCH,
 )
 from backend.providers.claude_agent.ledger import exclusive
@@ -44,14 +45,22 @@ def main() -> None:
     configure_profile("human")
     os.environ[PROMPT_ENV] = "1"
     batch = os.environ.get("TRAVEL_HISTORY_BATCH")
-    three = batch in (TRIANGLE_BATCH, MONTHLY_BATCH, FOLLOWUP_BATCH)
-    if batch not in (TRIANGLE_BATCH, HISTORY_BATCH, MONTHLY_BATCH, FOLLOWUP_BATCH):
+    three = batch in (TRIANGLE_BATCH, MONTHLY_BATCH, FOLLOWUP_BATCH, RELIABILITY_BATCH)
+    if batch not in (
+        TRIANGLE_BATCH,
+        HISTORY_BATCH,
+        MONTHLY_BATCH,
+        FOLLOWUP_BATCH,
+        RELIABILITY_BATCH,
+    ):
         raise ValueError("未登记对照批次")
     root = ROOT.parent / ("p336-paired" if three else "p335-paired")
     if batch == MONTHLY_BATCH:
         root = ROOT.parent / "p337-paired"
     if batch == FOLLOWUP_BATCH:
         root = ROOT.parent / "p338-paired"
+    if batch == RELIABILITY_BATCH:
+        root = ROOT.parent / "p339-paired"
     if not root.is_dir():
         raise ValueError("未登记试次")
     # 父调度器意外退出后不能让续跑进程与尚未结算的旧 worker 重复消费同一位置。
@@ -61,12 +70,18 @@ def main() -> None:
 
 def run_position(root: Path, position: int, batch: str, three: bool) -> None:
     manifest = json.loads((root / "manifest.json").read_bytes())
-    if batch in (MONTHLY_BATCH, FOLLOWUP_BATCH):
+    if batch in (MONTHLY_BATCH, FOLLOWUP_BATCH, RELIABILITY_BATCH):
         from eval.v3.monthly import SPLIT_SHA, sample
 
         if manifest.get("split") != SPLIT_SHA:
             raise ValueError("月测分层不同")
-        cases = sample(24)[12:] if batch == FOLLOWUP_BATCH else sample(12)
+        cases = (
+            sample(42)[24:]
+            if batch == RELIABILITY_BATCH
+            else sample(24)[12:]
+            if batch == FOLLOWUP_BATCH
+            else sample(12)
+        )
     else:
         cases = triangle.draw() if three else draw()
     sequence = triangle.schedule(cases) if three else schedule(cases)
@@ -107,7 +122,11 @@ def run_position(root: Path, position: int, batch: str, three: bool) -> None:
     ):
         raise ValueError("其他运行发生了费用或已到停止线")
     skills = SkillConfig()
-    if batch == FOLLOWUP_BATCH and arm == "on":
+    if batch == RELIABILITY_BATCH and arm == "on":
+        from scripts.live.triangle import reliability_policy
+
+        skills = reliability_policy()
+    elif batch == FOLLOWUP_BATCH and arm == "on":
         from scripts.live.triangle import followup_policy
 
         skills = followup_policy()

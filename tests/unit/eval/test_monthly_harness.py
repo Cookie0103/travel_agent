@@ -71,3 +71,29 @@ def test_followup_registration_is_frozen_and_disjoint(monkeypatch: pytest.Monkey
     ):
         with pytest.raises(ValueError):
             policy.model_copy(update=bad).authorize(evaluation=True, dsn=DSN)
+
+
+def test_reliability_panel_uses_new_journeys_and_a_frozen_policy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from decimal import Decimal
+
+    from backend.providers.claude_agent.budget import phase2_limits
+    from backend.tools.party_clause import PartyProgram
+    from scripts.live.triangle import RELIABILITY, followup_policy, reliability_policy
+
+    selected = RELIABILITY.cases()
+    assert len(set(schedule(selected))) == 162
+    assert not {r.seed_id for r in selected} & {r.seed_id for r in sample(24)}
+    policy = reliability_policy()
+    assert policy.dispatch and policy.dispatch.party
+    assert policy.versions()["dispatch"] != followup_policy().versions()["dispatch"]
+    SkillConfig.model_validate_json(policy.model_dump_json()).authorize(evaluation=True, dsn=DSN)
+    rejected = policy.dispatch.model_copy(update={"party": PartyProgram()})
+    with pytest.raises(ValueError):
+        policy.model_copy(update={"dispatch": rejected}).authorize(evaluation=True, dsn=DSN)
+    monkeypatch.setenv("TRAVEL_HISTORY_BATCH", RELIABILITY.protocol)
+    monkeypatch.setenv("TRAVEL_PHASE2_LEDGER_CAP_CNY", "273")
+    assert phase2_limits() == (Decimal(210), Decimal(215))
+    monkeypatch.setenv("TRAVEL_PHASE2_LEDGER_CAP_CNY", RELIABILITY.cap)
+    assert phase2_limits() == (Decimal(290), Decimal(292))

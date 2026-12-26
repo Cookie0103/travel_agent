@@ -62,3 +62,65 @@ def test_visit_explicit_preservation_and_withdrawal(postgres_url: URL) -> None:
         )
 
     in_eval_db(postgres_url, exercise)
+
+
+def test_party_in_weather_question_is_written_once_and_cannot_override_a_child(
+    postgres_url: URL,
+) -> None:
+    from scripts.live.triangle import reliability_policy
+
+    skills = reliability_policy()
+
+    async def exercise(b: DatabaseEvaluation) -> None:
+        user = await b.sessions.create_demo_user(DemoLogin())
+        for ages in (None, [6]):
+            session = await b.sessions.new_session(user.user_id)
+            root = RunContext(user.user_id, session.session_id)
+            if ages:
+                from backend.domain.travel_request import RequestPatch
+
+                await b.travel.patch_request(
+                    root,
+                    RequestPatch.model_validate(
+                        {"expected_revision": 0, "set": {"child_ages": ages}}
+                    ),
+                )
+            turn = await start_turn(b.travel, root, "我俩都是成年人，天气如何？")
+            revision = (await b.travel.read_request(root)).revision
+            for _ in range(2):
+                executor = TravelToolExecutor(b.travel)
+                executor.configure_skills(skills, evaluation=True)
+                action = await executor.execute(
+                    turn,
+                    "update_travel_request",
+                    {"expected_revision": revision, "set": {"adults": 2}},
+                )
+                assert action.code is None, action
+                final = await b.travel.read_request(turn)
+                assert final.revision == revision + 1
+                assert final.child_ages == ((6,) if ages else ())
+
+    in_eval_db(postgres_url, exercise)
+
+
+def test_pair_does_not_erase_unknown_third_member(postgres_url: URL) -> None:
+    from scripts.live.triangle import reliability_policy
+
+    skills = reliability_policy()
+
+    async def exercise(b: DatabaseEvaluation) -> None:
+        user = await b.sessions.create_demo_user(DemoLogin())
+        for fields in ({"rooms": 1}, {"rooms": 1, "child_ages": []}):
+            session = await b.sessions.new_session(user.user_id)
+            root = RunContext(user.user_id, session.session_id)
+            turn = await start_turn(b.travel, root, "三人，我俩都是大人，帮我规划行程。")
+            executor = TravelToolExecutor(b.travel)
+            executor.configure_skills(skills, evaluation=True)
+            result = await executor.execute(
+                turn, "update_travel_request", {"expected_revision": 0, "set": fields}
+            )
+            assert result.code is None, result
+            state = await b.travel.read_request(turn)
+            assert state.rooms == 1 and state.child_ages is None
+
+    in_eval_db(postgres_url, exercise)

@@ -2,16 +2,18 @@
 
 import re
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.domain.visit_clause import ClauseProgram
 from backend.tools.hotel_followup import Program
+from backend.tools.party_clause import PartyProgram
 
 
 class Dispatch(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     clause: ClauseProgram
     display: Program
+    party: PartyProgram | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 PENDING = (

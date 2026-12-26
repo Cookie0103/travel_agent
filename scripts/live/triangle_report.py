@@ -17,7 +17,7 @@ from eval.v3.cases import ROOT
 from eval.v3.triangle import ARMS
 from scripts.live.historical_incident import verify_costs
 from scripts.live.historical_report import field_failures, interactions, summarize
-from scripts.live.triangle import BASE, Batch, add_batch, freeze, review
+from scripts.live.triangle import BASE, RELIABILITY, Batch, add_batch, freeze, review
 
 type Row = dict[str, Any]
 
@@ -65,6 +65,7 @@ def events(path: Path, rows: list[Row], versions: dict[str, str]) -> Row:
         "lookup_stopped": "lookup",
         "clause_recovery": "dispatch",
         "receipt_only": "dispatch",
+        "party_clause": "dispatch",
         "followup_shown": "dispatch",
         "form_reminder": "dispatch",
     }
@@ -238,7 +239,22 @@ def audit(directory: Path, budget: Budget, *, batch: Batch = BASE) -> Row:
         from eval.v3.harness_audit import assessment
 
         output["split"] = manifest["split"]
-        output["assessment"] = assessment(rows, cases, output)
+        output["assessment"] = assessment(
+            rows, cases, output, expected_size=18 if batch == RELIABILITY else 12
+        )
+        if batch == RELIABILITY:
+            incomplete = {
+                a: sum(
+                    t["status"] != "completed" or not t.get("answer", "").strip()
+                    for r in rows
+                    if r["arm"] == a
+                    for t in r["turns"]
+                )
+                for a in ARMS
+            }
+            output["noncompleted_or_blank_turns"] = incomplete
+            if incomplete["on"] > 0:
+                output["assessment"]["eligible_for_confirmation"] = False
         if "dispatch" in versions:
             # 敏感性分析按整个旅程排除，所有组同步。它不改变预注册分母和验收。
             stages = output["stages"]

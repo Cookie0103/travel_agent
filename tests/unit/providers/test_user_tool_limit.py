@@ -77,3 +77,52 @@ def test_planning_limits_support_two_week_itinerary(
         assert limits.daily_defaults == current().daily_defaults
         assert limits.run_timeout == current().run_timeout
         assert all(cap is None for cap in limits.run_caps.values())
+
+
+@pytest.mark.asyncio
+async def test_receipt_only_keeps_parent_allowlist_and_blocks_side_effects(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from backend.providers.claude_agent.evaluation import evaluation_definitions
+    from backend.tools.contracts import ToolDefinition
+    from scripts.live.triangle import followup_policy
+
+    monkeypatch.setenv("ANTHROPIC_MODEL", "offline")
+    policy = followup_policy()
+
+    async def snapshot(
+        self: DatabaseTools, context: RunContext, **kwargs: object
+    ) -> tuple[str, int, int]:
+        self.receipt_run = context
+        return "", 3, 0
+
+    async def run_prompts(
+        prompts: object,
+        context: RunContext,
+        identity: object,
+        cli: Path,
+        definitions: tuple[ToolDefinition, ...],
+        executor: DatabaseTools,
+        system: str,
+        **kwargs: object,
+    ) -> dict[str, object]:
+        parent = evaluation_definitions("full", database=True)
+        assert {tool.name for tool in definitions} == {tool.name for tool in parent}
+        for name in ("stage_plan_change", "update_conversation_state", "search_hotel_offers"):
+            result = await executor.execute(context, name, {})
+            assert result.code == "blocked" and result.detail == ("receipt_only",)
+        assert await executor.continuation_reason(context, 1) is None
+        return {"status": "ok"}
+
+    monkeypatch.setattr(DatabaseTools, "context_snapshot", snapshot)
+    monkeypatch.setattr(worker, "run_prompts", run_prompts)
+    payload: dict[str, object] = {
+        "prompts": ["我们选好了"],
+        "user_id": str(uuid4()),
+        "session_id": str(uuid4()),
+        "cli_version": "offline",
+        "skill_config": policy.model_dump(mode="json"),
+        "v3_skill_evaluation": True,
+        "database_dsn": "postgresql+psycopg://127.0.0.1/travel_agent_eval_" + "a" * 32,
+    }
+    assert await worker.run(payload, tmp_path) == {"status": "ok"}

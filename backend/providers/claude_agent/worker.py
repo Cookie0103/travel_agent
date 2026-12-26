@@ -243,7 +243,7 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
                 if executor.receipt_run == context:
                     from backend.tools.dispatch import RECEIPT
 
-                    definitions = ()
+                    # 工具集保持一致，由 DatabaseTools._execute 检查执行权限。
                     system += "\n" + RECEIPT
                 else:
                     system += (

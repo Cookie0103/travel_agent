@@ -162,11 +162,13 @@ def bridge(old: Path) -> None:
     )
 
 
-def prepare_legacy(old: Path, *, monthly: bool = False, followup: bool = False) -> None:
+def prepare_legacy(
+    old: Path, *, monthly: bool = False, followup: bool = False, reliability: bool = False
+) -> None:
     """P-336 仅移植历史模型计费、回执、数据和评分环境。移除桥接版本的候选 Skill 加载器。"""
     from eval.v3.triangle import LEGACY
 
-    if monthly and followup:
+    if sum((monthly, followup, reliability)) > 1:
         raise ValueError("只能选择一个登记批次")
     check_tree(old, LEGACY)
     bridge(old)
@@ -209,25 +211,39 @@ def prepare_legacy(old: Path, *, monthly: bool = False, followup: bool = False) 
     settings = "backend/providers/claude_agent/settings.py"
     (old / settings).write_bytes(source_at(BEFORE, settings))
     fix_scoring(old)
-    for key in (
+    adapter = "c6fb38d" if followup else "8d65dd1" if monthly else "7cd8cc2"
+    files = [
         "eval/v3/historical.py",
         "eval/v3/triangle.py",
         "backend/providers/claude_agent/budget.py",
         "scripts/live/historical_trial.py",
-    ):
-        data = (
-            (ROOT / key).read_bytes()
-            if followup
-            else source_at("8d65dd1" if monthly else "7cd8cc2", key)
-        )
+    ]
+    if monthly or followup or reliability:
+        files.append("eval/v3/monthly.py")
+    for key in files:
+        data = (ROOT / key).read_bytes() if reliability else source_at(adapter, key)
         (old / key).write_bytes(data)
-    if monthly or followup:
-        key = "eval/v3/monthly.py"
-        (old / key).write_bytes(
-            (ROOT / key).read_bytes() if followup else source_at("8d65dd1", key)
-        )
+    if reliability:
+        align_shutdown(old)
     if (old / "eval/evolve").exists() or "candidate_names" in s:
         raise ValueError("历史树混入演化模块")
+
+
+def align_shutdown(old: Path) -> None:
+    """只对独立的历史实验树应用相同的退出等待，不引入新工具或更改鉴权。"""
+    if old.name != "p339-legacy" or old.is_symlink() or not (old / ".git").is_file():
+        raise ValueError("须为独立的 P-339 历史快照")
+    target = old / "backend/providers/claude_agent/guard.py"
+    text = target.read_text(encoding="utf-8")
+    anchor = "target=server.serve_forever, daemon=True"
+    if text.count(anchor) != 1:
+        raise ValueError("历史守卫退出位置与预期不同")
+    target.write_text(
+        text.replace(
+            anchor, 'target=server.serve_forever, kwargs={"poll_interval": 0.025}, daemon=True'
+        ),
+        encoding="utf-8",
+    )
 
 
 def adapt_legacy_scoring(old: Path) -> None:

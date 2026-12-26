@@ -1,0 +1,243 @@
+{
+  "scope": "synthetic_party_omission_after_existing_recovery",
+  "ablation": [
+    {
+      "program": {
+        "weather": false,
+        "planning": false,
+        "collective": false,
+        "details": false
+      },
+      "confirmed": 0,
+      "missed": 24,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 0
+    },
+    {
+      "program": {
+        "weather": false,
+        "planning": false,
+        "collective": false,
+        "details": true
+      },
+      "confirmed": 0,
+      "missed": 24,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 0
+    },
+    {
+      "program": {
+        "weather": false,
+        "planning": false,
+        "collective": true,
+        "details": false
+      },
+      "confirmed": 2,
+      "missed": 22,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": false,
+        "planning": false,
+        "collective": true,
+        "details": true
+      },
+      "confirmed": 2,
+      "missed": 22,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": false,
+        "planning": true,
+        "collective": false,
+        "details": false
+      },
+      "confirmed": 4,
+      "missed": 20,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": false,
+        "planning": true,
+        "collective": false,
+        "details": true
+      },
+      "confirmed": 4,
+      "missed": 20,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": false,
+        "planning": true,
+        "collective": true,
+        "details": false
+      },
+      "confirmed": 8,
+      "missed": 16,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": false,
+        "planning": true,
+        "collective": true,
+        "details": true
+      },
+      "confirmed": 8,
+      "missed": 16,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": true,
+        "planning": false,
+        "collective": false,
+        "details": false
+      },
+      "confirmed": 2,
+      "missed": 22,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": true,
+        "planning": false,
+        "collective": false,
+        "details": true
+      },
+      "confirmed": 2,
+      "missed": 22,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": true,
+        "planning": false,
+        "collective": true,
+        "details": false
+      },
+      "confirmed": 4,
+      "missed": 20,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": true,
+        "planning": false,
+        "collective": true,
+        "details": true
+      },
+      "confirmed": 8,
+      "missed": 16,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": true,
+        "planning": true,
+        "collective": false,
+        "details": false
+      },
+      "confirmed": 8,
+      "missed": 16,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": true,
+        "planning": true,
+        "collective": false,
+        "details": true
+      },
+      "confirmed": 8,
+      "missed": 16,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": true,
+        "planning": true,
+        "collective": true,
+        "details": false
+      },
+      "confirmed": 16,
+      "missed": 8,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    },
+    {
+      "program": {
+        "weather": true,
+        "planning": true,
+        "collective": true,
+        "details": true
+      },
+      "confirmed": 24,
+      "missed": 0,
+      "wrong": 0,
+      "unchanged_negatives": 269,
+      "sources": 2
+    }
+  ],
+  "initial_rejected": {
+    "confirmed": 0,
+    "missed": 16,
+    "wrong": 0,
+    "unchanged_negatives": 260,
+    "sources": 0
+  },
+  "validation_reused_for_context_diagnosis": true,
+  "validation": {
+    "confirmed": 16,
+    "missed": 0,
+    "wrong": 0,
+    "unchanged_negatives": 260,
+    "sources": 2
+  },
+  "unguarded_split": {
+    "confirmed": 16,
+    "missed": 0,
+    "wrong": 36,
+    "unchanged_negatives": 224,
+    "sources": 2
+  },
+  "selected": {
+    "weather": true,
+    "planning": true,
+    "collective": true,
+    "details": true
+  },
+  "fallback": false,
+  "approved_for_production": false
+}

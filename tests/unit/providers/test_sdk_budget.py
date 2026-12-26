@@ -311,3 +311,26 @@ def test_incremental_ledger_rechecks_prefix_and_preserves_reservations(tmp_path:
     path.write_bytes(original + original.splitlines(keepends=True)[1])
     with pytest.raises(ProbeError):
         first.totals()
+
+
+def test_verified_prefix_cannot_transfer_currency_or_request_ownership(tmp_path: Path) -> None:
+    path = tmp_path / "ledger"
+    other = tmp_path / "legacy"
+    first = Budget(path, other, Decimal(3))
+    request_id = first.reserve(Decimal("1"), NOW)
+    assert first.totals() == (1, Decimal("1"))
+    second = Budget(path, other, Decimal("0.9"))
+    assert second.accounting() == (1, Decimal("1"), Decimal("0"))
+    with pytest.raises(ProbeError):
+        Budget(path, other, Decimal(3), "USD").entries()
+    with pytest.raises(ProbeError):
+        Budget(path, other, Decimal(3), local=True).entries()
+    with pytest.raises(ProbeError):
+        second.reserve(Decimal("0.1"), NOW)
+    second.settle(request_id, Decimal("0.25"))
+    assert first.accounting() == (1, Decimal("0.25"), Decimal("0.25"))
+    assert second.accounting() == (1, Decimal("0.25"), Decimal("0"))
+    damaged = path.read_bytes().replace(b'"settled"', b'"invalid"')
+    path.write_bytes(damaged)
+    with pytest.raises(ProbeError):
+        Budget(path, other, Decimal(3)).entries()

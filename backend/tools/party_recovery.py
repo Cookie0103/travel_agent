@@ -87,13 +87,21 @@ def omitted_party(text: str, actions: tuple[Action, ...]) -> tuple[Action, tuple
 
 
 def guard_empty_party(
-    patch: ConversationRequestPatch, text: str, request: TravelRequest
+    patch: ConversationRequestPatch,
+    text: str,
+    request: TravelRequest,
+    *,
+    partial_group: bool = False,
 ) -> ConversationRequestPatch:
     """未核实的空数组不能抹去已有或疑似儿童。保留其他字段，年龄有疑问就继续澄清。"""
-    if patch.set_fields.child_ages != () or explicit_none(text):
+    if patch.set_fields.child_ages != () or (not partial_group and explicit_none(text)):
         return patch
-    if not request.child_ages and not re.search(
-        rf"{_REF}|岁|歲|儿子|女儿|学生|少年|幼儿|未成年|亲子|kids?|child", text, re.I
+    if (
+        not partial_group
+        and not request.child_ages
+        and not re.search(
+            rf"{_REF}|岁|歲|儿子|女儿|学生|少年|幼儿|未成年|亲子|kids?|child", text, re.I
+        )
     ):
         return patch
     remaining = patch.set_fields.model_dump(exclude_unset=True, exclude={"child_ages"})

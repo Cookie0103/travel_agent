@@ -29,6 +29,7 @@ type SkillPlacement = Literal["layered", "all_inline", "model_load"]
 BUILTIN_SKILLS = Path(__file__).resolve().parent / "skills"
 
 
+RELIABILITY_VERSION = "b8a909485c38d9b1e8d5c7564813a9da38b36824d455c4f26e6e0cd80efa30fe"
 DISPATCH_VERSION = "23485a8a3c3876db96d9216a13c5dcd57e20e4c302d69510e2ea008a4f53d666"
 VISIT_VERSION = "c7b87a245748204fc59e0ee30980d98d998ced9c32580fef3957039eb31d8775"
 PARTY_VERSION = "9e75738460c584ef72039ac83eb3cb8a79df1356825c4b5faa848cfd281057ec"
@@ -92,7 +93,10 @@ class SkillConfig(BaseModel):
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
         if self.dispatch is not None:
-            if self.visit_program is None or self.versions().get("dispatch") != DISPATCH_VERSION:
+            if self.visit_program is None or self.versions().get("dispatch") not in (
+                DISPATCH_VERSION,
+                RELIABILITY_VERSION,
+            ):
                 raise ValueError("未冻结的跨轮执行策略")
             self.model_copy(update={"dispatch": None}).authorize(evaluation=evaluation, dsn=dsn)
             return

@@ -363,7 +363,10 @@ def handler_for(guard: Guard) -> type[BaseHTTPRequestHandler]:
 def serve(guard: Guard) -> Iterator[str]:
     """单线程服务使检查和占用串行；监听端口由操作系统分配。"""
     server = HTTPServer(("127.0.0.1", 0), handler_for(guard))
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    # 请求结束后尽快响应 shutdown。保留同步串行、端口关闭与线程回收。
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.025}, daemon=True
+    )
     thread.start()
     try:
         yield f"http://127.0.0.1:{server.server_port}"

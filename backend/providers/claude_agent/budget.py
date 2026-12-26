@@ -23,6 +23,7 @@ PHASE2_CNY_LIMIT = Decimal("215")
 HISTORY_BATCH = "history36-4a432d0-e0bee5e"
 TRIANGLE_BATCH = "triangle18-373df69-v1"
 MONTHLY_BATCH = "monthly12-373df69-v1"
+RELIABILITY_BATCH = "monthly18-373df69-reliability-v1"
 FOLLOWUP_BATCH = "monthly12-373df69-handoff-v1"
 
 
@@ -42,6 +43,11 @@ def phase2_limits() -> tuple[Decimal, Decimal]:
         and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == "273"
     ):
         return Decimal("269"), Decimal("273")
+    if (
+        os.environ.get("TRAVEL_HISTORY_BATCH") == RELIABILITY_BATCH
+        and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == "292"
+    ):
+        return Decimal("290"), Decimal("292")
     return PHASE2_REVIEW_AT, PHASE2_CNY_LIMIT
 
 
@@ -91,6 +97,17 @@ class Entry:
     timestamp: str | None = None
 
 
+@dataclass(frozen=True)
+class _Prefix:
+    source: tuple[Path, Currency, bool, bool]
+    data: bytes
+    entries: tuple[Entry, ...]
+
+
+# 进程仅持有最近一份不可变快照。并发读者只获取完整引用，不能共享请求所有权或余额。
+_last_prefix: _Prefix | None = None
+
+
 class Budget:
     """前后台共用账本。检查余额与写入预占在同一个短文件锁内完成。"""
 
@@ -110,8 +127,6 @@ class Budget:
         self.request_ids: set[str] = set()
         self.phase2 = phase2
         self.local = local
-        self._verified_prefix = b""
-        self._verified_entries: tuple[Entry, ...] = ()
 
     def check_authorization(self) -> None:
         if self.local:
@@ -141,15 +156,21 @@ class Budget:
             raise ProbeError("blocked", "即使每案例只请求一次，累计授权也不足完整评测")
 
     def entries(self) -> list[Entry]:
+        return self._read_verified()[0]
+
+    def _read_verified(self) -> tuple[list[Entry], dict[str, tuple[str, Decimal]]]:
+        global _last_prefix
         entries: list[Entry] = []
         try:
-            # 持锁路径每次都从磁盘核对全部字节。同一实例只省去未变前缀的反序列化，
+            # 持锁路径每次都从磁盘核对全部字节。只复用同来源且逐字节相同前缀的解析结果，
             # 跨进程追加、截断、同长度改写以及重复结算均须重新核验。
             data = self.path.read_bytes() if self.path.exists() else b""
             offset = 0
-            if self._verified_prefix and data.startswith(self._verified_prefix):
-                entries.extend(self._verified_entries)
-                offset = len(self._verified_prefix)
+            source = (self.path.absolute(), self.currency, self.local, self.phase2)
+            previous = _last_prefix
+            if previous and previous.source == source and data.startswith(previous.data):
+                entries.extend(previous.entries)
+                offset = len(previous.data)
             for line in data[offset:].decode("utf-8").splitlines():
                 record = json.loads(line)
                 if not isinstance(record, dict):
@@ -187,13 +208,12 @@ class Budget:
                     ):
                         raise ValueError
                 entries.append(entry)
-            _charges(entries, local=self.local, phase2=self.phase2)
-            if data.endswith(b"\n"):
-                self._verified_prefix = data
-                self._verified_entries = tuple(entries)
+            charges = _charges(entries, local=self.local, phase2=self.phase2)
+            if offset != len(data) and data.endswith(b"\n"):
+                _last_prefix = _Prefix(source, data, tuple(entries))
         except (ValueError, TypeError, ProbeError, UnicodeError):
             raise ProbeError("blocked", "SDK 费用账本损坏；禁止清空重跑") from None
-        return entries
+        return entries, charges
 
     def append(self, entry: Entry) -> None:
         raw = asdict(entry)
@@ -214,8 +234,7 @@ class Budget:
         # 调用者持有账本锁，阶段总额同样在锁内核对。
         if not self.local:
             check_authorization(self.currency)
-        entries = self.entries()
-        charges = _charges(entries, local=self.local, phase2=self.phase2)
+        entries, charges = self._read_verified()
         if now.utcoffset() is None:
             raise ProbeError("validation", "请求计费时间须包含时区")
         utc = now.astimezone(UTC)
@@ -313,7 +332,7 @@ class Budget:
 
     def accounting(self) -> tuple[int, Decimal, Decimal]:
         with exclusive(self.accounting_lock, wait=True):
-            charges = _charges(self.entries(), local=self.local, phase2=self.phase2)
+            _, charges = self._read_verified()
         total = sum((v for _, v in charges.values()), Decimal(0))
         own = sum((charges[key][1] for key in self.request_ids), Decimal(0))
         return len(charges), total, own

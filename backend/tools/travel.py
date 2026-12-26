@@ -70,6 +70,8 @@ from backend.tools.execution import AUTO_PRESENTATION
 from backend.tools.fencing import fence
 from backend.tools.grounding import grounded_fields, reconcile_pace, reconcile_visits
 from backend.tools.lookup_program import LookupGate
+from backend.tools.party_clause import partial_group
+from backend.tools.party_clause import recover_clause as recover_party_clause
 from backend.tools.party_recovery import guard_empty_party, recover_party
 from backend.tools.region_wiki import RegionSearchInput, region_result
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
@@ -1312,7 +1314,11 @@ class TravelToolExecutor:
             text = await self.travel.trusted_user_text(context)
             current_request = await self.travel.read_request(context)
             actor = parsed
-            parsed = guard_empty_party(actor, text, current_request)
+            dispatch = self.skill_config.dispatch
+            partial = bool(
+                dispatch and dispatch.party and partial_group(text, current_request, actor)
+            )
+            parsed = guard_empty_party(actor, text, current_request, partial_group=partial)
             child_rejected = parsed is not actor
             parsed = reconcile_pace(parsed, text, current_request)
             parsed = reconcile_visits(parsed, text, current_request)
@@ -1320,9 +1326,14 @@ class TravelToolExecutor:
                 parsed,
                 text,
                 current_request,
-                () if child_rejected else self.skill_config.party_actions,
+                () if child_rejected or partial else self.skill_config.party_actions,
                 today=self.travel.travel_today(),
             )
+            party_clause = False
+            if dispatch and dispatch.party and not child_rejected and party_action is None:
+                parsed, party_clause = recover_party_clause(
+                    parsed, text, current_request, self.travel.travel_today(), dispatch.party
+                )
             labels: tuple[str, ...] = ()
             visit_action = False
             if self.skill_config.visit_program:
@@ -1390,6 +1401,14 @@ class TravelToolExecutor:
                     added=len(labels),
                     written=all(v in update.request.hard_constraints for v in labels),
                     policy=self.skill_config.versions()["visits"][:16],
+                )
+            if party_clause:
+                trace(
+                    "party_clause",
+                    context.run_id,
+                    policy=self.skill_config.versions()["dispatch"][:16],
+                    written="child_ages" in update.changed_fields
+                    and update.request.child_ages == (),
                 )
             if party_action:
                 trace(

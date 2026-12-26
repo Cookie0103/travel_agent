@@ -61,8 +61,14 @@ def change(reference: Row, candidate: Row, comparison: Row) -> Row:
     )
 
 
-def assessment(rows: list[Row], cases: list[V3Case], output: Row) -> Row:
-    if len(cases) != 12 or [(r["arm"], r["case_id"], r["repeat"]) for r in rows] != schedule(cases):
+def assessment(
+    rows: list[Row], cases: list[V3Case], output: Row, *, expected_size: int = 12
+) -> Row:
+    if (
+        expected_size not in {12, 18}
+        or len(cases) != expected_size
+        or [(r["arm"], r["case_id"], r["repeat"]) for r in rows] != schedule(cases)
+    ):
         raise ValueError("小试缺少完整配对")
     safety = authorization(rows, cases)
     arms = output["arms"]
