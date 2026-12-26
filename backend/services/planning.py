@@ -314,6 +314,43 @@ class ValidatedProposal:
     report: ValidationReport
 
 
+def missing_reference_hint(proposal: ItineraryProposal, missing: set[UUID]) -> str:
+    """只指出本次提交中的引用位置，禁止猜测替代 UUID 或泄露其他会话信息。"""
+    paths: list[str] = []
+    sources: list[str] = []
+
+    def mark(ref: UUID | None, path: str, source: str) -> None:
+        if ref in missing:
+            paths.append(path)
+            if source not in sources:
+                sources.append(source)
+
+    for i, item in enumerate(proposal.items):
+        mark(item.place_evidence_id, f"items[{i}].place_evidence_id", "search_places")
+        mark(item.route_evidence_id, f"items[{i}].route_evidence_id", "estimate_routes")
+        mark(
+            item.rain_alternative_place_evidence_id,
+            f"items[{i}].rain_alternative_place_evidence_id",
+            "search_places",
+        )
+        for j, cite in enumerate(item.interest_citations):
+            mark(
+                cite.article_evidence_id,
+                f"items[{i}].interest_citations[{j}].article_evidence_id",
+                "search_content",
+            )
+    mark(proposal.hotel_evidence_id, "hotel_evidence_id", "已选酒店或酒店报价")
+    for i, stay in enumerate(proposal.hotel_stays):
+        mark(stay.hotel_evidence_id, f"hotel_stays[{i}].hotel_evidence_id", "已选酒店或酒店报价")
+    if not paths:
+        return ""
+    shown = "、".join(paths[:4]) + (f"等{len(paths)}处" if len(paths) > 4 else "")
+    return (
+        f"。本批缺失引用（下标从0开始）：{shown}。"
+        f"先从{'、'.join(sources)}结果核对 evidence_id，缺少时才查询。保留已选酒店，不猜测ID。"
+    )
+
+
 async def validate_proposal(
     db: AsyncSession,
     context: RunContext,
@@ -329,7 +366,16 @@ async def validate_proposal(
     now = datetime.now(UTC)
     # 行程可含200项与相邻路线；复用单次50条读取保护，在同一确认事务内全部校验。
     for offset in range(0, len(ids), 50):
-        resolved.extend(await resolve_records(db, context, request, ids[offset : offset + 50], now))
+        resolved.extend(
+            await resolve_records(
+                db,
+                context,
+                request,
+                ids[offset : offset + 50],
+                now,
+                missing_hint=lambda missing: missing_reference_hint(proposal, missing),
+            )
+        )
     records = tuple(resolved)
     records = await hydrate_records(records, live)
     try:

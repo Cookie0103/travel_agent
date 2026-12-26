@@ -878,6 +878,8 @@ async def resolve_records(
     request: TravelRequest,
     ids: Sequence[UUID],
     now: datetime,
+    *,
+    missing_hint: Callable[[set[UUID]], str] | None = None,
 ) -> tuple[EvidenceRecord, ...]:
     """共用Evidence规则，可纳入确认事务，不另开事务留下检查/写入间隙。"""
     if len(ids) > 50:
@@ -885,7 +887,10 @@ async def resolve_records(
     rows = {row.id: row for row in await travel.find_evidence(db, context, ids)}
     if set(ids) != rows.keys():
         if not request.segments:
-            raise ServiceError(404, "blocked", "证据不存在或不属于当前会话", "evidence_missing")
+            message = "证据不存在或不属于当前会话"
+            if missing_hint is not None:
+                message += missing_hint(set(ids).difference(rows))
+            raise ServiceError(404, "blocked", message, "evidence_missing")
         missing = tuple(str(id) for id in ids if id not in rows)
         replacements = []
         kinds: tuple[EvidenceKind, ...] = ("route", "hotel_offer")

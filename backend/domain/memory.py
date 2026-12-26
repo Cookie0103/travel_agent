@@ -153,18 +153,21 @@ _NEW_SUBJECT = re.compile(
 _QUOTATION = re.compile(r'“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"')
 
 
+# 通用拒存指令作用于同一条消息，包括后续的新主语。限定某个具体事实或
+# 否定他人偏好归属的指令仍在各自的上下文判断，避免误伤独立的本人陈述。
+_STORAGE_COMMAND = re.compile(
+    r"(?:请|麻烦)?(?:我(?:自己|本人)?)?(?:你)?(?:先)?(?:别|不要|不许|不准|不用|无需|不希望|禁止)"
+    r"(?:你)?(?:给我|帮我)?(?:再|自动|长期)?(?:记住|记录|记下来|写入|保存|存入|记|存)"
+    r"(?:(?:我的?|本人的?)?(?:任何|全部|所有)?(?:个人|旅行|旅游|出行|长期)?"
+    r"(?:偏好|喜好|爱好|兴趣|信息|资料|数据|习惯))?(?:了)?"
+)
+
+
 def _forward_refusal(prefix: str) -> bool:
-    # 单独的“请别记录”约束下一句，上一条第三方偏好的归属声明不跨主体。
-    prior = re.split(r"[,。!;?]", prefix.rstrip(",。!;?但而不过"))[-1]
-    return bool(
-        _REFUSE_MEMORY.search(prior)
-        and (
-            re.search(r"这句话|这条|下面|以下|接下来", prior)
-            or re.fullmatch(
-                r"(?:请|麻烦)?(?:你)?(?:先)?(?:别|不要|不用|不许|禁止)(?:给我|帮我)?(?:记住|记录|记下来|保存|存入|记|存)(?:了)?",
-                prior,
-            )
-        )
+    clauses = re.split(r"[,。!;?:]", prefix.rstrip(",。!;?但而不过"))
+    return any(_STORAGE_COMMAND.fullmatch(c) for c in clauses) or bool(
+        re.search(r"这句话|这条|下面|以下|接下来", clauses[-1])
+        and _REFUSE_MEMORY.search(clauses[-1])
     )
 
 

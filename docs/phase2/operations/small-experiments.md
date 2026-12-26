@@ -123,3 +123,9 @@ python -m scripts.live.session_report > .cache/p340-verify.json
 第一条沿用 P-339 的登记与严格标准。第二条先逐批对齐 P-337、P-338、P-339 的版本、试次、模型回执、已结算费用和公开报告，再核对动作日志与同一工作进程的模型请求，生成会话统计。旧报告必须一致。未保留原始日志的设备可查看[汇总](../final-results.md)，不能从公开统计恢复个人对话。回归测试使用合成输入，无需外部 API 或原始日志。
 
 后续批次在首次执行前冻结 session-v1、两组相同的版本、候选摘要、旅程与顺序、预算和截止时间。按[会话口径](../design.md#p-340-会话级筛选口径-session-v1)检查。先保留独立复验，再考虑搜索。禁止把事后旁列结果拿来重新选择老批次。
+
+## P-340 与 P-341 同行消融复核
+
+在原始实验机、对应冻结代码和私有原始目录同时可用时，执行 `python -m scripts.live.session_pilot --report`。P-340 需 `ff5030e` 与 `.cache/p340-paired`，P-341 需 `fa433fa` 与 `.cache/p341-paired`，各自使用对应的同名前缀 live 日志。该命令只读，要求代码摘要及提交一致。不要在更新的开发提交上重建旧清单。两份结果各复算两次，比较文件内容一致后才封存。脱敏结果见[首轮](../evidence/monthly/party-pilot.json)与[修复后](../evidence/monthly/party-recheck.json)。
+
+诊断尾延迟时，用试次的 trace_id 匹配同臂的 travel.run，按起始时间排序核对话轮数量。按 travel.run_id 汇总前台 gen_ai.chat 和工具跨度，再对齐进程日志的 tool_end 及错误标签。P-341 开启组第一旅程第 1 次第 5 轮有 12 次模型请求，三次暂存和一次校验均为 evidence_missing。第 2 次第 5 轮有 8 次模型请求，三次暂存依次为成功、校验拒绝、成功。原始参数、身份、对话和账本不进仓库。

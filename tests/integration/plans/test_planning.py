@@ -302,3 +302,65 @@ def test_route_source_unavailable_returns_safe_error(
         assert result.code == "unavailable" and "private" not in result.suggestion
 
     runner.run(exercise())
+
+
+@pytest.mark.parametrize("endpoint", ["validate_itinerary", "stage_plan_change"])
+def test_single_city_unknown_reference_identifies_only_its_slot(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext], endpoint: str
+) -> None:
+    runner, travel, context = travel_setup
+
+    async def exercise() -> None:
+        first, second = await destinations(travel, context)
+        other = await SessionService(travel.database.engine.url, demo_enabled=True).new_session(
+            context.user_id
+        )
+        foreign, _ = await destinations(travel, RunContext(context.user_id, other.session_id))
+        executor = TravelToolExecutor(travel, max_validations=None)
+        original = proposal(first).model_dump(mode="json")
+
+        async def attempt(args: dict[str, object]) -> str:
+            payload: dict[str, object] = (
+                args
+                if endpoint == "validate_itinerary"
+                else {"change": {"kind": "initial", "proposal": args}}
+            )
+            result = await executor.execute(context, endpoint, payload)
+            assert result.code == "blocked" and "evidence_missing" in result.detail
+            return result.suggestion
+
+        for field in (
+            "place_evidence_id",
+            "route_evidence_id",
+            "rain_alternative_place_evidence_id",
+        ):
+            messages = []
+            for ref in (uuid4(), foreign.evidence_id):
+                item = {**original["items"][0], field: str(ref)}
+                msg = await attempt({**original, "items": [item]})
+                assert f"items[0].{field}" in msg and str(ref) not in msg
+                assert str(second.evidence_id) not in msg and str(first.evidence_id) not in msg
+                messages.append(msg)
+            assert messages[0] == messages[1]
+        hotel_msg = await attempt({**original, "hotel_evidence_id": str(uuid4())})
+        assert "hotel_evidence_id" in hotel_msg and "estimate_routes" not in hotel_msg
+        assert "place_evidence_id" not in hotel_msg
+        article_id = uuid4()
+        item_with_citation = {
+            **original["items"][0],
+            "interest_citations": [
+                {
+                    "interest": "摄影",
+                    "quote": "杂志里的描述",
+                    "article_evidence_id": str(article_id),
+                }
+            ],
+        }
+        multi = await attempt({**original, "items": [item_with_citation] * 8})
+        assert "items[0].interest_citations[0].article_evidence_id" in multi
+        assert "等8处" in multi and "items[4]" not in multi and str(article_id) not in multi
+        assert "杂志里的描述" not in multi
+        valid = await executor.execute(context, "validate_itinerary", original)
+        assert valid.code is None
+
+    runner.run(exercise())
