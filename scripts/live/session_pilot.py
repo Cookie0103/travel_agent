@@ -8,14 +8,12 @@ from decimal import Decimal
 from typing import Any
 
 from backend.adapters.external_api import CAP_NAMES
-from backend.persistence.temporary import temporary_database
 from backend.providers.claude_agent.budget import PARTY_CAP, PARTY_PILOT, Budget
 from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.live import phase2_checkout_root, runtime_budget
 from backend.providers.claude_agent.settings import load_runtime_settings
 from backend.tools.party_recovery import omitted_party
 from backend.tools.skill_config import SkillConfig
-from eval.core.database import database_evaluation, selector_runner
 from eval.core.guard import refuse_live_under_pytest
 from eval.evolve.party import learn
 from eval.v3.business_report import load_rows, read_traces, review_ordered, schedule
@@ -28,8 +26,6 @@ from eval.v3.run import (
     _database_url,
     configure_profile,
     git_sha,
-    require_snapshot_database,
-    run_all,
 )
 from eval.v3.score import SCORING_VERSION
 from eval.v3.session_acceptance import PROTOCOL
@@ -37,6 +33,7 @@ from scripts.live.edit_program import candidate
 from scripts.live.historical_incident import verify_costs
 from scripts.live.historical_report import interactions
 from scripts.live.historical_snapshot import digest
+from scripts.live.quartet_worker import run_one_trial
 from scripts.live.session_report import assess_logged
 from scripts.live.triangle_report import compare_groups, events
 
@@ -83,28 +80,6 @@ def register(cases: list[V3Case], policies: dict[str, SkillConfig]) -> Row:
         start_cny=str(RECOVERY_START),
         cap_cny=str(PARTY_CAP),
     )
-
-
-def run_one_trial(case: V3Case, n: int, cfg: TrialConfig) -> tuple[list[Row], str | None]:
-    base = _database_url()
-    rows: list[Row] = []
-    with temporary_database(base, "eval") as url, selector_runner() as runner:
-        require_snapshot_database([case], cfg.live, url.render_as_string(hide_password=False))
-
-        async def run_one() -> str | None:
-            async with database_evaluation(url) as business:
-                return await run_all(
-                    business,
-                    [case],
-                    n,
-                    cfg,
-                    max_cny=None,
-                    on_row=rows.append,
-                    skip={(case.case_id, i) for i in range(1, n)},
-                )
-
-        stop = runner.run(run_one())
-    return rows, stop
 
 
 def require_memory(row: Row) -> None:

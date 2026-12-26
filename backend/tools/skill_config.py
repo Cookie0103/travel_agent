@@ -18,6 +18,7 @@ from backend.domain.tool_facts import (
 )
 from backend.domain.visit_policy import VisitProgram
 from backend.tools.dispatch import Dispatch
+from backend.tools.intake import Intake
 from backend.tools.lookup_program import LookupProgram
 from backend.tools.order_scope import APPROVED_SCOPES
 from backend.tools.party_recovery import Action
@@ -29,6 +30,7 @@ type SkillPlacement = Literal["layered", "all_inline", "model_load"]
 BUILTIN_SKILLS = Path(__file__).resolve().parent / "skills"
 
 
+INTAKE_VERSION = "3284a05fd0847f46903900b7b47851d152d06338c9a56339c0dcbe5ce7338b0f"
 RELIABILITY_VERSION = "b8a909485c38d9b1e8d5c7564813a9da38b36824d455c4f26e6e0cd80efa30fe"
 DISPATCH_VERSION = "23485a8a3c3876db96d9216a13c5dcd57e20e4c302d69510e2ea008a4f53d666"
 VISIT_VERSION = "c7b87a245748204fc59e0ee30980d98d998ced9c32580fef3957039eb31d8775"
@@ -49,6 +51,7 @@ class SkillConfig(BaseModel):
     pause_after_update: bool = False
     pause_reminder: str | None = Field(default=None, max_length=650)
 
+    intake: Intake | None = Field(default=None, exclude_if=lambda v: v is None)
     dispatch: Dispatch | None = Field(default=None, exclude_if=lambda v: v is None)
     visit_program: VisitProgram | None = Field(default=None, exclude_if=lambda v: v is None)
     lookup_program: LookupProgram | None = Field(default=None, exclude_if=lambda v: v is None)
@@ -92,6 +95,10 @@ class SkillConfig(BaseModel):
             return
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
+        if self.intake is not None:
+            if self != SkillConfig(intake=self.intake) or self.intake.version() != INTAKE_VERSION:
+                raise ValueError("仅允许独立冻结的请求补全程序")
+            return
         if self.dispatch is not None:
             if self.visit_program is None or self.versions().get("dispatch") not in (
                 DISPATCH_VERSION,
@@ -223,6 +230,8 @@ class SkillConfig(BaseModel):
         return {str(signal): value for signal, value in parsed.items()}
 
     def versions(self) -> dict[str, str]:
+        if self.intake:
+            return {"intake": self.intake.version()}
         if self.edit_recovery is not None:
             return {
                 **(

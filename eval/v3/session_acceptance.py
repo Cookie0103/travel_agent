@@ -263,6 +263,7 @@ def _compare(
 
 # 版本、真实写入/展示或执行后回执均由读日志端复核；缺失摘要的旧事件不能补造。
 ACTION_POLICY = {
+    "intake_recovery": "intake",
     "visit_registration": "visits",
     "visit_correction": "visits",
     "party_recovery": "party",

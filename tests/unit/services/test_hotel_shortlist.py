@@ -69,8 +69,13 @@ def test_selection_changes_members_and_order_same_receipt_recomputes_all_offers(
     final = scoring.summarize({"data": {"cards": listed}}, request)
     assert final["total_jpy"] == decision["selected_jpy"]
     assert replay_group(decision, scoring)["selected_jpy"] == final["total_jpy"]
-    assert decision["replay"]["policy_version"] == "hotel-shortlist-v4"
-    for version in ("hotel-shortlist-v1", "hotel-shortlist-v2", "hotel-shortlist-v3"):
+    assert decision["replay"]["policy_version"] == "hotel-shortlist-v5"
+    for version in (
+        "hotel-shortlist-v1",
+        "hotel-shortlist-v2",
+        "hotel-shortlist-v3",
+        "hotel-shortlist-v4",
+    ):
         legacy = {**decision, "replay": {**decision["replay"], "policy_version": version}}
         assert replay_group(legacy, scoring) == replay_group(decision, scoring)
     unselected = decision["replay"]["offers"][0]
@@ -326,3 +331,129 @@ def test_breakfast_requirement_can_be_added_and_withdrawn() -> None:
     assert _requires_breakfast(["酒店必须有早餐"])
     assert not _requires_breakfast(["酒店早餐不一定要", "酒店必须含早餐"])
     assert not _requires_breakfast(["酒店必须有早餐，改成不用早餐"])
+
+
+_GROUPED = "我想看一家有标记的和一家没有的，拿两家的含早价比一比"
+
+
+@pytest.mark.parametrize(
+    ("statements", "count"),
+    [
+        ([_GROUPED], 2),
+        (["比较2家有合作标记的酒店和1家没标记的酒店"], 3),
+        (["合作酒店和非合作酒店各两家"], 4),
+        (["请给我一家含早餐的，一家不含早餐的酒店"], 2),
+        (["给我一家可退款的和两家不可退款的酒店"], 3),
+        (["只要一家酒店", _GROUPED], 1),
+        ([_GROUPED + "，改成只看一家"], 1),
+        (["只要一家有标记的和一家没有的酒店，不比了，只留一家"], 1),
+        (["先只看一家酒店，改成合作和非合作各两家"], 4),
+        (["想看一家有标记的餐厅和一家没有标记的餐厅"], 10),
+        (["酒店不用比较了", _GROUPED], 10),
+    ],
+)
+def test_group_count_corrections_and_other_objects(statements: list[str], count: int) -> None:
+    assert display_scope(statements, [])[1] == count
+
+
+def test_comparison_keeps_both_groups_and_requires_rates_with_breakfast() -> None:
+    request, cards, scoring = market_group(7)
+    cards[0].update(partner=True, partner_label="合作酒店", breakfast=False)
+    cards[1].update(partner=False, breakfast=None)
+    cards[2].update(partner=True, partner_label="合作酒店", total=None)
+    cards[3].update(partner=True, partner_label="合作酒店")
+    cards[4].update(partner=True, partner_label="合作酒店")
+    cards[5].update(partner=False)
+    cards[6].update(partner=False)
+    selected, diag = select_group(cards, request, (), [_GROUPED], scoring, segment=0)
+    assert [c["hotel_id"] for c in selected] == ["D", "F"]
+    assert diag["reason"] == "user_scope" and not diag.get("group_shortfall")
+    assert replay_group(diag, scoring)["selected_order"] == [4, 6]
+
+
+def test_unknown_or_conflicting_disclosure_cannot_fill_a_missing_group() -> None:
+    request, cards, _ = market_group(7)
+    cards[0].update(partner=True, partner_label="合作酒店")
+    cards[1].update(partner=True, partner_label="合作酒店")
+    cards[2].update(partner=False, partner_label="合作酒店")
+    cards[3].update(partner=None)
+    cards[4].update(partner=0)
+    cards[5].update(partner=False, budget_excess="35")
+    selected, diag = select_group(cards, request, (), [_GROUPED], None, segment=0)
+    assert [c["hotel_id"] for c in selected] == ["A"]
+    assert diag["group_shortfall"]
+    selected, diag = select_group(cards[2:], request, (), [_GROUPED], None, segment=0)
+    assert not selected and diag["group_shortfall"]
+
+
+def test_group_quotas_count_hotels_not_packages_and_keep_distinct_groups() -> None:
+    request, cards, _ = market_group()
+    cards[0].update(breakfast=True)
+    cards.insert(1, {**cards[0], "evidence_id": "alternate", "breakfast": False})
+    selected, diag = select_group(
+        cards, request, (), ["一家含早的和一家不含早的酒店"], None, segment=0
+    )
+    assert len({c["hotel_id"] for c in selected}) == len(selected) == 2
+    assert {c["breakfast"] for c in selected} == {True, False}
+    assert not diag.get("group_shortfall")
+    for c in cards:
+        c["refundable"] = c["hotel_id"] != "D"
+    selected, _ = select_group(
+        cards, request, (), ["给我两家可退款的和一家不可退款的酒店"], None, segment=0
+    )
+    assert {c["hotel_id"] for c in selected} == {"A", "B", "D"}
+
+
+@pytest.mark.parametrize(
+    ("statement", "count"),
+    [
+        ("酒店能免费取消和不能取消的各给我一家", 2),
+        ("请给我两家近车站的酒店和一家靠海的酒店", 3),
+        ("给我一家含早的酒店，再找一家寿司店", 1),
+        ("只看一家酒店的双床和大床两种报价", 1),
+        ("想看一家近站的和一家有早餐的酒店。改了，只看一家便宜的酒店", 1),
+    ],
+)
+def test_grouped_count_with_criteria(statement: str, count: int) -> None:
+    assert display_scope([statement], [], criterion=True)[:2] == ("count", count)
+
+
+def test_unsourced_waterfront_does_not_fill_by_station_distance() -> None:
+    request, cards, _ = market_group()
+    for card, minutes in zip(cards, (12, 4, 7, None), strict=True):
+        card.update(station_walk_minutes=minutes)
+    messages = ["请给我两家近车站的酒店和一家靠海的酒店"]
+    selected, diag = select_group(cards, request, (), messages, None, segment=0)
+    assert {c["hotel_id"] for c in selected} == {"B", "C"}
+    assert "靠海" in diag["group_shortfall"]
+
+
+@pytest.mark.parametrize(
+    ("statement", "expected"),
+    [
+        ("我想看一家有标记的和一家没有的，比较这两家的含早价", 2),
+        ("我想看一家有标记的和一家没有的改成只看一家便宜的酒店", 1),
+        ("不想看一家有标记的和一家没有的酒店", 10),
+        ("不要一家有标记和一家没标记的酒店", 10),
+        ("合作/非合作酒店各给我一家", 2),
+    ],
+)
+def test_compound_group_scope_uses_latest_positive_request(statement: str, expected: int) -> None:
+    assert display_scope([statement], [])[1] == expected
+
+
+def test_same_hotel_different_packages_cannot_fill_both_groups() -> None:
+    request, cards, _ = market_group(1)
+    cards.append({**cards[0], "breakfast": False, "evidence_id": "another-package"})
+    selected, diag = select_group(cards, request, (), ["酒店含早和不含早各一家"], None, segment=0)
+    assert len(selected) == 1 and diag["group_shortfall"]
+
+
+def test_mixed_disclosure_on_same_hotel_is_not_verified() -> None:
+    request, cards, _ = market_group(3)
+    cards[0].update(partner=True, partner_label="合作酒店")
+    cards.insert(1, {**cards[0], "partner": False, "partner_label": None})
+    cards[2].update(partner=False)
+    cards[3].update(partner=True, partner_label="合作酒店")
+    selected, _ = select_group(cards, request, (), [_GROUPED], None, segment=0)
+    assert {c["hotel_id"] for c in selected} == {"B", "C"}

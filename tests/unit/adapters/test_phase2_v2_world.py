@@ -147,6 +147,7 @@ def test_phase2_v2_hotel_market_meets_each_city_threshold(
             )
             breakfasts.append(offer.room.withBreakfastFlag == 1)
             ratings.append(hotel.reviewAverage or 0)
+            assert hotel.evaluationPartner is not None
             partners.append(hotel.evaluationPartner)
             if "家庭房" in room_assessment(offer.room.roomName, None).room_tags:
                 family_rooms.append(offer)
@@ -299,3 +300,39 @@ def test_phase2_rakuten_projection_keeps_private_snapshot_quote_semantics() -> N
     assert len(event) == count == 15
     assert all(offer.hotel.hotelNo != first.number for offer in event)
     assert search(world, city, "2026-11-10", 3) == ((), 0)
+
+
+def test_synthetic_disclosure_survives_quotes_but_live_does_not_infer_it() -> None:
+    async def check() -> None:
+        world = phase2_world()
+        city = world.cities[0]
+        point = GeoPoint(name=city.city, latitude=city.latitude, longitude=city.longitude)
+        request = TravelRequest(
+            city=city.city,
+            start_date=date(2026, 11, 10),
+            end_date=date(2026, 11, 12),
+            adults=2,
+            child_ages=(),
+            rooms=1,
+            revision=1,
+        )
+        transport = fault_transport(
+            "phase2-world",
+            profile="eval",
+            database_dsn=f"postgresql://localhost/travel_agent_eval_{'a' * 32}",
+            world=world,
+        )
+        async with httpx.AsyncClient(transport=transport) as http:
+            synthetic = Rakuten(
+                "test", "test", "", "", http, _CountingUsage({}), data_mode="synthetic"
+            )
+            offers = await synthetic.search(request, point, limit=15)
+            assert {offer.card().get("partner") for offer in offers} == {False, True}
+            for offer in offers:
+                card = offer.card()
+                assert card["partner"] is (card.get("partner_label") == "合作酒店")
+            real_mode = Rakuten("test", "test", "", "", http, _CountingUsage({}), data_mode="live")
+            unknown = await real_mode.search(request, point, limit=15)
+            assert unknown and all("partner" not in offer.card() for offer in unknown)
+
+    asyncio.run(check())

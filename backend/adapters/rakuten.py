@@ -7,7 +7,7 @@ from decimal import Decimal
 from urllib.parse import urlsplit
 
 import httpx
-from pydantic import BaseModel, Field, JsonValue
+from pydantic import BaseModel, Field, JsonValue, StrictBool
 
 from backend.adapters.external_api import REQUEST_DEADLINE, ApiUsage, parse_response, request_json
 from backend.domain.external_data import ExternalDataError, GeoPoint, ProviderDataMode
@@ -34,7 +34,7 @@ class Basic(BaseModel):
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
     reviewCount: int | None = Field(default=None, ge=0)
-    evaluationPartner: bool = False
+    evaluationPartner: StrictBool | None = None
 
 
 class Detail(BaseModel):
@@ -480,9 +480,7 @@ class Rakuten:
                     review_count=item.hotel.reviewCount,
                     price_basis=None if by_plan else SHOWN_PLAN_LABEL,
                     partner=(
-                        True
-                        if self.data_mode == "synthetic" and item.hotel.evaluationPartner
-                        else None
+                        item.hotel.evaluationPartner if self.data_mode == "synthetic" else None
                     ),
                     search_total_found=None if by_plan else found,
                     more_url=more_url,

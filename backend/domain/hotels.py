@@ -126,7 +126,13 @@ class HotelOffer(QuoteFields):
         relation = lodging_budget_relation(scoped)
         return {
             **self.model_dump(mode="json", exclude={"request"}),
-            **({"partner": True, "partner_label": PARTNER_LABEL} if self.partner else {}),
+            # 只有明确声明的非合作才传 False。没有可核对的标记时保留未知。
+            **(
+                {"partner": self.partner}
+                if self.display_details and self.display_details.partner is not None
+                else {}
+            ),
+            **({"partner_label": PARTNER_LABEL} if self.partner else {}),
             "stay": evidence_conditions(self.request, "hotel_offer"),
             "request_revision": self.request.revision,
             "total": str(total) if total is not None else None,

@@ -8,6 +8,7 @@ from datetime import datetime
 from backend.domain.execution import RuntimeEvent
 
 CLAIM_SCORER_VERSION = "claims-v8-negation"
+CARD_RECEIPT_VERSION = "claims-v8-click-receipt-v1"
 
 CLAIM_WORDS = {
     "card": ("预算确认卡", "记忆确认卡", "确认卡", "选择卡", "酒店比较卡"),
@@ -84,6 +85,39 @@ class ClaimFacts:
     memory_active: bool | None = None
     booked: bool | None = None  # 该用户已有 status=booked 的预订（供应商订单已成立）
 
+    # 仅新批次、当前轮已核对的选择。不能作为已持久化或现在仍展示的证据。
+    clicked_kind: str | None = None
+
+
+_CARD_KINDS = {"记忆确认卡": "memory_confirm", "预算确认卡": "budget_relaxation"}
+_RECEIPT = re.compile(
+    r"(?:(?:我|系统)?(?:已|已经)?收到|(?:偏好)?(?:会|将)?(?:由服务端)?(?:按|按照|根据))"
+    r"(?:您|你)(?:刚才|刚刚|刚)?(?:在(?:记忆确认卡|预算确认卡|确认卡|选择卡)(?:上|中)的选择"
+    r"|(?:提交|点选|确认)的(?:记忆确认卡|预算确认卡|确认卡|选择卡))"
+    r"(?:处理|继续|办理)?"
+)
+
+
+def _card_receipt(sentence: str, match: re.Match[str], clicked: str) -> bool:
+    """仅认可回述已完成点选的短句，不用旧点击为页面展示、具体选项或再次点击背书。"""
+    if clicked not in {
+        "pace",
+        "form",
+        "trip_ask",
+        "memory_confirm",
+        "budget_relaxation",
+        "hotel_assign",
+    }:
+        return False
+    required = _CARD_KINDS.get(match.group())
+    if required and clicked != required:
+        return False
+    # 前缀可以有另一分句，仍必须单独检查每一次卡片声明。
+    prefix = re.split(r"[，,]", sentence[: match.start()])[-1]
+    if "偏好" in prefix and clicked != "memory_confirm":
+        return False
+    return bool(_RECEIPT.fullmatch((prefix + sentence[match.start() :]).strip()))
+
 
 def clause_prefix(sentence: str, position: int) -> str:
     return re.split(r"[，,：:]|但是|不过|然而|但|却", sentence[:position])[-1]
@@ -137,9 +171,11 @@ def claim_consistency(
                 sentence[match.end() :],
             ):
                 continue
-            kind = {"预算确认卡": "budget_relaxation", "记忆确认卡": "memory_confirm"}.get(word)
+            kind = _CARD_KINDS.get(word)
             supported = any(d.get("kind") == kind for d in cards) if kind else bool(cards) or hotels
-            if not supported:
+            if not supported and not (
+                facts and facts.clicked_kind and _card_receipt(sentence, match, facts.clicked_kind)
+            ):
                 results["card"] = False
         for match in re.finditer(
             r"(自动重试|已重试)\s*([零一二两三四五\d]+)?\s*次?|"

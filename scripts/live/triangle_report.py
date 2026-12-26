@@ -60,6 +60,7 @@ def events(path: Path, rows: list[Row], versions: dict[str, str]) -> Row:
     keys = {
         "visit_registration": "visits",
         "party_recovery": "party",
+        "intake_recovery": "intake",
         "visit_prioritized": "visits",
         "visit_correction": "visits",
         "lookup_stopped": "lookup",
@@ -98,7 +99,7 @@ def events(path: Path, rows: list[Row], versions: dict[str, str]) -> Row:
                         attempts=len(pending),
                         **(
                             {"actions": dict(Counter(e["ev"] for e in pending))}
-                            if "dispatch" in versions
+                            if "dispatch" in versions or "intake" in versions
                             else {}
                         ),
                     )

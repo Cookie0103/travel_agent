@@ -1,6 +1,7 @@
 """v3脚本化用户：逐步对RunService执行；只有显式facts兜底时才会调用LLM。"""
 
 import asyncio
+import os
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
@@ -20,6 +21,7 @@ from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import TravelRequest
 from backend.persistence import plans, runs
 from backend.persistence.models import ChoiceCardRow
+from backend.providers.claude_agent.budget import QUARTET_BATCH
 from backend.providers.claude_agent.paid_eval import active_paid_stage
 from backend.services.common import ServiceError, transaction
 from backend.services.plans import PlanService
@@ -47,7 +49,7 @@ from eval.v3.facts import (
     predicate_matches,
     read_snapshot,
 )
-from eval.v3.score import CardObs, TurnObs
+from eval.v3.score import CardObs, Observation, TurnObs
 
 IDK_TEXT = "不知道，你决定吧。"
 DEFAULT_PICK_TEXT = "我选这家酒店。"
@@ -59,6 +61,20 @@ ABANDON_GRACE_S = 60.0
 type StructuredCall = Callable[..., tuple[str, dict[str, object]]]
 type FactsReader = Callable[[RunContext, list[TurnObs]], Awaitable[ClaimFacts]]
 type PromptReader = Callable[[RunContext], Awaitable[str | None]]
+
+
+def without_clicked_cards(obs: Observation) -> Observation:
+    """在完全相同的观测上保留旧评分结果，不重放模型，也不更改原始观测。"""
+    return replace(
+        obs,
+        claim_facts=replace(obs.claim_facts, clicked_kind=None),
+        turns=tuple(
+            replace(t, claim_facts=replace(t.claim_facts, clicked_kind=None))
+            if t.claim_facts and t.claim_facts.clicked_kind
+            else t
+            for t in obs.turns
+        ),
+    )
 
 
 async def answered_card(db: AsyncSession, context: RunContext) -> bool:
@@ -604,6 +620,7 @@ class ScriptRunner:
         if extraction is not None and extraction.events:
             self.events.setdefault(view.run_id, []).extend(extraction.events)
         final = await self.service.get(context.user_id, view.run_id)
+        clicked_kind = None
         async with transaction(self.business.sessions.database) as db:
             if self.mode != "offline":
                 if final.status == "completed" and not await answered_card(db, run_context):
@@ -616,6 +633,30 @@ class ScriptRunner:
                     self.result.memory_unavailable += 1
             row = await runs.owned(db, context.user_id, view.run_id)
             finished = row.finished_at if row else None
+            if (
+                os.environ.get("TRAVEL_HISTORY_BATCH") == QUARTET_BATCH
+                and final.status == "completed"
+                and row
+                and row.session_id == context.session_id
+                and selection is not None
+                and not selection.also
+            ):
+                # 只认实际单卡提交和同会话已结束的来源轮，不能把脚本说明当成点选证据。
+                selected = await db.get(ChoiceCardRow, selection.choice_id)
+                if (
+                    selected
+                    and selected.session_id == context.session_id
+                    and selected.answered_run_id == view.run_id
+                    and selected.answered_option_id == selection.option_id
+                    and any(
+                        t.user == self.result.current_user
+                        and t.session_id == str(context.session_id)
+                        and t.run_id == str(selected.source_run_id)
+                        and t.status == "completed"
+                        for t in self.result.turns
+                    )
+                ):
+                    clicked_kind = card_kind(selected)
             if 0 < self.step_number <= self.saved_plan_through_step:
                 plan = await plans.for_session(db, run_context)
                 self.result.step_saved_plans.append(
@@ -648,8 +689,10 @@ class ScriptRunner:
         )
         self.fresh = False
         if self.facts_reader is not None:
+            facts = await self.facts_reader(run_context, [*self.result.turns, turn])
             turn = replace(
-                turn, claim_facts=await self.facts_reader(run_context, [*self.result.turns, turn])
+                turn,
+                claim_facts=replace(facts, clicked_kind=clicked_kind) if clicked_kind else facts,
             )
         self.result.turns.append(turn)
         if 0 < self.step_number <= self.through_step:

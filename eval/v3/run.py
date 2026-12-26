@@ -818,11 +818,23 @@ async def run_trial(
         after_edits=result.after_edits,
     )
     row.update(card_clicks=result.card_clicks, form_submissions=result.form_submissions)
-    from backend.providers.claude_agent.budget import PARTY_PILOT
+    from backend.providers.claude_agent.budget import PARTY_PILOT, QUARTET_BATCH
 
-    if config.meta.get("trial_group") == PARTY_PILOT:
+    if config.meta.get("trial_group") in (PARTY_PILOT, QUARTET_BATCH):
         from eval.v3.session_acceptance import party_observation
 
+        if config.meta.get("trial_group") == QUARTET_BATCH:
+            from eval.v3.user import without_clicked_cards
+
+            previous = score_trial(case, without_clicked_cards(observation))
+            row["prior_card_score"] = dict(
+                success=previous.success,
+                reason=previous.reason,
+                violations=previous.claim_violations,
+                clicked=sum(
+                    bool(t.claim_facts and t.claim_facts.clicked_kind) for t in observation.turns
+                ),
+            )
         row["party_observation"] = party_observation(observation, usage)
         row["memory_expected"] = result.memory_expected
         row["memory_requests"] = len(memory_receipts)

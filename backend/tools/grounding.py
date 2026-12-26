@@ -155,11 +155,11 @@ def _city(value: str, text: str) -> bool:
     return any(name and _affirmed(name, text) for name in names)
 
 
-_DURATION = re.compile(rf"{_N}\s*(?:天|晚|夜|日游)|(?<![\d.])\d+\s*(?:days?|nights?)")
+_DURATION = re.compile(rf"(?<!第)({_N})\s*(天|晚|夜|日游|days?|nights?)")
 _WEEKDAY = {"一": 0, "二": 1, "三": 2, "四": 3, "五": 4, "六": 5, "日": 6, "天": 6}
 _SHIFT = {"下下": 2, "下": 1, "这": 0, "本": 0}
 _WEEKLY = re.compile(r"(?<![上每])(下下|下|这|本)?个?(?:周|星期|礼拜)([一二三四五六日天末])")
-_MONTH_DAY = re.compile(rf"(下下|下|这|本)个?月({_N})[号日]")
+_MONTH_DAY = re.compile(rf"(下下|下|这|本)个?月({_N})[号日](?:(?:到|至|~|—|–|-)({_N})[号日])?")
 _MONTH_EDGE = re.compile(r"(下下|下|这|本)?个?月(底|初)")
 _AFTER = re.compile(rf"({_N})个?(天|日|周|星期|礼拜)(?:之?后|以后)")
 
@@ -200,9 +200,10 @@ def _relative_dates(text: str, today: date) -> set[date]:
         found |= {today + days(i) for i in range(7) if (today + days(i)).weekday() >= 5}
     for m in _MONTH_DAY.finditer(text):
         year, month = _add_months(today, _SHIFT[m.group(1)])
-        n = _integer(m.group(2))
-        if n and 1 <= n <= calendar.monthrange(year, month)[1]:
-            found.add(date(year, month, n))
+        for token in m.groups()[1:]:
+            if token and len(token) <= 4 and (n := _integer(token)):
+                if 1 <= n <= calendar.monthrange(year, month)[1]:
+                    found.add(date(year, month, n))
     for m in _MONTH_EDGE.finditer(text):
         prefix, edge = m.groups()
         shifts = [_SHIFT[prefix]] if prefix else [0, 1] if edge == "初" else [0]
@@ -211,27 +212,110 @@ def _relative_dates(text: str, today: date) -> set[date]:
             last = calendar.monthrange(year, month)[1]
             window = range(last - 4, last + 1) if edge == "底" else range(1, 6)
             found |= {d for n in window if (d := date(year, month, n)) >= today or prefix}
-    for m in _AFTER.finditer(text):
-        if (n := _integer(m.group(1))) is not None:
+    for m in _AFTER.finditer(_MONTH_DAY.sub(" ", text)):
+        if len(m[1]) <= 4 and (n := _integer(m[1])) is not None:
             found.add(today + days(n * (1 if m.group(2) in "天日" else 7)))
     return found
 
 
-def _date(value: date, text: str, today: date, *, derived: bool = False) -> bool:
-    """绝对写法（年月日、月/日、仅“N号/日”）；相对说法（明天/下周五/周末/N天后…）只为与其含义
-    一致的日期背书；结束日期/离开日期还接受“玩N天/N晚”推算。"""
-    y, m, d = value.year, value.month, value.day
-    patterns = (
-        rf"{y}[-/.年]0?{m}[-/.月]0?{d}(?!\d)",
-        rf"(?<!\d)0?{m}[月/.\-]0?{d}(?!\d)",
-        rf"(?<!\d)0?{d}[日号]",
+# 先消费完整日期和同一范围的右端，再匹配单独日号。显式年/月不得被后缀覆盖。
+_CALENDAR = re.compile(
+    r"(?<!\d)(?:(?P<year>\d{4}[-/.年]|明年|今年|后年))?"
+    r"(?P<month>\d{1,2})[月/.\-](?P<day>\d{1,2})(?!\d)[日号]?"
+    r"(?:(?:到|至|~|—|–|-)(?:(?P<last_year>\d{4}[-/.年]|明年|今年|后年))?"
+    r"(?:(?P<last_month>\d{1,2})[月/.\-])?(?P<last_day>\d{1,2})(?![\d天晚夜:点时人位间])[日号]?)?"
+)
+
+
+def _year(word: str | None, today: date) -> int | None:
+    if not word:
+        return None
+    if word[0].isdigit():
+        return int(word[:-1])
+    return today.year + {"今年": 0, "明年": 1, "后年": 2}[word]
+
+
+def _calendar_days(m: re.Match[str], today: date) -> list[tuple[int | None, int, int]]:
+    y = _year(m["year"], today)
+    month = int(m["month"])
+    result = [(y, month, int(m["day"]))]
+    if m["last_day"]:
+        finish = int(m["last_month"] or month)
+        last = _year(m["last_year"], today)
+        if last is None and y is not None:
+            last = y + int(finish < month)
+        result.append((last, finish, int(m["last_day"])))
+    return result
+
+
+def conflicting_range(patch: ConversationRequestPatch, text: str, today: date) -> bool:
+    """仅核对成对写入与唯一、完整、明确年份的区间。不同的候选日期不擅自替用户选。"""
+    fields = patch.set_fields
+    if not fields.start_date or not fields.end_date or fields.segments:
+        return False
+    compact = _compact(text)
+    matches = list(_CALENDAR.finditer(compact))
+    if len(matches) != 1 or not matches[0]["last_day"] or not matches[0]["year"]:
+        return False
+    rest = _CALENDAR.sub(" ", compact)
+    # 不把调整前的区间、排除项或活动日期当成唯一目标。这里只放弃拦截，不授权写入。
+    if re.search(
+        r"改|换|原|另|或|调整|上次|提早|提前|推迟|延后|延住|顺延|挪|[前后]移|"
+        rf"[早晚]{_N}[天晚]|[多少加减](?:住|待|玩)|不去|避开|取消|航班|备选|[0-9][号日]",
+        rest,
+    ) or _relative_dates(rest, today):
+        return False
+    return any(
+        (v.year, v.month, v.day) != parts
+        for v, parts in zip(
+            (fields.start_date, fields.end_date), _calendar_days(matches[0], today), strict=True
+        )
     )
-    own_day = _MONTH_DAY.sub("", text)  # “下个月5号”的5号由相对规则按月份核对
-    if any(re.search(pattern, own_day) for pattern in patterns):
+
+
+def _date(
+    value: date, text: str, today: date, *, derived: bool = False, known_start: date | None = None
+) -> bool:
+    """省略的年可以不作约束，已经给出的年份、月份和范围上下文必须共同成立。"""
+    dates = [parts for match in _CALENDAR.finditer(text) for parts in _calendar_days(match, today)]
+    if any(
+        (y is None or value.year == y) and (value.month, value.day) == (m, d) for y, m, d in dates
+    ):
         return True
-    if derived and _DURATION.search(text):
+    # 先消费完整日期，避免把“11月17日后”中的 17 日又解析成相对偏移。
+    rest = _CALENDAR.sub(" ", text)
+    remaining = _MONTH_DAY.sub(" ", rest)
+    if re.search(rf"(?<![\d月])0?{value.day}[日号]", remaining):
         return True
-    return value in _relative_dates(text, today)
+    relative = _relative_dates(rest, today)
+    if value in relative:
+        return True
+    if not derived or len(dates) + len(relative) > 1:
+        return False
+    # “三天后”是出发日偏移，“第一天”是序数，都不能代替住宿时长。
+    if dates or relative:
+        span = _DURATION.search(_AFTER.sub(" ", remaining))
+    else:
+        # 只有单独回答总时长，才能从不变的既有出发日推算。不能把“多住两晚”当总晚数。
+        if not known_start:
+            return False
+        span = re.fullmatch(
+            rf"(?:那|这次|想|就|共|一共|打算|计划|改成){{0,3}}(?:玩|住|待|停留)?{_DURATION.pattern}吧?[。!]?",
+            text,
+        )
+    count = _integer(span[1]) if span and len(span[1]) <= 4 else None
+    if not span or not count or count > 31:
+        return False
+    delta = count if span[2] in ("晚", "夜", "night", "nights") else count - 1
+    if value.toordinal() <= delta:
+        return False
+    anchor = value - timedelta(days=delta)
+    if relative:
+        return anchor in relative
+    if not dates:
+        return anchor == known_start
+    y, m, d = dates[0]
+    return (y is None or y == anchor.year) and (anchor.month, anchor.day) == (m, d)
 
 
 def _people(value: int, text: str) -> bool:
@@ -547,7 +631,6 @@ _CHECKS: dict[str, Callable[[Any, str, date], bool]] = {
     "city": lambda value, text, today: _city(value, text),
     "hotel_search_location": lambda value, text, today: _city(value, text),
     "start_date": lambda value, text, today: _date(value, text, today),
-    "end_date": lambda value, text, today: _date(value, text, today, derived=True),
     "adults": lambda value, text, today: _people(value, text),
     "rooms": lambda value, text, today: _rooms(value, text),
     "child_ages": lambda value, text, today: _child_ages(value, text),
@@ -628,6 +711,12 @@ def grounded_fields(
                     continue
                 values = without_pace(values)
             if _free_text(values, text, existing):
+                keep.append(name)
+        elif name == "end_date" and patch.set_fields.end_date:
+            start = current.start_date if current else None
+            if "start_date" in patch.clear or patch.set_fields.start_date not in (None, start):
+                start = None
+            if _date(patch.set_fields.end_date, text, today, derived=True, known_start=start):
                 keep.append(name)
         elif name in _CHECKS:
             source = user_text if name in {"budget", "lodging_budget"} else text

@@ -5,8 +5,8 @@ from datetime import date
 
 import pytest
 
-from backend.domain.travel_request import ConversationRequestPatch
-from backend.tools.grounding import grounded_fields
+from backend.domain.travel_request import ConversationRequestPatch, TravelRequest
+from backend.tools.grounding import _date, conflicting_range, grounded_fields
 
 TODAY = date(2026, 10, 28)  # 周三
 
@@ -349,3 +349,84 @@ def test_clear_check_is_linear_on_hostile_input() -> None:
         started = time.perf_counter()
         grounded(text, clear=("budget", "city"))
         assert time.perf_counter() - started < 0.2
+
+
+@pytest.mark.parametrize(
+    ("text", "target", "ok"),
+    [
+        ("2026年11月17号到19号", "2027-11-17", False),
+        ("2026年11月17号到19号", "2026-11-19", True),
+        ("2026年11月17号到19号", "2027-11-19", False),
+        ("2026-11-17至2026-11-19", "2027-11-19", False),
+        ("12月17号", "2026-11-17", False),
+        ("12月17号到19号", "2026-11-19", False),
+        ("2026年12月31日到1月2日", "2026-01-02", False),
+        ("2026年12月31日到1月2日", "2027-01-02", True),
+        ("2026/12/31到2027/1/2", "2027-01-02", True),
+        ("明年11月17日", "2026-11-17", False),
+        ("明年11月17日", "2027-11-17", True),
+        ("下个月17号", "2026-12-17", False),
+        ("11月21到23日，两晚", "2026-12-23", False),
+        ("2026年2月30日", "2026-10-30", False),
+        ("11月17日到19日或12月19日", "2026-12-19", True),
+    ],
+)
+def test_date_components_cannot_be_used_out_of_context(text: str, target: str, ok: bool) -> None:
+    assert _date(date.fromisoformat(target), text, date(2026, 10, 24), derived=True) is ok
+
+
+@pytest.mark.parametrize(
+    ("text", "start", "end", "reject"),
+    [
+        ("2026年11月17日到19日去京都", "2027-11-17", "2027-11-19", True),
+        ("2026年11月17日到19日去京都", "2026-11-17", "2026-11-19", False),
+        ("2026年11月17日到19日去京都，整体顺延一天", "2026-11-18", "2026-11-20", False),
+        ("2026年11月17日到19日去京都，晚一天回", "2026-11-17", "2026-11-20", False),
+        ("2026年11月17日到19日去京都，整体往后挪一天", "2026-11-18", "2026-11-20", False),
+        ("2026年11月17日到19日人多不去，下周一到下周三去", "2026-11-02", "2026-11-04", False),
+        ("2026年11月17日到19日是活动日期，下周一到下周三去", "2026-11-02", "2026-11-04", False),
+        ("2026年11月17日到15:00办理入住，住两晚", "2026-11-17", "2026-11-19", False),
+    ],
+)
+def test_only_unambiguous_stay_range_blocks_patch(
+    text: str, start: str, end: str, reject: bool
+) -> None:
+    assert conflicting_range(patch(start_date=start, end_date=end), text, TODAY) is reject
+
+
+@pytest.mark.parametrize(
+    ("text", "right", "wrong"),
+    [
+        ("明天去京都，住两晚", "2026-10-31", "2026-11-06"),
+        ("下个月17号去京都，住两晚", "2026-11-19", "2026-12-03"),
+        ("下个月17号到19号去京都", "2026-11-19", "2026-12-19"),
+        ("下周一去京都三天两晚", "2026-11-04", "2026-11-05"),
+        ("三天后去京都住三晚", "2026-11-03", "2026-11-02"),
+        ("2026年11月17日到酒店，第一天休息，住两晚", "2026-11-19", "2026-11-18"),
+        ("2026年11月17日到15点入住，住两晚", "2026-11-19", "2026-11-15"),
+        ("2026年11月17日到15:00入住，住两晚", "2026-11-19", "2026-11-15"),
+        ("2026年12月31日出发，玩三天", "2027-01-02", "2026-01-02"),
+    ],
+)
+def test_derived_date_uses_stay_length_and_anchor(text: str, right: str, wrong: str) -> None:
+    assert grounded(text, end_date=right) == {"end_date"}
+    assert grounded(text, end_date=wrong) == set()
+
+
+def test_calendar_day_suffix_is_not_a_relative_offset() -> None:
+    # 11月17日之后不应被读成从今天起17天后（11月14日）。
+    assert grounded("2026年11月17日后出发", start_date="2026-11-14") == set()
+
+
+def test_duration_only_requires_unchanged_known_start() -> None:
+    current = TravelRequest(revision=1, start_date=date(2026, 11, 17))
+    target = patch(end_date="2026-11-19")
+    wrong = patch(end_date="2026-11-20")
+    changing = patch(start_date="2026-11-16", end_date="2026-11-19")
+    declared = ("end_date",)
+    assert grounded_fields(target, declared, "那住两晚吧", current, today=TODAY) == declared
+    assert grounded_fields(wrong, declared, "那住两晚吧", current, today=TODAY) == ()
+    assert grounded_fields(changing, declared, "那住两晚吧", current, today=TODAY) == ()
+    assert grounded_fields(target, declared, "那住两晚吧", today=TODAY) == ()
+    assert grounded_fields(target, declared, "下个月31号住两晚", current, today=TODAY) == ()
+    assert grounded_fields(target, declared, "多住两晚", current, today=TODAY) == ()

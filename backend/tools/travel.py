@@ -52,7 +52,7 @@ from backend.services.hotels import HotelService, cards
 from backend.services.planning import PlanningService, ValidatedProposal
 from backend.services.plans import PlanInput, PlanService
 from backend.services.travel import TravelService, require_revision
-from backend.tools import hotel_followup
+from backend.tools import hotel_followup, intake
 from backend.tools.contracts import (
     CONCURRENT_READS,
     PRESENTATION_RESULT_LIMIT,
@@ -68,7 +68,12 @@ from backend.tools.dispatch import PENDING
 from backend.tools.edit_recovery import RECOVERABLE, repair_edit
 from backend.tools.execution import AUTO_PRESENTATION
 from backend.tools.fencing import fence
-from backend.tools.grounding import grounded_fields, reconcile_pace, reconcile_visits
+from backend.tools.grounding import (
+    conflicting_range,
+    grounded_fields,
+    reconcile_pace,
+    reconcile_visits,
+)
 from backend.tools.lookup_program import LookupGate
 from backend.tools.party_clause import partial_group
 from backend.tools.party_clause import recover_clause as recover_party_clause
@@ -1314,6 +1319,13 @@ class TravelToolExecutor:
             text = await self.travel.trusted_user_text(context)
             current_request = await self.travel.read_request(context)
             actor = parsed
+            if conflicting_range(actor, text, self.travel.travel_today()):
+                return ToolResult(
+                    {},
+                    code="validation",
+                    detail=("date_range_mismatch",),
+                    suggestion="本次提交日期与用户明确给出的完整日期区间不符。核对起止年月日后再提交，未修改条件。",
+                )
             dispatch = self.skill_config.dispatch
             # 守住已知同行者是基础校验，所有执行档位都适用。
             partial = partial_group(text, current_request, actor)
@@ -1328,6 +1340,23 @@ class TravelToolExecutor:
                 () if child_rejected or partial else self.skill_config.party_actions,
                 today=self.travel.travel_today(),
             )
+            added: tuple[str, ...] = ()
+            if self.skill_config.intake and not child_rejected and not partial:
+                parsed, added = intake.recover(
+                    parsed,
+                    text,
+                    current_request,
+                    self.travel.travel_today(),
+                    self.skill_config.intake,
+                )
+            if self.skill_config.intake:
+                trace(
+                    "intake_inspected",
+                    context.run_id,
+                    missing=added,
+                    blocked=child_rejected or partial,
+                    policy=self.skill_config.intake.version()[:16],
+                )
             party_clause = False
             if dispatch and dispatch.party and not child_rejected and party_action is None:
                 parsed, party_clause = recover_party_clause(
@@ -1378,13 +1407,25 @@ class TravelToolExecutor:
                         detail=("unverified_change",),
                         suggestion="不允许以通用更新绕开单边界授权。多段重排需要完整日期与明确指令，尚未写入。",
                     )
-            if self.skill_config.party_actions:
+            if self.skill_config.party_actions or self.skill_config.intake:
                 update = await self.travel.patch_request(
                     context, parsed, source="conversation", explicit_fields=grounded, actor=actor
                 )
             else:
                 update = await self.travel.patch_request(
                     context, parsed, source="conversation", explicit_fields=grounded
+                )
+            if added and self.skill_config.intake:
+                trace(
+                    "intake_recovery",
+                    context.run_id,
+                    fields=added,
+                    policy=self.skill_config.intake.version()[:16],
+                    written=all(
+                        k in update.changed_fields
+                        and getattr(update.request, k) == getattr(parsed.set_fields, k)
+                        for k in added
+                    ),
                 )
             if visit_action and not labels:
                 trace(
@@ -1726,6 +1767,7 @@ def quote_brief(offer: dict[str, object]) -> dict[str, object]:
         "refundable",
         "review_average",
         "station_walk_minutes",
+        "partner",
         "partner_label",
         "qualification_unknown",
         "room_preference_mismatch",

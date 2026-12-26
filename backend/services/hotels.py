@@ -513,17 +513,24 @@ class HotelService:
         )
         by_id = {str(record.evidence_id): record for record in records}
         displayed = tuple(by_id[str(card["evidence_id"])] for card in presented)
+        gaps = {
+            g["segment"]: g["group_shortfall"] for g in audit["groups"] if g.get("group_shortfall")
+        }
         public: dict[str, object] = {
             "component": "hotel_comparison",
             "cards": presented,
             **search_summary(records),
             **(
-                {"segments": segment_presentations(displayed, request, candidates=records)}
+                {
+                    "segments": segment_presentations(
+                        displayed, request, candidates=records, gaps=gaps
+                    )
+                }
                 if lodging_segments(request)
                 else {}
             ),
             "comparison": {
-                **compare_displayed(displayed),
+                **compare_displayed(displayed, "；".join(dict.fromkeys(gaps.values()))),
                 "budget_relation": lodging_budget_relation(request).model_dump(mode="json"),
                 "room_preferences_question": room_preferences_question(request),
             },
@@ -574,7 +581,17 @@ def search_summary(records: tuple[EvidenceRecord, ...]) -> dict[str, object]:
     }
 
 
-def compare_displayed(records: tuple[EvidenceRecord, ...]) -> dict[str, object]:
+def compare_displayed(
+    records: tuple[EvidenceRecord, ...], shortfall: str = ""
+) -> dict[str, object]:
+    if shortfall:
+        return {
+            "comparable": False,
+            "reasons": [shortfall],
+            "search_url": RAKUTEN_SEARCH_URL,
+            "lowest_offer_ids": [],
+            "scope": "已核实的酒店未满足全部分组要求，无法按指定分组比价。",
+        }
     if records:
         return {
             **compare(
@@ -704,9 +721,10 @@ def segment_presentations(
     request: TravelRequest,
     *,
     candidates: tuple[EvidenceRecord, ...] | None = None,
+    gaps: dict[int, str] | None = None,
 ) -> list[dict[str, object]]:
     """保留所有住宿段（含无报价的段）；卡片只存一份，比较与乐天入口按段补齐。"""
-    groups = []
+    groups: list[dict[str, object]] = []
     for segment in trip_segments(request):
         if segment.depart == segment.arrive:
             continue
@@ -726,7 +744,7 @@ def segment_presentations(
                 "evidence_ids": [str(record.evidence_id) for record in found],
                 **search_summary(searched),
                 "comparison": {
-                    **compare_displayed(found),
+                    **compare_displayed(found, (gaps or {}).get(len(groups), "")),
                     "budget_relation": lodging_budget_relation(request).model_dump(mode="json"),
                     "room_preferences_question": room_preferences_question(scoped),
                 },

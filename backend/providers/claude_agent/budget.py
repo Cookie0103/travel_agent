@@ -32,6 +32,17 @@ CACHE_START = Decimal("276.44387040")
 CACHE_CAP = min(CACHE_START + 1, Decimal("288"))
 
 
+QUARTET_BATCH = "session-v1-quartet-development"
+QUARTET_START = Decimal("278.39722436")
+QUARTET_CAP = QUARTET_START + 3
+
+
+def quartet_pilot() -> bool:
+    return os.environ.get("TRAVEL_HISTORY_BATCH") == QUARTET_BATCH and os.environ.get(
+        "TRAVEL_PHASE2_LEDGER_CAP_CNY"
+    ) == str(QUARTET_CAP)
+
+
 PARTY_PILOT = "session-v1-party-development"
 PARTY_START = Decimal("276.46469408")
 PARTY_CAP = min(PARTY_START + 3, Decimal("288"))
@@ -44,6 +55,8 @@ def party_pilot() -> bool:
 
 
 def phase2_limits() -> tuple[Decimal, Decimal]:
+    if quartet_pilot():
+        return QUARTET_CAP, QUARTET_CAP
     if party_pilot():
         return PARTY_CAP, PARTY_CAP
     if os.environ.get("TRAVEL_HISTORY_BATCH") == CACHE_BATCH and os.environ.get(

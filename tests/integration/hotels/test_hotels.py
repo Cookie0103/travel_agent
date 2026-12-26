@@ -333,3 +333,37 @@ def test_search_four_hotels_keeps_unique_hotel_coverage_and_two_rates(
         assert [card["offer_id"] for card in cards] == [str(offer.offer_id) for offer in offers]
 
     runner.run(exercise())
+
+
+def test_grouped_comparison_requires_both_disclosures_in_same_stay(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+) -> None:
+    runner, travel, owner = travel_setup
+
+    async def exercise() -> None:
+        context = await start_turn(travel, owner, "请比较一家有合作标记的和一家没有的酒店")
+        service = HotelService(travel)
+        records = await service.search(context, 1, limit=4)
+        ids = tuple(r.evidence_id for r in records)
+
+        async def declare(index: int, partner: bool) -> None:
+            async with transaction(travel.database) as db:
+                row = await db.get(EvidenceRow, ids[index])
+                assert row is not None
+                row.display_details = {**(row.display_details or {}), "partner": partner}
+
+        await declare(0, True)
+        await declare(1, True)
+        partial = await service.present(context, 1, ids)
+        comparison = partial["comparison"]
+        assert isinstance(partial["cards"], list) and len(partial["cards"]) == 1
+        assert isinstance(comparison, dict) and comparison["comparable"] is False
+        assert "无合作标记" in str(comparison["reasons"]) and not comparison["lowest_offer_ids"]
+        await declare(2, False)
+        full = await service.present(context, 1, ids)
+        shown = full["cards"]
+        assert isinstance(shown, list) and len(shown) == 2
+        assert {c["partner"] for c in shown} == {False, True}
+        assert isinstance(full["comparison"], dict) and full["comparison"]["comparable"] is True
+
+    runner.run(exercise())

@@ -19,8 +19,50 @@ from scripts.live.triangle_report import audit
 type Row = dict[str, Any]
 
 
+def _intake_receipt(events: list[Row], event: Row) -> bool:
+    """只认同进程内包围当前补写的唯一更新回执。并发只读工具不参与匹配。"""
+    fields = event.get("fields")
+    allowed = ("child_ages", "start_date", "end_date", "rooms")
+    if (
+        event.get("written") is not True
+        or not isinstance(fields, list)
+        or not fields
+        or any(field not in allowed for field in fields)
+    ):
+        return False
+    seen: set[int] = set()
+    pending: int | None = None
+    recovery: Row | None = None
+    matched = False
+    for row in events:
+        if row["ev"] == "intake_recovery":
+            if pending is None or recovery is not None:
+                return False
+            recovery = row
+        elif row["ev"] in {"tool_start", "tool_end"} and row.get("name") == "update_travel_request":
+            index = row.get("call_index")
+            if type(index) is not int or index < 1:
+                return False
+            if row["ev"] == "tool_start":
+                if pending is not None or index in seen:
+                    return False
+                seen.add(index)
+                pending = index
+            else:
+                if pending != index:
+                    return False
+                # 两次补写的字段可能完全相同，按日志中的具体事件区分。
+                if recovery is event:
+                    matched = "code" in row and row["code"] is None
+                pending = None
+                recovery = None
+    return matched
+
+
 def _proof(events: list[Row], event: Row) -> bool:
     name = event["ev"]
+    if name == "intake_recovery":
+        return _intake_receipt(events, event)
     if name in {"visit_registration", "party_recovery", "party_clause"}:
         return event.get("written") is True
     if name == "visit_correction":
@@ -101,6 +143,8 @@ def verified_actions(path: Path, rows: list[Row], versions: dict[str, str]) -> l
                     continue
                 if row["arm"] != "on" or sum(e["ev"] == "worker_start" for e in events) != 1:
                     raise ValueError("策略串组或缺少唯一进程")
+                if any(e["ev"] == "intake_recovery" for e in hits) and run not in receipts:
+                    raise ValueError("本次写入缺少工作进程对应的模型回执")
                 if run in receipts and receipts[run] != row["trace_id"]:
                     raise ValueError("执行进程与对话模型回执错配")
                 stage_events(events)
