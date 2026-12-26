@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import unicodedata
+from collections import Counter
 from datetime import date
 from typing import Literal
 
@@ -76,6 +77,81 @@ def explicit_none(text: str) -> bool:
     return evidence >= 1
 
 
+# 用户明确说出的年龄按人数逐一核对。限制数字和列表长度，避免把日期、人数拼进年龄。
+_DIGITS = "零一二三四五六七八九"
+_AGE_ZH = {c: i for i, c in enumerate(_DIGITS)} | {"两": 2, "〇": 0, "十": 10}
+_AGE_ZH.update({"十" + _DIGITS[i]: 10 + i for i in range(1, 8)})
+_AGE_NUMBER = r"(?:\d{1,2}|十[一二三四五六七]?|[零〇一二两三四五六七八九])"
+_AGE_VALUES = re.compile(
+    rf"(?<![\d./零〇一二两三四五六七八九十百])"
+    rf"(?P<ages>{_AGE_NUMBER}(?:[、,和及与]{_AGE_NUMBER}){{0,7}})"
+    r"(?:周岁|岁|歲|years?|yo|y/o)"
+)
+_COUNT = re.compile(
+    rf"(?<![另第外])([1-9一二两三四五六七八九])(?:名|位|个)?{_REF}(?!票)"
+    rf"|{_REF}([1-9一二两三四五六七八九])(?:名|位|个)"
+)
+_AGE_CONFLICT = re.compile(
+    r"如果|假如|假设|例如|比如|同事[家的]|朋友[家的]|别人|据说|只有大人|只有成人|不跟|不同行|不来"
+    rf"|(?:没带|没有|不带|不算){_REF}|(?:孩子|小孩|儿童|宝宝|娃|小朋友|儿子|女儿)(?:这次|本次)?不去"
+    r"|(?:另一个|还有一个|老二|小的|大的|年龄).{0,8}(?:还没|待确认|没定|未知|不清楚|不确定|不知道|未确认)"
+    r"|岁(?:或|还是|到|至|[-~])|(?:或|到|至|[-~])\d{1,2}岁"
+)
+_AGE_POLICY = re.compile(
+    r"收费|票价|免票|门票|接待|规定|免费|半价|政策|限制|价格|标准|允许|能住|是否|比如|才满|将满"
+    r"|以前|去年|之前|明年|下个月|小时候|[?]|(?:不满|不到|未满|不足)(?![一1](?:周岁|岁))"
+)
+_AGE_ESTIMATE = re.compile(
+    r"(?:快要?|还差|将近|再过|差不多|即将|马上|接近|大约|可能|未到|没满).{0,10}$"
+    r"|(?:约|大于|小于|至少|最多|超过|[至~或-])$"
+)
+_SAME_AGE = re.compile(rf"([2-8二两三四五六七八])(?:个|名|位)?{_REF},?都(?:是|满)?$")
+
+
+def _number(token: str) -> int:
+    return int(token) if token.isdecimal() else _AGE_ZH[token]
+
+
+def supported_child_ages(
+    value: tuple[int, ...], user_text: str, *, previous: tuple[int, ...] | None = None
+) -> bool:
+    """只接受完整、无冲突的同行年龄。减少原有儿童人数时还须有明确的新人数。"""
+    if not value:
+        return explicit_none(user_text)
+    if re.search(r"\d\s+\d", user_text):
+        return False
+    text = "".join(unicodedata.normalize("NFKC", user_text).split()).casefold()
+    if _SUBGROUP.search(text) or _AGE_CONFLICT.search(text):
+        return False
+    counts = {_number(m[1] or m[2]) for m in _COUNT.finditer(text)}
+    if (counts or len(previous or ()) > len(value)) and counts != {len(value)}:
+        return False
+    ages: list[int] = []
+    for m in _AGE_VALUES.finditer(text):
+        # 只看本分句的有限窗口，避免每个年龄重新扫描整段文本。
+        prefix = re.split(r"[,。;!?]", text[max(0, m.start() - 32) : m.start()])[-1]
+        suffix = re.split(r"[,。;!]", text[m.end() : m.end() + 32])[0]
+        if prefix.endswith(("不是", "并非")):
+            continue
+        if _AGE_POLICY.search(prefix + m[0] + suffix) or _AGE_ESTIMATE.search(prefix):
+            return False
+        if re.match(r"以下|以上|以内|左右|多|半|起", suffix):
+            return False
+        numbers = [_number(token) for token in re.split("[、,和及与]", m["ages"])]
+        if prefix.endswith(("不满", "未满", "不到", "不足")):
+            if numbers != [1]:
+                return False
+            numbers = [0]
+        if same := _SAME_AGE.search(text[max(0, m.start() - 16) : m.start()]):
+            if len(numbers) != 1:
+                return False
+            numbers *= _number(same[1])
+        ages.extend(numbers)
+        if len(ages) > len(value):
+            return False
+    return Counter(ages) == Counter(value)
+
+
 def omitted_party(text: str, actions: tuple[Action, ...]) -> tuple[Action, tuple[int, ...]] | None:
     if "no_children" in actions and explicit_none(text):
         return "no_children", ()
@@ -84,10 +160,10 @@ def omitted_party(text: str, actions: tuple[Action, ...]) -> tuple[Action, tuple
         return None
     for clause in clauses:
         if "age_reply" in actions and (m := _DIRECT_AGE.fullmatch(clause)):
-            if (age := int(m[1])) <= 17:
+            if (age := int(m[1])) <= 17 and supported_child_ages((age,), text):
                 return "age_reply", (age,)
         if "age_in_trip" in actions and (m := _WITH_AGE.fullmatch(clause)):
-            if (age := int(m[1] or m[2])) <= 17:
+            if (age := int(m[1] or m[2])) <= 17 and supported_child_ages((age,), text):
                 return "age_in_trip", (age,)
     return None
 
@@ -110,10 +186,15 @@ def guard_empty_party(
         )
     ):
         return patch
+    return omit_ages(patch)
+
+
+def omit_ages(patch: ConversationRequestPatch) -> ConversationRequestPatch:
     remaining = patch.set_fields.model_dump(exclude_unset=True, exclude={"child_ages"})
     return patch.model_copy(
         update={
             "set_fields": type(patch.set_fields).model_validate(remaining),
+            "clear": tuple(f for f in patch.clear if f != "child_ages"),
             "explicit_fields": tuple(f for f in patch.explicit_fields if f != "child_ages"),
         }
     )

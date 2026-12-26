@@ -71,13 +71,14 @@ from backend.tools.fencing import fence
 from backend.tools.grounding import (
     conflicting_range,
     grounded_fields,
+    guard_child_ages,
     reconcile_pace,
     reconcile_visits,
 )
 from backend.tools.lookup_program import LookupGate
 from backend.tools.party_clause import partial_group
 from backend.tools.party_clause import recover_clause as recover_party_clause
-from backend.tools.party_recovery import guard_empty_party, recover_party
+from backend.tools.party_recovery import recover_party
 from backend.tools.region_wiki import RegionSearchInput, region_result
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
 from backend.tools.search import ContentSearchInput, PlaceSearchInput, place_suggestions
@@ -1376,7 +1377,7 @@ class TravelToolExecutor:
             dispatch = self.skill_config.dispatch
             # 守住已知同行者是基础校验，所有执行档位都适用。
             partial = partial_group(text, current_request, actor)
-            parsed = guard_empty_party(actor, text, current_request, partial_group=partial)
+            parsed = guard_child_ages(actor, text, current_request, partial_group=partial)
             child_rejected = parsed is not actor
             parsed = reconcile_pace(parsed, text, current_request)
             parsed = reconcile_visits(parsed, text, current_request)
@@ -1550,7 +1551,8 @@ class TravelToolExecutor:
                 warnings=(
                     "声明为用户明确修改但新值未出现在本轮用户原话中，按未声明处理，不覆盖手填值："
                     + "、".join(unverified)
-                    + "；请先向用户确认。",
+                    + "；请先向用户确认。"
+                    + ("儿童年龄保留原值或待补，不可猜测。" if child_rejected else ""),
                 )
                 if unverified
                 else (),

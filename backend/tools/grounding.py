@@ -26,7 +26,7 @@ from backend.domain.travel_request import (
     TripSegment,
     pace_constraint,
 )
-from backend.tools.party_recovery import explicit_none
+from backend.tools.party_recovery import guard_empty_party, omit_ages, supported_child_ages
 
 _DIGITS = {c: i for i, c in enumerate("零一二三四五六七八九")} | {"〇": 0, "两": 2}
 _NUM = r"\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千]+"
@@ -349,19 +349,6 @@ def _rooms(value: int, text: str) -> bool:
     }
 
 
-def _child_ages(value: tuple[int, ...], text: str) -> bool:
-    if not value:
-        return explicit_none(text)
-    ages = {
-        n
-        for token in re.findall(rf"({_N})\s*(?:岁|歲|years?|yo|y/o)", text)
-        if (n := _integer(token)) is not None
-    }
-    if re.search(r"婴儿|宝宝|baby|infant|不满", text):
-        ages.add(0)
-    return set(value) <= ages
-
-
 def _amount_ok(value: Decimal | None, text: str) -> bool:
     return value is None or value in _amounts(text)
 
@@ -633,7 +620,6 @@ _CHECKS: dict[str, Callable[[Any, str, date], bool]] = {
     "start_date": lambda value, text, today: _date(value, text, today),
     "adults": lambda value, text, today: _people(value, text),
     "rooms": lambda value, text, today: _rooms(value, text),
-    "child_ages": lambda value, text, today: _child_ages(value, text),
     "budget": lambda value, text, today: _amount_ok(value, text),
     "lodging_budget": lambda value, text, today: _lodging_budget(value, text),
     "lodging_budget_unlimited": lambda value, text, today: (
@@ -658,7 +644,6 @@ _FIELD_WORDS: dict[str, tuple[str, ...]] = {
     "end_date": ("日期", "回", "返", "结束", "离开", "时间", "行程", "date"),
     "adults": ("人数", "人", "成人", "大人", "几个"),
     "rooms": ("房间", "房", "间数", "几间"),
-    "child_ages": ("孩子", "儿童", "小孩", "年龄", "宝宝", "小朋友"),
     "budget": ("预算", "budget", "花费", "费用", "价格"),
     "lodging_budget": ("预算", "住宿", "房价", "酒店", "budget", "价格"),
     "lodging_budget_unlimited": ("预算", "住宿", "上限"),
@@ -673,12 +658,38 @@ _FIELD_WORDS: dict[str, tuple[str, ...]] = {
 
 def _clear_cued(name: str, text: str) -> bool:
     """清除某字段需要原话里有清除/不确定/不限线索，且线索附近提到该字段（或“所有/全部/条件”）。"""
+    if name == "child_ages":
+        # 不能以相邻分句“预算不限”授权清除年龄，也不能忽略“不要清除”中的否定。
+        if re.search(r"不要|别|不许|不用|照旧|不变|保留|先不|如果|假如|[?]", text):
+            return False
+        subject = r"(?:孩子|儿童|小孩|宝宝|小朋友)的?年龄"
+        verb = r"(?:清除|清空|重置|删除|删掉|去掉)"
+        return any(
+            re.fullmatch(
+                rf"(?:请|麻烦)?(?:帮我)?(?:先)?(?:{verb}(?:{subject}|(?:所有|全部)条件)|(?:把)?{subject}(?:先)?{verb})",
+                clause,
+            )
+            for clause in re.split(r"[,。;!]", text)
+        )
     words = _FIELD_WORDS.get(name, ())
     for cue in _CLEAR_CUE.finditer(text):
         near = text[max(cue.start() - 10, 0) : cue.end() + 10]
         if _CLEAR_ALL.search(near) or any(word in near for word in words):
             return True
     return False
+
+
+def guard_child_ages(
+    patch: ConversationRequestPatch, text: str, current: TravelRequest, *, partial_group: bool
+) -> ConversationRequestPatch:
+    """会话来源也必须核对年龄依据，不能仅依靠手填字段的显式声明保护。"""
+    if "child_ages" in patch.clear and current.child_ages is not None:
+        return patch if _clear_cued("child_ages", _compact(text)) else omit_ages(patch)
+    ages = patch.set_fields.child_ages
+    if ages and ages != current.child_ages:
+        if not supported_child_ages(ages, text, previous=current.child_ages):
+            return omit_ages(patch)
+    return guard_empty_party(patch, text, current, partial_group=partial_group)
 
 
 def grounded_fields(
@@ -717,6 +728,12 @@ def grounded_fields(
             if "start_date" in patch.clear or patch.set_fields.start_date not in (None, start):
                 start = None
             if _date(patch.set_fields.end_date, text, today, derived=True, known_start=start):
+                keep.append(name)
+        elif name == "child_ages":
+            ages = patch.set_fields.child_ages
+            if ages is not None and supported_child_ages(
+                ages, user_text, previous=current.child_ages if current else None
+            ):
                 keep.append(name)
         elif name in _CHECKS:
             source = user_text if name in {"budget", "lodging_budget"} else text

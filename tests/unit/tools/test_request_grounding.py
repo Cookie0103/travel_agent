@@ -7,6 +7,7 @@ import pytest
 
 from backend.domain.travel_request import ConversationRequestPatch, TravelRequest
 from backend.tools.grounding import _date, conflicting_range, grounded_fields
+from backend.tools.party_recovery import omitted_party, supported_child_ages
 
 TODAY = date(2026, 10, 28)  # 周三
 
@@ -430,3 +431,129 @@ def test_duration_only_requires_unchanged_known_start() -> None:
     assert grounded_fields(target, declared, "那住两晚吧", today=TODAY) == ()
     assert grounded_fields(target, declared, "下个月31号住两晚", current, today=TODAY) == ()
     assert grounded_fields(target, declared, "多住两晚", current, today=TODAY) == ()
+
+
+@pytest.mark.parametrize(
+    ("text", "ages", "ok"),
+    [
+        ("宝宝还小", [0], False),
+        ("只有一位儿童，5岁以下免费吗？", [5], False),
+        ("孩子还不到5岁", [5], False),
+        ("孩子5岁", [5, 5], False),
+        ("2位成人，2名儿童，分别是5、8岁", [5, 8], True),
+        ("孩子3岁和7岁", [3, 7], True),
+        ("孩子都五岁，一起去", [5, 5], False),
+        ("两个孩子都五岁", [5, 5], True),
+        ("1个小朋友，12月5号走", [5], False),
+        ("一个宝宝，不满一岁", [0], True),
+        ("孩子六岁，另外一个孩子八岁", [6, 8], True),
+        ("孩子满5岁了", [5], True),
+        ("孩子以前是5岁，现在6岁了", [5], False),
+        ("孩子不是5岁，是6岁", [5], False),
+        ("孩子不是5岁，是6岁", [6], True),
+    ],
+)
+def test_age_needs_evidence_for_each_child(text: str, ages: list[int], ok: bool) -> None:
+    assert bool(grounded(text, child_ages=ages)) is ok
+
+
+@pytest.mark.parametrize(
+    ("text", "age"),
+    [
+        ("孩子还小，酒店说满5岁才收费", 5),
+        ("带两个孩子，一个5岁，另一个年龄还没确认", 5),
+        ("我们有两个小孩，一个5岁", 5),
+        ("只有大人，5岁的孩子不去", 5),
+        ("我的小孩下个月才满5岁", 5),
+        ("4岁到6岁怎么收费？", 6),
+        ("朋友的孩子5岁，不跟我们去", 5),
+        ("我们不带孩子，酒店5岁起收费", 5),
+        ("票价规定儿童满6岁才要收费", 6),
+        ("我的孩子，5岁或6岁", 6),
+        ("只看一下5岁儿童的票价", 5),
+        ("给我看看能接待5岁小孩的酒店", 5),
+        ("姐姐家的孩子5岁，我们没带小孩", 5),
+        ("如果带娃，5岁的小孩能住吗", 5),
+        ("孩子5，8岁", 8),
+        ("小孩5至8岁", 8),
+        ("小孩11岁到12岁", 12),
+        ("孩子2岁，另一个还不清楚", 2),
+        ("大人2位，小孩2名，已知5岁", 5),
+        ("二十岁", 2),
+        ("孩子15岁", 5),
+        ("我有两个孩子都5岁", 5),
+    ],
+)
+def test_rejects_price_thresholds_absent_children_and_ambiguous_counts(text: str, age: int) -> None:
+    assert not supported_child_ages((age,), text)
+
+
+@pytest.mark.parametrize(
+    ("text", "ages"),
+    [
+        ("孩子5，8岁", (5, 8)),
+        ("孩子不是5岁是6岁", (6,)),
+        ("两个孩子，都是5岁", (5, 5)),
+        ("小孩2岁，哥哥9岁", (2, 9)),
+        ("带5岁的孩子，酒店不用太贵", (5,)),
+        ("孩子5岁，想问酒店怎么收费？", (5,)),
+        ("12月5号去大阪，5岁小孩一位", (5,)),
+        ("小朋友十一岁", (11,)),
+        ("2岁。", (2,)),
+    ],
+)
+def test_direct_complete_age_statements(text: str, ages: tuple[int, ...]) -> None:
+    assert supported_child_ages(ages, text)
+
+
+def test_ambiguous_age_cannot_be_restored_by_another_entry() -> None:
+    for utterance in ("带一个1 2岁的孩子", "带一个12岁的孩子，另一个年龄还没确认"):
+        assert not grounded(utterance, child_ages=[12])
+        assert omitted_party(utterance, ("age_in_trip",)) is None
+
+
+def test_long_child_age_list_has_bounded_cost() -> None:
+    source = "孩子5岁，" * 4000
+    start = time.perf_counter()
+    assert not grounded(source, child_ages=[5])
+    assert time.perf_counter() - start < 0.2
+
+
+@pytest.mark.parametrize(
+    "text,ok",
+    [
+        ("不要清除孩子年龄，其他照旧", False),
+        ("预算不限，孩子年龄照旧", False),
+        ("取消酒店，孩子年龄不要变", False),
+        ("我在想要不要清空孩子年龄？", False),
+        ("请清除孩子年龄，待确认", True),
+        ("小孩的年龄先清空", True),
+        ("重新规划，重置所有条件。", True),
+    ],
+)
+def test_clear_child_age_needs_a_direct_instruction(text: str, ok: bool) -> None:
+    assert bool(grounded(text, clear=("child_ages",))) is ok
+
+
+def test_one_among_the_party_is_not_the_whole_party() -> None:
+    assert not grounded("其中一个孩子5岁", child_ages=[5])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我家孩子快满5岁了。",
+        "孩子快要5岁了",
+        "孩子还差一个月满5岁",
+        "我家孩子再过两个月就满5岁了",
+        "小孩将近5岁了",
+        "孩子差不多快到5岁了",
+    ],
+)
+def test_nearby_birthday_is_not_an_age_statement(text: str) -> None:
+    assert not grounded(text, child_ages=[5])
+    assert not grounded(text, child_ages=[4])
+
+
+def test_birthday_confirmed() -> None:
+    assert grounded("小朋友刚满5岁。", child_ages=[5]) == {"child_ages"}

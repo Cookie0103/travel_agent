@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from backend.tools.party_recovery import Action
+from backend.tools.party_recovery import Action, omitted_party
 from eval.v3.phase2_split import frozen_cases
 
 type Row = dict[str, Any]
@@ -141,7 +141,51 @@ def learned_pair() -> tuple[bool, tuple[Action, ...]]:
     return select_link(data["sequences"]), best.actions
 
 
+def development_preflight(ids: tuple[str, ...]) -> Row:
+    """付费前评估已指定的开发题。只统计初始状态与脚本中的可能机会，不读取成绩或改变排期。"""
+    validation = {case.case_id: case for case in frozen_cases("validation")}
+    if not ids or len(set(ids)) != len(ids) or set(ids) - validation.keys():
+        raise ValueError("必须提供不重复的开发验证题号")
+    enabled, actions = learned_pair()
+    seeds: set[str] = set()
+    party: set[str] = set()
+    link: set[str] = set()
+    prefilled = 0
+    for key in ids:
+        case = validation[key]
+        seed = case.seed_id or case.case_id
+        seeds.add(seed)
+        request = case.setup.request if case.setup else None
+        # 初始化时相对默认请求真的写入过字段，后续便不可能再经历首次 0→1 写入。
+        if request and request.model_dump(
+            exclude_unset=True, exclude_defaults=True, exclude_none=True
+        ):
+            prefilled += 1
+        elif enabled:
+            link.add(seed)
+        if request is not None and request.child_ages is not None:
+            continue
+        if any(step.say and omitted_party(step.say, actions) for step in case.user_script):
+            party.add(seed)
+    return dict(
+        cases=len(ids),
+        source_journeys=len(seeds),
+        prefilled_request=prefilled,
+        possible_sources=dict(party=len(party), revision_link=len(link), either=len(link | party)),
+        insufficient_source_coverage=len(link | party) < 2,
+    )
+
+
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="反思区依赖分析或开发题干预机会预检")
+    parser.add_argument("--preflight", nargs="+", metavar="CASE_ID")
+    options = parser.parse_args()
+    if options.preflight:
+        print(json.dumps(development_preflight(tuple(options.preflight))))
+        raise SystemExit(0)
+
     from eval.v3.business_suite import file_hash
 
     log = Path(".cache/p341-live.log")

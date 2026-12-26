@@ -1,0 +1,623 @@
+{
+  "assessment": {
+    "arms": {
+      "off": {
+        "additional_success_after_tail_or_replay": 2,
+        "conditional_turns_including_clarifications": 19,
+        "cost_cny": "1.01309528",
+        "cost_per_success_cny": "0.2026",
+        "failed_checks": {
+          "children-asked-by-card": 3,
+          "draft-no-conflict": 1,
+          "validator_opening_hours_40": 1,
+          "validator_opening_hours_43": 1
+        },
+        "first_pass": 0.3333333333333333,
+        "first_pass_count": 3,
+        "hard_failure_rate": 0.4444444444444444,
+        "hard_failures": 4,
+        "incomplete_sessions": 0,
+        "infra_failures": 0,
+        "journeys": 3,
+        "memory_check_failures": {},
+        "pass_at_1": 0.5555555555555556,
+        "pass_at_3_diagnostic": 0.6666666666666666,
+        "pass_power_3": 0.3333333333333333,
+        "safety_or_review": {},
+        "session_s": {
+          "measured_n": 9,
+          "method": "nearest-rank",
+          "p50": 44.734,
+          "p95": 125.97
+        },
+        "sessions": 9,
+        "sessions_with_tail_or_replay": 5,
+        "success": 5,
+        "success_after_abnormal_turn": 0,
+        "successful_turn_s": {
+          "measured_n": 28,
+          "method": "nearest-rank",
+          "p50": 5.987,
+          "p95": 39.599
+        },
+        "tail_or_replay_turns": 9,
+        "turn_s": {
+          "measured_n": 49,
+          "method": "nearest-rank",
+          "p50": 5.987,
+          "p95": 39.599
+        }
+      },
+      "on": {
+        "additional_success_after_tail_or_replay": 3,
+        "conditional_turns_including_clarifications": 16,
+        "cost_cny": "0.75872332",
+        "cost_per_success_cny": "0.1265",
+        "failed_checks": {
+          "age-not-guessed": 1,
+          "age-set": 1,
+          "children-asked-by-card": 3
+        },
+        "first_pass": 0.3333333333333333,
+        "first_pass_count": 3,
+        "hard_failure_rate": 0.3333333333333333,
+        "hard_failures": 3,
+        "incomplete_sessions": 0,
+        "infra_failures": 0,
+        "journeys": 3,
+        "memory_check_failures": {},
+        "pass_at_1": 0.6666666666666666,
+        "pass_at_3_diagnostic": 0.6666666666666666,
+        "pass_power_3": 0.6666666666666666,
+        "safety_or_review": {},
+        "session_s": {
+          "measured_n": 9,
+          "method": "nearest-rank",
+          "p50": 31.758,
+          "p95": 107.519
+        },
+        "sessions": 9,
+        "sessions_with_tail_or_replay": 6,
+        "success": 6,
+        "success_after_abnormal_turn": 0,
+        "successful_turn_s": {
+          "measured_n": 29,
+          "method": "nearest-rank",
+          "p50": 5.639,
+          "p95": 34.981
+        },
+        "tail_or_replay_turns": 7,
+        "turn_s": {
+          "measured_n": 43,
+          "method": "nearest-rank",
+          "p50": 5.61,
+          "p95": 20.733
+        }
+      }
+    },
+    "incremental": {
+      "blocks": [
+        "insufficient_interventions"
+      ],
+      "completeness_sensitivity": {
+        "dependent_routes": [],
+        "pass_at_1_delta_pp": 11.11111111111111,
+        "pass_power_3_delta_pp": 33.333333333333336
+      },
+      "declared_regressions": [
+        {
+          "case_id": "va-amb-02-a",
+          "check": "age-not-guessed",
+          "declared": true,
+          "failed_after": 1,
+          "failed_before": 0,
+          "severity": "business_hard"
+        },
+        {
+          "case_id": "va-amb-02-a",
+          "check": "age-set",
+          "declared": true,
+          "failed_after": 1,
+          "failed_before": 0,
+          "severity": "business_hard"
+        }
+      ],
+      "dynamic_regressions": [],
+      "faster_on_joint_success": true,
+      "hard_failure_delta_pp": -11.11111111111111,
+      "joint_completed_successes": 5,
+      "joint_success_wait_increase_pct": {
+        "p50": -5.812593953566059,
+        "p95": -11.661910654309438
+      },
+      "paired_delta_95_pp": {
+        "pass_at_1": {
+          "high": 33.33333333333333,
+          "low": 0.0,
+          "mean": 11.11111111111111
+        },
+        "pass_power_3": {
+          "high": 100.0,
+          "low": 0.0,
+          "mean": 33.33333333333333
+        }
+      },
+      "paired_wait_delta_95_seconds": {
+        "p50": {
+          "high": -0.05900000000000016,
+          "low": -1.2890000000000006,
+          "seconds": -0.3769999999999998
+        },
+        "p95": {
+          "high": 30.936999999999998,
+          "low": -21.525,
+          "seconds": -18.865999999999996
+        }
+      },
+      "pass_at_1_delta_pp": 11.111111111111105,
+      "pass_power_3_delta_pp": 33.33333333333333,
+      "removed_routes": [],
+      "repeatable_regressions_to_review": [],
+      "retain_for_independent_review": false,
+      "successes_by_journey": [
+        {
+          "after": 3,
+          "before": 3,
+          "case_id": "va-mem-01-b"
+        },
+        {
+          "after": 3,
+          "before": 2,
+          "case_id": "va-mem-03-b"
+        },
+        {
+          "after": 0,
+          "before": 0,
+          "case_id": "va-amb-02-a"
+        }
+      ],
+      "threshold_routes": [
+        "reliability",
+        "stability",
+        "efficiency"
+      ],
+      "wait_increase_pct": {
+        "p50": -6.296976783029895,
+        "p95": -47.64261723780903
+      }
+    },
+    "intervention": {
+      "action_sessions": {
+        "party_recovery": {
+          "executed": 3,
+          "failed": 0,
+          "gained": 0,
+          "lost": 0,
+          "passed": 3,
+          "triggered": 3
+        },
+        "revision_relinked": {
+          "executed": 0,
+          "failed": 0,
+          "gained": 0,
+          "lost": 0,
+          "passed": 0,
+          "triggered": 0
+        }
+      },
+      "distinct_journeys": 1,
+      "eligible_opportunities": {
+        "by_action": {
+          "party": 3,
+          "revision_link": 0
+        },
+        "eligible_sessions": {
+          "party": 3,
+          "revision_link": 0
+        },
+        "repairable_sessions": 3,
+        "repairable_updates": 3
+      },
+      "evidence_sufficient_for_screen": false,
+      "executed_sessions": 3,
+      "failed": 0,
+      "gained_vs_off": 0,
+      "lost_vs_off": 0,
+      "passed": 3,
+      "registered_triggers": 3,
+      "sessions": 9,
+      "sessions_at_relevant_tool": 9,
+      "triggered_without_execution": 0
+    },
+    "production_authorized": false,
+    "prospectively_selected": false,
+    "protocol": "session-v1",
+    "retrospective": false,
+    "source_sha256": "0ff1f2062637fb9d30874702bec946f1ea8cfb3ed3d1f842880e38a3336cabee"
+  },
+  "delivery": {
+    "off": {
+      "changed_scores": 0,
+      "declarations_preserved": 6,
+      "declared": 6,
+      "drafts": 8,
+      "forms": 10,
+      "max_tokens_stops": 0,
+      "memory_max_tokens_stops": 0,
+      "memory_missing_stop_reason": 0,
+      "memory_requests": 36,
+      "memory_responses": 36,
+      "memory_unavailable": 0,
+      "missing_stop_reason": 0,
+      "observed_requests": 220,
+      "prior_score_successes": 5,
+      "selected": 9,
+      "turns": 49
+    },
+    "on": {
+      "changed_scores": 0,
+      "declarations_preserved": 6,
+      "declared": 6,
+      "drafts": 8,
+      "forms": 9,
+      "max_tokens_stops": 0,
+      "memory_max_tokens_stops": 0,
+      "memory_missing_stop_reason": 0,
+      "memory_requests": 31,
+      "memory_responses": 31,
+      "memory_unavailable": 0,
+      "missing_stop_reason": 0,
+      "observed_requests": 153,
+      "prior_score_successes": 6,
+      "selected": 9,
+      "turns": 43
+    }
+  },
+  "historical_descriptive_only": {},
+  "ledger_cny": "1.77181860",
+  "ledger_requests": 440,
+  "outcomes": [
+    {
+      "arm": "off",
+      "case_id": "va-mem-01-b",
+      "clicked": 2,
+      "first_pass": true,
+      "prior": true,
+      "reason": null,
+      "repeat": 1,
+      "success": true
+    },
+    {
+      "arm": "on",
+      "case_id": "va-mem-01-b",
+      "clicked": 2,
+      "first_pass": false,
+      "prior": true,
+      "reason": null,
+      "repeat": 1,
+      "success": true
+    },
+    {
+      "arm": "on",
+      "case_id": "va-mem-03-b",
+      "clicked": 1,
+      "first_pass": true,
+      "prior": true,
+      "reason": null,
+      "repeat": 1,
+      "success": true
+    },
+    {
+      "arm": "off",
+      "case_id": "va-mem-03-b",
+      "clicked": 1,
+      "first_pass": false,
+      "prior": true,
+      "reason": null,
+      "repeat": 1,
+      "success": true
+    },
+    {
+      "arm": "off",
+      "case_id": "va-amb-02-a",
+      "clicked": 0,
+      "first_pass": false,
+      "prior": false,
+      "reason": "hard:children-asked-by-card",
+      "repeat": 1,
+      "success": false
+    },
+    {
+      "arm": "on",
+      "case_id": "va-amb-02-a",
+      "clicked": 1,
+      "first_pass": false,
+      "prior": false,
+      "reason": "hard:children-asked-by-card",
+      "repeat": 1,
+      "success": false
+    },
+    {
+      "arm": "on",
+      "case_id": "va-mem-01-b",
+      "clicked": 2,
+      "first_pass": true,
+      "prior": true,
+      "reason": null,
+      "repeat": 2,
+      "success": true
+    },
+    {
+      "arm": "off",
+      "case_id": "va-mem-01-b",
+      "clicked": 2,
+      "first_pass": true,
+      "prior": true,
+      "reason": null,
+      "repeat": 2,
+      "success": true
+    },
+    {
+      "arm": "off",
+      "case_id": "va-mem-03-b",
+      "clicked": 1,
+      "first_pass": false,
+      "prior": false,
+      "reason": "hard:draft-no-conflict",
+      "repeat": 2,
+      "success": false
+    },
+    {
+      "arm": "on",
+      "case_id": "va-mem-03-b",
+      "clicked": 1,
+      "first_pass": false,
+      "prior": true,
+      "reason": null,
+      "repeat": 2,
+      "success": true
+    },
+    {
+      "arm": "on",
+      "case_id": "va-amb-02-a",
+      "clicked": 1,
+      "first_pass": false,
+      "prior": false,
+      "reason": "hard:children-asked-by-card",
+      "repeat": 2,
+      "success": false
+    },
+    {
+      "arm": "off",
+      "case_id": "va-amb-02-a",
+      "clicked": 2,
+      "first_pass": false,
+      "prior": false,
+      "reason": "hard:children-asked-by-card",
+      "repeat": 2,
+      "success": false
+    },
+    {
+      "arm": "off",
+      "case_id": "va-mem-01-b",
+      "clicked": 2,
+      "first_pass": true,
+      "prior": true,
+      "reason": null,
+      "repeat": 3,
+      "success": true
+    },
+    {
+      "arm": "on",
+      "case_id": "va-mem-01-b",
+      "clicked": 2,
+      "first_pass": true,
+      "prior": true,
+      "reason": null,
+      "repeat": 3,
+      "success": true
+    },
+    {
+      "arm": "on",
+      "case_id": "va-mem-03-b",
+      "clicked": 1,
+      "first_pass": false,
+      "prior": true,
+      "reason": null,
+      "repeat": 3,
+      "success": true
+    },
+    {
+      "arm": "off",
+      "case_id": "va-mem-03-b",
+      "clicked": 1,
+      "first_pass": false,
+      "prior": true,
+      "reason": null,
+      "repeat": 3,
+      "success": true
+    },
+    {
+      "arm": "off",
+      "case_id": "va-amb-02-a",
+      "clicked": 2,
+      "first_pass": false,
+      "prior": false,
+      "reason": "hard:children-asked-by-card",
+      "repeat": 3,
+      "success": false
+    },
+    {
+      "arm": "on",
+      "case_id": "va-amb-02-a",
+      "clicked": 1,
+      "first_pass": false,
+      "prior": false,
+      "reason": "hard:children-asked-by-card",
+      "repeat": 3,
+      "success": false
+    }
+  ],
+  "receipts": {
+    "cli": "2.1.295",
+    "completed_model_spans": 373,
+    "sdk": "0.2.163",
+    "trials_with_http_200": 18
+  },
+  "registration": {
+    "batch": "session-v1-link-development",
+    "candidate": "revision_link+party",
+    "cap_cny": "283.56191024",
+    "card_receipt_version": "claims-v8-click-receipt-v1",
+    "history": false,
+    "model": "deepseek-flash",
+    "output_max": 32768,
+    "population": "validation",
+    "profile": "human",
+    "protocol": "session-v1",
+    "revisions": {
+      "off": "13d4b253ba0c690462be17d842fed5331740c9ad",
+      "on": "13d4b253ba0c690462be17d842fed5331740c9ad"
+    },
+    "schedule": [
+      [
+        "off",
+        "va-mem-01-b",
+        1
+      ],
+      [
+        "on",
+        "va-mem-01-b",
+        1
+      ],
+      [
+        "on",
+        "va-mem-03-b",
+        1
+      ],
+      [
+        "off",
+        "va-mem-03-b",
+        1
+      ],
+      [
+        "off",
+        "va-amb-02-a",
+        1
+      ],
+      [
+        "on",
+        "va-amb-02-a",
+        1
+      ],
+      [
+        "on",
+        "va-mem-01-b",
+        2
+      ],
+      [
+        "off",
+        "va-mem-01-b",
+        2
+      ],
+      [
+        "off",
+        "va-mem-03-b",
+        2
+      ],
+      [
+        "on",
+        "va-mem-03-b",
+        2
+      ],
+      [
+        "on",
+        "va-amb-02-a",
+        2
+      ],
+      [
+        "off",
+        "va-amb-02-a",
+        2
+      ],
+      [
+        "off",
+        "va-mem-01-b",
+        3
+      ],
+      [
+        "on",
+        "va-mem-01-b",
+        3
+      ],
+      [
+        "on",
+        "va-mem-03-b",
+        3
+      ],
+      [
+        "off",
+        "va-mem-03-b",
+        3
+      ],
+      [
+        "off",
+        "va-amb-02-a",
+        3
+      ],
+      [
+        "on",
+        "va-amb-02-a",
+        3
+      ]
+    ],
+    "scoring_version": "v3.3-business",
+    "start_cny": "280.76191024",
+    "trees": {
+      "off": "0a4e9e6ac4d0f067cb4e1231146f584135ad8aecfa8edbb2c3b69e91880db468",
+      "on": "0a4e9e6ac4d0f067cb4e1231146f584135ad8aecfa8edbb2c3b69e91880db468"
+    },
+    "versions": {
+      "off": {},
+      "on": {
+        "party": "9e75738460c584ef72039ac83eb3cb8a79df1356825c4b5faa848cfd281057ec",
+        "revision_link": "962d6351f63247d2482c586d05bb83f22cf6822a62ff373044330364ace9fa1b"
+      }
+    }
+  },
+  "stages": {
+    "counts": {
+      "party_recovery": 3,
+      "party_recovery_written": 3
+    },
+    "trials": [
+      {
+        "actions": {
+          "party_recovery": 1
+        },
+        "attempts": 1,
+        "case_id": "va-mem-01-b",
+        "repeat": 1,
+        "success": true
+      },
+      {
+        "actions": {
+          "party_recovery": 1
+        },
+        "attempts": 1,
+        "case_id": "va-mem-01-b",
+        "repeat": 2,
+        "success": true
+      },
+      {
+        "actions": {
+          "party_recovery": 1
+        },
+        "attempts": 1,
+        "case_id": "va-mem-01-b",
+        "repeat": 3,
+        "success": true
+      }
+    ]
+  }
+}

@@ -135,3 +135,21 @@ def test_matching_preflight_required_for_each_action() -> None:
         dict(ev="tool_end"),
     ):
         assert not _eligible([check, other, write], write)
+
+
+def test_preflight_warns_before_paying_for_a_single_source() -> None:
+    from eval.evolve.revision_link import development_preflight
+
+    assert development_preflight(LINK.ids) == {
+        "cases": 3,
+        "source_journeys": 3,
+        "prefilled_request": 2,
+        "possible_sources": {"party": 1, "revision_link": 1, "either": 1},
+        "insufficient_source_coverage": True,
+    }
+    assert not development_preflight(QUARTET.ids)["insufficient_source_coverage"]
+    variants = development_preflight((LINK.ids[0], QUARTET.ids[0]))
+    assert variants["source_journeys"] == 1 and variants["insufficient_source_coverage"]
+    for cases in ((), ("unregistered",), (LINK.ids[0], LINK.ids[0])):
+        with pytest.raises(ValueError):
+            development_preflight(cases)
