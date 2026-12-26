@@ -23,15 +23,15 @@ from scripts.live.historical_pair import OUTPUT, compare_registration, freeze
 type Row = dict[str, Any]
 
 
-def summarize(rows: list[Row], field: str) -> Row:
+def summarize(rows: list[Row], field: str, labels: tuple[str, str] = ARMS) -> Row:
     # 同一任务的三次重复不可当成三个独立用户。按旅程聚类。
-    bits: dict[str, dict[str, list[int]]] = {k: {} for k in ARMS}
+    bits: dict[str, dict[str, list[int]]] = {k: {} for k in labels}
     for row in rows:
         bits[row["arm"]].setdefault(row["case_id"], []).append(int(row[field]))
     result: Row = {}
     for key, minimum in (("pass_at_3", 1), ("pass_power_3", 3), ("single", None)):
         trials: dict[str, list[Trial]] = {}
-        for arm in ARMS:
+        for arm in labels:
             records: list[Trial] = []
             for cid, sequence in bits[arm].items():
                 if len(sequence) != 3:
@@ -39,7 +39,7 @@ def summarize(rows: list[Row], field: str) -> Row:
                 values = sequence if minimum is None else [int(sum(sequence) >= minimum)]
                 records.extend(Trial(cid, i, bool(v), v, cid) for i, v in enumerate(values, 1))
             trials[arm] = records
-        diff = compare(trials[ARMS[0]], trials[ARMS[1]], draws=10000)
+        diff = compare(trials[labels[0]], trials[labels[1]], draws=10000)
         result[key] = dict(
             counts={k: sum(t.passed for t in ts) for k, ts in trials.items()},
             denominator=diff.trials,
@@ -75,7 +75,7 @@ def bounds(rows: list[Row], field: str) -> Row:
     return result
 
 
-def interactions(rows: list[Row], log: Path, policy: str) -> Row:
+def interactions(rows: list[Row], log: Path, policy: str, *, target: str = ARMS[1]) -> Row:
     """按串行试次和轮次分别核对局改动作，不把下一轮补救记到本次重试。"""
     seen = 0
     workers: set[str] = set()
@@ -135,10 +135,10 @@ def interactions(rows: list[Row], log: Path, policy: str) -> Row:
             hit = accepted = False
             for trace in stages.values():
                 calls, attempts = stage_events(trace)
-                if row["arm"] == ARMS[1]:
+                if row["arm"] == target:
                     totals["stage_calls"] += len(calls)
                 for event in attempts:
-                    if row["arm"] != ARMS[1] or event["policy"] != policy[:16]:
+                    if row["arm"] != target or event["policy"] != policy[:16]:
                         raise ValueError("恢复策略串组或版本不符")
                     hit = True
                     totals["events"] += 1
@@ -155,14 +155,14 @@ def interactions(rows: list[Row], log: Path, policy: str) -> Row:
     return totals
 
 
-def field_failures(cases: list[V3Case], rows: list[Row]) -> Row:
+def field_failures(cases: list[V3Case], rows: list[Row], labels: tuple[str, ...] = ARMS) -> Row:
     # 同一字段可对应不同检查名。按题面绑定的实际字段归并，每试次每字段只算一次。
     fields = {
         c.case_id: {q.id: q.field for q in c.hard_checks if isinstance(q, RequestFieldCheck)}
         for c in cases
     }
     result: Row = {}
-    for arm in ARMS:
+    for arm in labels:
         affected: dict[str, list[str]] = defaultdict(list)
         for row in rows:
             if row["arm"] == arm:

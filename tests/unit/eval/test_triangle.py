@@ -3,6 +3,7 @@
 from collections import Counter
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -94,3 +95,38 @@ def test_missing_evidence_does_not_become_delivery() -> None:
     assert prioritize(rows, added) == rows
     assert replay(("register", "preserve"), "validation")["covered"] == 0
     assert replay(APPROVED, "validation")["covered"] == 3
+
+
+def test_three_arm_does_not_credit_the_control_for_historical_failures() -> None:
+    from eval.v3.business_report import ARMS as pilot
+    from scripts.live.triangle_report import three_way, waits
+    from tests.unit.eval.test_business_report import samples
+
+    rows = []
+    for r in samples():
+        if r["arm"] == pilot[0]:
+            rows.extend([dict(r, arm="legacy"), dict(r, arm="off")])
+        else:
+            rows.append(dict(r, arm="on"))
+    result = three_way(rows)
+    assert set(result["arms"]) == set(ARMS)
+    assert result["arms"]["on"]["pass_at_3"] == 1
+    assert result["arms"]["off"]["pass_at_3"] == 0.5
+    assert result["arms"]["legacy"]["pass_power_3"] == 0.5
+    assert set(result["outcomes"]["pilot-1"]) == set(ARMS)
+    pair = [r for r in rows if r["arm"] != "legacy"]
+    assert waits(pair, ("off", "on"), draws=80)["p95"]["seconds"] == 0.0
+    with pytest.raises(ValueError):
+        waits([r for r in pair if r["arm"] == "on"], ("off", "on"))
+
+
+def test_trace_cannot_credit_the_wrong_arm(tmp_path: Path) -> None:
+    from scripts.live.triangle_report import events
+
+    log = tmp_path / "trace.log"
+    log.write_text(
+        'TRACE {"ev":"worker_start","run":"a"}\n'
+        'TRACE {"ev":"visit_prioritized","run":"a"}\nTRIAL 1 off case 1 passed\n'
+    )
+    with pytest.raises(ValueError, match="恢复串组"):
+        events(log, [dict(arm="off", case_id="case", status="passed", repeat=1, success=True)], {})

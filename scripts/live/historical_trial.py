@@ -10,6 +10,7 @@ from typing import Any
 from backend.adapters.external_api import CAP_NAMES
 from backend.persistence.temporary import temporary_database
 from backend.providers.claude_agent.budget import HISTORY_BATCH, TRIANGLE_BATCH
+from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.live import phase2_checkout_root, runtime_budget
 from backend.providers.claude_agent.settings import load_runtime_settings
 from backend.tools.skill_config import SkillConfig
@@ -42,14 +43,22 @@ def main() -> None:
     if batch not in (TRIANGLE_BATCH, HISTORY_BATCH):
         raise ValueError("未登记对照批次")
     root = ROOT.parent / ("p336-paired" if three else "p335-paired")
+    if not root.is_dir():
+        raise ValueError("未登记试次")
+    # 父调度器意外退出后不能让续跑进程与尚未结算的旧 worker 重复消费同一位置。
+    with exclusive(root / "worker.lock"):
+        run_position(root, args.position, batch, three)
+
+
+def run_position(root: Path, position: int, batch: str, three: bool) -> None:
     manifest = json.loads((root / "manifest.json").read_bytes())
     cases = triangle.draw() if three else draw()
     sequence = triangle.schedule(cases) if three else schedule(cases)
     revisions = manifest["revisions"] if three else REVISIONS
     rows = (root / "trials.jsonl").read_bytes().splitlines()
     if (
-        args.position != len(rows)
-        or args.position >= len(sequence)
+        position != len(rows)
+        or position >= len(sequence)
         or manifest["schedule"] != [list(x) for x in sequence]
         or manifest["protocol"] != batch
         or three
@@ -59,7 +68,7 @@ def main() -> None:
         or any(os.environ.get(k) != "0" for k in CAP_NAMES.values())
     ):
         raise ValueError("未获调度的试次或非零供应商额度")
-    arm, cid, n = sequence[args.position]
+    arm, cid, n = sequence[position]
     if git_sha() != revisions[arm] or ROOT.name != manifest["paths"][arm]:
         raise ValueError("历史版本错误")
     settings = load_runtime_settings(os.environ)
@@ -129,7 +138,7 @@ def main() -> None:
                     os.fsync(handle.fileno())
                 print(
                     "TRIAL",
-                    args.position + 1,
+                    position + 1,
                     arm,
                     cid,
                     n,

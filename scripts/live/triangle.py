@@ -33,7 +33,7 @@ from scripts.live.historical_snapshot import digest
 
 OUTPUT = ROOT / ".cache/p336-paired"
 PATHS = {"legacy": "p336-legacy", "off": "p336-current", "on": "p336-current"}
-LEGACY_TREE = "a0c0f162fee5233f493960aaa91a8b658a068793f03c556b0e0cdd44bf7211fc"
+LEGACY_TREE = "63f7734480e0449ea05289cc4f8599022d46323419408a8d854aa318692eac3a"
 START = "233.01329948"
 STOP = "258"
 
