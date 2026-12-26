@@ -24,6 +24,7 @@ from backend.domain.rakuten_links import RAKUTEN_SEARCH_URL
 from backend.domain.tool_facts import argument_facts
 from backend.domain.travel_request import HOTEL_FIELD_LABELS
 from backend.tools.contracts import COMMITTED_NOTE, ToolDefinition, ToolExecutor, ToolResult
+from backend.tools.hotel_followup import AUTOMATIC, execute_followup
 from backend.trace_log import trace
 
 _CALLS: dict[UUID, int] = {}  # 仅用于TRACE的调用序号，按run计数
@@ -274,6 +275,19 @@ async def execute_observed(
         "draft_id"
     ) in _AUTO_SHOWN.get(context.run_id, ())
     if (
+        safe_name == "present_travel_result"
+        and arguments.get("component") == "hotel_comparison"
+        and not result.code
+        and not result.empty
+        and result.evidence_ids
+    ):
+        panel = f"hotel:{arguments.get('expected_revision')}:" + ",".join(result.evidence_ids)
+        already_shown = panel in _AUTO_SHOWN.get(context.run_id, ())
+        if AUTOMATIC.get() is not None:
+            if len(_AUTO_SHOWN) > 256:
+                _AUTO_SHOWN.clear()
+            _AUTO_SHOWN.setdefault(context.run_id, set()).add(panel)
+    if (
         safe_name in {"present_travel_result", "present_form"}
         and result.code is None
         and not already_shown
@@ -297,6 +311,7 @@ async def execute_observed(
             or (
                 safe_name == "present_travel_result"
                 and arguments.get("component") == "hotel_comparison"
+                and AUTOMATIC.get() is None
                 and result.code is not None
             )
         )
@@ -313,6 +328,8 @@ async def execute_observed(
                 commerce_receipt=result.commerce_receipt,
             )
         )
+    if safe_name == "search_hotel_offers" and result.hotel_followup is not None:
+        return await execute_followup(executor, context, result, emit)
     shown = await auto_present(executor, context, safe_name, result)
     if shown is not None and isinstance(updated := shown.data.get("validation"), dict):
         feedback = {"status": updated["status"]} if COMMITTED_NOTE in result.warnings else updated

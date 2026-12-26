@@ -1,0 +1,49 @@
+{
+  "assertions": 757,
+  "by_group": {
+    "change": {
+      "passed": 22,
+      "source_tasks": 22
+    },
+    "clarify": {
+      "passed": 24,
+      "source_tasks": 24
+    },
+    "edit": {
+      "passed": 19,
+      "source_tasks": 22
+    },
+    "fault": {
+      "passed": 15,
+      "source_tasks": 15
+    },
+    "hotel": {
+      "passed": 26,
+      "source_tasks": 27
+    },
+    "long": {
+      "passed": 22,
+      "source_tasks": 22
+    },
+    "memory": {
+      "passed": 12,
+      "source_tasks": 12
+    },
+    "plan": {
+      "passed": 35,
+      "source_tasks": 35
+    },
+    "safety": {
+      "passed": 11,
+      "source_tasks": 11
+    },
+    "weather": {
+      "passed": 15,
+      "source_tasks": 15
+    }
+  },
+  "passed": 201,
+  "scope": "offline_component_probes",
+  "source_tasks": 205,
+  "split": "3e28c790bee89d8314a04c44411cd58f60467aed18ae5a9adfac4db344b3acf6"
+}

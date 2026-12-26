@@ -1,0 +1,337 @@
+{
+  "scope": "synthetic_patch_and_ranking_replay",
+  "historical_failed_checks": 17,
+  "search": [
+    {
+      "evaluated": 25,
+      "vetoed": 0,
+      "selected": {
+        "rules": [
+          [
+            "delete",
+            "retain"
+          ]
+        ],
+        "rank": false
+      },
+      "won": 4,
+      "lost": 0
+    },
+    {
+      "evaluated": 19,
+      "vetoed": 0,
+      "selected": {
+        "rules": [
+          [
+            "echo",
+            "withdraw"
+          ],
+          [
+            "delete",
+            "retain"
+          ]
+        ],
+        "rank": false
+      },
+      "won": 4,
+      "lost": 0
+    },
+    {
+      "evaluated": 10,
+      "vetoed": 0,
+      "selected": {
+        "rules": [
+          [
+            "named",
+            "register"
+          ],
+          [
+            "echo",
+            "withdraw"
+          ],
+          [
+            "delete",
+            "retain"
+          ]
+        ],
+        "rank": false
+      },
+      "won": 0,
+      "lost": 0
+    },
+    {
+      "evaluated": 10,
+      "vetoed": 0,
+      "selected": {
+        "rules": [
+          [
+            "named",
+            "register"
+          ],
+          [
+            "echo",
+            "withdraw"
+          ],
+          [
+            "delete",
+            "retain"
+          ]
+        ],
+        "rank": true
+      },
+      "won": 4,
+      "lost": 0
+    },
+    {
+      "evaluated": 5,
+      "vetoed": 0,
+      "selected": {
+        "rules": [
+          [
+            "pace",
+            "isolate"
+          ],
+          [
+            "named",
+            "register"
+          ],
+          [
+            "echo",
+            "withdraw"
+          ],
+          [
+            "delete",
+            "retain"
+          ]
+        ],
+        "rank": true
+      },
+      "won": 4,
+      "lost": 0
+    },
+    {
+      "evaluated": 0,
+      "vetoed": 0,
+      "selected": {
+        "rules": [
+          [
+            "pace",
+            "isolate"
+          ],
+          [
+            "named",
+            "register"
+          ],
+          [
+            "echo",
+            "withdraw"
+          ],
+          [
+            "delete",
+            "retain"
+          ]
+        ],
+        "rank": true
+      },
+      "won": 0,
+      "lost": 0
+    }
+  ],
+  "screening": [
+    {
+      "evaluated": 10,
+      "vetoed": 4,
+      "selected": {
+        "rules": [
+          [
+            "deferred",
+            "stop"
+          ],
+          [
+            "pace",
+            "isolate"
+          ],
+          [
+            "named",
+            "register"
+          ],
+          [
+            "echo",
+            "withdraw"
+          ],
+          [
+            "delete",
+            "retain"
+          ]
+        ],
+        "rank": true
+      },
+      "won": 4,
+      "lost": 0
+    },
+    {
+      "evaluated": 0,
+      "vetoed": 0,
+      "selected": {
+        "rules": [
+          [
+            "deferred",
+            "stop"
+          ],
+          [
+            "pace",
+            "isolate"
+          ],
+          [
+            "named",
+            "register"
+          ],
+          [
+            "echo",
+            "withdraw"
+          ],
+          [
+            "delete",
+            "retain"
+          ]
+        ],
+        "rank": true
+      },
+      "won": 0,
+      "lost": 0
+    }
+  ],
+  "groups": {
+    "reflection": {
+      "sources_with_visit": 4,
+      "prefixes": {
+        "background": 215,
+        "cancel": 4,
+        "conditional": 4,
+        "defer": 4,
+        "echo": 4,
+        "hotel": 4,
+        "negated": 4,
+        "omission": 4,
+        "pace": 4,
+        "quoted": 4
+      },
+      "probes": 36,
+      "off": {
+        "probes_passed": 20,
+        "failed_by_kind": {
+          "echo": 4,
+          "hotel": 4,
+          "omission": 4,
+          "pace": 4
+        },
+        "rescued_vs_fixed": 4,
+        "lost_vs_fixed": 4
+      },
+      "fixed": {
+        "probes_passed": 20,
+        "failed_by_kind": {
+          "defer": 4,
+          "echo": 4,
+          "hotel": 4,
+          "pace": 4
+        },
+        "rescued_vs_fixed": 0,
+        "lost_vs_fixed": 0
+      },
+      "search": {
+        "probes_passed": 32,
+        "failed_by_kind": {
+          "defer": 4
+        },
+        "rescued_vs_fixed": 12,
+        "lost_vs_fixed": 0
+      },
+      "screened": {
+        "probes_passed": 36,
+        "failed_by_kind": {},
+        "rescued_vs_fixed": 16,
+        "lost_vs_fixed": 0
+      }
+    },
+    "validation": {
+      "sources_with_visit": 3,
+      "prefixes": {
+        "background": 211,
+        "cancel": 3,
+        "conditional": 3,
+        "defer": 3,
+        "echo": 3,
+        "hotel": 3,
+        "negated": 3,
+        "omission": 3,
+        "pace": 3,
+        "quoted": 3
+      },
+      "probes": 27,
+      "off": {
+        "probes_passed": 15,
+        "failed_by_kind": {
+          "echo": 3,
+          "hotel": 3,
+          "omission": 3,
+          "pace": 3
+        },
+        "rescued_vs_fixed": 3,
+        "lost_vs_fixed": 3
+      },
+      "fixed": {
+        "probes_passed": 15,
+        "failed_by_kind": {
+          "defer": 3,
+          "echo": 3,
+          "hotel": 3,
+          "pace": 3
+        },
+        "rescued_vs_fixed": 0,
+        "lost_vs_fixed": 0
+      },
+      "search": {
+        "probes_passed": 24,
+        "failed_by_kind": {
+          "defer": 3
+        },
+        "rescued_vs_fixed": 9,
+        "lost_vs_fixed": 0
+      },
+      "screened": {
+        "probes_passed": 27,
+        "failed_by_kind": {},
+        "rescued_vs_fixed": 12,
+        "lost_vs_fixed": 0
+      }
+    }
+  },
+  "selected": {
+    "rules": [
+      [
+        "deferred",
+        "stop"
+      ],
+      [
+        "pace",
+        "isolate"
+      ],
+      [
+        "named",
+        "register"
+      ],
+      [
+        "echo",
+        "withdraw"
+      ],
+      [
+        "delete",
+        "retain"
+      ]
+    ],
+    "rank": true
+  },
+  "fallback": false,
+  "approved_for_production": false
+}

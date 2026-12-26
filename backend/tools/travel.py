@@ -40,6 +40,7 @@ from backend.domain.travel_request import (
     ConversationRequestPatch,
     lodging_budget_relation,
 )
+from backend.domain.visit_clause import recover_clause
 from backend.domain.visit_policy import recover as recover_visits
 from backend.services.bookings import BookingService
 from backend.services.catalog import CatalogResult, CatalogService
@@ -51,6 +52,7 @@ from backend.services.hotels import HotelService, cards
 from backend.services.planning import PlanningService, ValidatedProposal
 from backend.services.plans import PlanInput, PlanService
 from backend.services.travel import TravelService, require_revision
+from backend.tools import hotel_followup
 from backend.tools.contracts import (
     CONCURRENT_READS,
     PRESENTATION_RESULT_LIMIT,
@@ -62,6 +64,7 @@ from backend.tools.contracts import (
     validation_paths,
     with_repair_rounds,
 )
+from backend.tools.dispatch import PENDING
 from backend.tools.edit_recovery import RECOVERABLE, repair_edit
 from backend.tools.execution import AUTO_PRESENTATION
 from backend.tools.fencing import fence
@@ -987,6 +990,27 @@ class TravelToolExecutor:
                     await self.travel.complete_conversation_task(
                         context, "hotel_comparison", parsed.expected_revision
                     )
+            dispatch = self.skill_config.dispatch
+            if (
+                dispatch
+                and isinstance(parsed, HotelSearchInput)
+                and result.code is None
+                and not result.empty
+                and self.calls == 1
+                and await self.travel.confirmed_hotel_search(context, parsed.expected_revision)
+            ):
+                followup = hotel_followup.plan(
+                    dispatch.display,
+                    context,
+                    arguments,
+                    result,
+                    await self.travel.business_context(context),
+                    confirmed=True,
+                    first=self.calls == 1,
+                    version=self.skill_config.versions()["dispatch"][:16],
+                )
+                if followup:
+                    result = replace(result, hotel_followup=followup)
             if self.lookup_gate is not None:
                 self.lookup_gate.after(context, name, arguments, result)
             return result
@@ -1080,6 +1104,13 @@ class TravelToolExecutor:
             return ToolResult({"component": "choice", **card.model_dump(mode="json")})
         if isinstance(parsed, ConversationStateInput):
             flow = await self.travel.update_conversation_state(context, parsed)
+            if self.skill_config.dispatch and flow.get("trip_ask_card") == "pending":
+                flow["message"] = PENDING
+                trace(
+                    "form_reminder",
+                    context.run_id,
+                    policy=self.skill_config.versions()["dispatch"][:16],
+                )
             return ToolResult(flow, segmented=flow.pop("segmented", False) is True)
         if isinstance(parsed, SelectHotelInput):
             outcome = await HotelSelectionService(self.travel).from_chat(
@@ -1303,6 +1334,20 @@ class TravelToolExecutor:
                     self.travel.travel_today(),
                     self.skill_config.visit_program,
                 )
+                if parsed is before_visit and self.skill_config.dispatch:
+                    parsed, labels = recover_clause(
+                        parsed,
+                        text,
+                        current_request,
+                        self.travel.travel_today(),
+                        self.skill_config.dispatch.clause,
+                    )
+                    if labels:
+                        trace(
+                            "clause_recovery",
+                            context.run_id,
+                            policy=self.skill_config.versions()["dispatch"][:16],
+                        )
                 visit_action = parsed != before_visit
             elif "register" in self.skill_config.visit_steps:
                 parsed, labels = register(parsed, text, current_request, self.travel.travel_today())
@@ -1477,6 +1522,8 @@ class TravelToolExecutor:
                 for (revision, day), pool in self.hotel_candidates.items()
                 if revision == parsed.expected_revision
             }
+            if self.skill_config.dispatch:
+                hotel_followup.require_pool(context, parsed.expected_revision, pools)
             known = {key for p in pools.values() for pair in p.quotes.items() for key in pair}
             if set(parsed.offer_ids) <= known:
                 # 本轮普通推荐即使模型只抄了部分ID，也用服务端完整候选。点名/数量由原话裁定。

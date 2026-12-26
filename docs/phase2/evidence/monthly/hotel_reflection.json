@@ -1,0 +1,45 @@
+{
+  "scope": "reflection_only",
+  "journeys": [
+    {
+      "manual": {
+        "matching_panels": 0,
+        "empty_panels": 0,
+        "diverging_steps": 0,
+        "historical_gap_ms_p50": null
+      },
+      "first": {
+        "matching_panels": 2,
+        "empty_panels": 0,
+        "diverging_steps": 0,
+        "historical_gap_ms_p50": 2694.5
+      },
+      "full": {
+        "matching_panels": 2,
+        "empty_panels": 0,
+        "diverging_steps": 0,
+        "historical_gap_ms_p50": 2694.5
+      }
+    },
+    {
+      "manual": {
+        "matching_panels": 0,
+        "empty_panels": 0,
+        "diverging_steps": 0,
+        "historical_gap_ms_p50": null
+      },
+      "first": {
+        "matching_panels": 1,
+        "empty_panels": 0,
+        "diverging_steps": 0,
+        "historical_gap_ms_p50": 2644
+      },
+      "full": {
+        "matching_panels": 2,
+        "empty_panels": 0,
+        "diverging_steps": 0,
+        "historical_gap_ms_p50": 2583.5
+      }
+    }
+  ]
+}

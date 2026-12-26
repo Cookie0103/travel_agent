@@ -239,6 +239,19 @@ async def run(payload: dict[str, object], cli: Path) -> dict[str, object]:
                     context, after_update=skills.pause_after_update, reminder=skills.pause_reminder
                 )
             system = skill_placement_prompt(skills, rounds) + calendar + executor.guidance()
+            if skills.dispatch:
+                if executor.receipt_run == context:
+                    from backend.tools.dispatch import RECEIPT
+
+                    definitions = ()
+                    system += "\n" + RECEIPT
+                else:
+                    system += (
+                        "\n只处理本轮和仍获授权的待办。用户只选酒店不代表要求规划。"
+                        "酒店工具回执带 presented 表示已经展示，直接等待选择，无需再展示。"
+                        "出行信息已齐且待办允许搜索时直接查询。请用一两句说明已展示的结果和下一步，"
+                        "勿复述整张表或行程。未完成的要求和风险必须明确说明。"
+                    )
             if skills.variant == "no_skills":
                 system = "\n".join(
                     line

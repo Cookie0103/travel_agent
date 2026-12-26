@@ -23,6 +23,7 @@ PHASE2_CNY_LIMIT = Decimal("215")
 HISTORY_BATCH = "history36-4a432d0-e0bee5e"
 TRIANGLE_BATCH = "triangle18-373df69-v1"
 MONTHLY_BATCH = "monthly12-373df69-v1"
+FOLLOWUP_BATCH = "monthly12-373df69-handoff-v1"
 
 
 def phase2_limits() -> tuple[Decimal, Decimal]:
@@ -36,6 +37,11 @@ def phase2_limits() -> tuple[Decimal, Decimal]:
         and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == "263"
     ):
         return Decimal("259"), Decimal("263")
+    if (
+        os.environ.get("TRAVEL_HISTORY_BATCH") == FOLLOWUP_BATCH
+        and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == "273"
+    ):
+        return Decimal("269"), Decimal("273")
     return PHASE2_REVIEW_AT, PHASE2_CNY_LIMIT
 
 

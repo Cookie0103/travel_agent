@@ -134,7 +134,7 @@ One agent in a standard tool loop, with no intent router. Three chains are kept 
 
 ## Evaluation
 
-We use 201 multi-turn tasks to develop and screen agent policies. A separate bank of 305 end-to-end tasks tests delivery. Each sampled task runs three times per version with a live model and simulated suppliers. Checks compare the saved state and tool receipts with the user's constraints.
+We use 201 multi-turn tasks to develop and screen agent policies. The separate 305-task suite contains 205 local regression cases and 100 end-to-end journeys. Each sampled end-to-end task runs three times per version with a live model and simulated suppliers. Checks compare the saved state and tool receipts with the user's constraints.
 
 [Actual sample and pass@3 / pass^3](docs/phase2/final-results.md) · [Run the evaluation](eval/README.md) · [Experiment history](docs/phase2/experiment-history.md)
 

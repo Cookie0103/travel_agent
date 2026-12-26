@@ -12,6 +12,7 @@ from backend.domain.tool_facts import SkillUse
 
 if TYPE_CHECKING:
     from backend.services.planning import ValidatedProposal
+    from backend.tools.hotel_followup import Followup
 
 
 RESULT_LIMIT = 8000
@@ -86,6 +87,7 @@ class ToolResult:
             payload["data"] = self.model_data
         return payload
 
+    hotel_followup: "Followup | None" = None  # 仅服务端可创建，绝不发送给模型
     staged_validation: "ValidatedProposal | None" = None  # 仅随暂存回执交给同次自动展示
 
     def payload(self, *, include_skills: bool = True) -> dict[str, object]:

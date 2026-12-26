@@ -186,6 +186,80 @@ class TravelService:
             run = await runs.owned(db, context.user_id, context.run_id)
         return (run.user_text or "") if run else ""
 
+    async def current_pick_text(self, context: RunContext, revision: int) -> str:
+        """仅本轮、同会话、同条件下，已经核对过完整选择的用户原话。"""
+        async with transaction(self.database) as db:
+            run = await runs.owned(db, context.user_id, context.run_id)
+            row = await travel.read_request(db, context)
+            if (
+                not run
+                or run.status != "running"
+                or run.session_id != context.session_id
+                or not row
+                or row.revision != revision
+                or not conversation.selected_hotel_stays(row, context, revision)
+            ):
+                return ""
+            return run.user_text or ""
+
+    async def confirmed_hotel_search(self, context: RunContext, revision: int) -> bool:
+        """仅接受本轮真实提交的合并卡。文字确认、旧卡或带补充指令均交回模型。"""
+        from backend.domain.choices import ChoiceForm
+        from backend.services.choices import trip_ask_prompt
+
+        async with transaction(self.database) as db:
+            run = await runs.owned(db, context.user_id, context.run_id)
+            if not run or run.session_id != context.session_id or run.status != "running":
+                return False
+            row = await travel.read_request(db, context)
+            if not row or row.revision != revision:
+                return False
+            card = await db.scalar(
+                select(ChoiceCardRow).where(
+                    ChoiceCardRow.session_id == context.session_id,
+                    ChoiceCardRow.answered_run_id == context.run_id,
+                    ChoiceCardRow.source_run_id != context.run_id,
+                    ChoiceCardRow.kind == "form",
+                    ChoiceCardRow.content["purpose"].astext == "trip_ask",
+                    ChoiceCardRow.answered_option_id == "confirm",
+                )
+            )
+            if (
+                not card
+                or card.content.get("superseded")
+                or revision - card.expected_revision not in (0, 1)
+                or not run.user_text
+            ):
+                return False
+            try:
+                form = ChoiceForm.model_validate(card.content.get("form"))
+            except ValidationError:
+                return False
+            if form.purpose != "trip_ask" or any(g.text for g in form.groups):
+                return False
+            answers = {g.key: g.selected for g in form.groups if g.selected}
+            # 以实际提交的选项重建服务端回执，拒绝模型 confirm_details 造成的同名状态。
+            receipt = trip_ask_prompt(form, answers)
+            if run.prompt != run.user_text + "\n" + receipt:
+                return False
+            if any(g.key == "children" for g in form.groups) and "children" not in answers:
+                return False
+            text = run.user_text.strip()
+            if text.rstrip("。！!") in {
+                "确定",
+                "确认",
+                "确认并继续",
+                "确认出行信息",
+                "好的，按这个选",
+            }:
+                return True
+            # 页面提交时会把已选标签合成一条消息。不允许附带额外用户指令。
+            return (
+                text.startswith("确认：")
+                and text.endswith("。")
+                and receipt.startswith(f"用户已在合并卡确认出行信息（{text[3:-1]}）。")
+            )
+
     async def get_request_view(self, context: RunContext) -> RequestView:
         async with transaction(self.database) as db:
             row = await travel.read_request(db, context)

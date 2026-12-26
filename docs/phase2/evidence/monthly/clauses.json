@@ -1,0 +1,132 @@
+{
+  "scope": "synthetic_missing_patch_only",
+  "ablation": [
+    {
+      "policy": {
+        "hours": false,
+        "insist": false,
+        "certain": false
+      },
+      "observations": 263,
+      "already_registered": 4,
+      "negative": 243,
+      "recovered": 0,
+      "wrong": 0,
+      "missed": 16
+    },
+    {
+      "policy": {
+        "hours": false,
+        "insist": false,
+        "certain": true
+      },
+      "observations": 263,
+      "already_registered": 4,
+      "negative": 243,
+      "recovered": 4,
+      "wrong": 0,
+      "missed": 12
+    },
+    {
+      "policy": {
+        "hours": false,
+        "insist": true,
+        "certain": false
+      },
+      "observations": 263,
+      "already_registered": 4,
+      "negative": 243,
+      "recovered": 4,
+      "wrong": 0,
+      "missed": 12
+    },
+    {
+      "policy": {
+        "hours": false,
+        "insist": true,
+        "certain": true
+      },
+      "observations": 263,
+      "already_registered": 4,
+      "negative": 243,
+      "recovered": 8,
+      "wrong": 0,
+      "missed": 8
+    },
+    {
+      "policy": {
+        "hours": true,
+        "insist": false,
+        "certain": false
+      },
+      "observations": 263,
+      "already_registered": 4,
+      "negative": 243,
+      "recovered": 2,
+      "wrong": 0,
+      "missed": 14
+    },
+    {
+      "policy": {
+        "hours": true,
+        "insist": false,
+        "certain": true
+      },
+      "observations": 263,
+      "already_registered": 4,
+      "negative": 243,
+      "recovered": 6,
+      "wrong": 0,
+      "missed": 10
+    },
+    {
+      "policy": {
+        "hours": true,
+        "insist": true,
+        "certain": false
+      },
+      "observations": 263,
+      "already_registered": 4,
+      "negative": 243,
+      "recovered": 10,
+      "wrong": 0,
+      "missed": 6
+    },
+    {
+      "policy": {
+        "hours": true,
+        "insist": true,
+        "certain": true
+      },
+      "observations": 263,
+      "already_registered": 4,
+      "negative": 243,
+      "recovered": 14,
+      "wrong": 0,
+      "missed": 2
+    }
+  ],
+  "validation": {
+    "observations": 247,
+    "already_registered": 6,
+    "negative": 232,
+    "recovered": 9,
+    "wrong": 0,
+    "missed": 0
+  },
+  "unguarded_split_validation": {
+    "observations": 247,
+    "already_registered": 6,
+    "negative": 232,
+    "recovered": 9,
+    "wrong": 15,
+    "missed": 0
+  },
+  "selected": {
+    "hours": true,
+    "insist": true,
+    "certain": true
+  },
+  "fallback": false,
+  "approved_for_production": false
+}

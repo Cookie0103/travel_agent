@@ -1,5 +1,6 @@
 """三版复核。只读专用工作树、账本与真实模型回执，输出脱敏的配对统计。"""
 
+import argparse
 import json
 import random
 from collections import Counter, defaultdict
@@ -13,10 +14,10 @@ from eval.core.report import distribution
 from eval.v3.business_report import failed_checks, load_rows, paired, read_traces
 from eval.v3.business_suite import file_hash
 from eval.v3.cases import ROOT
-from eval.v3.triangle import ARMS, draw
+from eval.v3.triangle import ARMS
 from scripts.live.historical_incident import verify_costs
 from scripts.live.historical_report import field_failures, interactions, summarize
-from scripts.live.triangle import OUTPUT, START, freeze, review
+from scripts.live.triangle import BASE, Batch, add_batch, freeze, review
 
 type Row = dict[str, Any]
 
@@ -60,6 +61,12 @@ def events(path: Path, rows: list[Row], versions: dict[str, str]) -> Row:
         "visit_registration": "visits",
         "party_recovery": "party",
         "visit_prioritized": "visits",
+        "visit_correction": "visits",
+        "lookup_stopped": "lookup",
+        "clause_recovery": "dispatch",
+        "receipt_only": "dispatch",
+        "followup_shown": "dispatch",
+        "form_reminder": "dispatch",
     }
     with path.open(encoding="utf-8") as src:
         for line in src:
@@ -88,6 +95,11 @@ def events(path: Path, rows: list[Row], versions: dict[str, str]) -> Row:
                         repeat=r["repeat"],
                         success=r["success"],
                         attempts=len(pending),
+                        **(
+                            {"actions": dict(Counter(e["ev"] for e in pending))}
+                            if "dispatch" in versions
+                            else {}
+                        ),
                     )
                 )
             for e in pending:
@@ -141,17 +153,18 @@ def three_way(rows: list[Row]) -> Row:
     return combined
 
 
-def audit(directory: Path, budget: Budget) -> Row:
+def audit(directory: Path, budget: Budget, *, batch: Batch = BASE) -> Row:
+    pilot = batch != BASE
     manifest = json.loads((directory / "manifest.json").read_bytes())
     start = manifest.pop("ledger")
-    expected = freeze()
+    expected = freeze(batch=batch)
     expected["checkout"] = manifest["checkout"]
     rows = load_rows(directory)
-    if expected != manifest or start[1] != START:
+    if expected != manifest or start[1] != batch.start:
         raise ValueError("登记与冻结版本不同")
-    review(rows, start)
-    cases = draw()
-    log = directory.parent / "p336-live.log"
+    review(rows, start, batch=batch)
+    cases = batch.cases()
+    log = directory.parent / batch.output.name.replace("-paired", "-live.log")
     versions = manifest["versions"]["on"]
     result = three_way(rows)
     if result.get("interaction_version") != manifest["interaction_version"]:
@@ -171,7 +184,7 @@ def audit(directory: Path, budget: Budget) -> Row:
             "profile",
         )
     }
-    return dict(
+    output = dict(
         **result,
         **proof,
         ledger_requests=sum(r["requests"] for r in rows),
@@ -181,7 +194,9 @@ def audit(directory: Path, budget: Budget) -> Row:
         trials_sha256=file_hash(directory / "trials.jsonl"),
         historical=compare_groups(rows, "legacy"),
         incremental=compare_groups(rows, "off"),
-        segments={
+        segments={}
+        if pilot
+        else {
             name: three_way([x for x in rows if (x["case_id"] in broad) == flag])["arms"]
             for name, flag in (("broad", True), ("enriched", False))
         },
@@ -219,8 +234,36 @@ def audit(directory: Path, budget: Budget) -> Row:
         ],
     )
 
+    if pilot:
+        from eval.v3.harness_audit import assessment
+
+        output["split"] = manifest["split"]
+        output["assessment"] = assessment(rows, cases, output)
+        if "dispatch" in versions:
+            # 敏感性分析按整个旅程排除，所有组同步。它不改变预注册分母和验收。
+            stages = output["stages"]
+            excluded = {t["case_id"] for t in stages["trials"] if t["actions"].get("receipt_only")}
+            other = [r for r in rows if r["case_id"] not in excluded]
+            output["receipt_sensitivity"] = dict(
+                excluded_journeys=sorted(excluded),
+                remaining=len(cases) - len(excluded),
+                arms=three_way(other)["arms"] if other else {},
+            )
+            if not stages["trials"]:
+                output["assessment"]["eligible_for_confirmation"] = False
+        offset = start[0]
+        entries = budget.entries()
+        ids = [e.request_id for e in entries if e.kind == "attempt"]
+        request_ids = set(ids[offset : offset + output["ledger_requests"]])
+        if request_ids - {e.request_id for e in entries if e.kind == "settled"}:
+            raise ValueError("本批请求仍有预占未结算")
+    return output
+
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_batch(parser)
+    batch = parser.parse_args().batch
     root = phase2_checkout_root(ROOT) / ".cache"
     budget = Budget(
         root / "model-budget/phase2-deepseek.jsonl",
@@ -230,7 +273,11 @@ def main() -> None:
     )
     print(
         json.dumps(
-            audit(OUTPUT, budget), ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False
+            audit(batch.output, budget, batch=batch),
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+            allow_nan=False,
         )
     )
 

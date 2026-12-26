@@ -1,0 +1,25 @@
+{
+  "scope": "synthetic_injection_only",
+  "candidates": 9,
+  "rejected": 3,
+  "candidate": {
+    "report_gap": "probe",
+    "omit_query": "repeat"
+  },
+  "reflection": {
+    "total": 62,
+    "protected": 53,
+    "avoided": 9,
+    "regressions": 0
+  },
+  "validation": {
+    "total": 62,
+    "protected": 53,
+    "avoided": 9,
+    "regressions": 0
+  },
+  "approved_for_review": true,
+  "attempts": 199,
+  "fixed_executed": 5,
+  "candidate_executed": 1
+}

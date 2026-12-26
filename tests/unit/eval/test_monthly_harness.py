@@ -35,3 +35,39 @@ def test_pilot_locked_and_default_off() -> None:
     ):
         with pytest.raises(ValueError):
             policy.model_copy(update=bad).authorize(evaluation=True, dsn=DSN)
+
+
+def test_followup_registration_is_frozen_and_disjoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    from decimal import Decimal
+
+    from backend.providers.claude_agent.budget import phase2_limits
+    from backend.tools.hotel_followup import Program
+    from scripts.live.triangle import FOLLOWUP, PILOT, followup_policy
+
+    assert len(set(schedule(FOLLOWUP.cases()))) == 108
+    assert not {c.seed_id for c in FOLLOWUP.cases()} & {c.seed_id for c in PILOT.cases()}
+    monkeypatch.setenv("TRAVEL_HISTORY_BATCH", FOLLOWUP.protocol)
+    monkeypatch.setenv("TRAVEL_PHASE2_LEDGER_CAP_CNY", PILOT.cap)
+    assert phase2_limits() == (Decimal("210"), Decimal("215"))
+    monkeypatch.setenv("TRAVEL_PHASE2_LEDGER_CAP_CNY", FOLLOWUP.cap)
+    assert phase2_limits() == (Decimal("269"), Decimal("273"))
+    monkeypatch.setenv("TRAVEL_HISTORY_BATCH", PILOT.protocol)
+    assert phase2_limits() == (Decimal("210"), Decimal("215"))
+
+    policy = followup_policy()
+    assert policy.dispatch is not None
+    assert policy.model_copy(update={"dispatch": None}) == monthly_policy()
+    reloaded = SkillConfig.model_validate_json(policy.model_dump_json())
+    reloaded.authorize(evaluation=True, dsn=DSN)
+    with pytest.raises(ValueError):
+        reloaded.authorize(evaluation=False, dsn=DSN)
+    with pytest.raises(ValueError):
+        reloaded.authorize(evaluation=True, dsn="postgresql://127.0.0.1/travel_agent")
+    for bad in (
+        {"dispatch": policy.dispatch.model_copy(update={"display": Program("full")})},
+        {"visit_program": None},
+        {"lookup_program": None},
+        {"edit_recovery": None},
+    ):
+        with pytest.raises(ValueError):
+            policy.model_copy(update=bad).authorize(evaluation=True, dsn=DSN)

@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +12,7 @@ from dotenv import load_dotenv
 
 from backend.adapters.external_api import CAP_NAMES
 from backend.domain.commitments import APPROVED
-from backend.providers.claude_agent.budget import MONTHLY_BATCH, TRIANGLE_BATCH
+from backend.providers.claude_agent.budget import FOLLOWUP_BATCH, MONTHLY_BATCH, TRIANGLE_BATCH
 from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.live import phase2_checkout_root, runtime_budget
 from backend.providers.claude_agent.settings import load_runtime_settings
@@ -22,7 +23,7 @@ from eval.evolve.party import learn
 from eval.v3 import monthly
 from eval.v3.business_report import load_rows, review_ordered
 from eval.v3.business_suite import LOCK_SHA
-from eval.v3.cases import ROOT
+from eval.v3.cases import ROOT, V3Case
 from eval.v3.edit_observation import INTERACTION_VERSION
 from eval.v3.run import configure_profile
 from eval.v3.score import SCORING_VERSION
@@ -41,6 +42,55 @@ MONTHLY_OUTPUT = ROOT / ".cache/p337-paired"
 MONTHLY_PATHS = {"legacy": "p337-legacy", "off": "p337-current", "on": "p337-current"}
 MONTHLY_TREE = "48c154ba5ba94386a53dd1589a6721c249572afc597347ba7f82ea03a28ff098"
 MONTHLY_START = "234.83777000"
+
+
+@dataclass(frozen=True)
+class Batch:
+    protocol: str
+    output: Path
+    paths: dict[str, str]
+    tree: str
+    start: str
+    stop: str = STOP
+    cap: str = "263"
+
+    def cases(self) -> list[V3Case]:
+        if self.protocol == FOLLOWUP_BATCH:
+            return monthly.sample(24)[12:]
+        if self.protocol == MONTHLY_BATCH:
+            return monthly.sample(12)
+        return draw()
+
+
+BASE = Batch(TRIANGLE_BATCH, OUTPUT, PATHS, LEGACY_TREE, START)
+PILOT = Batch(MONTHLY_BATCH, MONTHLY_OUTPUT, MONTHLY_PATHS, MONTHLY_TREE, MONTHLY_START)
+FOLLOWUP = Batch(
+    FOLLOWUP_BATCH,
+    ROOT / ".cache/p338-paired",
+    {"legacy": "p338-legacy", "off": "p338-current", "on": "p338-current"},
+    "be4683b5f78fdee73ce4c5e28d317b705b070f372afb8cb5e967110cbdb881b7",
+    "246.89032040",
+    "268",
+    "273",
+)
+
+
+def add_batch(parser: argparse.ArgumentParser) -> None:
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--monthly", dest="batch", action="store_const", const=PILOT, default=BASE)
+    group.add_argument("--followup", dest="batch", action="store_const", const=FOLLOWUP)
+
+
+def followup_policy() -> SkillConfig:
+    from backend.tools.dispatch import Dispatch
+    from eval.evolve.hotel_followup import learn as display
+    from eval.evolve.visit_clause import learn as clause
+
+    skills = monthly_policy().model_copy(
+        update={"dispatch": Dispatch(clause=clause(), display=display())}
+    )
+    skills.authorize(evaluation=True, dsn="postgresql://127.0.0.1/travel_agent_eval_" + "0" * 32)
+    return skills
 
 
 def monthly_policy() -> SkillConfig:
@@ -74,30 +124,32 @@ def detached(root: Path) -> str:
 
     if root.is_symlink() or not (root / ".git").is_file() or git("branch", "--show-current"):
         raise ValueError("需要独立分离提交")
-    if root.name in (PATHS["on"], MONTHLY_PATHS["on"]) and git("status", "--porcelain"):
+    if root.name in (PATHS["on"], MONTHLY_PATHS["on"], FOLLOWUP.paths["on"]) and git(
+        "status", "--porcelain"
+    ):
         raise ValueError("现版候选树必须干净")
     return git("rev-parse", "HEAD")
 
 
-def freeze(*, pilot: bool = False) -> dict[str, Any]:
-    paths = MONTHLY_PATHS if pilot else PATHS
-    legacy_tree = MONTHLY_TREE if pilot else LEGACY_TREE
+def freeze(*, batch: Batch = BASE) -> dict[str, Any]:
+    pilot = batch != BASE
+    paths, legacy_tree = batch.paths, batch.tree
     old = OUTPUT.parent / paths["legacy"]
     new = OUTPUT.parent / paths["on"]
     if detached(old) != LEGACY or digest(old) != legacy_tree:
         raise ValueError("历史树与审核版不同")
     revision = detached(new)
     tree = digest(new)
-    skills = monthly_policy() if pilot else treatment()
+    skills = followup_policy() if batch == FOLLOWUP else monthly_policy() if pilot else treatment()
     if not pilot and (skills.party_actions != learn() or skills.visit_steps != select_program()):
         raise ValueError("离线搜索无法重建已审核组合")
     skills.authorize(evaluation=True, dsn="postgresql://127.0.0.1/travel_agent_eval_" + "0" * 32)
     return dict(
-        protocol=MONTHLY_BATCH if pilot else TRIANGLE_BATCH,
+        protocol=batch.protocol,
         seed=monthly.SEED if pilot else SEED,
         **({"split": monthly.SPLIT_SHA} if pilot else {}),
         suite=LOCK_SHA,
-        schedule=[list(x) for x in schedule(monthly.sample(12) if pilot else draw())],
+        schedule=[list(x) for x in schedule(batch.cases())],
         revisions=dict(legacy=LEGACY, off=revision, on=revision),
         paths=paths,
         trees=dict(legacy=legacy_tree, off=tree, on=tree),
@@ -107,15 +159,15 @@ def freeze(*, pilot: bool = False) -> dict[str, Any]:
         interaction_version=INTERACTION_VERSION,
         scoring_version=SCORING_VERSION,
         versions=dict(legacy={}, off={}, on=skills.versions()),
-        stop=STOP,
+        stop=batch.stop,
         repeat=3,
     )
 
 
 def review(
-    rows: list[dict[str, Any]], ledger: list[Any], *, partial: bool = False, pilot: bool = False
+    rows: list[dict[str, Any]], ledger: list[Any], *, partial: bool = False, batch: Batch = BASE
 ) -> None:
-    cases = monthly.sample(12) if pilot else draw()
+    cases = batch.cases()
     index = {c.case_id: c for c in cases}
     review_ordered(
         [(a, index[k], n) for a, k, n in schedule(cases)],
@@ -126,23 +178,22 @@ def review(
     )
 
 
-def execute(resume: bool, *, pilot: bool = False) -> None:
-    directory = MONTHLY_OUTPUT if pilot else OUTPUT
-    origin = MONTHLY_START if pilot else START
+def execute(resume: bool, *, batch: Batch = BASE) -> None:
+    directory, origin = batch.output, batch.start
     load_dotenv(ROOT / ".env", override=False)
     configure_profile("human")
     for k in CAP_NAMES.values():
         os.environ[k] = "0"
-    if os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY", "263") != "263":
+    if os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY", batch.cap) != batch.cap:
         raise ValueError("不能覆盖外部额度")
     os.environ.update(
-        TRAVEL_HISTORY_BATCH=MONTHLY_BATCH if pilot else TRIANGLE_BATCH,
-        TRAVEL_PHASE2_LEDGER_CAP_CNY="263",
+        TRAVEL_HISTORY_BATCH=batch.protocol,
+        TRAVEL_PHASE2_LEDGER_CAP_CNY=batch.cap,
     )
     budget = runtime_budget(ROOT, load_runtime_settings(os.environ), phase2=True)
     budget.check_authorization()
     count, amount = budget.totals()
-    expected = freeze(pilot=pilot)
+    expected = freeze(batch=batch)
     registration = directory / "manifest.json"
     rows: list[dict[str, Any]] = []
     if not budget.daily_limit() or digest(ROOT) != expected["trees"]["on"]:
@@ -153,7 +204,7 @@ def execute(resume: bool, *, pilot: bool = False) -> None:
         if manifest != expected or start[1] != origin:
             raise ValueError("登记版本变化")
         rows = load_rows(directory)
-        review(rows, start, partial=True, pilot=pilot)
+        review(rows, start, partial=True, batch=batch)
         verify_costs(rows, start, budget)
         if (
             count != start[0] + sum(r["requests"] for r in rows)
@@ -180,11 +231,11 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--live", action="store_true")
     group.add_argument("--resume", action="store_true")
-    parser.add_argument("--monthly", action="store_true")
+    add_batch(parser)
     args = parser.parse_args()
     refuse_live_under_pytest(True)
     with exclusive(phase2_checkout_root(ROOT) / ".cache/trip14/serial.lock"):
-        execute(args.resume, pilot=args.monthly)
+        execute(args.resume, batch=args.batch)
 
 
 if __name__ == "__main__":

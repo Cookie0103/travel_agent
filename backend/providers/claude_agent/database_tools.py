@@ -23,6 +23,7 @@ from backend.profile import current, planning_limits
 from backend.services.memory import MemoryService
 from backend.services.travel import TravelService
 from backend.tools.contracts import ToolResult
+from backend.tools.dispatch import PENDING, RECEIPT, receipt_only
 from backend.tools.search_progress import SearchProgress
 from backend.tools.stay_terms import StayTerms
 from backend.tools.travel import TravelToolExecutor
@@ -61,6 +62,7 @@ def state_prefix(state: dict[str, object]) -> str:
 
 
 class DatabaseTools:
+    receipt_run: RunContext | None = None
     _resolving = False
     _progress: SearchProgress | None = None
     _stream: RunContext | None = None
@@ -216,6 +218,8 @@ class DatabaseTools:
     async def _execute(
         self, context: RunContext, name: str, arguments: dict[str, object]
     ) -> ToolResult:
+        if self.receipt_run == context:
+            return ToolResult({}, code="blocked", suggestion=RECEIPT, detail=("receipt_only",))
         if self._resolving:
             return ToolResult({}, code="blocked", suggestion="请等待日期操作结果。")
         if (
@@ -310,6 +314,15 @@ class DatabaseTools:
                 asyncio.run_coroutine_threadsafe(self.travel.trip_ask(context), self.loop)
             )
             if card is not None:
+                if not created and self.executor.skill_config.dispatch:
+                    trace(
+                        "form_reminder",
+                        context.run_id,
+                        policy=self.executor.skill_config.versions()["dispatch"][:16],
+                    )
+                    return ToolResult(
+                        {}, code="validation", suggestion=PENDING, detail=("trip_details_required",)
+                    )
                 return ToolResult(
                     {"choice": card} if created else {},
                     code="validation",
@@ -382,6 +395,21 @@ class DatabaseTools:
         preferences = state["preferences"]
         assert isinstance(request, dict) and isinstance(request["revision"], int)
         assert isinstance(preferences, dict) and isinstance(preferences["revision"], int)
+        if self.executor.skill_config.dispatch and state.get("selected_hotel_stays"):
+            pick = await asyncio.wrap_future(
+                asyncio.run_coroutine_threadsafe(
+                    self.travel.current_pick_text(context, request["revision"]), self.loop
+                )
+            )
+            if receipt_only(state, pick):
+                if self.receipt_run != context:
+                    trace(
+                        "receipt_only",
+                        context.run_id,
+                        policy=self.executor.skill_config.versions()["dispatch"][:16],
+                    )
+                self.receipt_run = context
+                state["turn_scope"] = RECEIPT
         if not include_preferences:
             # 不修改持久偏好/条件或历史墓碑；只隔离本次上下文的当前长期偏好值。
             state.pop("preferences")
@@ -413,12 +441,16 @@ class DatabaseTools:
         )
 
     async def continuation_reason(self, context: RunContext, attempt: int) -> str | None:
-        if self._consultation == context or (
-            self._stream == context
-            and (
-                self._unverified
-                or self._catalog_only
-                or (self._progress is not None and self._progress.stalled)
+        if (
+            self.receipt_run == context
+            or self._consultation == context
+            or (
+                self._stream == context
+                and (
+                    self._unverified
+                    or self._catalog_only
+                    or (self._progress is not None and self._progress.stalled)
+                )
             )
         ):
             return None
