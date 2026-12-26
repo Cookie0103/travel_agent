@@ -94,3 +94,90 @@ def test_age_update_requires_a_full_party_in_the_database(postgres_url: URL) -> 
                 assert not result.warnings and old.revision + 1 == after.revision
 
     in_eval_db(postgres_url, exercise)
+
+
+def test_child_card_depends_on_when_the_hotel_goal_is_registered(postgres_url: URL) -> None:
+    """比较登记时点和登记前是否已知年龄。没有目标时不能代用户创建待办。"""
+    from datetime import date
+
+    from backend.domain.travel_request import RequestPatch
+    from backend.services.choices import ChoiceService
+    from backend.services.travel import TravelService
+    from tests.integration.travel.test_ask_and_select import choice_card, finish
+
+    async def exercise(b: DatabaseEvaluation) -> None:
+        travel = TravelService(b.travel.database, today=lambda: date(2026, 10, 24))
+        user = await b.sessions.create_demo_user(DemoLogin())
+        facts = "我们一家三口去大阪，孩子还小，12月18号起住两晚。"
+        ask = "请帮我比较几家酒店。"
+        # 对照延迟登记但未补年龄，区分“多了一轮”和“年龄已知”。
+        for early_goal, supplied in ((True, False), (False, False), (False, True)):
+            session = await b.sessions.new_session(user.user_id)
+            root = RunContext(user.user_id, session.session_id)
+            await travel.patch_request(
+                root,
+                RequestPatch.model_validate(
+                    {
+                        "expected_revision": 0,
+                        "set": {
+                            "city": "大阪",
+                            "adults": 2,
+                            "rooms": 1,
+                            "start_date": "2026-12-18",
+                            "end_date": "2026-12-20",
+                            "lodging_budget": {
+                                "amount": {"upper": "20000"},
+                                "basis": "per_room_night",
+                                "currency": "JPY",
+                            },
+                            "transport": "transit",
+                            "hard_constraints": ["节奏：慢节奏"],
+                        },
+                    }
+                ),
+            )
+            turn = await start_turn(travel, root, facts + (ask if early_goal else ""))
+            request = await travel.read_request(root)
+            assert request.hotel_requirements() == ("child_ages",)
+            if not early_goal:
+                assert await ChoiceService(travel).ensure_trip_ask(turn) == (None, False)
+                # 未登记任务，单独声明追问字段不应隐式创建酒店比较任务。
+                result = await TravelToolExecutor(travel).execute(
+                    turn,
+                    "update_conversation_state",
+                    {"expected_revision": request.revision, "awaiting_field": "child_ages"},
+                )
+                assert (
+                    result.code == "validation"
+                    and "conversation_question_unnecessary" in result.detail
+                )
+                context = (await travel.business_context(turn))["conversation"]
+                assert isinstance(context, dict) and not context["pending_tasks"]
+                assert await ChoiceService(travel).ensure_trip_ask(turn) == (None, False)
+                await finish(travel, turn)
+                if supplied:
+                    reply = await start_turn(travel, root, "孩子的年龄我补充一下：2岁。")
+                    age = await TravelToolExecutor(travel).execute(
+                        reply,
+                        "update_travel_request",
+                        {"expected_revision": request.revision, "set": {"child_ages": [2]}},
+                    )
+                    assert age.code is None
+                    await finish(travel, reply)
+                turn = await start_turn(travel, root, ask)
+                request = await travel.read_request(root)
+                assert request.child_ages == ((2,) if supplied else None)
+            # 在用户要求查酒店的轮次显式登记，测试工具和数据库，不模拟模型的识别效果。
+            view = await TravelToolExecutor(travel).execute(
+                turn,
+                "update_conversation_state",
+                {"expected_revision": request.revision, "goals": ["hotel_comparison"]},
+            )
+            assert view.code is None and view.data["trip_ask_card"] == "issued"
+            form = choice_card(view.data).form
+            assert form is not None
+            assert any(group.key == "children" for group in form.groups) == (not supplied)
+            assert (await travel.read_request(root)).child_ages == request.child_ages
+            await finish(travel, turn)
+
+    in_eval_db(postgres_url, exercise)
