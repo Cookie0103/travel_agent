@@ -17,9 +17,11 @@ from backend.domain.memory import (
     VALUE_LABELS,
     MemoryFactView,
     MemoryProposal,
+    allows_personal_proposal,
     compact_quote,
     normalize_quote,
     quote_source_valid,
+    refuses_memory,
 )
 from backend.domain.preferences import Preferences, PreferenceVersion
 from backend.persistence import memory, runs, sessions, travel
@@ -308,6 +310,22 @@ class MemoryService:
                             self.card(existing, previous, request.revision).model_dump(mode="json")
                         )
                         continue
+                if not allows_personal_proposal([t for t in sources if t is not None], operation):
+                    raise ServiceError(
+                        422, "validation", "长期偏好归属不明确或用户拒绝记录，不生成记忆提议"
+                    )
+                if extracted and operation.op != "INVALIDATE" and operation.scope == "long_term":
+                    # 后到的真实用户消息只能撤回旧提议，不能为旧轮增加证据。
+                    later = await db.scalars(
+                        select(TaskRunRow.user_text).where(
+                            TaskRunRow.user_id == run.user_id,
+                            TaskRunRow.session_id == run.session_id,
+                            TaskRunRow.created_at > run.created_at,
+                            TaskRunRow.user_text.is_not(None),
+                        )
+                    )
+                    if any(refuses_memory(text) for text in later if text):
+                        raise ServiceError(422, "validation", "用户已撤回，不生成记忆提议")
                 active = await memory.active(
                     db, context.user_id, context.session_id if operation.scope == "trip" else None
                 )

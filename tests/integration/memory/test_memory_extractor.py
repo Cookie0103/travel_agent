@@ -265,3 +265,87 @@ def test_memory_confirm_card_finishing_during_read_is_never_silently_lost(
             await service.close()
 
     runner.run(exercise())
+
+
+@pytest.mark.parametrize(
+    ("sources", "quote", "value", "permitted"),
+    [
+        (["同事一直喜欢泡温泉，我没有这爱好，别当作我的偏好。"], "一直喜欢泡温泉", "温泉", False),
+        (
+            ["朋友一直喜欢逛博物馆，我没有这爱好，别当作我的偏好。"],
+            "我没有这爱好",
+            "不喜欢博物馆",
+            False,
+        ),
+        (["同行的爸爸喜欢拍照。"], "喜欢拍照", "摄影", False),
+        (["我一直喜欢吃甜点。", "这个不要记下来。"], "一直喜欢吃甜点", "甜点", False),
+        (["他说“我一直喜欢拍照”。"], "我一直喜欢拍照", "摄影", False),
+        (["同事喜欢温泉，我平时喜欢寺院。"], "平时喜欢寺院", "寺院", True),
+        (["我一般不喜欢人多的地方。"], "不喜欢人多的地方", "不喜欢拥挤", True),
+        (["我和家人一直喜欢爬山。"], "一直喜欢爬山", "爬山", True),
+        (["我一直喜欢和朋友一起摄影。"], "一直喜欢和朋友一起摄影", "摄影", True),
+        (["我平时喜欢看展。", "按刚才的记住。"], "平时喜欢看展", "看展", True),
+    ],
+)
+def test_extracted_long_term_interest_needs_personal_evidence(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+    sources: list[str],
+    quote: str,
+    value: str,
+    permitted: bool,
+) -> None:
+    runner, travel, context = travel_setup
+    outputs: list[dict[str, object]] = [{"ops": []} for _ in sources[:-1]]
+    service, _ = service_for(
+        travel, ScriptedCall(*outputs, {"ops": [op(quote, key="interest", value=value)]})
+    )
+
+    async def check() -> None:
+        try:
+            result = None
+            for text in sources:
+                run = await turn(service, context, text)
+                result = await service.memory_settled(run.run_id)
+            assert result is not None
+            assert (result.proposed, result.invalid, len(result.cards)) == (
+                int(permitted),
+                int(not permitted),
+                int(permitted),
+            )
+            facts = await MemoryService(travel.database).facts(context.user_id)
+            assert [f.status for f in facts] == (["proposed"] if permitted else [])
+        finally:
+            await service.close()
+
+    runner.run(check())
+
+
+def test_delayed_extraction_observes_later_refusal(
+    travel_setup: tuple[asyncio.Runner, TravelService, RunContext],
+) -> None:
+    runner, travel, context = travel_setup
+    release = asyncio.Event()
+    started = asyncio.Event()
+
+    class SlowCall(ScriptedCall):
+        async def __call__(self, payload: dict[str, object]) -> str:
+            started.set()
+            await release.wait()
+            return await super().__call__(payload)
+
+    service, _ = service_for(travel, SlowCall({"ops": [op("平时都喜欢慢节奏")]}, {"ops": []}))
+
+    async def check() -> None:
+        try:
+            first = await turn(service, context, "我平时都喜欢慢节奏。")
+            await asyncio.wait_for(started.wait(), 5)
+            await turn(service, context, "我不希望你记录这个偏好。")
+            release.set()
+            result = await service.memory_settled(first.run_id)
+            assert result and result.invalid == 1 and not result.cards
+            assert not await MemoryService(travel.database).facts(context.user_id)
+        finally:
+            release.set()
+            await service.close()
+
+    runner.run(check())

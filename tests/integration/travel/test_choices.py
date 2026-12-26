@@ -162,6 +162,15 @@ def test_combined_card_stops_automatic_planning_until_explicit_confirmation(
                 expected_revision=unrelated.request.revision, confirm_details=True
             ),
         )
+        # 文字回答会在同一会话完成卡片；不应算作缺失一次记忆模型回执。
+        from eval.v3.user import answered_card
+
+        async with transaction(travel.database) as db:
+            assert await answered_card(db, next_turn)
+            assert not await answered_card(db, active)
+            assert not await answered_card(
+                db, RunContext(context.user_id, uuid4(), next_turn.run_id)
+            )
         assert await tools.continuation_reason(next_turn, 1) is not None
 
     runner.run(exercise())

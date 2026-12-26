@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 from pydantic import ValidationError
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.domain.choices import ChoiceSelection
 from backend.domain.execution import RunContext, RuntimeEvent
@@ -60,6 +61,21 @@ type FactsReader = Callable[[RunContext, list[TurnObs]], Awaitable[ClaimFacts]]
 type PromptReader = Callable[[RunContext], Awaitable[str | None]]
 
 
+async def answered_card(db: AsyncSession, context: RunContext) -> bool:
+    """对齐 extraction_runs，普通文字确认也会写入 answered_run_id。"""
+    return (
+        await db.scalar(
+            select(ChoiceCardRow.id)
+            .where(
+                ChoiceCardRow.session_id == context.session_id,
+                ChoiceCardRow.answered_run_id == context.run_id,
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
 @dataclass
 class ScriptResult:
     card_clicks: int = 0
@@ -68,6 +84,9 @@ class ScriptResult:
     step_unavailable: int | None = None
     step_unavailable_detail: str | None = None
     infra_error: str | None = None
+    memory_unavailable: int = 0
+    memory_responses: int = 0
+    memory_expected: int = 0
     users: dict[str, UUID] = field(default_factory=dict)
     current_user: str = "A"
     context: RunContext | None = None
@@ -586,6 +605,15 @@ class ScriptRunner:
             self.events.setdefault(view.run_id, []).extend(extraction.events)
         final = await self.service.get(context.user_id, view.run_id)
         async with transaction(self.business.sessions.database) as db:
+            if self.mode != "offline":
+                if final.status == "completed" and not await answered_card(db, run_context):
+                    self.result.memory_expected += 1
+                    if extraction is not None and extraction.skipped is None:
+                        self.result.memory_responses += 1
+                    else:
+                        self.result.memory_unavailable += 1
+                elif extraction is not None and extraction.skipped != "no_source":
+                    self.result.memory_unavailable += 1
             row = await runs.owned(db, context.user_id, view.run_id)
             finished = row.finished_at if row else None
             if 0 < self.step_number <= self.saved_plan_through_step:

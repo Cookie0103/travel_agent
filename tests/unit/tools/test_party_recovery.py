@@ -128,3 +128,81 @@ def test_party_program_is_eval_only_and_frozen() -> None:
         )
     with pytest.raises(ValueError):
         SkillConfig(party_actions=actions).authorize(evaluation=True, dsn=dsn)
+
+
+@pytest.mark.parametrize(
+    "statement", ["都是成人没有小孩，住两间。", "我们全是成年人没带孩子。", "只有大人没有儿童。"]
+)
+def test_repeated_negative_does_not_strip_a_correct_empty_list(statement: str) -> None:
+    from backend.tools.party_recovery import guard_empty_party, omitted_party
+
+    correct = patch(adults=2, child_ages=[])
+    assert guard_empty_party(correct, statement, TravelRequest()) is correct
+    assert omitted_party(statement, ("no_children",)) == ("no_children", ())
+    assert (
+        guard_empty_party(
+            correct, statement, TravelRequest(), partial_group=True
+        ).set_fields.child_ages
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "都是成人没有小孩票。",
+        "都是成人，另外带一个7岁小孩。",
+        "我俩都是成人没有小孩，第三个人是孩子。",
+        "同事都是成人没有小孩。",
+        "假如都是成人没有儿童。",
+    ],
+)
+def test_repeated_negative_does_not_override_conflicting_party_evidence(statement: str) -> None:
+    from backend.tools.party_recovery import explicit_none
+
+    assert not explicit_none(statement)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "第一间房，都是成人没有小孩，第二间另外安排。",
+        "我这边，都是成人没有小孩。",
+        "其中一组，都是成人没有小孩。",
+    ],
+)
+def test_partial_room_cannot_drop_a_known_child(text: str) -> None:
+    from backend.tools.party_clause import partial_group
+    from backend.tools.party_recovery import guard_empty_party, omitted_party
+
+    current = TravelRequest(adults=2, child_ages=(6,))
+    actor = patch(child_ages=[])
+    guarded = guard_empty_party(
+        actor, text, current, partial_group=partial_group(text, current, actor)
+    )
+    assert guarded.set_fields.child_ages is None
+    assert omitted_party(text, ("no_children",)) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "clear"),
+    [
+        ("我们两个都是成人没有小孩。", False),
+        ("这间房，都是成人没有小孩。", False),
+        ("同事，都是成人没有小孩。", False),
+        ("这次我们三个人都是成人没有小孩。", True),
+        ("这次不带孩子。", True),
+        ("这次我们两个人，都是成人。", False),
+    ],
+)
+def test_known_children_require_whole_party_evidence(text: str, clear: bool) -> None:
+    from backend.tools.party_clause import partial_group
+    from backend.tools.party_recovery import guard_empty_party
+
+    current = TravelRequest(adults=3, child_ages=(6,))
+    actor = patch(child_ages=[], rooms=2)
+    guarded = guard_empty_party(
+        actor, text, current, partial_group=partial_group(text, current, actor)
+    )
+    assert guarded.set_fields.child_ages == (() if clear else None)
+    assert guarded.set_fields.rooms == 2

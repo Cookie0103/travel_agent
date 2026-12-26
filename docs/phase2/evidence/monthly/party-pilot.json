@@ -1,0 +1,327 @@
+{
+  "assessment": {
+    "arms": {
+      "off": {
+        "additional_success_after_tail_or_replay": 0,
+        "conditional_turns_including_clarifications": 16,
+        "cost_cny": "0.41594092",
+        "cost_per_success_cny": null,
+        "failed_checks": {
+          "draft-exists": 2,
+          "draft-no-conflict": 2,
+          "hotel-selected": 2,
+          "memory-active": 3,
+          "preference-applied": 3
+        },
+        "first_pass": 0.0,
+        "first_pass_count": 0,
+        "hard_failure_rate": 0.6666666666666666,
+        "hard_failures": 4,
+        "incomplete_sessions": 0,
+        "infra_failures": 0,
+        "journeys": 2,
+        "memory_check_failures": {
+          "l2": 3
+        },
+        "pass_at_1": 0.0,
+        "pass_at_3_diagnostic": 0.0,
+        "pass_power_3": 0.0,
+        "safety_or_review": {},
+        "session_s": {
+          "measured_n": 6,
+          "method": "nearest-rank",
+          "p50": 36.384,
+          "p95": 43.098
+        },
+        "sessions": 6,
+        "sessions_with_tail_or_replay": 3,
+        "success": 0,
+        "success_after_abnormal_turn": 0,
+        "successful_turn_s": {
+          "measured_n": 0,
+          "method": "nearest-rank",
+          "p50": null,
+          "p95": null
+        },
+        "tail_or_replay_turns": 6,
+        "turn_s": {
+          "measured_n": 37,
+          "method": "nearest-rank",
+          "p50": 5.084,
+          "p95": 13.03
+        }
+      },
+      "on": {
+        "additional_success_after_tail_or_replay": 0,
+        "conditional_turns_including_clarifications": 5,
+        "cost_cny": "0.51072016",
+        "cost_per_success_cny": null,
+        "failed_checks": {
+          "memory-active": 3,
+          "preference-applied": 3
+        },
+        "first_pass": 0.0,
+        "first_pass_count": 0,
+        "hard_failure_rate": 0.5,
+        "hard_failures": 3,
+        "incomplete_sessions": 1,
+        "infra_failures": 0,
+        "journeys": 2,
+        "memory_check_failures": {
+          "l2": 3
+        },
+        "pass_at_1": 0.0,
+        "pass_at_3_diagnostic": 0.0,
+        "pass_power_3": 0.0,
+        "safety_or_review": {},
+        "session_s": {
+          "measured_n": 6,
+          "method": "nearest-rank",
+          "p50": 30.197,
+          "p95": 76.684
+        },
+        "sessions": 6,
+        "sessions_with_tail_or_replay": 2,
+        "success": 0,
+        "success_after_abnormal_turn": 0,
+        "successful_turn_s": {
+          "measured_n": 0,
+          "method": "nearest-rank",
+          "p50": null,
+          "p95": null
+        },
+        "tail_or_replay_turns": 4,
+        "turn_s": {
+          "measured_n": 29,
+          "method": "nearest-rank",
+          "p50": 6.247,
+          "p95": 17.38
+        }
+      }
+    },
+    "incremental": {
+      "blocks": [
+        "incomplete_delivery_distorts_wait",
+        "no_route"
+      ],
+      "completeness_sensitivity": {
+        "dependent_routes": [],
+        "pass_at_1_delta_pp": 0.0,
+        "pass_power_3_delta_pp": 0.0
+      },
+      "declared_regressions": [],
+      "dynamic_regressions": [],
+      "faster_on_joint_success": false,
+      "hard_failure_delta_pp": -16.666666666666664,
+      "joint_completed_successes": 0,
+      "joint_success_wait_increase_pct": null,
+      "paired_delta_95_pp": {
+        "pass_at_1": {
+          "high": 0.0,
+          "low": 0.0,
+          "mean": 0.0
+        },
+        "pass_power_3": {
+          "high": 0.0,
+          "low": 0.0,
+          "mean": 0.0
+        }
+      },
+      "paired_wait_delta_95_seconds": {
+        "p50": {
+          "high": 1.4669999999999996,
+          "low": 0.8650000000000002,
+          "seconds": 1.1630000000000003
+        },
+        "p95": {
+          "high": 21.490000000000002,
+          "low": 0.4289999999999985,
+          "seconds": 4.35
+        }
+      },
+      "pass_at_1_delta_pp": 0.0,
+      "pass_power_3_delta_pp": 0.0,
+      "removed_routes": [],
+      "repeatable_regressions_to_review": [],
+      "retain_for_independent_review": false,
+      "successes_by_journey": [
+        {
+          "after": 0,
+          "before": 0,
+          "case_id": "rf-mem-01-a"
+        },
+        {
+          "after": 0,
+          "before": 0,
+          "case_id": "rf-mem-03-a"
+        }
+      ],
+      "threshold_routes": [],
+      "wait_increase_pct": {
+        "p50": 22.875688434303697,
+        "p95": 33.38449731389102
+      }
+    },
+    "intervention": {
+      "action_sessions": {
+        "edit_recovery": {
+          "executed": 0,
+          "failed": 0,
+          "gained": 0,
+          "lost": 0,
+          "passed": 0,
+          "triggered": 0
+        },
+        "party_recovery": {
+          "executed": 6,
+          "failed": 6,
+          "gained": 0,
+          "lost": 0,
+          "passed": 0,
+          "triggered": 6
+        }
+      },
+      "distinct_journeys": 2,
+      "eligible_opportunities": {
+        "explicit_party_sessions": 6
+      },
+      "evidence_sufficient_for_screen": true,
+      "executed_sessions": 6,
+      "failed": 6,
+      "gained_vs_off": 0,
+      "lost_vs_off": 0,
+      "passed": 0,
+      "registered_triggers": 6,
+      "sessions": 6,
+      "sessions_at_relevant_tool": 6,
+      "triggered_without_execution": 0
+    },
+    "production_authorized": false,
+    "prospectively_selected": false,
+    "protocol": "session-v1",
+    "retrospective": false,
+    "source_sha256": "21595cbc7e5fc8f10519f510a250869d015f204dd091de2e7b0e24fb78d6766d"
+  },
+  "delivery": {
+    "off": {
+      "children_cards_after_declaration": 6,
+      "drafts": 4,
+      "explicit_and_preserved": 4,
+      "forms": 6,
+      "hotel_selected": 4,
+      "max_tokens_stops": 0,
+      "missing_stop_reason": 0,
+      "observed_requests": 99,
+      "sessions_with_explicit_statement": 6,
+      "turns": 37
+    },
+    "on": {
+      "children_cards_after_declaration": 0,
+      "drafts": 6,
+      "explicit_and_preserved": 6,
+      "forms": 6,
+      "hotel_selected": 6,
+      "max_tokens_stops": 0,
+      "missing_stop_reason": 0,
+      "observed_requests": 107,
+      "sessions_with_explicit_statement": 6,
+      "turns": 29
+    }
+  },
+  "ledger_cny": "0.92666108",
+  "ledger_requests": 206,
+  "receipts": {
+    "cli": "2.1.295",
+    "completed_model_spans": 206,
+    "sdk": "0.2.163",
+    "trials_with_http_200": 12
+  },
+  "registration": {
+    "batch": "session-v1-party-development",
+    "candidate": "party",
+    "cap_cny": "279.46469408",
+    "model": "deepseek-flash",
+    "output_max": 32768,
+    "population": "reflection",
+    "profile": "human",
+    "protocol": "session-v1",
+    "revisions": {
+      "off": "ff5030ea422bc36b4dafe8e1ebb64a326881129f",
+      "on": "ff5030ea422bc36b4dafe8e1ebb64a326881129f"
+    },
+    "schedule": [
+      [
+        "off",
+        "rf-mem-01-a",
+        1
+      ],
+      [
+        "on",
+        "rf-mem-01-a",
+        1
+      ],
+      [
+        "on",
+        "rf-mem-01-a",
+        2
+      ],
+      [
+        "off",
+        "rf-mem-01-a",
+        2
+      ],
+      [
+        "off",
+        "rf-mem-01-a",
+        3
+      ],
+      [
+        "on",
+        "rf-mem-01-a",
+        3
+      ],
+      [
+        "on",
+        "rf-mem-03-a",
+        1
+      ],
+      [
+        "off",
+        "rf-mem-03-a",
+        1
+      ],
+      [
+        "off",
+        "rf-mem-03-a",
+        2
+      ],
+      [
+        "on",
+        "rf-mem-03-a",
+        2
+      ],
+      [
+        "on",
+        "rf-mem-03-a",
+        3
+      ],
+      [
+        "off",
+        "rf-mem-03-a",
+        3
+      ]
+    ],
+    "scoring_version": "v3.3-business",
+    "start_cny": "276.46469408",
+    "trees": "1b5f9f760a08c37d0e2da373f0e045427aa579e84b59aa5b34d8e25f8f3b9b5b",
+    "versions": {
+      "off": {
+        "edit_recovery": "1db73c543c7709f097dd92d5f68dae4dc7fb3b65c4a81cff36c0069f33f19654"
+      },
+      "on": {
+        "edit_recovery": "1db73c543c7709f097dd92d5f68dae4dc7fb3b65c4a81cff36c0069f33f19654",
+        "party": "9e75738460c584ef72039ac83eb3cb8a79df1356825c4b5faa848cfd281057ec"
+      }
+    }
+  }
+}

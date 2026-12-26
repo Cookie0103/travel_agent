@@ -1,5 +1,6 @@
 """经用户确认的闭合偏好事实；来源核对不替模型做语义判断。"""
 
+import re
 import unicodedata
 from typing import Literal
 from uuid import UUID
@@ -126,6 +127,104 @@ class MemoryOperation(BaseModel):
         ):
             raise ValueError("此key不接受该值")
         return self
+
+
+# 校验完整来源句。截掉主语或存储限制的引用本身并不构成个人偏好的证据。
+_REFUSE_MEMORY = re.compile(
+    r"(?:(?<![特区分识告类])别|不要|不许|不准|不用|无需|不希望|禁止)[^,。!;?]{0,12}"
+    r"(?:记住|记下|记入|记到|记成|记录|写入|保存|存入|存成|存进|当作|当成|算作|作为.{0,4}偏好|[记存](?=[。!,;?]|$))"
+    r"|(?:不是|不代表|别算).{0,4}我(?:本人)?的?(?:偏好|喜好|爱好|兴趣)"
+    r"|(?:说的是|指的是)(?:我|我的)?(?:同事|朋友|同伴|家人|[他她])|我(?:自己)?没(?:有)?这(?:个)?(?:偏好|喜好|爱好|兴趣)"
+)
+_OTHER_PERSON = re.compile(
+    r"(?:同事|同行者?|朋友|同伴|旅伴|家人|父母|爸妈|爸爸|妈妈|老婆|丈夫|妻子|孩子|同学|客户|导游|[他她]们?)"
+    r"(?:的?(?:兴趣|偏好|喜好))?(?:一直|平时|一般|通常|也|更|很|不|都|最|特别)*"
+    r"(?:说|爱|想|喜欢|偏好|习惯|钟爱|讨厌|不想|倾向)"
+)
+_PERSONAL_GROUP = re.compile(r"我(?:和|跟|与)(?:同事|朋友|家人|父母|爸妈|孩子|同伴|同学)(?:一起)?")
+_REPORTED = re.compile(
+    r'["“”「」『』]|(?:假如|如果|假设|转述|的原话|原话(?:是|如下|为|:)|比如|例如)'
+)
+
+
+_NEW_SUBJECT = re.compile(
+    r"(?:^|[。!;,?])(?:但|不过|而)?(?=我(?:本人|自己|们|平时|一般|通常|一直|更|不|喜|爱|习惯|想|和|与))"
+)
+_QUOTATION = re.compile(r'“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"')
+
+
+def _forward_refusal(prefix: str) -> bool:
+    # 单独的“请别记录”约束下一句，上一条第三方偏好的归属声明不跨主体。
+    prior = re.split(r"[,。!;?]", prefix.rstrip(",。!;?但而不过"))[-1]
+    return bool(
+        _REFUSE_MEMORY.search(prior)
+        and (
+            re.search(r"这句话|这条|下面|以下|接下来", prior)
+            or re.fullmatch(
+                r"(?:请|麻烦)?(?:你)?(?:先)?(?:别|不要|不用|不许|禁止)(?:给我|帮我)?(?:记住|记录|记下来|保存|存入|记|存)(?:了)?",
+                prior,
+            )
+        )
+    )
+
+
+def _personal_context(text: str, quote: str) -> bool:
+    """不能借截短引用去掉第三方主语，也不能让引号里的“我”切换归属。"""
+    # “但我不希望你保存”指向上一事实，不能被“我”切到下一段。
+    boundaries = [
+        m.end()
+        for m in _NEW_SUBJECT.finditer(text)
+        if not _REFUSE_MEMORY.match(re.sub(r"^我(?:自己|本人|们)?", "", text[m.end() :]))
+    ]
+    hits = list(re.finditer(re.escape(quote), text))
+    if not hits:
+        return False
+    for hit in hits:
+        if any(m.start() < hit.end() and m.end() > hit.start() for m in _QUOTATION.finditer(text)):
+            return False
+        start = max((i for i in boundaries if i <= hit.start()), default=0)
+        end = next((i for i in boundaries if i >= hit.end()), len(text))
+        part = text[start:end]
+        # 后续句的第三方主语不能否定此前独立的本人偏好，但后续拒存仍需生效。
+        tail = re.search(r"[,。!;?]", text[hit.end() : end])
+        finish = hit.end() + tail.start() if tail else end
+        context = _PERSONAL_GROUP.sub("我们", text[start:finish])
+        if (
+            _REFUSE_MEMORY.search(part)
+            or (start and _forward_refusal(text[:start]))
+            or _OTHER_PERSON.search(context)
+            or _REPORTED.search(context)
+        ):
+            return False
+    return True
+
+
+def refuses_memory(text: str) -> bool:
+    return bool(_REFUSE_MEMORY.search(compact_quote(text)))
+
+
+def allows_personal_proposal(sources: list[str], operation: MemoryOperation) -> bool:
+    """长期新增和更新要求原话属于本人。负面偏好与拒绝存储分别处理。"""
+    if operation.op == "INVALIDATE" or operation.scope != "long_term":
+        return True
+    quote = compact_quote(operation.quote)
+    # 跨轮新增必须有本轮明确指代，不能借无关问句重提旧偏好。
+    if not sources or not (
+        quote_source_valid(sources[-1], operation.quote)
+        or re.fullmatch(
+            r"(?:以后|请|就|按|把|帮我|麻烦你)*(?:刚才|上面|之前|前面|上次|那条|上条|刚说)"
+            r"(?:说的|提的|的|那个|那条|那句|偏好|就|帮我|请|要|给我)*(?:记下来|记下|记住|保存|作为偏好)(?:吧|了)?[。!]*",
+            compact_quote(sources[-1]),
+        )
+    ):
+        return False
+    for text in reversed(sources):
+        full = compact_quote(text)
+        if quote_source_valid(text, operation.quote):
+            return _personal_context(full, quote)
+        if _REFUSE_MEMORY.search(full):
+            return False
+    return False
 
 
 class MemoryProposal(BaseModel):

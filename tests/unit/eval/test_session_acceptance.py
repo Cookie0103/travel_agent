@@ -480,3 +480,27 @@ def test_party_opportunity_requires_a_real_utterance_in_target_session() -> None
         missing_stop_reason=1,
         observed_requests=3,
     )
+
+
+def test_missing_memory_call_does_not_hide_behind_a_completed_model_turn() -> None:
+    from scripts.live.session_pilot import require_memory
+
+    row: Row = dict(
+        memory_unavailable=0,
+        memory_responses=2,
+        memory_expected=2,
+        memory_requests=2,
+        requests=6,
+        party_observation=dict(observed_requests=4),
+    )
+    require_memory(row)
+    for update in (
+        dict(memory_unavailable=1),
+        dict(memory_responses=0),
+        dict(memory_expected=5),
+        dict(memory_requests=1),
+        dict(requests=7),
+        dict(requests=5),
+    ):
+        with pytest.raises(ValueError, match="记忆抽取"):
+            require_memory({**row, **update})

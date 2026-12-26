@@ -614,11 +614,14 @@ def prompt_reader_for(
 
 
 async def phase2_memory_call(
-    payload: dict[str, object], *, private_workspace: Path | None = None
+    payload: dict[str, object],
+    *,
+    private_workspace: Path | None = None,
+    receipts: list[str | None] | None = None,
 ) -> str:
     from backend.providers.claude_agent.structured import structured_call
 
-    text, _ = await asyncio.to_thread(
+    text, report = await asyncio.to_thread(
         structured_call,
         "memory",
         payload,
@@ -626,6 +629,10 @@ async def phase2_memory_call(
         evaluation={"suite": "v3"},
         private_workspace=private_workspace,
     )
+    if receipts is not None:
+        requests = report["requests"]
+        assert isinstance(requests, list)
+        receipts.extend(r.get("stop_reason") for r in requests)
     return text
 
 
@@ -639,6 +646,7 @@ async def run_trial(
     config.skills.authorize(evaluation=True, dsn=business.dsn())
     events: dict[UUID, list[RuntimeEvent]] = {}
     usage: list[Mapping[str, object]] = []
+    memory_receipts: list[str | None] = []
     receipts: list[dict[str, dict[str, int]] | None] = []
     world = None
     private = config.private_hotels
@@ -698,7 +706,11 @@ async def run_trial(
             memory_extractor=(
                 MemoryExtractor(
                     business.sessions.database,
-                    call=partial(phase2_memory_call, private_workspace=config.private_workspace),
+                    call=partial(
+                        phase2_memory_call,
+                        private_workspace=config.private_workspace,
+                        receipts=memory_receipts,
+                    ),
                 )
                 if not config.local_model
                 else None
@@ -812,6 +824,12 @@ async def run_trial(
         from eval.v3.session_acceptance import party_observation
 
         row["party_observation"] = party_observation(observation, usage)
+        row["memory_expected"] = result.memory_expected
+        row["memory_requests"] = len(memory_receipts)
+        row["memory_max_tokens_stops"] = memory_receipts.count("max_tokens")
+        row["memory_missing_stop_reason"] = sum(not reason for reason in memory_receipts)
+        row["memory_unavailable"] = result.memory_unavailable
+        row["memory_responses"] = result.memory_responses
     if monitor_delivery:
         row["feedback_delivery"] = {
             "observed_turns": sum(turn is not None for turn in receipts),

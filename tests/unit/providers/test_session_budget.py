@@ -68,7 +68,7 @@ def test_real_outbound_output_matches_pilot_reservation_only_in_registered_eval(
         return 200, response_body()
 
     raw = request_body()
-    for phase2, cache, size in ((True, True, 32768), (False, True, 393216), (True, False, 393216)):
+    for phase2, cache, size in ((True, True, 32768), (False, True, 393216), (True, False, 32768)):
         b = Budget(tmp_path / "ledger", tmp_path / "old", Decimal(60), phase2=phase2)
         g = Guard(
             Settings("offline", "deepseek-flash", Decimal(60), Decimal(0)),
@@ -84,7 +84,33 @@ def test_real_outbound_output_matches_pilot_reservation_only_in_registered_eval(
             "deepseek-flash",
             model_output=True,
             cache_context=g.cache_context,
-            development_pilot=phase2 and cache,
+            development_pilot=phase2,
         )
         assert Decimal(b.entries()[-2].charge) == expected.charge
         assert (expected.charge < 3) == (size == 32768)
+
+
+def test_registered_memory_worker_also_reserves_the_smaller_actual_output(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("TRAVEL_HISTORY_BATCH", PARTY_PILOT)
+    monkeypatch.setenv("TRAVEL_PHASE2_LEDGER_CAP_CNY", str(PARTY_CAP))
+    sent: list[int] = []
+
+    def forward(body: bytes) -> tuple[int, bytes]:
+        sent.append(json.loads(body)["max_tokens"])
+        return 200, response_body()
+
+    # 同一开发批次中的 memory judge 是 phase2，但不应有跨轮缓存身份。
+    b = Budget(tmp_path / "ledger", tmp_path / "old", Decimal(3), phase2=True)
+    guard = Guard(
+        Settings("offline", "deepseek-flash", Decimal(3), Decimal(0)),
+        b,
+        forward,
+        model_output=True,
+        temperature=0,
+        allowed_tools=frozenset(),
+    )
+    status, _ = guard.accept("/v1/messages", "Bearer " + guard.token, request_body(tools=[]))
+    assert status == 200 and sent == [32768]
+    assert b.totals()[0] == 1 and Decimal(b.entries()[0].charge) < 3

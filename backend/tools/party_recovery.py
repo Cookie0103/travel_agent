@@ -25,11 +25,12 @@ def version(actions: tuple[Action, ...], stage: Stage = "on_update") -> str:
 
 _REF = r"(?:小孩(?:子)?|孩子|儿童|娃|宝宝|小朋友|孩童|婴儿)"
 _ADULT = (
-    r"(?:我(?:们|俩)?|一共|共|就|只|这次|本次|同行|都是|全是|有|"
-    r"[1-9一二两三四五六七八九十]+(?:名|位|个)?|大人|成人|成年人)"
+    r"(?:我们俩|我们是|我(?:们|俩)?|一共|共|就|只|这次|本次|同行|都是|全是|有|"
+    r"[1-9一二两三四五六七八九十]+(?:名|位|个人|个|人)?|大人|成人|成年人)"
 )
 _DENIAL = re.compile(
-    rf"(?:(?:没(?:有)?|无|不带|没带|没有带){_REF}(?:同行|随行|参加)?"
+    # 无标点时完整消费两个一致的声明，仍逐字检查后缀（如“没有儿童票”）。
+    rf"(?:(?:(?:都是|全是|只有)(?:成年人|成人|大人))?(?:没(?:有)?|无|不带|没带|没有带){_REF}(?:同行|随行|参加)?"
     r"|(?:全是|都是|仅限|只有)(?:成人|大人|成年人)|nokids|nochildren|nochild|adultsonly)"
 )
 _UNCERTAIN = re.compile(
@@ -49,9 +50,14 @@ def _clauses(text: str) -> list[str]:
     return re.split(r"[,。!;、]", compact)
 
 
+_SUBGROUP = re.compile(
+    r"第[一二三四五六七八九十0-9]+(?:间|组|批|家)|其中|这边|那边|另外安排|另一(?:间|组|批|家)|部分人"
+)
+
+
 def explicit_none(text: str) -> bool:
     clauses = _clauses(text)
-    if not clauses:
+    if not clauses or any(_SUBGROUP.search(c) for c in clauses):
         return False
     evidence = 0
     for clause in clauses:

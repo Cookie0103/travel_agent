@@ -35,7 +35,7 @@ _ALL = (
 )
 _ROOM = rf"{_NUM}间房?"
 _DECLARATION = re.compile(
-    rf"(?:本次|这次|同行|此次)?(?:{_US})?(?:本次|这次)?(?:{_PEOPLE})?(?P<fact>{_NONE}|{_ALL})(?:{_ROOM})?"
+    rf"(?:本次|这次|同行|此次)?(?:{_US})?(?:本次|这次)?(?:{_PEOPLE})?(?P<fact>{_NONE}|{_ALL}(?:{_NONE})?)(?:{_ROOM})?"
 )
 _COUNT = re.compile(rf"(?:我|我们)?{_PEOPLE}(?:{_ROOM})?")
 _HAS_DATE = r"(?=[\d月/日号-]*[月/日号-])"
@@ -70,6 +70,11 @@ _CONFLICT = re.compile(
 def partial_group(text: str, current: TravelRequest, patch: ConversationRequestPatch) -> bool:
     """两个人的陈述不能覆盖未说明身份的同行者，数字只作否决条件。"""
     compact = _compact(text)
+    if current.child_ages and patch.set_fields.child_ages == ():
+        # 清空已知儿童要求整个输入可解释为全团声明，不能只检查含“没有小孩”的片段。
+        return bool(re.search(_PAIR, compact)) or not _evidence(
+            text, current.adults, PartyProgram(collective=True, details=True)
+        )
     if not re.search(_PAIR, compact):
         return False
     return any(n is not None and n != 2 for n in (current.adults, patch.set_fields.adults)) or any(

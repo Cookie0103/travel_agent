@@ -1,4 +1,4 @@
-"""P-340 单策略消融，只运行已登记的反思旅程。默认只输出设计。"""
+"""P-341 修复记忆调用后的单策略消融，只运行已登记的反思旅程。默认只输出设计。"""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ from typing import Any
 
 from backend.adapters.external_api import CAP_NAMES
 from backend.persistence.temporary import temporary_database
-from backend.providers.claude_agent.budget import PARTY_PILOT, PARTY_START, Budget
+from backend.providers.claude_agent.budget import PARTY_CAP, PARTY_PILOT, Budget
 from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.live import phase2_checkout_root, runtime_budget
 from backend.providers.claude_agent.settings import load_runtime_settings
@@ -42,7 +42,9 @@ from scripts.live.triangle_report import compare_groups, events
 
 type Row = dict[str, Any]
 ARMS = ("off", "on")
-DIRECTORY = ROOT / ".cache/p340-paired"
+DIRECTORY = ROOT / ".cache/p341-paired"
+# P-340 原试次独立封存。修复后台记忆后只使用原三元专项剩余金额，不重置上限。
+RECOVERY_START = Decimal("277.39135516")
 IDS = ("rf-mem-01-a", "rf-mem-03-a")
 
 
@@ -78,8 +80,8 @@ def register(cases: list[V3Case], policies: dict[str, SkillConfig]) -> Row:
         profile="human",
         model="deepseek-flash",
         output_max=32768,
-        start_cny=str(PARTY_START),
-        cap_cny=str(PARTY_START + 3),
+        start_cny=str(RECOVERY_START),
+        cap_cny=str(PARTY_CAP),
     )
 
 
@@ -105,6 +107,17 @@ def run_one_trial(case: V3Case, n: int, cfg: TrialConfig) -> tuple[list[Row], st
     return rows, stop
 
 
+def require_memory(row: Row) -> None:
+    if (
+        row["memory_unavailable"]
+        or not row["memory_responses"]
+        or row["memory_expected"] != row["memory_responses"]
+        or row["memory_requests"] < row["memory_responses"]
+        or row["requests"] != row["memory_requests"] + row["party_observation"]["observed_requests"]
+    ):
+        raise ValueError("记忆抽取未完成或缺少计费证据，不接受结果")
+
+
 def perform(cases: list[V3Case], policies: dict[str, SkillConfig], budget: Budget) -> None:
     registration = register(cases, policies)
     base = _database_url()
@@ -117,7 +130,7 @@ def perform(cases: list[V3Case], policies: dict[str, SkillConfig], budget: Budge
     before, total = budget.totals()
     budget.check_authorization()
     daily = budget.daily_limit()
-    if total != PARTY_START or not daily or daily > Decimal(60):
+    if total != RECOVERY_START or not daily or daily > Decimal(60):
         raise ValueError("起始预算不符")
     DIRECTORY.mkdir(mode=0o700, exist_ok=False)
     for arm in ARMS:
@@ -130,7 +143,7 @@ def perform(cases: list[V3Case], policies: dict[str, SkillConfig], budget: Budge
         for pos, (arm, case, n) in enumerate(schedule(cases, ARMS), 1):
             if (
                 budget.totals() != (before, total)
-                or total >= PARTY_START + 3
+                or total >= PARTY_CAP
                 or digest(ROOT) != registration["trees"]
             ):
                 raise ValueError("冻结版本或共享账本发生变化")
@@ -161,6 +174,7 @@ def perform(cases: list[V3Case], policies: dict[str, SkillConfig], budget: Budge
                 row["cost_cny"],
                 flush=True,
             )
+            require_memory(row)
             if stop or row.get("infra_error"):
                 raise ValueError("发生设施异常或达到停止条件，不重试")
             before, total = after, balance
@@ -170,12 +184,14 @@ def analyze(budget: Budget) -> Row:
     manifest = json.loads((DIRECTORY / "manifest.json").read_bytes())
     ledger = manifest.pop("ledger")
     cases, policies = experiment()
-    if manifest != register(cases, policies) or ledger[1] != str(PARTY_START):
+    if manifest != register(cases, policies) or ledger[1] != str(RECOVERY_START):
         raise ValueError("请用原提交复核")
     rows = load_rows(DIRECTORY)
     review_ordered(list(schedule(cases, ARMS)), rows, ledger, SCORING_VERSION)
+    for trial in rows:
+        require_memory(trial)
     versions = manifest["versions"]["on"]
-    log = DIRECTORY.with_name("p340-live.log")
+    log = DIRECTORY.with_name("p341-live.log")
     entries = budget.entries()
     count = sum(r["requests"] for r in rows)
     ids = [e.request_id for e in entries if e.kind == "attempt"][ledger[0] : ledger[0] + count]
@@ -208,6 +224,12 @@ def analyze(budget: Budget) -> Row:
             max_tokens_stops=sum(r["party_observation"]["max_tokens_stops"] for r in group),
             missing_stop_reason=sum(r["party_observation"]["missing_stop_reason"] for r in group),
             observed_requests=sum(r["party_observation"]["observed_requests"] for r in group),
+            memory_expected=sum(r["memory_expected"] for r in group),
+            memory_requests=sum(r["memory_requests"] for r in group),
+            memory_max_tokens_stops=sum(r["memory_max_tokens_stops"] for r in group),
+            memory_missing_stop_reason=sum(r["memory_missing_stop_reason"] for r in group),
+            memory_responses=sum(r["memory_responses"] for r in group),
+            memory_unavailable=sum(r["memory_unavailable"] for r in group),
             turns=sum(len(r["turns"]) for r in group),
             forms=sum(r["form_submissions"] for r in group),
             hotel_selected=sum(bool(r["selected_hotels"]) for r in group),
@@ -256,9 +278,7 @@ def main() -> None:
     os.environ[PROMPT_ENV] = "1"
     for key in CAP_NAMES.values():
         os.environ[key] = "0"
-    if os.environ.setdefault("TRAVEL_PHASE2_LEDGER_CAP_CNY", str(PARTY_START + 3)) != str(
-        PARTY_START + 3
-    ):
+    if os.environ.setdefault("TRAVEL_PHASE2_LEDGER_CAP_CNY", str(PARTY_CAP)) != str(PARTY_CAP):
         raise ValueError("外部额度不符")
     os.environ["TRAVEL_HISTORY_BATCH"] = PARTY_PILOT
     settings = load_runtime_settings(os.environ)

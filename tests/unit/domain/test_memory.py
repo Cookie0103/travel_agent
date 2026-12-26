@@ -65,3 +65,73 @@ def test_memory_operations_reject_open_keys_values_and_missing_targets(
                 **bad,
             }
         )
+
+
+def test_refusing_storage_is_distinct_from_a_negative_preference() -> None:
+    from backend.domain.memory import MemoryOperation, allows_personal_proposal
+
+    def allowed(text: str, quote: str) -> bool:
+        return allows_personal_proposal(
+            [text], MemoryOperation(op="ADD", key="interest", quote=quote, value=quote)
+        )
+
+    assert allowed("我特别喜欢摄影，请记住。", "特别喜欢摄影")
+    assert allowed("我平时不要早起，请帮我记下来。", "平时不要早起")
+    assert not allowed("我喜欢健行，别把这条存进我的档案。", "我喜欢健行")
+    assert not allowed("同事喜欢摄影，不要把这个算在我头上。", "喜欢摄影")
+    assert not allowed("我喜欢健行，别给我记！", "我喜欢健行")
+
+
+@pytest.mark.parametrize(
+    ("text", "quote", "allowed"),
+    [
+        ("同事喜欢温泉，别当成我的偏好。我平时喜欢摄影，请记住。", "我平时喜欢摄影", True),
+        ("同事喜欢温泉，我平时喜欢摄影。", "我平时喜欢摄影。", True),
+        ("同事喜欢摄影，也喜欢逛博物馆。", "喜欢逛博物馆", False),
+        ("同事说“旅行嘛，喜欢泡温泉，也喜欢看雪”。", "喜欢泡温泉", False),
+        ("我平时喜欢摄影，这个别记，先查酒店。", "我平时喜欢摄影", False),
+        ("我平时喜欢摄影，这个不要存。", "我平时喜欢摄影", False),
+    ],
+)
+def test_ownership_follows_the_quoted_subject(text: str, quote: str, allowed: bool) -> None:
+    from backend.domain.memory import MemoryOperation, allows_personal_proposal
+
+    op = MemoryOperation(op="ADD", key="interest", quote=quote, value=quote)
+    assert allows_personal_proposal([text], op) is allowed
+
+
+def test_retraction_and_third_party_pace_block_automatic_proposals() -> None:
+    from backend.domain.memory import MemoryOperation, allows_personal_proposal
+
+    op = MemoryOperation(op="ADD", key="pace", quote="平时都喜欢慢节奏", value="慢节奏")
+    assert not allows_personal_proposal(["同事平时都喜欢慢节奏的旅行"], op)
+    assert not allows_personal_proposal(
+        ["我平时都喜欢慢节奏", "刚才说的是我同事，我自己没这个爱好。"], op
+    )
+
+
+@pytest.mark.parametrize(
+    ("sources", "allowed"),
+    [
+        (["我喜欢温泉，但我不希望你记录这个偏好。"], False),
+        (["我喜欢温泉。我不希望你记录。"], False),
+        (["我喜欢温泉，但我自己不希望保存。"], False),
+        (["这句话不要记住，我喜欢温泉。"], False),
+        (["别记录，我喜欢温泉。"], False),
+        (["我喜欢温泉，请按原话保存。"], True),
+        (["朋友原话是喜欢温泉。"], False),
+        (["别记住，我喜欢温泉。"], False),
+        (["我喜欢温泉。", "刚才我叫你记录了吗？"], False),
+        (["我喜欢温泉。", "刚才我叫你记录了吗"], False),
+        (["我喜欢温泉。", "这是我同事说的。"], False),
+        (["我喜欢温泉。", "先查酒店。"], False),
+        (["我喜欢温泉。", "按刚才的记住。"], True),
+        (["我喜欢温泉，但我不喜欢早起。"], True),
+        (["我喜欢温泉。但我喜欢摄影，这一条别记。"], True),
+    ],
+)
+def test_storage_refusal_is_not_a_new_preference_subject(sources: list[str], allowed: bool) -> None:
+    from backend.domain.memory import MemoryOperation, allows_personal_proposal
+
+    op = MemoryOperation(op="ADD", key="interest", value="喜欢温泉", quote="喜欢温泉")
+    assert allows_personal_proposal(sources, op) is allowed

@@ -1315,9 +1315,8 @@ class TravelToolExecutor:
             current_request = await self.travel.read_request(context)
             actor = parsed
             dispatch = self.skill_config.dispatch
-            partial = bool(
-                dispatch and dispatch.party and partial_group(text, current_request, actor)
-            )
+            # 守住已知同行者是基础校验，所有执行档位都适用。
+            partial = partial_group(text, current_request, actor)
             parsed = guard_empty_party(actor, text, current_request, partial_group=partial)
             child_rejected = parsed is not actor
             parsed = reconcile_pace(parsed, text, current_request)

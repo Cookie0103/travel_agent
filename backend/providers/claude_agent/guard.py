@@ -90,10 +90,7 @@ class Guard:
                 evaluation_today=self.evaluation_today,
                 model_output=self.model_output,
                 cache_context=self.cache_context,
-                development_pilot=self.model_output
-                and self.cache_context is not None
-                and self.budget.phase2
-                and party_pilot(),
+                development_pilot=self.model_output and self.budget.phase2 and party_pilot(),
             )
             retries = 0
             http_retried = False
