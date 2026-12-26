@@ -504,10 +504,11 @@ class TravelService:
         *,
         source: ConditionSource = "user_form",
         explicit_fields: tuple[str, ...] = (),
+        actor: ConversationRequestPatch | None = None,
     ) -> RequestUpdate:
         async with transaction(self.database) as db:
             return await self.patch_request_in_transaction(
-                db, context, patch, source=source, explicit_fields=explicit_fields
+                db, context, patch, source=source, explicit_fields=explicit_fields, actor=actor
             )
 
     async def patch_request_in_transaction(
@@ -518,6 +519,7 @@ class TravelService:
         *,
         source: ConditionSource = "user_form",
         explicit_fields: tuple[str, ...] = (),
+        actor: ConversationRequestPatch | None = None,
     ) -> RequestUpdate:
         if source not in ("user_form", "conversation") or set(explicit_fields) - (
             patch.set_fields.model_fields_set | set(patch.clear)
@@ -548,7 +550,17 @@ class TravelService:
                     "hotel_budget_requires_selection",
                 )
         sources = condition_sources(row)
-        operation_key = operations.key(patch, source=source, explicit_fields=explicit_fields)
+        # 恢复后的字段在首次提交后已存在。跨 worker 重送仍应按本轮原始动作命中。
+        operation_key = (
+            operations.key(
+                actor,
+                source=source,
+                explicit_fields=actor.explicit_fields,
+                scope_run_id=context.run_id,
+            )
+            if actor is not None
+            else operations.key(patch, source=source, explicit_fields=explicit_fields)
+        )
         cached = await operations.result(
             db, context.session_id, "update_travel_request", operation_key
         )

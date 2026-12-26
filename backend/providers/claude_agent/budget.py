@@ -20,6 +20,7 @@ PHASE2_REVIEW_AT = Decimal("210")
 PHASE2_CNY_LIMIT = Decimal("215")
 # P-335 只在本轮历史对照的专用进程启用，沿用共享账本、每日额度和逐请求预占。
 HISTORY_BATCH = "history36-4a432d0-e0bee5e"
+TRIANGLE_BATCH = "triangle18-373df69-v1"
 
 
 def phase2_limits() -> tuple[Decimal, Decimal]:
@@ -28,6 +29,11 @@ def phase2_limits() -> tuple[Decimal, Decimal]:
         and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == "255"
     ):
         return Decimal("251"), Decimal("255")
+    if (
+        os.environ.get("TRAVEL_HISTORY_BATCH") == TRIANGLE_BATCH
+        and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == "263"
+    ):
+        return Decimal("259"), Decimal("263")
     return PHASE2_REVIEW_AT, PHASE2_CNY_LIMIT
 
 

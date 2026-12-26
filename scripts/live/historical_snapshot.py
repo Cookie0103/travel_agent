@@ -10,6 +10,8 @@ from eval.v3.cases import ROOT
 from eval.v3.historical import AFTER, BEFORE, BRIDGE
 from scripts.live.historical_incident import PATCHED
 
+P335 = "f559b451e2d40fe9da2c904a6cc36fb87fb4a672"
+
 PINNED = {
     BEFORE: "1665703fa80505d161bbd54b8a5e603f743a77ac9543e8ef374c75f1132055b5",
     AFTER: "b97f648fa38a8309e521874ba86e4f132c34358ab4bff94db9e0785c0da1d970",
@@ -51,6 +53,24 @@ def prepare(base: Path) -> dict[str, str]:
     check_tree(old, BEFORE)
     check_tree(new, AFTER)
 
+    bridge(old)
+    for version, work in ((BEFORE, old), (AFTER, new)):
+        for key in (
+            "eval/v3/historical.py",
+            "backend/providers/claude_agent/budget.py",
+            "scripts/live/historical_trial.py",
+        ):
+            (work / key).write_bytes(source_at(P335, key))
+        if digest(work) != PINNED[version]:
+            raise ValueError("重建内容与冻结树不同，禁止付费")
+    return PINNED.copy()
+
+
+def source_at(ref: str, path: str) -> bytes:
+    return subprocess.check_output(["git", "show", f"{ref}:{path}"], cwd=ROOT)
+
+
+def bridge(old: Path) -> None:
     def overlay(ref: str, paths: str) -> None:
         blob = subprocess.check_output(["git", "archive", ref, "--", *paths.split()], cwd=ROOT)
         with tarfile.open(fileobj=io.BytesIO(blob)) as source:
@@ -141,22 +161,73 @@ def prepare(base: Path) -> dict[str, str]:
         "evaluation_calendar=live.evaluation_weather_calendar)",
     )
 
-    for version, work in ((BEFORE, old), (AFTER, new)):
-        for key in (
-            "eval/v3/historical.py",
-            "backend/providers/claude_agent/budget.py",
-            "scripts/live/historical_trial.py",
-        ):
-            (work / key).write_bytes((ROOT / key).read_bytes())
-        if digest(work) != PINNED[version]:
-            raise ValueError("重建内容与冻结树不同，禁止付费")
-    return PINNED.copy()
+
+def prepare_legacy(old: Path) -> None:
+    """P-336 仅移植历史模型计费、回执、数据和评分环境。移除桥接版本的候选 Skill 加载器。"""
+    from eval.v3.triangle import LEGACY
+
+    check_tree(old, LEGACY)
+    bridge(old)
+    runner = old / "eval/v3/run.py"
+    runner.write_text(
+        runner.read_text(encoding="utf-8")
+        .replace("import EXPERIMENTAL_SKILLS, SkillName", "import SkillName")
+        .replace("(*get_args(SkillName), *EXPERIMENTAL_SKILLS)", "get_args(SkillName)"),
+        encoding="utf-8",
+    )
+    path = "backend/tools/travel.py"
+    newer = (old / path).read_text(encoding="utf-8")
+    before = source_at(LEGACY, path).decode()
+    start = newer.index(
+        '                    if live.data_mode == "synthetic" and live.evaluation_today'
+    )
+    end = newer.index("                    result = replace(", start)
+    anchor = (
+        "                    info = next((o for o in observed if o.recovered_from), observed[-1])\n"
+    )
+    if before.count(anchor) != 1:
+        raise ValueError("历史回执位置改变")
+    before = before.replace(
+        "ExternalDataError, external_code\n", "ExternalDataError, external_code, supplier_refusal\n"
+    )
+    (old / path).write_text(before.replace(anchor, anchor + newer[start:end]), encoding="utf-8")
+    worker = old / "backend/providers/claude_agent/worker.py"
+    s = worker.read_text(encoding="utf-8").replace(
+        "repair_definitions, skill_definitions", "repair_definitions"
+    )
+    s = s.replace(
+        "skill_definitions(repair_definitions(definitions, rounds), skills)",
+        "repair_definitions(definitions, rounds)",
+    )
+    s = (
+        s[: s.index("            for name in skills.candidate_names():")]
+        + s[s.index("            snapshot_prompt(payload, context, system, snapshot)") :]
+    )
+    worker.write_text(s, encoding="utf-8")
+    settings = "backend/providers/claude_agent/settings.py"
+    (old / settings).write_bytes(source_at(BEFORE, settings))
+    fix_scoring(old)
+    for key in (
+        "eval/v3/historical.py",
+        "eval/v3/triangle.py",
+        "backend/providers/claude_agent/budget.py",
+        "scripts/live/historical_trial.py",
+    ):
+        (old / key).write_bytes((ROOT / key).read_bytes())
+    if (old / "eval/evolve").exists() or "candidate_names" in s:
+        raise ValueError("历史树混入演化模块")
 
 
 def adapt_legacy_scoring(old: Path) -> None:
     # 老 schema 没有兴趣引用字段，保持默认空元组。只适配旧端评测读取。
     if digest(old) != PINNED[BEFORE] or old.is_symlink():
         raise ValueError("需使用冻结的旧端快照")
+    fix_scoring(old)
+    if digest(old) != PATCHED:
+        raise ValueError("旧端评测适配失败")
+
+
+def fix_scoring(old: Path) -> None:
     target = old / "eval/v3/edit_goals.py"
     content = target.read_text(encoding="utf-8")
     if content.count("i.interest_citations,") != 1:
@@ -165,8 +236,6 @@ def adapt_legacy_scoring(old: Path) -> None:
         content.replace("i.interest_citations,", 'getattr(i, "interest_citations", ()),'),
         encoding="utf-8",
     )
-    if digest(old) != PATCHED:
-        raise ValueError("旧端评测适配失败")
 
 
 if __name__ == "__main__":

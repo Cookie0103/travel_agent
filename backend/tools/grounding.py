@@ -26,6 +26,7 @@ from backend.domain.travel_request import (
     TripSegment,
     pace_constraint,
 )
+from backend.tools.party_recovery import explicit_none
 
 _DIGITS = {c: i for i, c in enumerate("零一二三四五六七八九")} | {"〇": 0, "两": 2}
 _NUM = r"\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千]+"
@@ -266,12 +267,7 @@ def _rooms(value: int, text: str) -> bool:
 
 def _child_ages(value: tuple[int, ...], text: str) -> bool:
     if not value:
-        return bool(
-            re.search(
-                r"(?:没有|无|不带|没带|不含)(?:小孩|孩子|儿童|宝宝|小朋友)|成人|大人|nokids|nochild|adultsonly",
-                text,
-            )
-        )
+        return explicit_none(text)
     ages = {
         n
         for token in re.findall(rf"({_N})\s*(?:岁|歲|years?|yo|y/o)", text)

@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
@@ -113,8 +114,14 @@ def execute(resume: bool) -> None:
             json.dumps(dict(expected, ledger=[count, str(amount)]), indent=2), encoding="utf-8"
         )
         rows = []
+    run_registered(OUTPUT, expected, rows, amount)
+
+
+def run_registered(
+    directory: Path, expected: dict[str, Any], rows: list[dict[str, Any]], amount: Decimal
+) -> None:
     for n, (arm, cid, i) in enumerate(expected["schedule"][len(rows) :], start=len(rows)):
-        work = OUTPUT.parent / DIRECTORIES[arm]
+        work = directory.parent / expected["paths"][arm]
         if amount >= Decimal(expected["stop"]) or digest(work) != expected["trees"][arm]:
             raise ValueError("到达开支暂停线或工作区内容改变")
         subprocess.run(
@@ -123,7 +130,7 @@ def execute(resume: bool) -> None:
             env={**os.environ, "PYTHONPATH": str(work), "PYTHONUNBUFFERED": "1"},
             check=True,
         )
-        rows = load_rows(OUTPUT)
+        rows = load_rows(directory)
         r = rows[-1]
         if (
             len(rows) != n + 1

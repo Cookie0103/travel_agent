@@ -17,6 +17,7 @@ from backend.adapters.live_data import LiveData
 from backend.adapters.open_meteo import city_forecast
 from backend.domain.booking import HoldHotelInput
 from backend.domain.choices import ChoiceKind, FormInput
+from backend.domain.commitments import register
 from backend.domain.condition_labels import update_message
 from backend.domain.conversation import ConversationStateInput
 from backend.domain.draft_feedback import feedback_facts, with_hints
@@ -64,6 +65,7 @@ from backend.tools.edit_recovery import RECOVERABLE, repair_edit
 from backend.tools.execution import AUTO_PRESENTATION
 from backend.tools.fencing import fence
 from backend.tools.grounding import grounded_fields, reconcile_pace, reconcile_visits
+from backend.tools.party_recovery import guard_empty_party, recover_party
 from backend.tools.region_wiki import RegionSearchInput, region_result
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
 from backend.tools.search import ContentSearchInput, PlaceSearchInput, place_suggestions
@@ -1260,8 +1262,21 @@ class TravelToolExecutor:
             # explicit_fields由模型自填：新值须在本轮用户原话里有出处，否则按未声明处理。
             text = await self.travel.trusted_user_text(context)
             current_request = await self.travel.read_request(context)
+            actor = parsed
+            parsed = guard_empty_party(actor, text, current_request)
+            child_rejected = parsed is not actor
             parsed = reconcile_pace(parsed, text, current_request)
             parsed = reconcile_visits(parsed, text, current_request)
+            parsed, party_action = recover_party(
+                parsed,
+                text,
+                current_request,
+                () if child_rejected else self.skill_config.party_actions,
+                today=self.travel.travel_today(),
+            )
+            labels: tuple[str, ...] = ()
+            if "register" in self.skill_config.visit_steps:
+                parsed, labels = register(parsed, text, current_request, self.travel.travel_today())
             grounded = grounded_fields(
                 parsed,
                 parsed.explicit_fields,
@@ -1279,10 +1294,35 @@ class TravelToolExecutor:
                         detail=("unverified_change",),
                         suggestion="不允许以通用更新绕开单边界授权。多段重排需要完整日期与明确指令，尚未写入。",
                     )
-            update = await self.travel.patch_request(
-                context, parsed, source="conversation", explicit_fields=grounded
+            if self.skill_config.party_actions:
+                update = await self.travel.patch_request(
+                    context, parsed, source="conversation", explicit_fields=grounded, actor=actor
+                )
+            else:
+                update = await self.travel.patch_request(
+                    context, parsed, source="conversation", explicit_fields=grounded
+                )
+            if labels:
+                trace(
+                    "visit_registration",
+                    context.run_id,
+                    added=len(labels),
+                    written=all(v in update.request.hard_constraints for v in labels),
+                    policy=self.skill_config.versions()["visits"][:16],
+                )
+            if party_action:
+                trace(
+                    "party_recovery",
+                    context.run_id,
+                    action=party_action,
+                    policy=self.skill_config.versions()["party"][:16],
+                    written="child_ages" in update.changed_fields
+                    and update.request.child_ages == parsed.set_fields.child_ages,
+                )
+            unverified = sorted(
+                (set(parsed.explicit_fields) - set(grounded))
+                | ({"child_ages"} if child_rejected else set())
             )
-            unverified = sorted(set(parsed.explicit_fields) - set(grounded))
             return ToolResult(
                 {
                     "request_revision": update.request.revision,
@@ -1326,7 +1366,10 @@ class TravelToolExecutor:
             await self.travel.read_request(context)
             return region_result(parsed)
         if isinstance(parsed, ContentSearchInput):
-            result = await self.catalog.query(context, parsed)
+            if "prioritize" in self.skill_config.visit_steps:
+                result = await self.catalog.query(context, parsed, bind_visits=True)
+            else:
+                result = await self.catalog.query(context, parsed)
         else:
             if not isinstance(parsed, EntityInput):
                 raise ServiceError(422, "validation", "检查工具参数")

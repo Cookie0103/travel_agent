@@ -753,6 +753,14 @@ def trip_ask_prompt(form: ChoiceForm, answers: dict[str, tuple[str, ...]]) -> st
             picked.append(typed[0].strip())
         if picked:
             parts.append(f"{group.label}：{'、'.join(picked)}")
+    if any(g.key == "children" for g in form.groups) and not (
+        answers.get("children") or answers.get("children_text")
+    ):
+        return (
+            "出行卡已提交，已回答的项目以当前条件为准。"
+            "儿童一栏留空不代表没有儿童。若当前仍缺儿童信息，只问是否有儿童同行、如有请提供年龄。"
+            "补齐前不要查酒店，其他已确认项目无需再问。"
+        )
     return (
         "用户已在合并卡确认出行信息（"
         + ("；".join(parts) or "全部未选，等同不确定")

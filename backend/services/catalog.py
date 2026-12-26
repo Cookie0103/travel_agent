@@ -13,6 +13,7 @@ from backend.domain.catalog import (
     rank_interests,
     search,
 )
+from backend.domain.commitments import prioritize
 from backend.domain.evidence import EvidenceKind, EvidenceRecord, evidence_conditions
 from backend.domain.execution import RunContext
 from backend.domain.external_data import ExternalAttempt, ExternalDataError
@@ -65,7 +66,9 @@ class CatalogService:
             raise ServiceError(404, "blocked", "攻略ID不存在")
         return result
 
-    async def query(self, context: RunContext, arguments: ContentSearchInput) -> CatalogResult:
+    async def query(
+        self, context: RunContext, arguments: ContentSearchInput, *, bind_visits: bool = False
+    ) -> CatalogResult:
         if not isinstance(arguments, PlaceSearchInput):
             return await self._articles(context, arguments)
         current, data = await self._load(context)
@@ -77,6 +80,19 @@ class CatalogService:
                     db, context.user_id, context.session_id, current
                 )
                 interests = defaults.interests
+
+        def ordered(candidates: list[dict[str, object]]) -> list[dict[str, object]]:
+            if (
+                not bind_visits
+                or arguments.query
+                or arguments.category
+                or arguments.indoor is not None
+            ):
+                return candidates
+            ranked = prioritize(candidates, current.hard_constraints)
+            if ranked != candidates:
+                trace("visit_prioritized", context.run_id)
+            return ranked
 
         if self.travel.live:
             google = self.travel.live.google
@@ -96,7 +112,7 @@ class CatalogService:
                     if (not arguments.category or place.category == arguments.category)
                     and (arguments.indoor is None or place.indoor == arguments.indoor)
                 ]
-                rows = rank_interests(rows, interests)[: arguments.limit]
+                rows = ordered(rank_interests(rows, interests))[: arguments.limit]
                 result = await self._publish(context, current, collection, rows)
                 point = google.points.get(arguments.city)
                 return CatalogResult(
@@ -135,7 +151,7 @@ class CatalogService:
                     result.collection, result.rows, result.evidence, warnings, recovery, error.info
                 )
         return await self._publish(
-            context, current, collection, search(data[collection], arguments, interests)
+            context, current, collection, ordered(search(data[collection], arguments, interests))
         )
 
     async def get(self, context: RunContext, collection: str, entity_id: str) -> CatalogResult:

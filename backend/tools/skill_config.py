@@ -7,6 +7,7 @@ from typing import Annotated, Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, TypeAdapter
 
 from backend.adapters.evaluation_faults import is_eval_database
+from backend.domain.commitments import APPROVED, VisitStep
 from backend.domain.draft_feedback import FeedbackSignal
 from backend.domain.edit_recovery import Program
 from backend.domain.tool_facts import (
@@ -16,6 +17,8 @@ from backend.domain.tool_facts import (
     SkillName,
 )
 from backend.tools.order_scope import APPROVED_SCOPES
+from backend.tools.party_recovery import Action
+from backend.tools.party_recovery import version as party_version
 from backend.tools.stay_terms import StayTerms, verify_terms
 
 SkillVariant = Literal["full", "no_skills"]
@@ -23,6 +26,8 @@ type SkillPlacement = Literal["layered", "all_inline", "model_load"]
 BUILTIN_SKILLS = Path(__file__).resolve().parent / "skills"
 
 
+PARTY_VERSION = "9e75738460c584ef72039ac83eb3cb8a79df1356825c4b5faa848cfd281057ec"
+EDIT_VERSION = "1db73c543c7709f097dd92d5f68dae4dc7fb3b65c4a81cff36c0069f33f19654"
 REVIEWED_RECHECK = ("locks", "context", "bookings")
 REVIEWED_SHORTCUT = "f0a80184189a499721d4f769c57556ddd573b9a8dfa18396f4fa3674760e3c7d"
 
@@ -38,6 +43,8 @@ class SkillConfig(BaseModel):
     pause_after_update: bool = False
     pause_reminder: str | None = Field(default=None, max_length=650)
 
+    visit_steps: tuple[VisitStep, ...] = Field(default=(), exclude_if=lambda v: not v)
+    party_actions: tuple[Action, ...] = Field(default=(), exclude_if=lambda v: not v)
     edit_recovery: Program | None = Field(default=None, exclude_if=lambda v: v is None)
     stay_window: bool = False
     scoped_preview: bool = False
@@ -76,6 +83,21 @@ class SkillConfig(BaseModel):
             return
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
+        if self.party_actions or self.visit_steps:
+            if self.visit_steps and self.visit_steps != APPROVED:
+                raise ValueError("未审查的必去地点恢复步骤")
+            if (
+                self
+                != SkillConfig(
+                    edit_recovery=self.edit_recovery,
+                    party_actions=self.party_actions,
+                    visit_steps=self.visit_steps,
+                )
+                or self.versions().get("edit_recovery") != EDIT_VERSION
+                or self.versions().get("party") != PARTY_VERSION
+            ):
+                raise ValueError("只允许冻结的同行恢复与局改组合")
+            return
         if self.edit_recovery is not None and self != SkillConfig(edit_recovery=self.edit_recovery):
             raise ValueError("局部改程候选不得混用其他实验配置")
         if self.shortcut_sha256 is not None and (
@@ -172,9 +194,15 @@ class SkillConfig(BaseModel):
     def versions(self) -> dict[str, str]:
         if self.edit_recovery is not None:
             return {
+                **(
+                    {"visits": hashlib.sha256("|".join(self.visit_steps).encode()).hexdigest()}
+                    if self.visit_steps
+                    else {}
+                ),
+                **({"party": party_version(self.party_actions)} if self.party_actions else {}),
                 "edit_recovery": hashlib.sha256(
                     self.edit_recovery.model_dump_json().encode()
-                ).hexdigest()
+                ).hexdigest(),
             }
         if self.directory is None:
             return {}
