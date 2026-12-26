@@ -162,7 +162,7 @@ def bridge(old: Path) -> None:
     )
 
 
-def prepare_legacy(old: Path) -> None:
+def prepare_legacy(old: Path, *, monthly: bool = False) -> None:
     """P-336 仅移植历史模型计费、回执、数据和评分环境。移除桥接版本的候选 Skill 加载器。"""
     from eval.v3.triangle import LEGACY
 
@@ -213,6 +213,10 @@ def prepare_legacy(old: Path) -> None:
         "backend/providers/claude_agent/budget.py",
         "scripts/live/historical_trial.py",
     ):
+        data = (ROOT / key).read_bytes() if monthly else source_at("7cd8cc2", key)
+        (old / key).write_bytes(data)
+    if monthly:
+        key = "eval/v3/monthly.py"
         (old / key).write_bytes((ROOT / key).read_bytes())
     if (old / "eval/evolve").exists() or "candidate_names" in s:
         raise ValueError("历史树混入演化模块")

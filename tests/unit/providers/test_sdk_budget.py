@@ -290,3 +290,24 @@ def test_historical_run_keeps_shared_charges_and_daily_limit(
     monkeypatch.delenv("TRAVEL_HISTORY_BATCH")
     assert budget.totals() == (2, Decimal("251"))
     assert phase2_limits() == (Decimal("210"), Decimal("215"))
+
+
+def test_incremental_ledger_rechecks_prefix_and_preserves_reservations(tmp_path: Path) -> None:
+    path = tmp_path / "ledger"
+    first = Budget(path, tmp_path / "old", Decimal(5))
+    other = Budget(path, tmp_path / "old", Decimal(5))
+    rid = first.reserve(Decimal(2), NOW)
+    assert first.totals() == (1, Decimal(2))
+    first.entries().clear()
+    other.settle(rid, Decimal("0.5"))
+    assert first.accounting() == (1, Decimal("0.5"), Decimal("0.5"))
+    # 同尺寸原位修改不能命中旧缓存。受损记录也不能污染下一次读。
+    original = path.read_bytes()
+    path.write_bytes(original.replace(b'"attempt"', b'"invalid"'))
+    with pytest.raises(ProbeError):
+        first.totals()
+    path.write_bytes(original)
+    assert first.totals() == (1, Decimal("0.5"))
+    path.write_bytes(original + original.splitlines(keepends=True)[1])
+    with pytest.raises(ProbeError):
+        first.totals()

@@ -40,6 +40,7 @@ from backend.domain.travel_request import (
     ConversationRequestPatch,
     lodging_budget_relation,
 )
+from backend.domain.visit_policy import recover as recover_visits
 from backend.services.bookings import BookingService
 from backend.services.catalog import CatalogResult, CatalogService
 from backend.services.choices import ChoiceService
@@ -65,6 +66,7 @@ from backend.tools.edit_recovery import RECOVERABLE, repair_edit
 from backend.tools.execution import AUTO_PRESENTATION
 from backend.tools.fencing import fence
 from backend.tools.grounding import grounded_fields, reconcile_pace, reconcile_visits
+from backend.tools.lookup_program import LookupGate
 from backend.tools.party_recovery import guard_empty_party, recover_party
 from backend.tools.region_wiki import RegionSearchInput, region_result
 from backend.tools.search import DEFINITIONS as SEARCH_DEFINITIONS
@@ -576,6 +578,7 @@ class TravelToolExecutor:
         self.best: tuple[ItineraryProposal, ValidationReport] | None = None
         self.loaded_skills: set[EvaluationSkillName] = set()
         self.skill_config = SkillConfig()
+        self.lookup_gate: LookupGate | None = None
         self.edit_routes: tuple[UUID, ...] = ()
         self.feedback_hints: dict[str, str] | None = None
         self.feedback_seen: set[str] = set()
@@ -596,6 +599,7 @@ class TravelToolExecutor:
         dsn = self.travel.database.engine.url.render_as_string(hide_password=False)
         config.authorize(evaluation=evaluation, dsn=dsn)
         self.skill_config = config
+        self.lookup_gate = LookupGate(config.lookup_program) if config.lookup_program else None
         self.feedback_hints = config.feedback_hints()
 
     async def feedback(
@@ -804,6 +808,7 @@ class TravelToolExecutor:
             )
         if (
             name != "get_weather_forecast"
+            and "quota_empty_skipped" not in result.detail
             and "repair_limit" not in result.detail  # 修复上限不终止运行：还要暂存并展示
             and not (result.external and result.external.provisional)
             and (
@@ -887,6 +892,18 @@ class TravelToolExecutor:
     ) -> ToolResult:
         parsed_ok = False
         try:
+            live = self.travel.live
+            if self.lookup_gate is not None:
+                skipped = self.lookup_gate.before(
+                    context, name, arguments, live, self.catalog.snapshot_hit
+                )
+                if skipped is not None:
+                    trace(
+                        "lookup_stopped",
+                        context.run_id,
+                        policy=self.skill_config.versions()["lookup"][:16],
+                    )
+                    return skipped
             schema = (
                 EvaluationSkillInput
                 if name == "load_skill" and self.skill_config.candidate_names()
@@ -894,7 +911,6 @@ class TravelToolExecutor:
             )
             parsed = schema.model_validate(arguments)
             parsed_ok = True
-            live = self.travel.live
             observed: list[ExternalAttempt] = []
             deadline = REQUEST_DEADLINE.set(time.monotonic() + definition.timeout_seconds)
             own = CALL_OBSERVATIONS.set(observed)
@@ -971,6 +987,8 @@ class TravelToolExecutor:
                     await self.travel.complete_conversation_task(
                         context, "hotel_comparison", parsed.expected_revision
                     )
+            if self.lookup_gate is not None:
+                self.lookup_gate.after(context, name, arguments, result)
             return result
         except ValidationError as error:
             if parsed_ok and name == "update_travel_request":
@@ -1275,7 +1293,18 @@ class TravelToolExecutor:
                 today=self.travel.travel_today(),
             )
             labels: tuple[str, ...] = ()
-            if "register" in self.skill_config.visit_steps:
+            visit_action = False
+            if self.skill_config.visit_program:
+                before_visit = parsed
+                parsed, labels = recover_visits(
+                    parsed,
+                    text,
+                    current_request,
+                    self.travel.travel_today(),
+                    self.skill_config.visit_program,
+                )
+                visit_action = parsed != before_visit
+            elif "register" in self.skill_config.visit_steps:
                 parsed, labels = register(parsed, text, current_request, self.travel.travel_today())
             grounded = grounded_fields(
                 parsed,
@@ -1301,6 +1330,13 @@ class TravelToolExecutor:
             else:
                 update = await self.travel.patch_request(
                     context, parsed, source="conversation", explicit_fields=grounded
+                )
+            if visit_action and not labels:
+                trace(
+                    "visit_correction",
+                    context.run_id,
+                    changed="hard_constraints" in update.changed_fields,
+                    policy=self.skill_config.versions()["visits"][:16],
                 )
             if labels:
                 trace(
@@ -1366,7 +1402,9 @@ class TravelToolExecutor:
             await self.travel.read_request(context)
             return region_result(parsed)
         if isinstance(parsed, ContentSearchInput):
-            if "prioritize" in self.skill_config.visit_steps:
+            if "prioritize" in self.skill_config.visit_steps or (
+                self.skill_config.visit_program and self.skill_config.visit_program.rank
+            ):
                 result = await self.catalog.query(context, parsed, bind_visits=True)
             else:
                 result = await self.catalog.query(context, parsed)

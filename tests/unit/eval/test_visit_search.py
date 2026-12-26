@@ -1,0 +1,111 @@
+"""同状态回放只检验约束登记与检索顺序，不替代模型交付。"""
+
+from datetime import date
+
+import pytest
+
+from backend.domain.travel_request import ConversationRequestPatch, TravelRequest
+from backend.domain.visit_policy import VisitProgram, recover
+from eval.evolve.visit_search import FIXED, learn, report
+
+TODAY = date(2026, 10, 24)
+NAME = "必去：清水寺"
+
+
+def _remove(*values: str) -> ConversationRequestPatch:
+    return ConversationRequestPatch.model_validate(
+        {
+            "expected_revision": 1,
+            "set": {"hard_constraints": values},
+            "explicit_fields": ["hard_constraints"],
+            "remove_hard_constraints": [NAME],
+        }
+    )
+
+
+@pytest.fixture(scope="module")
+def program() -> VisitProgram:
+    return learn()
+
+
+def test_rule_language_is_bounded() -> None:
+    for rules in [[["delete", "execute"]], [["delete", "stop"], ["delete", "retain"]]]:
+        with pytest.raises(ValueError):
+            VisitProgram.model_validate({"rules": rules})
+
+
+def test_counterfactual_veto_with_fixed_prefix(program: VisitProgram) -> None:
+    results = report()
+    assert results["selected"] == program.model_dump(mode="json")
+    assert not results["approved_for_production"]
+    assert not results["fallback"]
+    assert program != FIXED and program.rank
+    patch = ConversationRequestPatch.model_validate({"expected_revision": 0, "set": {"adults": 2}})
+    request = TravelRequest()
+    for text in ("不想太赶，清水寺必去。", "清水寺必去，等我确认再登记。"):
+        _, previous = recover(patch, text, request, TODAY, FIXED)
+        _, learned = recover(patch, text, request, TODAY, program)
+        assert bool(previous) != bool(learned)
+        assert bool(learned) == text.startswith("不想")
+    for text in ("如果有空，清水寺必去。", "朋友说，清水寺必去。", "清水寺不去。"):
+        assert recover(patch, text, request, TODAY, program) == (patch, ())
+
+
+def test_hotel_change_cannot_silently_lose_a_visit(program: VisitProgram) -> None:
+    current = TravelRequest(hard_constraints=(NAME, "房型：禁烟"), revision=1)
+    patch = _remove("床型：双床")
+    alt, labels = recover(patch, "只换酒店，景点不变。", current, TODAY, program)
+    assert not labels and not alt.remove_hard_constraints
+    assert alt.explicit_fields == patch.explicit_fields and alt.set_fields == patch.set_fields
+    assert patch.remove_hard_constraints == (NAME,)
+    # 删除未知文本、过期补丁仍由原服务拒绝。
+    for bad in (current.model_copy(update={"revision": 2}), TravelRequest(revision=1)):
+        assert recover(patch, "只换酒店，景点不变。", bad, TODAY, program)[0] is patch
+
+
+def test_withdrawal_never_synthesizes_permission_or_deletes_a_second_visit(
+    program: VisitProgram,
+) -> None:
+    other = "必去：金阁寺"
+    current = TravelRequest(hard_constraints=(NAME, other), revision=1)
+    patch = _remove(NAME, other)
+    alt, labels = recover(patch, "取消清水寺。", current, TODAY, program)
+    assert alt.set_fields.hard_constraints == (other,) and not labels
+    assert alt.remove_hard_constraints == patch.remove_hard_constraints
+    assert alt.explicit_fields == patch.explicit_fields
+    for text in ("取消金阁寺。", "如果下雨，取消清水寺。", "朋友说取消清水寺。", "不取消清水寺。"):
+        assert recover(patch, text, current, TODAY, program)[0] is patch
+    undeclared = patch.model_copy(update={"remove_hard_constraints": ()})
+    assert recover(undeclared, "取消清水寺。", current, TODAY, program)[0] is undeclared
+
+
+def test_gate_rejects_net_positive_with_lost_tasks() -> None:
+    from eval.evolve.visit_replay import Result
+    from eval.evolve.visit_search import accept
+
+    ok, miss = Result(True, True), Result(False, True)
+    base = (ok, miss, miss)
+    protected = (miss, ok, miss)
+    assert not accept(base, protected, (miss, ok, ok))
+    assert not accept(base, protected, (ok, miss, ok))
+    assert not accept(base, base, base)
+    assert accept(base, protected, (ok, ok, ok))
+    with pytest.raises(ValueError):
+        accept(base, protected, (ok, ok))
+
+
+def test_data_removal_changes_the_program_without_reading_validation() -> None:
+    from eval.evolve.visit_replay import prefixes
+    from eval.evolve.visit_search import OFF, evolve
+
+    rows = tuple(p for p in prefixes("reflection") if p.kind == "echo")
+    actual, history = evolve(rows, OFF, protect=False)
+    assert not actual.rank and len(actual.rules) == 1
+    assert history[0]["won"] == len(rows) > 0
+    assert evolve((), OFF, protect=False)[0] == OFF
+
+
+def test_a_later_save_does_not_defer_a_commitment(program: VisitProgram) -> None:
+    patch = ConversationRequestPatch.model_validate({"expected_revision": 0, "set": {"adults": 2}})
+    _, labels = recover(patch, "清水寺必去，等我确认后保存。", TravelRequest(), TODAY, program)
+    assert labels == (NAME,)

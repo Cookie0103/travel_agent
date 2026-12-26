@@ -116,6 +116,16 @@ class ApiUsage:
                 raise ExternalDataError(f"{name} 必须为非负整数") from None
             self.daily[api] = cap
 
+    def daily_denied(self, api: ApiName) -> bool:
+        """只读已知拒绝。未查过或过期的额度仍由原事务裁决。"""
+        cap = self.daily[api]
+        denied = self._denied.get(api)
+        return cap == 0 or (
+            denied is not None
+            and denied[:2] == (datetime.now(UTC).date(), cap)
+            and monotonic() < denied[2]
+        )
+
     async def consume(self, api: ApiName) -> None:
         limit = self.run_caps[api]
         if self.run_limits and limit is not None and self.used.get(api, 0) >= limit:
@@ -136,8 +146,7 @@ class ApiUsage:
                 info=ExternalAttempt(kind="quota_exhausted", cap_scope="daily", used=0, limit=0),
             )
         day = datetime.now(UTC).date()
-        denied = self._denied.get(api)
-        if denied and denied[:2] == (day, cap) and monotonic() < denied[2]:
+        if self.daily_denied(api):
             self._reject_daily(api, cap, cached=True)
         # 先占本轮额度再await：并发只读工具不能在计数事务期间一起越过本轮上限；未发出则退还。
         self.used[api] = self.used.get(api, 0) + 1

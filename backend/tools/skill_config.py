@@ -16,6 +16,8 @@ from backend.domain.tool_facts import (
     ExperimentSkillName,
     SkillName,
 )
+from backend.domain.visit_policy import VisitProgram
+from backend.tools.lookup_program import LookupProgram
 from backend.tools.order_scope import APPROVED_SCOPES
 from backend.tools.party_recovery import Action
 from backend.tools.party_recovery import version as party_version
@@ -26,6 +28,7 @@ type SkillPlacement = Literal["layered", "all_inline", "model_load"]
 BUILTIN_SKILLS = Path(__file__).resolve().parent / "skills"
 
 
+VISIT_VERSION = "c7b87a245748204fc59e0ee30980d98d998ced9c32580fef3957039eb31d8775"
 PARTY_VERSION = "9e75738460c584ef72039ac83eb3cb8a79df1356825c4b5faa848cfd281057ec"
 EDIT_VERSION = "1db73c543c7709f097dd92d5f68dae4dc7fb3b65c4a81cff36c0069f33f19654"
 REVIEWED_RECHECK = ("locks", "context", "bookings")
@@ -43,6 +46,8 @@ class SkillConfig(BaseModel):
     pause_after_update: bool = False
     pause_reminder: str | None = Field(default=None, max_length=650)
 
+    visit_program: VisitProgram | None = Field(default=None, exclude_if=lambda v: v is None)
+    lookup_program: LookupProgram | None = Field(default=None, exclude_if=lambda v: v is None)
     visit_steps: tuple[VisitStep, ...] = Field(default=(), exclude_if=lambda v: not v)
     party_actions: tuple[Action, ...] = Field(default=(), exclude_if=lambda v: not v)
     edit_recovery: Program | None = Field(default=None, exclude_if=lambda v: v is None)
@@ -83,6 +88,20 @@ class SkillConfig(BaseModel):
             return
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
+        if self.visit_program is not None or self.lookup_program is not None:
+            if (
+                self.visit_program is None
+                or self.lookup_program != LookupProgram("probe", "repeat")
+                or self.versions().get("visits") != VISIT_VERSION
+                or self.visit_steps
+                or not self.party_actions
+            ):
+                raise ValueError("未冻结的恢复程序或策略冲突")
+            # 其余实验参数仍受上一版白名单约束。
+            self.model_copy(update={"visit_program": None, "lookup_program": None}).authorize(
+                evaluation=evaluation, dsn=dsn
+            )
+            return
         if self.party_actions or self.visit_steps:
             if self.visit_steps and self.visit_steps != APPROVED:
                 raise ValueError("未审查的必去地点恢复步骤")
@@ -197,6 +216,24 @@ class SkillConfig(BaseModel):
                 **(
                     {"visits": hashlib.sha256("|".join(self.visit_steps).encode()).hexdigest()}
                     if self.visit_steps
+                    else {}
+                ),
+                **(
+                    {
+                        "visits": hashlib.sha256(
+                            self.visit_program.model_dump_json().encode()
+                        ).hexdigest()
+                    }
+                    if self.visit_program
+                    else {}
+                ),
+                **(
+                    {
+                        "lookup": hashlib.sha256(
+                            TypeAdapter(LookupProgram).dump_json(self.lookup_program)
+                        ).hexdigest()
+                    }
+                    if self.lookup_program
                     else {}
                 ),
                 **({"party": party_version(self.party_actions)} if self.party_actions else {}),

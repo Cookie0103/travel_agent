@@ -1,5 +1,6 @@
 """SDK 联网前持久预占，完整 usage 后结算；未知费用保留全部预占。"""
 
+import json
 import os
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -10,7 +11,7 @@ from uuid import uuid4
 
 from backend.limits import Currency, ProbeError, read_budget
 from backend.profile import current
-from backend.providers.claude_agent.ledger import Ledger, append_line, exclusive, read_jsonl
+from backend.providers.claude_agent.ledger import Ledger, append_line, exclusive
 from backend.trace_log import trace
 
 GRANT = "2026-10-03-travel-autonomous"
@@ -21,6 +22,7 @@ PHASE2_CNY_LIMIT = Decimal("215")
 # P-335 只在本轮历史对照的专用进程启用，沿用共享账本、每日额度和逐请求预占。
 HISTORY_BATCH = "history36-4a432d0-e0bee5e"
 TRIANGLE_BATCH = "triangle18-373df69-v1"
+MONTHLY_BATCH = "monthly12-373df69-v1"
 
 
 def phase2_limits() -> tuple[Decimal, Decimal]:
@@ -30,7 +32,7 @@ def phase2_limits() -> tuple[Decimal, Decimal]:
     ):
         return Decimal("251"), Decimal("255")
     if (
-        os.environ.get("TRAVEL_HISTORY_BATCH") == TRIANGLE_BATCH
+        os.environ.get("TRAVEL_HISTORY_BATCH") in {TRIANGLE_BATCH, MONTHLY_BATCH}
         and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == "263"
     ):
         return Decimal("259"), Decimal("263")
@@ -102,6 +104,8 @@ class Budget:
         self.request_ids: set[str] = set()
         self.phase2 = phase2
         self.local = local
+        self._verified_prefix = b""
+        self._verified_entries: tuple[Entry, ...] = ()
 
     def check_authorization(self) -> None:
         if self.local:
@@ -133,7 +137,15 @@ class Budget:
     def entries(self) -> list[Entry]:
         entries: list[Entry] = []
         try:
-            for record in read_jsonl(self.path):
+            # 持锁路径每次都从磁盘核对全部字节。同一实例只省去未变前缀的反序列化，
+            # 跨进程追加、截断、同长度改写以及重复结算均须重新核验。
+            data = self.path.read_bytes() if self.path.exists() else b""
+            offset = 0
+            if self._verified_prefix and data.startswith(self._verified_prefix):
+                entries.extend(self._verified_entries)
+                offset = len(self._verified_prefix)
+            for line in data[offset:].decode("utf-8").splitlines():
+                record = json.loads(line)
                 if not isinstance(record, dict):
                     raise ValueError
                 # 旧人民币账本只在读取边界归一化，绝不重写、重置或解释成美元。
@@ -170,6 +182,9 @@ class Budget:
                         raise ValueError
                 entries.append(entry)
             _charges(entries, local=self.local, phase2=self.phase2)
+            if data.endswith(b"\n"):
+                self._verified_prefix = data
+                self._verified_entries = tuple(entries)
         except (ValueError, TypeError, ProbeError, UnicodeError):
             raise ProbeError("blocked", "SDK 费用账本损坏；禁止清空重跑") from None
         return entries
@@ -220,6 +235,7 @@ class Budget:
         )
         capped = not self.phase2 and (self.currency != "CNY" or current().daily_cny_cap)
         daily_limit = self.daily_limit() if self.daily.is_finite() else None
+        settled = {e.request_id for e in entries if e.kind == "settled"}
         numbers = {  # 仅数字/日期，供TRACE判断是哪个额度触发
             "day": day,
             "daily_spent": str(daily),
@@ -228,10 +244,7 @@ class Budget:
             "daily_cap": daily_limit is not None,
             "entries_today": sum(1 for d, _ in charges.values() if d == day),
             "unsettled_today": sum(
-                1
-                for rid, (d, _) in charges.items()
-                if d == day
-                and not any(e.request_id == rid and e.kind == "settled" for e in entries)
+                1 for rid, (d, _) in charges.items() if d == day and rid not in settled
             ),
             "currency": self.currency,
         }
