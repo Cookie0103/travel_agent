@@ -818,12 +818,12 @@ async def run_trial(
         after_edits=result.after_edits,
     )
     row.update(card_clicks=result.card_clicks, form_submissions=result.form_submissions)
-    from backend.providers.claude_agent.budget import PARTY_PILOT, QUARTET_BATCH
+    from backend.providers.claude_agent.budget import LINK_BATCH, PARTY_PILOT, QUARTET_BATCH
 
-    if config.meta.get("trial_group") in (PARTY_PILOT, QUARTET_BATCH):
+    if config.meta.get("trial_group") in (LINK_BATCH, PARTY_PILOT, QUARTET_BATCH):
         from eval.v3.session_acceptance import party_observation
 
-        if config.meta.get("trial_group") == QUARTET_BATCH:
+        if config.meta.get("trial_group") in (QUARTET_BATCH, LINK_BATCH):
             from eval.v3.user import without_clicked_cards
 
             previous = score_trial(case, without_clicked_cards(observation))

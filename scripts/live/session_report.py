@@ -8,6 +8,7 @@ from typing import Any
 
 from backend.providers.claude_agent.budget import Budget
 from backend.providers.claude_agent.live import phase2_checkout_root
+from backend.tools.contracts import CONCURRENT_READS
 from eval.v3.business_report import load_rows
 from eval.v3.business_suite import file_hash
 from eval.v3.cases import ROOT, V3Case
@@ -30,16 +31,20 @@ def _intake_receipt(events: list[Row], event: Row) -> bool:
         or any(field not in allowed for field in fields)
     ):
         return False
+    return _successful_call(events, event, "update_travel_request")
+
+
+def _successful_call(events: list[Row], event: Row, tool: str) -> bool:
     seen: set[int] = set()
     pending: int | None = None
     recovery: Row | None = None
     matched = False
     for row in events:
-        if row["ev"] == "intake_recovery":
+        if row["ev"] == event["ev"]:
             if pending is None or recovery is not None:
                 return False
             recovery = row
-        elif row["ev"] in {"tool_start", "tool_end"} and row.get("name") == "update_travel_request":
+        elif row["ev"] in {"tool_start", "tool_end"} and row.get("name") == tool:
             index = row.get("call_index")
             if type(index) is not int or index < 1:
                 return False
@@ -59,8 +64,66 @@ def _intake_receipt(events: list[Row], event: Row) -> bool:
     return matched
 
 
+def _eligible(events: list[Row], event: Row) -> bool:
+    expected = "link_inspected" if event["ev"] == "revision_relinked" else "party_inspected"
+
+    stream = [
+        entry
+        for entry in events
+        if not (entry["ev"] in {"tool_start", "tool_end"} and entry.get("name") in CONCURRENT_READS)
+    ]
+    for i, e in enumerate(stream):
+        if e is event:
+            if not i:
+                return False
+            pre = stream[i - 1]
+            return bool(
+                pre["ev"] == expected
+                and pre.get("eligible") is True
+                and pre.get("policy") == e.get("policy")
+            )
+    return False
+
+
+def _issuer(events: list[Row], event: Row) -> bool:
+    # 版本凭证只能来自紧邻的同进程成功写入，不接受跨越拒绝或缓存的旁证。
+    tools = []
+    for row in events:
+        if row is event:
+            break
+        if row["ev"] in ("tool_start", "tool_end") and row.get("name") not in CONCURRENT_READS:
+            tools.append(row)
+    if len(tools) < 3:
+        return False
+    start, end, flow = tools[-3:]
+    index = start.get("call_index")
+    return (
+        start["ev"] == "tool_start"
+        and end["ev"] == "tool_end"
+        and start.get("name") == end.get("name") == "update_travel_request"
+        and "code" in end
+        and end["code"] is None
+        and type(index) is int
+        and index > 0
+        and end.get("call_index") == index
+        and flow["ev"] == "tool_start"
+        and flow.get("name") == "update_conversation_state"
+        and flow.get("call_index") == index + 1
+    )
+
+
 def _proof(events: list[Row], event: Row) -> bool:
     name = event["ev"]
+    if name == "revision_relinked":
+        return (
+            event.get("accepted") is True
+            and type(event.get("source_revision")) is int
+            and type(event.get("target_revision")) is int
+            and event.get("source_revision") == 0
+            and event.get("target_revision") == 1
+            and _issuer(events, event)
+            and _successful_call(events, event, "update_conversation_state")
+        )
     if name == "intake_recovery":
         return _intake_receipt(events, event)
     if name in {"visit_registration", "party_recovery", "party_clause"}:
@@ -116,6 +179,8 @@ def verified_actions(path: Path, rows: list[Row], versions: dict[str, str]) -> l
                 event = json.loads(line[6:])
                 if event["ev"] in {
                     *ACTION_POLICY,
+                    "party_inspected",
+                    "link_inspected",
                     "worker_start",
                     "sdk_result",
                     "worker_end",
@@ -152,6 +217,15 @@ def verified_actions(path: Path, rows: list[Row], versions: dict[str, str]) -> l
                     tag = ACTION_POLICY[e["ev"]]
                     if tag not in versions or e.get("policy") != versions[tag][:16]:
                         raise ValueError("策略未登记或版本不符")
+                    if "revision_link" in versions and (
+                        run not in receipts
+                        or not _eligible(events, e)
+                        or (
+                            e["ev"] == "party_recovery"
+                            and not _successful_call(events, e, "update_travel_request")
+                        )
+                    ):
+                        raise ValueError("策略执行与工具或模型回执不匹配")
                     selected.append(
                         dict(
                             case_id=row["case_id"],

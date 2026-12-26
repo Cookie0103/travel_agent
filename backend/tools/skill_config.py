@@ -51,6 +51,7 @@ class SkillConfig(BaseModel):
     pause_after_update: bool = False
     pause_reminder: str | None = Field(default=None, max_length=650)
 
+    revision_link: StrictBool = Field(default=False, exclude_if=lambda value: not value)
     intake: Intake | None = Field(default=None, exclude_if=lambda v: v is None)
     dispatch: Dispatch | None = Field(default=None, exclude_if=lambda v: v is None)
     visit_program: VisitProgram | None = Field(default=None, exclude_if=lambda v: v is None)
@@ -95,6 +96,13 @@ class SkillConfig(BaseModel):
             return
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
+        if self.revision_link:
+            if (
+                self != SkillConfig(revision_link=True, party_actions=self.party_actions)
+                or party_version(self.party_actions) != PARTY_VERSION
+            ):
+                raise ValueError("仅允许已冻结的同轮版本接续与同行补写")
+            return
         if self.intake is not None:
             if self != SkillConfig(intake=self.intake) or self.intake.version() != INTAKE_VERSION:
                 raise ValueError("仅允许独立冻结的请求补全程序")
@@ -230,6 +238,13 @@ class SkillConfig(BaseModel):
         return {str(signal): value for signal, value in parsed.items()}
 
     def versions(self) -> dict[str, str]:
+        if self.revision_link:
+            return {
+                "party": party_version(self.party_actions),
+                "revision_link": hashlib.sha256(
+                    b"request/flow:revision_stale:initial:v1"
+                ).hexdigest(),
+            }
         if self.intake:
             return {"intake": self.intake.version()}
         if self.edit_recovery is not None:

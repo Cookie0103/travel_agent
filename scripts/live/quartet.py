@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.adapters.external_api import CAP_NAMES
-from backend.providers.claude_agent.budget import QUARTET_BATCH, QUARTET_CAP, QUARTET_START, Budget
+from backend.providers.claude_agent.budget import Budget
 from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.live import phase2_checkout_root, runtime_budget
 from backend.providers.claude_agent.settings import load_runtime_settings
@@ -25,7 +25,7 @@ from eval.v3.session_acceptance import PROTOCOL, _profile, screen
 from scripts.live.historical_incident import verify_costs
 from scripts.live.historical_snapshot import digest
 from scripts.live.quartet_bridge import HISTORIES, prepare_history
-from scripts.live.quartet_worker import config, schedule, tasks
+from scripts.live.quartet_worker import LINK, QUARTET, Batch, config, schedule, tasks
 from scripts.live.session_pilot import require_memory
 from scripts.live.session_report import verified_actions
 from scripts.live.triangle_report import compare_groups, events
@@ -58,22 +58,23 @@ def prepared_digest(arm: str) -> str:
     return digest(tree)
 
 
-def register(history: bool) -> Row:
+def register(history: bool, batch: Batch = QUARTET) -> Row:
     revs = {"off": git_sha(), "on": git_sha(), **(HISTORIES if history else {})}
     versions = {}
     for arm in revs:
-        cfg = config(arm)
+        cfg = config(arm, batch)
         cfg.authorize(evaluation=True, dsn="postgresql://127.0.0.1/travel_agent_eval_" + "0" * 32)
         versions[arm] = cfg.versions()
-    if set(versions["on"]) != {"intake"} or any(v for k, v in versions.items() if k != "on"):
+    expected = {"revision_link", "party"} if batch == LINK else {"intake"}
+    if set(versions["on"]) != expected or any(v for k, v in versions.items() if k != "on"):
         raise ValueError("策略污染对照")
-    if len({c.seed_id for c in tasks() if c.seed_id}) != len(tasks()):
+    if len({c.seed_id for c in tasks(batch) if c.seed_id}) != len(tasks(batch)):
         raise ValueError("需要独立开发旅程")
     return dict(
         protocol=PROTOCOL,
-        batch=QUARTET_BATCH,
+        batch=batch.name,
         population="validation",
-        candidate="intake",
+        candidate="revision_link+party" if batch == LINK else "intake",
         scoring_version=SCORING_VERSION,
         card_receipt_version=CARD_RECEIPT_VERSION,
         history=history,
@@ -82,12 +83,12 @@ def register(history: bool) -> Row:
         checkout=str(phase2_checkout_root(ROOT)),
         paths={a: str(work(a)) for a in revs},
         versions=versions,
-        schedule=[[a, c.case_id, n] for a, c, n in schedule(history)],
+        schedule=[[a, c.case_id, n] for a, c, n in schedule(history, batch)],
         model="deepseek-flash",
         profile="human",
         output_max=32768,
-        start_cny=str(QUARTET_START),
-        cap_cny=str(QUARTET_CAP),
+        start_cny=str(batch.start),
+        cap_cny=str(batch.cap),
     )
 
 
@@ -102,7 +103,8 @@ def check_receipts(row: Row) -> None:
         require_memory(row)
 
 
-def perform(history: bool, budget: Budget) -> None:
+def perform(history: bool, budget: Budget, batch: Batch) -> None:
+    directory = DIRECTORY.with_name(batch.tag + "-paired")
     base = _database_url()
     if base.host != "127.0.0.1" or base.port != 57438:
         raise ValueError("仅限本机隔离库")
@@ -110,23 +112,23 @@ def perform(history: bool, budget: Budget) -> None:
         ["git", "status", "--porcelain", "--", "backend", "eval", "scripts", "data"], cwd=ROOT
     ).strip():
         raise ValueError("请先冻结评测代码")
-    manifest = register(history)
+    manifest = register(history, batch)
     budget.check_authorization()
     before, total = budget.totals()
-    if total != QUARTET_START or budget.daily_limit() != 60:
+    if total != batch.start or budget.daily_limit() != 60:
         raise ValueError("预算起点或日限不符")
-    DIRECTORY.mkdir(mode=0o700, exist_ok=False)
+    directory.mkdir(mode=0o700, exist_ok=False)
     for arm in manifest["revisions"]:
-        (DIRECTORY / arm).mkdir(mode=0o700)
-    (DIRECTORY / "manifest.json").write_text(
+        (directory / arm).mkdir(mode=0o700)
+    (directory / "manifest.json").write_text(
         json.dumps(dict(manifest, ledger=[before, str(total)])), encoding="utf-8"
     )
-    (DIRECTORY / "trials.jsonl").touch(mode=0o600, exist_ok=False)
-    for pos, (arm, case, n) in enumerate(schedule(history)):
+    (directory / "trials.jsonl").touch(mode=0o600, exist_ok=False)
+    for pos, (arm, case, n) in enumerate(schedule(history, batch)):
         tree = work(arm)
         if (
             budget.totals() != (before, total)
-            or total >= QUARTET_CAP
+            or total >= batch.cap
             or digest(tree) != manifest["trees"][arm]
         ):
             raise ValueError("版本或共享账本变化")
@@ -141,7 +143,7 @@ def perform(history: bool, budget: Budget) -> None:
             },
             check=True,
         )
-        rows = load_rows(DIRECTORY)
+        rows = load_rows(directory)
         r = rows[-1]
         if len(rows) != pos + 1 or (r["arm"], r["case_id"], r["repeat"]) != (arm, case.case_id, n):
             raise ValueError("试次与登记不符")
@@ -221,14 +223,46 @@ def opportunities(log: Path, rows: list[Row], version: str) -> Row:
     )
 
 
-def analyze(budget: Budget) -> Row:
-    m = json.loads((DIRECTORY / "manifest.json").read_bytes())
+def link_opportunities(log: Path, rows: list[Row], versions: dict[str, str]) -> Row:
+    counts = {"party": 0, "revision_link": 0}
+    keys = {"party_inspected": "party", "link_inspected": "revision_link"}
+    sessions: set[int] = set()
+    by_type: dict[str, set[int]] = {k: set() for k in counts}
+    index = 0
+    for line in log.read_text(encoding="utf-8").splitlines():
+        if line.startswith("TRIAL "):
+            index += 1
+        if not line.startswith("TRACE "):
+            continue
+        e = json.loads(line[6:])
+        name = keys.get(e["ev"])
+        if name is None:
+            continue
+        if index >= len(rows) or rows[index]["arm"] != "on" or e["policy"] != versions[name][:16]:
+            raise ValueError("预检串组")
+        if e["eligible"] is True:
+            counts[name] += 1
+            sessions.add(index)
+            by_type[name].add(index)
+    if index != len(rows):
+        raise ValueError("预检日志未跑齐")
+    return dict(
+        repairable_updates=sum(counts.values()),
+        repairable_sessions=len(sessions),
+        by_action=counts,
+        eligible_sessions={k: len(v) for k, v in by_type.items()},
+    )
+
+
+def analyze(budget: Budget, batch: Batch = QUARTET) -> Row:
+    directory = DIRECTORY.with_name(batch.tag + "-paired")
+    m = json.loads((directory / "manifest.json").read_bytes())
     ledger = m.pop("ledger")
     history = m["history"]
-    if m != register(history) or Decimal(ledger[1]) != QUARTET_START:
+    if m != register(history, batch) or Decimal(ledger[1]) != batch.start:
         raise ValueError("仅可在冻结提交复核")
-    rows = load_rows(DIRECTORY)
-    review_ordered(schedule(history), rows, ledger, SCORING_VERSION)
+    rows = load_rows(directory)
+    review_ordered(schedule(history, batch), rows, ledger, SCORING_VERSION)
     for r in rows:
         check_receipts(r)
     entries = budget.entries()
@@ -237,26 +271,28 @@ def analyze(budget: Budget) -> Row:
     if len(set(ids)) != count or set(ids) - {e.request_id for e in entries if e.kind == "settled"}:
         raise ValueError("存在未结算请求")
     cost = verify_costs(rows, ledger, budget)
-    if Decimal(cost) > QUARTET_CAP - QUARTET_START:
+    if Decimal(cost) > batch.cap - batch.start:
         raise ValueError("试次超出登记预算")
-    receipts = read_traces(DIRECTORY, rows, m["revisions"])
-    log = DIRECTORY.with_name("p343-live.log")
+    receipts = read_traces(directory, rows, m["revisions"])
+    log = directory.with_name(batch.tag + "-live.log")
     versions = m["versions"]["on"]
     groups = {a: [r for r in rows if r["arm"] == a] for a in m["revisions"]}
     summary = {a: delivery(g) for a, g in groups.items()}
     cd = [r for r in rows if r["arm"] in ("off", "on")]
     checks = dict(
         **m,
-        trials_sha256=file_hash(DIRECTORY / "trials.jsonl"),
+        trials_sha256=file_hash(directory / "trials.jsonl"),
         incremental=compare_groups(cd, "off"),
         stages=events(log, rows, versions),
         verified_actions=verified_actions(log, rows, versions),
-        eligible_opportunities=opportunities(log, rows, versions["intake"]),
+        eligible_opportunities=link_opportunities(log, rows, versions)
+        if batch == LINK
+        else opportunities(log, rows, versions["intake"]),
     )
     if len(checks["verified_actions"]) > checks["eligible_opportunities"]["repairable_updates"]:
         raise ValueError("执行无预检")
-    result = screen(cd, tasks(), checks, retrospective=False)
-    cases = {c.case_id: c for c in tasks()}
+    result = screen(cd, tasks(batch), checks, retrospective=False)
+    cases = {c.case_id: c for c in tasks(batch)}
     historical = {a: _profile(g, cases) for a, g in groups.items() if a in HISTORIES}
     # 保留每次原判和变更方向，不导出对话、标识符或本机路径。
     outcomes = [
@@ -292,7 +328,9 @@ def main() -> None:
     mode.add_argument("--prepare", action="store_true")
     mode.add_argument("--report", action="store_true")
     parser.add_argument("--pair-only", action="store_true")
+    parser.add_argument("--link", action="store_true")
     args = parser.parse_args()
+    batch = LINK if args.link else QUARTET
     root = phase2_checkout_root(ROOT) / ".cache"
     if args.report:
         budget = Budget(
@@ -303,11 +341,15 @@ def main() -> None:
         )
         print(
             json.dumps(
-                analyze(budget), ensure_ascii=False, sort_keys=True, allow_nan=False, indent=2
+                analyze(budget, batch),
+                ensure_ascii=False,
+                sort_keys=True,
+                allow_nan=False,
+                indent=2,
             )
         )
         return
-    history = not args.pair_only
+    history = not args.pair_only and batch == QUARTET
     if args.prepare and history:
         for a in HISTORIES:
             prepare_history(work(a), a)
@@ -315,19 +357,19 @@ def main() -> None:
             stamp.parent.mkdir(mode=0o700, exist_ok=True)
             stamp.write_text(digest(work(a)), encoding="utf-8")
     if not args.live:
-        print(json.dumps(register(history), indent=2))
+        print(json.dumps(register(history, batch), indent=2))
         return
     refuse_live_under_pytest(True)
     configure_profile("human")
     for k in CAP_NAMES.values():
         os.environ[k] = "0"
-    if os.environ.setdefault("TRAVEL_PHASE2_LEDGER_CAP_CNY", str(QUARTET_CAP)) != str(QUARTET_CAP):
+    if os.environ.setdefault("TRAVEL_PHASE2_LEDGER_CAP_CNY", str(batch.cap)) != str(batch.cap):
         raise ValueError("外部额度不符")
-    os.environ["TRAVEL_HISTORY_BATCH"] = QUARTET_BATCH
+    os.environ["TRAVEL_HISTORY_BATCH"] = batch.name
     settings = load_runtime_settings(os.environ)
     budget = runtime_budget(ROOT, settings, phase2=True)
     with exclusive(root / "trip14/serial.lock"):
-        perform(history, budget)
+        perform(history, budget, batch)
 
 
 if __name__ == "__main__":

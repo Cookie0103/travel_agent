@@ -21,7 +21,7 @@ from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import TravelRequest
 from backend.persistence import plans, runs
 from backend.persistence.models import ChoiceCardRow
-from backend.providers.claude_agent.budget import QUARTET_BATCH
+from backend.providers.claude_agent.budget import LINK_BATCH, QUARTET_BATCH
 from backend.providers.claude_agent.paid_eval import active_paid_stage
 from backend.services.common import ServiceError, transaction
 from backend.services.plans import PlanService
@@ -634,7 +634,7 @@ class ScriptRunner:
             row = await runs.owned(db, context.user_id, view.run_id)
             finished = row.finished_at if row else None
             if (
-                os.environ.get("TRAVEL_HISTORY_BATCH") == QUARTET_BATCH
+                os.environ.get("TRAVEL_HISTORY_BATCH") in (QUARTET_BATCH, LINK_BATCH)
                 and final.status == "completed"
                 and row
                 and row.session_id == context.session_id

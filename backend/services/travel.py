@@ -97,6 +97,7 @@ class RequestUpdate:
     changed_fields: tuple[str, ...]
     field_sources: dict[str, ConditionSource] = field(default_factory=dict)
     skipped_fields: tuple[str, ...] = ()
+    replayed: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -455,7 +456,7 @@ class TravelService:
         return (card.model_dump(mode="json") if card else None), created
 
     async def update_conversation_state(
-        self, context: RunContext, update: ConversationStateInput
+        self, context: RunContext, update: ConversationStateInput, *, initial_link: bool = False
     ) -> dict[str, object]:
         from backend.services.choices import ChoiceService
 
@@ -464,7 +465,22 @@ class TravelService:
             current = request_from_row(row)
             assert row is not None
             await conversation.require_current_run(db, context)
-            require_revision(current, update.expected_revision)
+            if initial_link:
+                # 与原校验同锁。版本零也可能已经有待办，不能用首次条件写入覆盖它。
+                if (
+                    update.expected_revision != 0
+                    or not update.goals
+                    or update.cancel
+                    or update.confirm_details
+                    or row.source_turn_id != context.run_id
+                    or conversation.stored_state(row).pending_tasks
+                ):
+                    raise ServiceError(
+                        409, "conflict", "旅行条件已变化，请读取最新revision", "revision_stale"
+                    )
+                require_revision(current, 1)
+            else:
+                require_revision(current, update.expected_revision)
             user = await sessions.get_user(db, context.user_id)
             assert user is not None
             previous, _ = await conversation.valid_state(
@@ -641,7 +657,9 @@ class TravelService:
         if cached is not None:
             saved = TypeAdapter(RequestUpdate).validate_python(cached)
             require_revision(current, saved.request.revision)
-            return RequestUpdate(current, saved.changed_fields, sources, saved.skipped_fields)
+            return RequestUpdate(
+                current, saved.changed_fields, sources, saved.skipped_fields, replayed=True
+            )
         skipped = tuple(
             sorted(
                 name

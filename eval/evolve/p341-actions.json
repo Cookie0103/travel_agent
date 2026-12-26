@@ -1,0 +1,128 @@
+{
+  "source_sha256": "e719e9a39e2152fa37ba5b36f103427095cdbef9e829918b734ad804a514f547",
+  "sequences": [
+    {
+      "previous": "update_travel_request",
+      "failed": "update_conversation_state",
+      "code": "conflict",
+      "reason": [
+        "service:409",
+        "revision_stale"
+      ],
+      "seen": 5,
+      "sessions": 5,
+      "journeys": 2,
+      "recovered": 5,
+      "passed": 4,
+      "arms": {
+        "off": 3,
+        "on": 2
+      },
+      "recover_gap_s": [
+        1.414,
+        1.443,
+        1.489,
+        1.62,
+        1.73
+      ],
+      "supported": true
+    },
+    {
+      "previous": "estimate_routes",
+      "failed": "stage_plan_change",
+      "code": "validation",
+      "reason": [
+        "service:422",
+        "draft_edit_intent"
+      ],
+      "seen": 1,
+      "sessions": 1,
+      "journeys": 1,
+      "recovered": 1,
+      "passed": 1,
+      "arms": {
+        "on": 1
+      },
+      "recover_gap_s": [
+        3.031
+      ],
+      "supported": false
+    },
+    {
+      "previous": "estimate_routes",
+      "failed": "stage_plan_change",
+      "code": "blocked",
+      "reason": [
+        "service:404",
+        "evidence_missing"
+      ],
+      "seen": 2,
+      "sessions": 1,
+      "journeys": 0,
+      "recovered": 0,
+      "passed": 2,
+      "arms": {
+        "on": 2
+      },
+      "recover_gap_s": [],
+      "supported": false
+    },
+    {
+      "previous": "load_skill",
+      "failed": "stage_plan_change",
+      "code": "blocked",
+      "reason": [
+        "service:404",
+        "evidence_missing"
+      ],
+      "seen": 1,
+      "sessions": 1,
+      "journeys": 0,
+      "recovered": 0,
+      "passed": 1,
+      "arms": {
+        "on": 1
+      },
+      "recover_gap_s": [],
+      "supported": false
+    },
+    {
+      "previous": "update_travel_request",
+      "failed": "update_conversation_state",
+      "code": "validation",
+      "reason": [
+        "service:422",
+        "conversation_question_unnecessary"
+      ],
+      "seen": 1,
+      "sessions": 1,
+      "journeys": 0,
+      "recovered": 0,
+      "passed": 0,
+      "arms": {
+        "off": 1
+      },
+      "recover_gap_s": [],
+      "supported": false
+    },
+    {
+      "previous": "update_travel_request",
+      "failed": "search_hotel_offers",
+      "code": "validation",
+      "reason": [
+        "service:422",
+        "hotel_missing_fields"
+      ],
+      "seen": 1,
+      "sessions": 1,
+      "journeys": 0,
+      "recovered": 0,
+      "passed": 1,
+      "arms": {
+        "off": 1
+      },
+      "recover_gap_s": [],
+      "supported": false
+    }
+  ]
+}

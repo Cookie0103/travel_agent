@@ -14,6 +14,9 @@ from backend.providers.claude_agent.budget import (
     CACHE_BATCH,
     CACHE_CAP,
     CACHE_START,
+    LINK_BATCH,
+    LINK_CAP,
+    LINK_START,
     PARTY_CAP,
     PARTY_PILOT,
     PARTY_START,
@@ -34,6 +37,7 @@ from tests.support.model_bodies import request_body, response_body
         (CACHE_BATCH, CACHE_START, CACHE_CAP, 1),
         (PARTY_PILOT, PARTY_START, PARTY_CAP, 3),
         (QUARTET_BATCH, QUARTET_START, QUARTET_CAP, 3),
+        (LINK_BATCH, LINK_START, LINK_CAP, 3),
     ],
 )
 def test_scoped_limit_cannot_borrow_unused_funds(
@@ -63,7 +67,10 @@ def test_scoped_limit_cannot_borrow_unused_funds(
     assert b.totals()[1] == cap
 
 
-@pytest.mark.parametrize(("batch", "cap"), [(PARTY_PILOT, PARTY_CAP), (QUARTET_BATCH, QUARTET_CAP)])
+@pytest.mark.parametrize(
+    ("batch", "cap"),
+    [(PARTY_PILOT, PARTY_CAP), (QUARTET_BATCH, QUARTET_CAP), (LINK_BATCH, LINK_CAP)],
+)
 def test_real_outbound_output_matches_pilot_reservation_only_in_registered_eval(
     batch: str, cap: Decimal, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -98,7 +105,10 @@ def test_real_outbound_output_matches_pilot_reservation_only_in_registered_eval(
         assert (expected.charge < 3) == (size == 32768)
 
 
-@pytest.mark.parametrize(("batch", "cap"), [(PARTY_PILOT, PARTY_CAP), (QUARTET_BATCH, QUARTET_CAP)])
+@pytest.mark.parametrize(
+    ("batch", "cap"),
+    [(PARTY_PILOT, PARTY_CAP), (QUARTET_BATCH, QUARTET_CAP), (LINK_BATCH, LINK_CAP)],
+)
 def test_registered_memory_worker_also_reserves_the_smaller_actual_output(
     batch: str, cap: Decimal, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

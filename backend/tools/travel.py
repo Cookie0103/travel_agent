@@ -569,6 +569,9 @@ class TravelToolExecutor:
             raise ValueError("校验次数只允许1(单因素首次)到档位上限")
         if live is not None:
             travel.live = live
+        self.invocations = self.serial_position = 0
+        self.issue_after_success = False
+        self.fresh_request: tuple[RunContext, int] | None = None
         self.stay_guard: RunContext | None = None
         self.travel, self.catalog = travel, CatalogService(travel)
         self.hotels = HotelService(travel)
@@ -637,9 +640,14 @@ class TravelToolExecutor:
     async def execute(
         self, context: RunContext, name: str, arguments: dict[str, object]
     ) -> ToolResult:
+        # 入口编号覆盖缓存、拒绝和并发读，不消耗额外业务调用名额。
+        self.invocations += 1
+        entered = self.invocations
         if name in CONCURRENT_READS:
             return await self._execute_concurrent(context, name, arguments)
         async with self.lock:
+            self.serial_position = entered
+            self.issue_after_success = False
             key, scope = call_key(name, arguments), call_scope(name, arguments)
             # 缓存不得绕过run/owner检查，亦不会被无关工具成功清空。
             if self.context is not None and self.context != context:
@@ -652,7 +660,14 @@ class TravelToolExecutor:
                 result = await self.feedback(context, name, result, staged=staged)
             elif name in STATE_TOOLS or "hotel_selection_required" in result.detail:
                 result = await self.feedback(context, name, result)
-            return self._with_signalled_skills(name, self._settle(name, arguments, result))
+            settled = self._with_signalled_skills(name, self._settle(name, arguments, result))
+            if (
+                self.issue_after_success
+                and settled.code is None
+                and name == "update_travel_request"
+            ):
+                self.fresh_request = (context, entered)
+            return settled
 
     async def _execute_concurrent(
         self, context: RunContext, name: str, arguments: dict[str, object]
@@ -1110,7 +1125,39 @@ class TravelToolExecutor:
             )
             return ToolResult({"component": "choice", **card.model_dump(mode="json")})
         if isinstance(parsed, ConversationStateInput):
-            flow = await self.travel.update_conversation_state(context, parsed)
+            # 限于同轮紧随首次实际写入的待办登记。交由原服务重验，不查询最新值、不盲重试。
+            issued, self.fresh_request = self.fresh_request, None
+            paired = bool(
+                self.skill_config.revision_link
+                and issued == (context, self.serial_position - 1)
+                and parsed.expected_revision == 0
+                and parsed.goals
+                and not parsed.confirm_details
+                and not parsed.cancel
+            )
+            if self.skill_config.revision_link:
+                trace(
+                    "link_inspected",
+                    context.run_id,
+                    eligible=paired,
+                    policy=self.skill_config.versions()["revision_link"][:16],
+                )
+            if paired:
+                flow = await self.travel.update_conversation_state(
+                    context, parsed, initial_link=True
+                )
+            else:
+                flow = await self.travel.update_conversation_state(context, parsed)
+            if paired:
+                trace(
+                    "revision_relinked",
+                    context.run_id,
+                    policy=self.skill_config.versions()["revision_link"][:16],
+                    accepted=True,
+                    source_revision=0,
+                    target_revision=1,
+                )
+
             if self.skill_config.dispatch and flow.get("trip_ask_card") == "pending":
                 flow["message"] = PENDING
                 trace(
@@ -1340,6 +1387,13 @@ class TravelToolExecutor:
                 () if child_rejected or partial else self.skill_config.party_actions,
                 today=self.travel.travel_today(),
             )
+            if self.skill_config.revision_link:
+                trace(
+                    "party_inspected",
+                    context.run_id,
+                    eligible=party_action is not None,
+                    policy=self.skill_config.versions()["party"][:16],
+                )
             added: tuple[str, ...] = ()
             if self.skill_config.intake and not child_rejected and not partial:
                 parsed, added = intake.recover(
@@ -1415,6 +1469,17 @@ class TravelToolExecutor:
                 update = await self.travel.patch_request(
                     context, parsed, source="conversation", explicit_fields=grounded
                 )
+            if (
+                self.skill_config.revision_link
+                and not update.replayed
+                and not update.skipped_fields
+                and current_request.revision == actor.expected_revision == 0
+                and update.request.revision == 1
+                and update.changed_fields
+                and not actor.clear
+                and not actor.remove_hard_constraints
+            ):
+                self.issue_after_success = True
             if added and self.skill_config.intake:
                 trace(
                     "intake_recovery",
@@ -1447,7 +1512,8 @@ class TravelToolExecutor:
                     "party_clause",
                     context.run_id,
                     policy=self.skill_config.versions()["dispatch"][:16],
-                    written="child_ages" in update.changed_fields
+                    written=not update.replayed
+                    and "child_ages" in update.changed_fields
                     and update.request.child_ages == (),
                 )
             if party_action:
@@ -1456,7 +1522,8 @@ class TravelToolExecutor:
                     context.run_id,
                     action=party_action,
                     policy=self.skill_config.versions()["party"][:16],
-                    written="child_ages" in update.changed_fields
+                    written=not update.replayed
+                    and "child_ages" in update.changed_fields
                     and update.request.child_ages == parsed.set_fields.child_ages,
                 )
             unverified = sorted(
