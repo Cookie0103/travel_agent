@@ -27,7 +27,29 @@ RELIABILITY_BATCH = "monthly18-373df69-reliability-v1"
 FOLLOWUP_BATCH = "monthly12-373df69-handoff-v1"
 
 
+CACHE_BATCH = "cache-proof-1226"
+CACHE_START = Decimal("276.44387040")
+CACHE_CAP = min(CACHE_START + 1, Decimal("288"))
+
+
+PARTY_PILOT = "session-v1-party-development"
+PARTY_START = Decimal("276.46469408")
+PARTY_CAP = min(PARTY_START + 3, Decimal("288"))
+
+
+def party_pilot() -> bool:
+    return os.environ.get("TRAVEL_HISTORY_BATCH") == PARTY_PILOT and os.environ.get(
+        "TRAVEL_PHASE2_LEDGER_CAP_CNY"
+    ) == str(PARTY_CAP)
+
+
 def phase2_limits() -> tuple[Decimal, Decimal]:
+    if party_pilot():
+        return PARTY_CAP, PARTY_CAP
+    if os.environ.get("TRAVEL_HISTORY_BATCH") == CACHE_BATCH and os.environ.get(
+        "TRAVEL_PHASE2_LEDGER_CAP_CNY"
+    ) == str(CACHE_CAP):
+        return CACHE_CAP, CACHE_CAP
     if (
         os.environ.get("TRAVEL_HISTORY_BATCH") == HISTORY_BATCH
         and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == "255"

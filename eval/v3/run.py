@@ -806,6 +806,12 @@ async def run_trial(
         after_edits=result.after_edits,
     )
     row.update(card_clicks=result.card_clicks, form_submissions=result.form_submissions)
+    from backend.providers.claude_agent.budget import PARTY_PILOT
+
+    if config.meta.get("trial_group") == PARTY_PILOT:
+        from eval.v3.session_acceptance import party_observation
+
+        row["party_observation"] = party_observation(observation, usage)
     if monitor_delivery:
         row["feedback_delivery"] = {
             "observed_turns": sum(turn is not None for turn in receipts),

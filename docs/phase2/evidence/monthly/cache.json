@@ -1,0 +1,21 @@
+{
+  "purpose": "synthetic cache probe only",
+  "total_cny": "0.02082368",
+  "requests": 16,
+  "off": {
+    "all_cny": "0.015304",
+    "warm_cny": "0.011480",
+    "warm_calls": 6,
+    "hits": 0,
+    "misses": 11456,
+    "first_hits": 0
+  },
+  "on": {
+    "all_cny": "0.00551968",
+    "warm_cny": "0.00169568",
+    "warm_calls": 6,
+    "hits": 9984,
+    "misses": 1472,
+    "first_hits": 0
+  }
+}

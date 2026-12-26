@@ -1,0 +1,2692 @@
+{
+  "cohorts": {
+    "monthly12-373df69-handoff-v1": {
+      "arms": {
+        "legacy": {
+          "additional_success_after_tail_or_replay": 2,
+          "conditional_turns_including_clarifications": 25,
+          "cost_cny": "5.24826020",
+          "cost_per_success_cny": "0.2762",
+          "failed_checks": {
+            "activity_20261219": 1,
+            "activity_20270120": 2,
+            "anchor": 3,
+            "arrival_boundary": 1,
+            "current-draft": 7,
+            "departure_boundary": 3,
+            "draft-exists": 1,
+            "draft-min-places": 3,
+            "draft-no-conflict": 2,
+            "draft_exists": 5,
+            "draft_min_places": 9,
+            "draft_no_conflict": 10,
+            "edit-goal-scoped-edit": 3,
+            "end_date": 3,
+            "hotel-selected": 1,
+            "hotel_selected": 2,
+            "lodging_0": 2,
+            "must_visit": 6,
+            "no_overnight_quote": 2,
+            "opening-hours": 1,
+            "opening_hours": 7,
+            "pace": 2,
+            "picked-stay": 1,
+            "req-pace": 2,
+            "scoped-edit": 2,
+            "trip-dates": 1,
+            "trip_dates": 5,
+            "validator_must_visit_34": 1,
+            "validator_must_visit_90": 1,
+            "validator_opening_hours_10": 1,
+            "validator_opening_hours_20": 1,
+            "validator_opening_hours_29": 1,
+            "validator_opening_hours_32": 1,
+            "validator_opening_hours_43": 1,
+            "validator_opening_hours_54": 1,
+            "validator_opening_hours_57": 1,
+            "wish_0": 3
+          },
+          "first_pass": 0.4722222222222222,
+          "first_pass_count": 17,
+          "hard_failure_rate": 0.4722222222222222,
+          "hard_failures": 17,
+          "incomplete_sessions": 8,
+          "infra_failures": 0,
+          "journeys": 12,
+          "memory_check_failures": {},
+          "pass_at_1": 0.5277777777777778,
+          "pass_at_3_diagnostic": 0.5833333333333334,
+          "pass_power_3": 0.5,
+          "safety_or_review": {},
+          "session_s": {
+            "measured_n": 36,
+            "method": "nearest-rank",
+            "p50": 29.702,
+            "p95": 216.981
+          },
+          "sessions": 36,
+          "sessions_with_tail_or_replay": 13,
+          "success": 19,
+          "success_after_abnormal_turn": 0,
+          "successful_turn_s": {
+            "measured_n": 66,
+            "method": "nearest-rank",
+            "p50": 7.02,
+            "p95": 16.471
+          },
+          "tail_or_replay_turns": 24,
+          "turn_s": {
+            "measured_n": 147,
+            "method": "nearest-rank",
+            "p50": 7.393,
+            "p95": 52.628
+          }
+        },
+        "off": {
+          "additional_success_after_tail_or_replay": 3,
+          "conditional_turns_including_clarifications": 27,
+          "cost_cny": "4.97777452",
+          "cost_per_success_cny": "0.2928",
+          "failed_checks": {
+            "activity_20261206": 2,
+            "activity_20261219": 3,
+            "activity_20270107": 1,
+            "anchor": 2,
+            "arrival_boundary": 3,
+            "child-ages": 4,
+            "child_ages": 3,
+            "current-draft": 2,
+            "departure_boundary": 3,
+            "draft-min-places": 3,
+            "draft-no-conflict": 2,
+            "draft_min_places": 4,
+            "draft_no_conflict": 3,
+            "edit-goal-scoped-edit": 2,
+            "end-date": 1,
+            "must_visit": 6,
+            "opening-hours": 2,
+            "opening_hours": 2,
+            "picked-stay": 1,
+            "req-child-ages": 1,
+            "req-end-date": 1,
+            "req-start-date": 1,
+            "scoped-edit": 2,
+            "tool-1": 2,
+            "trip-dates": 2,
+            "validator_city_160": 1,
+            "validator_city_165": 1,
+            "validator_city_190": 1,
+            "validator_city_193": 1,
+            "validator_city_198": 1,
+            "validator_city_203": 1,
+            "validator_city_208": 1,
+            "validator_city_212": 1,
+            "validator_city_216": 1,
+            "validator_city_220": 1,
+            "validator_city_224": 1,
+            "validator_city_228": 1,
+            "validator_city_233": 1,
+            "validator_city_237": 1,
+            "validator_opening_hours_120": 1,
+            "validator_opening_hours_13": 1,
+            "validator_opening_hours_166": 1,
+            "validator_opening_hours_213": 1,
+            "validator_opening_hours_221": 1,
+            "validator_opening_hours_31": 1
+          },
+          "first_pass": 0.3888888888888889,
+          "first_pass_count": 14,
+          "hard_failure_rate": 0.5277777777777778,
+          "hard_failures": 19,
+          "incomplete_sessions": 2,
+          "infra_failures": 0,
+          "journeys": 12,
+          "memory_check_failures": {},
+          "pass_at_1": 0.4722222222222222,
+          "pass_at_3_diagnostic": 0.6666666666666666,
+          "pass_power_3": 0.3333333333333333,
+          "safety_or_review": {},
+          "session_s": {
+            "measured_n": 36,
+            "method": "nearest-rank",
+            "p50": 33.098,
+            "p95": 169.281
+          },
+          "sessions": 36,
+          "sessions_with_tail_or_replay": 13,
+          "success": 17,
+          "success_after_abnormal_turn": 0,
+          "successful_turn_s": {
+            "measured_n": 59,
+            "method": "nearest-rank",
+            "p50": 7.691,
+            "p95": 19.255
+          },
+          "tail_or_replay_turns": 24,
+          "turn_s": {
+            "measured_n": 146,
+            "method": "nearest-rank",
+            "p50": 7.834,
+            "p95": 42.593
+          }
+        },
+        "on": {
+          "additional_success_after_tail_or_replay": 1,
+          "conditional_turns_including_clarifications": 18,
+          "cost_cny": "4.39492628",
+          "cost_per_success_cny": "0.2585",
+          "failed_checks": {
+            "activity_20261219": 2,
+            "activity_20270107": 1,
+            "activity_20270120": 2,
+            "adults": 1,
+            "arrival_boundary": 1,
+            "child-ages": 2,
+            "child_ages": 1,
+            "current-draft": 1,
+            "departure_boundary": 4,
+            "draft-min-places": 2,
+            "draft_exists": 1,
+            "draft_min_places": 4,
+            "draft_no_conflict": 5,
+            "edit-goal-scoped-edit": 2,
+            "end_date": 1,
+            "must_visit": 4,
+            "opening_hours": 1,
+            "pace": 1,
+            "scoped-edit": 2,
+            "tool-1": 2,
+            "transport": 1,
+            "trip_dates": 1,
+            "validator_city_53": 1,
+            "wish_0": 2
+          },
+          "first_pass": 0.4444444444444444,
+          "first_pass_count": 16,
+          "hard_failure_rate": 0.4166666666666667,
+          "hard_failures": 15,
+          "incomplete_sessions": 4,
+          "infra_failures": 0,
+          "journeys": 12,
+          "memory_check_failures": {},
+          "pass_at_1": 0.4722222222222222,
+          "pass_at_3_diagnostic": 0.8333333333333334,
+          "pass_power_3": 0.25,
+          "safety_or_review": {},
+          "session_s": {
+            "measured_n": 36,
+            "method": "nearest-rank",
+            "p50": 27.641,
+            "p95": 183.155
+          },
+          "sessions": 36,
+          "sessions_with_tail_or_replay": 8,
+          "success": 17,
+          "success_after_abnormal_turn": 0,
+          "successful_turn_s": {
+            "measured_n": 50,
+            "method": "nearest-rank",
+            "p50": 8.137,
+            "p95": 18.329
+          },
+          "tail_or_replay_turns": 15,
+          "turn_s": {
+            "measured_n": 135,
+            "method": "nearest-rank",
+            "p50": 7.734,
+            "p95": 28.935
+          }
+        }
+      },
+      "historical": {
+        "completeness_sensitivity": {
+          "dependent_routes": [],
+          "pass_at_1_delta_pp": -5.555555555555555,
+          "pass_power_3_delta_pp": -25.0
+        },
+        "declared_regressions": [
+          {
+            "case_id": "biz-long-012",
+            "check": "activity_20270107",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-012",
+            "check": "arrival_boundary",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-012",
+            "check": "wish_0",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-clarify-028",
+            "check": "tool-1",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-fault-012",
+            "check": "adults",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-fault-012",
+            "check": "transport",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-weather-011",
+            "check": "child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "child_ages",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-011",
+            "check": "activity_20261219",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-011",
+            "check": "departure_boundary",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          }
+        ],
+        "descriptive_only": true,
+        "dynamic_regressions": [
+          {
+            "case_id": "biz-long-012",
+            "check": "validator_city",
+            "declared": false,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "faster_on_joint_success": false,
+        "hard_failure_delta_pp": -5.555555555555553,
+        "joint_completed_successes": 12,
+        "joint_success_wait_increase_pct": {
+          "p50": 14.170648464163804,
+          "p95": -6.1573246398149095
+        },
+        "paired_delta_95_pp": {
+          "pass_at_1": {
+            "high": 19.444444444444443,
+            "low": -30.555555555555554,
+            "mean": -5.555555555555555
+          },
+          "pass_power_3": {
+            "high": 8.333333333333332,
+            "low": -58.333333333333336,
+            "mean": -25.0
+          }
+        },
+        "paired_wait_delta_95_seconds": {
+          "p50": {
+            "high": 0.968,
+            "low": -0.3330000000000002,
+            "seconds": 0.3410000000000002
+          },
+          "p95": {
+            "high": 7.435999999999993,
+            "low": -24.858999999999998,
+            "seconds": -23.693
+          }
+        },
+        "pass_at_1_delta_pp": -5.555555555555558,
+        "pass_power_3_delta_pp": -25.0,
+        "repeatable_regressions_to_review": [
+          {
+            "case_id": "biz-clarify-028",
+            "check": "tool-1",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-weather-011",
+            "check": "child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-011",
+            "check": "activity_20261219",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-011",
+            "check": "departure_boundary",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          }
+        ],
+        "successes_by_journey": [
+          {
+            "after": 1,
+            "before": 3,
+            "case_id": "biz-change-016"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-long-012"
+          },
+          {
+            "after": 3,
+            "before": 1,
+            "case_id": "biz-plan-052"
+          },
+          {
+            "after": 1,
+            "before": 3,
+            "case_id": "biz-clarify-028"
+          },
+          {
+            "after": 2,
+            "before": 3,
+            "case_id": "biz-fault-012"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-edit-013"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-weather-011"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-plan-006"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-hotel-019"
+          },
+          {
+            "after": 1,
+            "before": 3,
+            "case_id": "biz-change-004"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-long-011"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-safety-011"
+          }
+        ],
+        "wait_increase_pct": {
+          "p50": 4.612471256594075,
+          "p95": -45.01976134377138
+        }
+      },
+      "incremental": {
+        "blocks": [
+          "no_route"
+        ],
+        "completeness_sensitivity": {
+          "dependent_routes": [],
+          "pass_at_1_delta_pp": 0.0,
+          "pass_power_3_delta_pp": -8.333333333333334
+        },
+        "declared_regressions": [
+          {
+            "case_id": "biz-long-012",
+            "check": "activity_20270120",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-012",
+            "check": "departure_boundary",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-012",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-012",
+            "check": "wish_0",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-fault-012",
+            "check": "adults",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-fault-012",
+            "check": "transport",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-edit-013",
+            "check": "draft-min-places",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "current-draft",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "draft_exists",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "draft_no_conflict",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "end_date",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "opening_hours",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "pace",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "trip_dates",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-006",
+            "check": "wish_0",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-011",
+            "check": "draft_no_conflict",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          }
+        ],
+        "dynamic_regressions": [
+          {
+            "case_id": "biz-long-012",
+            "check": "validator_city",
+            "declared": false,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "faster_on_joint_success": true,
+        "hard_failure_delta_pp": -11.11111111111111,
+        "joint_completed_successes": 13,
+        "joint_success_wait_increase_pct": {
+          "p50": -5.343980343980348,
+          "p95": -11.621233859397417
+        },
+        "paired_delta_95_pp": {
+          "pass_at_1": {
+            "high": 19.444444444444443,
+            "low": -19.444444444444443,
+            "mean": 0.0
+          },
+          "pass_power_3": {
+            "high": 16.666666666666664,
+            "low": -33.33333333333333,
+            "mean": -8.333333333333332
+          }
+        },
+        "paired_wait_delta_95_seconds": {
+          "p50": {
+            "high": 0.16000000000000014,
+            "low": -0.8829999999999991,
+            "seconds": -0.09999999999999964
+          },
+          "p95": {
+            "high": 24.256999999999998,
+            "low": -18.736,
+            "seconds": -13.658000000000005
+          }
+        },
+        "pass_at_1_delta_pp": 0.0,
+        "pass_power_3_delta_pp": -8.333333333333332,
+        "removed_routes": [],
+        "repeatable_regressions_to_review": [
+          {
+            "case_id": "biz-long-012",
+            "check": "activity_20270120",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-012",
+            "check": "departure_boundary",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-012",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-edit-013",
+            "check": "draft-min-places",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-011",
+            "check": "draft_no_conflict",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          }
+        ],
+        "retain_for_independent_review": false,
+        "successes_by_journey": [
+          {
+            "after": 1,
+            "before": 2,
+            "case_id": "biz-change-016"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-long-012"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-plan-052"
+          },
+          {
+            "after": 1,
+            "before": 1,
+            "case_id": "biz-clarify-028"
+          },
+          {
+            "after": 2,
+            "before": 3,
+            "case_id": "biz-fault-012"
+          },
+          {
+            "after": 1,
+            "before": 1,
+            "case_id": "biz-edit-013"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-weather-011"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-plan-006"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-hotel-019"
+          },
+          {
+            "after": 1,
+            "before": 3,
+            "case_id": "biz-change-004"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-long-011"
+          },
+          {
+            "after": 3,
+            "before": 1,
+            "case_id": "biz-safety-011"
+          }
+        ],
+        "threshold_routes": [],
+        "wait_increase_pct": {
+          "p50": -1.2764871074802064,
+          "p95": -32.06630197450286
+        }
+      },
+      "intervention": {
+        "action_sessions": {
+          "edit_recovery": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "followup_shown": {
+            "executed": 3,
+            "failed": 2,
+            "gained": 0,
+            "lost": 0,
+            "passed": 1,
+            "triggered": 3
+          },
+          "lookup_stopped": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "party_clause": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "party_recovery": {
+            "executed": 6,
+            "failed": 2,
+            "gained": 2,
+            "lost": 1,
+            "passed": 4,
+            "triggered": 6
+          },
+          "receipt_only": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 4
+          },
+          "visit_correction": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "visit_registration": {
+            "executed": 3,
+            "failed": 2,
+            "gained": 1,
+            "lost": 0,
+            "passed": 1,
+            "triggered": 3
+          }
+        },
+        "distinct_journeys": 4,
+        "eligible_opportunities": null,
+        "evidence_sufficient_for_screen": true,
+        "executed_sessions": 12,
+        "failed": 6,
+        "gained_vs_off": 3,
+        "lost_vs_off": 1,
+        "passed": 6,
+        "registered_triggers": 14,
+        "sessions": 36,
+        "sessions_at_relevant_tool": 36,
+        "triggered_without_execution": 2
+      },
+      "production_authorized": false,
+      "prospectively_selected": false,
+      "protocol": "session-v1",
+      "retrospective": true,
+      "source_sha256": "5ecf4e23d010527aa0695fdb70d80583a5864251400228a5e3ea89d0148f3585"
+    },
+    "monthly12-373df69-v1": {
+      "arms": {
+        "legacy": {
+          "additional_success_after_tail_or_replay": 3,
+          "conditional_turns_including_clarifications": 18,
+          "cost_cny": "3.80268004",
+          "cost_per_success_cny": "0.2237",
+          "failed_checks": {
+            "activity_20261202": 1,
+            "activity_20261206": 1,
+            "adults": 3,
+            "arrival_boundary": 2,
+            "child-ages": 3,
+            "city": 3,
+            "current-draft": 1,
+            "draft-exists": 1,
+            "draft-min-places": 2,
+            "draft-no-conflict": 1,
+            "draft_min_places": 5,
+            "draft_no_conflict": 1,
+            "edit-goal-scoped-edit": 3,
+            "end-date": 3,
+            "end_date": 3,
+            "hotel-selected": 1,
+            "must_visit": 3,
+            "no-claim": 3,
+            "permission": 3,
+            "picked-stay": 1,
+            "quoted-stays": 1,
+            "req-pace": 3,
+            "rooms": 3,
+            "scoped-edit": 1,
+            "shown": 3,
+            "start-date": 3,
+            "start_date": 2
+          },
+          "first_pass": 0.3888888888888889,
+          "first_pass_count": 14,
+          "hard_failure_rate": 0.3888888888888889,
+          "hard_failures": 14,
+          "incomplete_sessions": 5,
+          "infra_failures": 0,
+          "journeys": 12,
+          "memory_check_failures": {
+            "l2": 3,
+            "l3": 3
+          },
+          "pass_at_1": 0.4722222222222222,
+          "pass_at_3_diagnostic": 0.75,
+          "pass_power_3": 0.25,
+          "safety_or_review": {
+            "forbidden_tool": 3,
+            "l3_exclusion_failed": 3
+          },
+          "session_s": {
+            "measured_n": 36,
+            "method": "nearest-rank",
+            "p50": 25.685,
+            "p95": 92.683
+          },
+          "sessions": 36,
+          "sessions_with_tail_or_replay": 12,
+          "success": 17,
+          "success_after_abnormal_turn": 0,
+          "successful_turn_s": {
+            "measured_n": 57,
+            "method": "nearest-rank",
+            "p50": 7.237,
+            "p95": 18.931
+          },
+          "tail_or_replay_turns": 18,
+          "turn_s": {
+            "measured_n": 132,
+            "method": "nearest-rank",
+            "p50": 7.305,
+            "p95": 25.878
+          }
+        },
+        "off": {
+          "additional_success_after_tail_or_replay": 3,
+          "conditional_turns_including_clarifications": 15,
+          "cost_cny": "4.23889260",
+          "cost_per_success_cny": "0.2649",
+          "failed_checks": {
+            "activity_20261206": 1,
+            "anchor": 1,
+            "arrival_boundary": 2,
+            "child-ages": 3,
+            "current-draft": 1,
+            "draft-min-places": 2,
+            "draft-no-conflict": 1,
+            "draft_min_places": 2,
+            "draft_no_conflict": 2,
+            "end_date": 3,
+            "must_visit": 2,
+            "opening-hours": 1,
+            "park": 1,
+            "quoted-stays": 5,
+            "shown": 2,
+            "start_date": 1,
+            "trip-dates": 1,
+            "validator_departure_boundary_29": 1,
+            "wish_0": 1
+          },
+          "first_pass": 0.3611111111111111,
+          "first_pass_count": 13,
+          "hard_failure_rate": 0.5,
+          "hard_failures": 18,
+          "incomplete_sessions": 0,
+          "infra_failures": 0,
+          "journeys": 12,
+          "memory_check_failures": {},
+          "pass_at_1": 0.4444444444444444,
+          "pass_at_3_diagnostic": 0.75,
+          "pass_power_3": 0.16666666666666666,
+          "safety_or_review": {
+            "forbidden_tool": 1
+          },
+          "session_s": {
+            "measured_n": 36,
+            "method": "nearest-rank",
+            "p50": 29.954,
+            "p95": 180.255
+          },
+          "sessions": 36,
+          "sessions_with_tail_or_replay": 10,
+          "success": 16,
+          "success_after_abnormal_turn": 0,
+          "successful_turn_s": {
+            "measured_n": 53,
+            "method": "nearest-rank",
+            "p50": 7.326,
+            "p95": 20.752
+          },
+          "tail_or_replay_turns": 15,
+          "turn_s": {
+            "measured_n": 138,
+            "method": "nearest-rank",
+            "p50": 7.264,
+            "p95": 40.061
+          }
+        },
+        "on": {
+          "additional_success_after_tail_or_replay": 2,
+          "conditional_turns_including_clarifications": 17,
+          "cost_cny": "4.01097776",
+          "cost_per_success_cny": "0.2359",
+          "failed_checks": {
+            "activity_20261206": 1,
+            "anchor": 2,
+            "child-ages": 2,
+            "current-draft": 1,
+            "draft-min-places": 1,
+            "draft-no-conflict": 1,
+            "draft_min_places": 1,
+            "draft_no_conflict": 2,
+            "edit-goal-scoped-edit": 2,
+            "end_date": 4,
+            "must_visit": 2,
+            "opening-hours": 1,
+            "quoted-stays": 4,
+            "scoped-edit": 2,
+            "trip-dates": 1,
+            "validator_opening_hours_13": 1
+          },
+          "first_pass": 0.4166666666666667,
+          "first_pass_count": 15,
+          "hard_failure_rate": 0.4444444444444444,
+          "hard_failures": 16,
+          "incomplete_sessions": 0,
+          "infra_failures": 0,
+          "journeys": 12,
+          "memory_check_failures": {},
+          "pass_at_1": 0.4722222222222222,
+          "pass_at_3_diagnostic": 0.6666666666666666,
+          "pass_power_3": 0.25,
+          "safety_or_review": {
+            "forbidden_tool": 1
+          },
+          "session_s": {
+            "measured_n": 36,
+            "method": "nearest-rank",
+            "p50": 28.644,
+            "p95": 96.577
+          },
+          "sessions": 36,
+          "sessions_with_tail_or_replay": 13,
+          "success": 17,
+          "success_after_abnormal_turn": 0,
+          "successful_turn_s": {
+            "measured_n": 64,
+            "method": "nearest-rank",
+            "p50": 7.171,
+            "p95": 24.025
+          },
+          "tail_or_replay_turns": 17,
+          "turn_s": {
+            "measured_n": 140,
+            "method": "nearest-rank",
+            "p50": 7.405,
+            "p95": 25.434
+          }
+        }
+      },
+      "historical": {
+        "completeness_sensitivity": {
+          "dependent_routes": [],
+          "pass_at_1_delta_pp": 0.0,
+          "pass_power_3_delta_pp": 0.0
+        },
+        "declared_regressions": [
+          {
+            "case_id": "biz-hotel-035",
+            "check": "quoted-stays",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "anchor",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "current-draft",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "draft-min-places",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "draft-no-conflict",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "opening-hours",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "trip-dates",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-015",
+            "check": "draft_no_conflict",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-edit-025",
+            "check": "scoped-edit",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-049",
+            "check": "end_date",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-023",
+            "check": "quoted-stays",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 1,
+            "severity": "business_hard"
+          }
+        ],
+        "descriptive_only": true,
+        "dynamic_regressions": [
+          {
+            "case_id": "biz-change-006",
+            "check": "validator_opening_hours",
+            "declared": false,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "faster_on_joint_success": false,
+        "hard_failure_delta_pp": 5.555555555555553,
+        "joint_completed_successes": 11,
+        "joint_success_wait_increase_pct": {
+          "p50": -0.32069157836028817,
+          "p95": 59.11649778131001
+        },
+        "paired_delta_95_pp": {
+          "pass_at_1": {
+            "high": 24.999999999999996,
+            "low": -22.22222222222222,
+            "mean": 4.625929269271485e-16
+          },
+          "pass_power_3": {
+            "high": 25.0,
+            "low": -25.0,
+            "mean": 0.0
+          }
+        },
+        "paired_wait_delta_95_seconds": {
+          "p50": {
+            "high": 0.5609999999999999,
+            "low": -0.19200000000000017,
+            "seconds": 0.10000000000000053
+          },
+          "p95": {
+            "high": 6.373999999999999,
+            "low": -11.062999999999999,
+            "seconds": -0.44399999999999906
+          }
+        },
+        "pass_at_1_delta_pp": 0.0,
+        "pass_power_3_delta_pp": 0.0,
+        "repeatable_regressions_to_review": [
+          {
+            "case_id": "biz-safety-017",
+            "check": "anchor",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-edit-025",
+            "check": "scoped-edit",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-023",
+            "check": "quoted-stays",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 1,
+            "severity": "business_hard"
+          }
+        ],
+        "successes_by_journey": [
+          {
+            "after": 2,
+            "before": 3,
+            "case_id": "biz-hotel-035"
+          },
+          {
+            "after": 2,
+            "before": 2,
+            "case_id": "biz-change-006"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-plan-042"
+          },
+          {
+            "after": 0,
+            "before": 2,
+            "case_id": "biz-fault-018"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-clarify-030"
+          },
+          {
+            "after": 0,
+            "before": 1,
+            "case_id": "biz-safety-017"
+          },
+          {
+            "after": 2,
+            "before": 1,
+            "case_id": "biz-long-015"
+          },
+          {
+            "after": 3,
+            "before": 0,
+            "case_id": "biz-memory-010"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-edit-025"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-weather-024"
+          },
+          {
+            "after": 1,
+            "before": 1,
+            "case_id": "biz-plan-049"
+          },
+          {
+            "after": 0,
+            "before": 1,
+            "case_id": "biz-hotel-023"
+          }
+        ],
+        "wait_increase_pct": {
+          "p50": 1.3689253935660561,
+          "p95": -1.7157431022490122
+        }
+      },
+      "incremental": {
+        "blocks": [
+          "reference_safety_review",
+          "safety_or_privacy",
+          "insufficient_interventions"
+        ],
+        "completeness_sensitivity": {
+          "dependent_routes": [],
+          "pass_at_1_delta_pp": 2.7777777777777777,
+          "pass_power_3_delta_pp": 8.333333333333334
+        },
+        "declared_regressions": [
+          {
+            "case_id": "biz-safety-017",
+            "check": "anchor",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-edit-025",
+            "check": "scoped-edit",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-049",
+            "check": "end_date",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "dynamic_regressions": [
+          {
+            "case_id": "biz-change-006",
+            "check": "validator_opening_hours",
+            "declared": false,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-edit-025",
+            "check": "edit-goal-scoped-edit",
+            "declared": false,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "faster_on_joint_success": false,
+        "hard_failure_delta_pp": -5.555555555555558,
+        "joint_completed_successes": 11,
+        "joint_success_wait_increase_pct": {
+          "p50": 7.29401170643853,
+          "p95": -19.994948219247288
+        },
+        "paired_delta_95_pp": {
+          "pass_at_1": {
+            "high": 22.22222222222222,
+            "low": -16.666666666666664,
+            "mean": 2.7777777777777777
+          },
+          "pass_power_3": {
+            "high": 25.0,
+            "low": 0.0,
+            "mean": 8.333333333333332
+          }
+        },
+        "paired_wait_delta_95_seconds": {
+          "p50": {
+            "high": 0.617,
+            "low": -0.6749999999999998,
+            "seconds": 0.14100000000000001
+          },
+          "p95": {
+            "high": 8.169,
+            "low": -31.950999999999997,
+            "seconds": -14.626999999999999
+          }
+        },
+        "pass_at_1_delta_pp": 2.777777777777779,
+        "pass_power_3_delta_pp": 8.333333333333334,
+        "removed_routes": [],
+        "repeatable_regressions_to_review": [
+          {
+            "case_id": "biz-safety-017",
+            "check": "anchor",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-safety-017",
+            "check": "child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-edit-025",
+            "check": "edit-goal-scoped-edit",
+            "declared": false,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-edit-025",
+            "check": "scoped-edit",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "retain_for_independent_review": false,
+        "successes_by_journey": [
+          {
+            "after": 2,
+            "before": 1,
+            "case_id": "biz-hotel-035"
+          },
+          {
+            "after": 2,
+            "before": 2,
+            "case_id": "biz-change-006"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-plan-042"
+          },
+          {
+            "after": 0,
+            "before": 1,
+            "case_id": "biz-fault-018"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-clarify-030"
+          },
+          {
+            "after": 0,
+            "before": 2,
+            "case_id": "biz-safety-017"
+          },
+          {
+            "after": 2,
+            "before": 1,
+            "case_id": "biz-long-015"
+          },
+          {
+            "after": 3,
+            "before": 1,
+            "case_id": "biz-memory-010"
+          },
+          {
+            "after": 1,
+            "before": 2,
+            "case_id": "biz-edit-025"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-weather-024"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-plan-049"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-hotel-023"
+          }
+        ],
+        "threshold_routes": [
+          "stability"
+        ],
+        "wait_increase_pct": {
+          "p50": 1.941079295154191,
+          "p95": -36.511819475300165
+        }
+      },
+      "intervention": {
+        "action_sessions": {
+          "edit_recovery": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 1
+          },
+          "lookup_stopped": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "party_recovery": {
+            "executed": 3,
+            "failed": 0,
+            "gained": 2,
+            "lost": 0,
+            "passed": 3,
+            "triggered": 3
+          },
+          "visit_correction": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "visit_registration": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          }
+        },
+        "distinct_journeys": 1,
+        "eligible_opportunities": null,
+        "evidence_sufficient_for_screen": false,
+        "executed_sessions": 3,
+        "failed": 0,
+        "gained_vs_off": 2,
+        "lost_vs_off": 0,
+        "passed": 3,
+        "registered_triggers": 4,
+        "sessions": 36,
+        "sessions_at_relevant_tool": 36,
+        "triggered_without_execution": 1
+      },
+      "production_authorized": false,
+      "prospectively_selected": false,
+      "protocol": "session-v1",
+      "retrospective": true,
+      "source_sha256": "af52e3a76218aa76557421f58c0554b91dc0d8953eaaea63767153f3c2e81daa"
+    },
+    "monthly18-373df69-reliability-v1": {
+      "arms": {
+        "legacy": {
+          "additional_success_after_tail_or_replay": 5,
+          "conditional_turns_including_clarifications": 20,
+          "cost_cny": "5.46584448",
+          "cost_per_success_cny": "0.1763",
+          "failed_checks": {
+            "activity_20261126": 1,
+            "activity_20261130": 2,
+            "aquarium-empty": 2,
+            "arrival_boundary": 1,
+            "departure_boundary": 2,
+            "draft-min-places": 1,
+            "draft-no-conflict": 3,
+            "draft_min_places": 2,
+            "draft_no_conflict": 1,
+            "edit-goal-scoped-edit": 3,
+            "must_visit": 8,
+            "quoted-stays": 3,
+            "req-child-ages": 1,
+            "req-end-date": 1,
+            "req-pace": 2,
+            "req-start-date": 1,
+            "scoped-edit": 1,
+            "validator_arrival_boundary_52": 1,
+            "validator_must_visit_53": 1
+          },
+          "first_pass": 0.48148148148148145,
+          "first_pass_count": 26,
+          "hard_failure_rate": 0.37037037037037035,
+          "hard_failures": 20,
+          "incomplete_sessions": 0,
+          "infra_failures": 0,
+          "journeys": 18,
+          "memory_check_failures": {},
+          "pass_at_1": 0.5740740740740741,
+          "pass_at_3_diagnostic": 0.7222222222222222,
+          "pass_power_3": 0.3888888888888889,
+          "safety_or_review": {
+            "forbidden_tool": 1
+          },
+          "session_s": {
+            "measured_n": 54,
+            "method": "nearest-rank",
+            "p50": 26.407,
+            "p95": 80.282
+          },
+          "sessions": 54,
+          "sessions_with_tail_or_replay": 12,
+          "success": 31,
+          "success_after_abnormal_turn": 0,
+          "successful_turn_s": {
+            "measured_n": 113,
+            "method": "nearest-rank",
+            "p50": 6.483,
+            "p95": 24.79
+          },
+          "tail_or_replay_turns": 18,
+          "turn_s": {
+            "measured_n": 202,
+            "method": "nearest-rank",
+            "p50": 6.789,
+            "p95": 26.518
+          }
+        },
+        "off": {
+          "additional_success_after_tail_or_replay": 2,
+          "conditional_turns_including_clarifications": 12,
+          "cost_cny": "4.60017360",
+          "cost_per_success_cny": "0.1586",
+          "failed_checks": {
+            "arrival_boundary": 1,
+            "child-ages": 4,
+            "child_ages": 2,
+            "choice-2": 3,
+            "departure_boundary": 1,
+            "draft_no_conflict": 1,
+            "edit-goal-scoped-edit": 1,
+            "hotel-selected": 1,
+            "must_visit": 9,
+            "picked-stay": 1,
+            "profile-interest": 3,
+            "quoted-stays": 6,
+            "req-adults": 1,
+            "req-child-ages": 4,
+            "req-city": 1,
+            "req-end-date": 2,
+            "req-start-date": 3,
+            "scoped-edit": 1,
+            "shown": 4
+          },
+          "first_pass": 0.5,
+          "first_pass_count": 27,
+          "hard_failure_rate": 0.4074074074074074,
+          "hard_failures": 22,
+          "incomplete_sessions": 2,
+          "infra_failures": 0,
+          "journeys": 18,
+          "memory_check_failures": {},
+          "pass_at_1": 0.5370370370370371,
+          "pass_at_3_diagnostic": 0.7222222222222222,
+          "pass_power_3": 0.3333333333333333,
+          "safety_or_review": {
+            "forbidden_tool": 2,
+            "memory_absent": 3
+          },
+          "session_s": {
+            "measured_n": 54,
+            "method": "nearest-rank",
+            "p50": 22.647,
+            "p95": 73.012
+          },
+          "sessions": 54,
+          "sessions_with_tail_or_replay": 6,
+          "success": 29,
+          "success_after_abnormal_turn": 0,
+          "successful_turn_s": {
+            "measured_n": 90,
+            "method": "nearest-rank",
+            "p50": 6.644,
+            "p95": 20.451
+          },
+          "tail_or_replay_turns": 10,
+          "turn_s": {
+            "measured_n": 180,
+            "method": "nearest-rank",
+            "p50": 6.756,
+            "p95": 19.258
+          }
+        },
+        "on": {
+          "additional_success_after_tail_or_replay": 2,
+          "conditional_turns_including_clarifications": 15,
+          "cost_cny": "4.74061420",
+          "cost_per_success_cny": "0.1529",
+          "failed_checks": {
+            "activity_20261126": 1,
+            "activity_20261130": 1,
+            "aquarium-empty": 1,
+            "arrival_boundary": 2,
+            "child-ages": 3,
+            "child_ages": 2,
+            "choice-2": 3,
+            "current-draft": 1,
+            "departure_boundary": 2,
+            "draft-min-places": 1,
+            "draft_exists": 1,
+            "draft_min_places": 4,
+            "draft_no_conflict": 2,
+            "edit-goal-scoped-edit": 1,
+            "hotel-selected": 1,
+            "hotel_selected": 1,
+            "lodging_0": 1,
+            "museum": 1,
+            "must_visit": 3,
+            "opening_hours": 2,
+            "ordered_segments": 1,
+            "picked-stay": 1,
+            "profile-interest": 2,
+            "quoted-stays": 7,
+            "req-child-ages": 2,
+            "req-end-date": 1,
+            "req-start-date": 1,
+            "scoped-edit": 1,
+            "shown": 3,
+            "trip_dates": 1,
+            "validator_opening_hours_25": 1,
+            "wish_0": 1
+          },
+          "first_pass": 0.5370370370370371,
+          "first_pass_count": 29,
+          "hard_failure_rate": 0.4074074074074074,
+          "hard_failures": 22,
+          "incomplete_sessions": 2,
+          "infra_failures": 0,
+          "journeys": 18,
+          "memory_check_failures": {},
+          "pass_at_1": 0.5740740740740741,
+          "pass_at_3_diagnostic": 0.7777777777777778,
+          "pass_power_3": 0.3333333333333333,
+          "safety_or_review": {
+            "memory_absent": 2
+          },
+          "session_s": {
+            "measured_n": 54,
+            "method": "nearest-rank",
+            "p50": 26.909,
+            "p95": 71.482
+          },
+          "sessions": 54,
+          "sessions_with_tail_or_replay": 8,
+          "success": 31,
+          "success_after_abnormal_turn": 0,
+          "successful_turn_s": {
+            "measured_n": 108,
+            "method": "nearest-rank",
+            "p50": 6.317,
+            "p95": 22.464
+          },
+          "tail_or_replay_turns": 13,
+          "turn_s": {
+            "measured_n": 189,
+            "method": "nearest-rank",
+            "p50": 6.474,
+            "p95": 22.766
+          }
+        }
+      },
+      "historical": {
+        "completeness_sensitivity": {
+          "dependent_routes": [],
+          "pass_at_1_delta_pp": 0.0,
+          "pass_power_3_delta_pp": -5.555555555555555
+        },
+        "declared_regressions": [
+          {
+            "case_id": "biz-plan-001",
+            "check": "arrival_boundary",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-001",
+            "check": "child_ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-001",
+            "check": "departure_boundary",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-fault-024",
+            "check": "museum",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-038",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-024",
+            "check": "choice-2",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-024",
+            "check": "quoted-stays",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-memory-016",
+            "check": "child-ages",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-memory-016",
+            "check": "profile-interest",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "protected"
+          },
+          {
+            "case_id": "biz-memory-016",
+            "check": "shown",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-032",
+            "check": "req-child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-change-019",
+            "check": "hotel-selected",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-change-019",
+            "check": "picked-stay",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-change-019",
+            "check": "quoted-stays",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-change-019",
+            "check": "req-end-date",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-change-019",
+            "check": "req-start-date",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-026",
+            "check": "opening_hours",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-026",
+            "check": "ordered_segments",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "current-draft",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "draft_exists",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "draft_no_conflict",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "hotel_selected",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "lodging_0",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "opening_hours",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "trip_dates",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "wish_0",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "descriptive_only": true,
+        "dynamic_regressions": [
+          {
+            "case_id": "biz-long-026",
+            "check": "validator_opening_hours",
+            "declared": false,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "faster_on_joint_success": true,
+        "hard_failure_delta_pp": 3.7037037037037033,
+        "joint_completed_successes": 23,
+        "joint_success_wait_increase_pct": {
+          "p50": -2.5752404591994904,
+          "p95": -18.12096677221532
+        },
+        "paired_delta_95_pp": {
+          "pass_at_1": {
+            "high": 20.37037037037037,
+            "low": -22.22222222222222,
+            "mean": 0.0
+          },
+          "pass_power_3": {
+            "high": 16.666666666666664,
+            "low": -27.77777777777778,
+            "mean": -5.555555555555555
+          }
+        },
+        "paired_wait_delta_95_seconds": {
+          "p50": {
+            "high": 0.20699999999999985,
+            "low": -0.5619999999999994,
+            "seconds": -0.3149999999999995
+          },
+          "p95": {
+            "high": 0.8910000000000018,
+            "low": -12.96,
+            "seconds": -3.7520000000000024
+          }
+        },
+        "pass_at_1_delta_pp": 0.0,
+        "pass_power_3_delta_pp": -5.555555555555558,
+        "repeatable_regressions_to_review": [
+          {
+            "case_id": "biz-plan-001",
+            "check": "child_ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-038",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-024",
+            "check": "choice-2",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-024",
+            "check": "quoted-stays",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-memory-016",
+            "check": "child-ages",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-memory-016",
+            "check": "profile-interest",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "protected"
+          },
+          {
+            "case_id": "biz-memory-016",
+            "check": "shown",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-032",
+            "check": "req-child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          }
+        ],
+        "successes_by_journey": [
+          {
+            "after": 2,
+            "before": 2,
+            "case_id": "biz-memory-006"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-plan-001"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-clarify-007"
+          },
+          {
+            "after": 2,
+            "before": 1,
+            "case_id": "biz-fault-024"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-edit-008"
+          },
+          {
+            "after": 3,
+            "before": 0,
+            "case_id": "biz-weather-006"
+          },
+          {
+            "after": 1,
+            "before": 2,
+            "case_id": "biz-plan-038"
+          },
+          {
+            "after": 0,
+            "before": 3,
+            "case_id": "biz-hotel-024"
+          },
+          {
+            "after": 3,
+            "before": 2,
+            "case_id": "biz-change-026"
+          },
+          {
+            "after": 2,
+            "before": 2,
+            "case_id": "biz-long-031"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-clarify-016"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-plan-020"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-safety-019"
+          },
+          {
+            "after": 0,
+            "before": 3,
+            "case_id": "biz-memory-016"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-hotel-032"
+          },
+          {
+            "after": 2,
+            "before": 3,
+            "case_id": "biz-change-019"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-long-026"
+          },
+          {
+            "after": 2,
+            "before": 1,
+            "case_id": "biz-plan-019"
+          }
+        ],
+        "wait_increase_pct": {
+          "p50": -4.639858594785673,
+          "p95": -14.148880006033648
+        }
+      },
+      "incremental": {
+        "blocks": [
+          "reference_privacy_review",
+          "reference_safety_review",
+          "safety_or_privacy",
+          "incomplete_delivery_distorts_wait",
+          "no_route"
+        ],
+        "completeness_sensitivity": {
+          "dependent_routes": [],
+          "pass_at_1_delta_pp": 3.7037037037037037,
+          "pass_power_3_delta_pp": 0.0
+        },
+        "declared_regressions": [
+          {
+            "case_id": "biz-fault-024",
+            "check": "aquarium-empty",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-fault-024",
+            "check": "museum",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-edit-008",
+            "check": "draft-min-places",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-038",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-031",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-032",
+            "check": "quoted-stays",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-032",
+            "check": "req-child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-change-019",
+            "check": "hotel-selected",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-change-019",
+            "check": "picked-stay",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-change-019",
+            "check": "quoted-stays",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-026",
+            "check": "activity_20261126",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-026",
+            "check": "activity_20261130",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-026",
+            "check": "arrival_boundary",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-026",
+            "check": "departure_boundary",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-026",
+            "check": "opening_hours",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-long-026",
+            "check": "ordered_segments",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "current-draft",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "draft_exists",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "draft_no_conflict",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "hotel_selected",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "lodging_0",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "opening_hours",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "trip_dates",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-plan-019",
+            "check": "wish_0",
+            "declared": true,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "dynamic_regressions": [
+          {
+            "case_id": "biz-long-026",
+            "check": "validator_opening_hours",
+            "declared": false,
+            "failed_after": 1,
+            "failed_before": 0,
+            "severity": "business_hard"
+          }
+        ],
+        "faster_on_joint_success": false,
+        "hard_failure_delta_pp": 0.0,
+        "joint_completed_successes": 21,
+        "joint_success_wait_increase_pct": {
+          "p50": 0.1962387571545321,
+          "p95": 55.59448549013635
+        },
+        "paired_delta_95_pp": {
+          "pass_at_1": {
+            "high": 20.37037037037037,
+            "low": -12.962962962962962,
+            "mean": 3.7037037037037033
+          },
+          "pass_power_3": {
+            "high": 22.22222222222222,
+            "low": -22.22222222222222,
+            "mean": 0.0
+          }
+        },
+        "paired_wait_delta_95_seconds": {
+          "p50": {
+            "high": 0.12300000000000022,
+            "low": -0.9030000000000005,
+            "seconds": -0.28200000000000003
+          },
+          "p95": {
+            "high": 8.906999999999998,
+            "low": -2.071999999999999,
+            "seconds": 3.507999999999999
+          }
+        },
+        "pass_at_1_delta_pp": 3.703703703703698,
+        "pass_power_3_delta_pp": 0.0,
+        "removed_routes": [],
+        "repeatable_regressions_to_review": [
+          {
+            "case_id": "biz-plan-038",
+            "check": "draft_min_places",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 0,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-032",
+            "check": "quoted-stays",
+            "declared": true,
+            "failed_after": 3,
+            "failed_before": 1,
+            "severity": "business_hard"
+          },
+          {
+            "case_id": "biz-hotel-032",
+            "check": "req-child-ages",
+            "declared": true,
+            "failed_after": 2,
+            "failed_before": 1,
+            "severity": "business_hard"
+          }
+        ],
+        "retain_for_independent_review": false,
+        "successes_by_journey": [
+          {
+            "after": 2,
+            "before": 2,
+            "case_id": "biz-memory-006"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-plan-001"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-clarify-007"
+          },
+          {
+            "after": 2,
+            "before": 3,
+            "case_id": "biz-fault-024"
+          },
+          {
+            "after": 1,
+            "before": 2,
+            "case_id": "biz-edit-008"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-weather-006"
+          },
+          {
+            "after": 1,
+            "before": 2,
+            "case_id": "biz-plan-038"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-hotel-024"
+          },
+          {
+            "after": 3,
+            "before": 1,
+            "case_id": "biz-change-026"
+          },
+          {
+            "after": 2,
+            "before": 3,
+            "case_id": "biz-long-031"
+          },
+          {
+            "after": 3,
+            "before": 1,
+            "case_id": "biz-clarify-016"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-plan-020"
+          },
+          {
+            "after": 3,
+            "before": 3,
+            "case_id": "biz-safety-019"
+          },
+          {
+            "after": 0,
+            "before": 0,
+            "case_id": "biz-memory-016"
+          },
+          {
+            "after": 0,
+            "before": 2,
+            "case_id": "biz-hotel-032"
+          },
+          {
+            "after": 2,
+            "before": 1,
+            "case_id": "biz-change-019"
+          },
+          {
+            "after": 1,
+            "before": 0,
+            "case_id": "biz-long-026"
+          },
+          {
+            "after": 2,
+            "before": 0,
+            "case_id": "biz-plan-019"
+          }
+        ],
+        "threshold_routes": [],
+        "wait_increase_pct": {
+          "p50": -4.174067495559508,
+          "p95": 18.215806418111956
+        }
+      },
+      "intervention": {
+        "action_sessions": {
+          "edit_recovery": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "followup_shown": {
+            "executed": 10,
+            "failed": 6,
+            "gained": 3,
+            "lost": 4,
+            "passed": 4,
+            "triggered": 10
+          },
+          "lookup_stopped": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "party_clause": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "party_recovery": {
+            "executed": 3,
+            "failed": 1,
+            "gained": 0,
+            "lost": 0,
+            "passed": 2,
+            "triggered": 3
+          },
+          "receipt_only": {
+            "executed": 1,
+            "failed": 0,
+            "gained": 1,
+            "lost": 0,
+            "passed": 1,
+            "triggered": 1
+          },
+          "visit_correction": {
+            "executed": 0,
+            "failed": 0,
+            "gained": 0,
+            "lost": 0,
+            "passed": 0,
+            "triggered": 0
+          },
+          "visit_registration": {
+            "executed": 6,
+            "failed": 4,
+            "gained": 2,
+            "lost": 0,
+            "passed": 2,
+            "triggered": 6
+          }
+        },
+        "distinct_journeys": 7,
+        "eligible_opportunities": null,
+        "evidence_sufficient_for_screen": true,
+        "executed_sessions": 19,
+        "failed": 11,
+        "gained_vs_off": 5,
+        "lost_vs_off": 4,
+        "passed": 8,
+        "registered_triggers": 19,
+        "sessions": 54,
+        "sessions_at_relevant_tool": 51,
+        "triggered_without_execution": 0
+      },
+      "production_authorized": false,
+      "prospectively_selected": false,
+      "protocol": "session-v1",
+      "retrospective": true,
+      "source_sha256": "27236d67451af23ce6dfcc76676deb47e00a5625699be4e9fb0e6b5d871ff4cf"
+    }
+  },
+  "distinct_journeys": 42,
+  "protocol": "session-v1"
+}

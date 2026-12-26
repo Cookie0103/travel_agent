@@ -56,6 +56,7 @@ def validate_request(
     evaluation_today: date | None = None,
     model_output: bool = False,
     cache_context: RunContext | None = None,
+    development_pilot: bool = False,
 ) -> Request:
     limit = request_byte_limit(model, model_output=model_output)
     if len(body) > limit:
@@ -92,6 +93,9 @@ def validate_request(
     if model_output:
         # Messages 必须指定 max_tokens。CLI 对第三方模型的默认值不代表其能力。
         output = price.output_limit
+        # 开发消融的总额只有三元，两臂同样限制实际出站输出。完整上下文和产品档位不变。
+        if development_pilot and model == "deepseek-flash":
+            output = min(output, 32_768)
         raw["max_tokens"] = output
     elif output > price.output_limit:
         raise ProbeError("blocked", "请求的输出长度超过模型能力")
