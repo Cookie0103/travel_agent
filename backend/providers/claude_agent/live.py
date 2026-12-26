@@ -284,6 +284,9 @@ def run_live(
             guard.paid_stage = paid_stage
         if evaluation_world is not None:
             guard.evaluation_today = evaluation_world.today
+            if v3_evaluation and settings.provider == "deepseek":
+                # 每次独立试验由评测器新建用户和会话。仅在这个会话内跨话轮复用缓存。
+                guard.cache_context = context
         if (
             v3_evaluation
             and skill_config is not None

@@ -1,5 +1,6 @@
 """验证 SDK 出站 JSON 的可计费范围；守卫不猜测未知功能的费用。"""
 
+import hashlib
 import json
 import re
 from dataclasses import dataclass
@@ -7,6 +8,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
+from backend.domain.execution import RunContext
 from backend.limits import LOCAL_MODEL, ProbeError, price_for
 
 MAX_BYTES = 128 * 1024
@@ -53,6 +55,7 @@ def validate_request(
     temperature: Literal[0] | None = None,
     evaluation_today: date | None = None,
     model_output: bool = False,
+    cache_context: RunContext | None = None,
 ) -> Request:
     limit = request_byte_limit(model, model_output=model_output)
     if len(body) > limit:
@@ -121,6 +124,16 @@ def validate_request(
         raw.pop("output_config", None)
         raw.pop("context_management", None)
     if model.startswith("deepseek-"):
+        if cache_context is not None:
+            metadata = raw.setdefault("metadata", {})
+            if not isinstance(metadata, dict):
+                raise ProbeError("validation", "评测缓存元数据必须为对象")
+            # DeepSeek 按 user_id 隔离 KV。只用服务端签发的两个 UUID，忽略逐轮变化的 CLI 身份。
+            metadata["user_id"] = hashlib.sha256(
+                b"travel-v3-session\0"
+                + cache_context.user_id.bytes
+                + cache_context.session_id.bytes
+            ).hexdigest()
         # CLI对未知模型省略disabled且仍传high；落实SDK已选择的非思考模式。
         if "thinking" in raw and raw["thinking"] != {"type": "disabled"}:
             raise ProbeError("blocked", "DeepSeek接入仅允许已配置的非思考模式")

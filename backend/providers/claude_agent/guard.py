@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Literal
 from urllib.parse import urlsplit
 
+from backend.domain.execution import RunContext
 from backend.limits import ProbeError, Settings, StallError, price_for
 from backend.profile import current
 from backend.providers.claude_agent.budget import Budget
@@ -58,6 +59,7 @@ class Guard:
     model_output: bool = False
 
     feedback_receipts: FeedbackReceipts | None = None
+    cache_context: RunContext | None = field(default=None, repr=False)
 
     def accept(self, path: str, token: str, body: bytes) -> tuple[int, bytes]:
         if not secrets.compare_digest(token, "Bearer " + self.token):
@@ -87,6 +89,7 @@ class Guard:
                 temperature=self.temperature,
                 evaluation_today=self.evaluation_today,
                 model_output=self.model_output,
+                cache_context=self.cache_context,
             )
             retries = 0
             http_retried = False
