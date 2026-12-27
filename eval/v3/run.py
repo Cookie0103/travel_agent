@@ -940,8 +940,11 @@ def trial_row(
     cache: dict[str, object] | None = None,
     after_edits: Mapping[int, Snapshot] | None = None,
 ) -> dict[str, object]:
+    from eval.v3.judge import db_summary
+    from eval.v3.outcome_score import assess
+
     turns: list[TurnObs] = list(observation.turns)
-    return {
+    row: dict[str, Any] = {
         "case_id": case.case_id,
         "category": case.category,
         "trial": repeat,
@@ -1008,6 +1011,16 @@ def trial_row(
             for t in turns
         ],
     }
+    delivery = assess(
+        case,
+        row,
+        db_summary(observation),
+        [t.user_text for t in turns],
+        [t.events for t in turns],
+    )
+    # 前台观察没有 worker 私有失败回执。业务落库敏感性仅由历史审计计算。
+    row["delivery_v1"] = {k: delivery[k] for k in ("version", "delivered", "reason")}
+    return row
 
 
 def configure_profile(profile: str) -> None:

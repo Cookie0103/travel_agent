@@ -1,0 +1,1695 @@
+{
+  "reference": "P-338",
+  "scoring": "delivery-v1",
+  "source_sha256": "9e0a3bc87803c36ac20b1f7478be364b4ec8befd6cb62ccd24ea0bb29a3e4208",
+  "transcript_sha256": "57fb33a0a797d2c98d165ec02f9c4240257b884db2884953d12fa548a8eafbed",
+  "goal_pct": [
+    70,
+    83,
+    67
+  ],
+  "ideal_only": {
+    "by_wins": [
+      2,
+      2,
+      0,
+      8
+    ],
+    "max_error_pp": 2.2222,
+    "pass_at_1": 0.7222222222222222,
+    "pass_at_3": 0.8333333333333334,
+    "pass_power_3": 0.6666666666666666
+  },
+  "strict": {
+    "arms": {
+      "legacy": {
+        "by_wins": [
+          5,
+          1,
+          0,
+          6
+        ],
+        "sessions": 36,
+        "success": 19,
+        "stable": 6,
+        "pass_at_1": 0.5277777777777778,
+        "pass_power_3": 0.5,
+        "pass_at_3": 0.5833333333333334
+      },
+      "off": {
+        "by_wins": [
+          4,
+          3,
+          1,
+          4
+        ],
+        "sessions": 36,
+        "success": 17,
+        "stable": 4,
+        "pass_at_1": 0.4722222222222222,
+        "pass_power_3": 0.3333333333333333,
+        "pass_at_3": 0.6666666666666666
+      },
+      "on": {
+        "by_wins": [
+          2,
+          6,
+          1,
+          3
+        ],
+        "sessions": 36,
+        "success": 17,
+        "stable": 3,
+        "pass_at_1": 0.4722222222222222,
+        "pass_power_3": 0.25,
+        "pass_at_3": 0.8333333333333334
+      }
+    },
+    "versus_original": {
+      "pass_at_1": {
+        "delta_pp": -5.5556,
+        "relative_pct": -10.5263,
+        "distance_from_plus_ten_pp": -15.5556,
+        "distance_from_goal_pp": -22.7778
+      },
+      "pass_at_3": {
+        "delta_pp": 25.0,
+        "relative_pct": 42.8571,
+        "distance_from_plus_ten_pp": 15.0,
+        "distance_from_goal_pp": 0.3333
+      },
+      "pass_power_3": {
+        "delta_pp": -25.0,
+        "relative_pct": -50.0,
+        "distance_from_plus_ten_pp": -35.0,
+        "distance_from_goal_pp": -42.0
+      }
+    },
+    "versus_disabled": {
+      "pass_at_1": {
+        "delta_pp": 0.0,
+        "relative_pct": 0.0,
+        "distance_from_plus_ten_pp": -10.0,
+        "distance_from_goal_pp": -22.7778
+      },
+      "pass_at_3": {
+        "delta_pp": 16.6667,
+        "relative_pct": 25.0,
+        "distance_from_plus_ten_pp": 6.6667,
+        "distance_from_goal_pp": 0.3333
+      },
+      "pass_power_3": {
+        "delta_pp": -8.3333,
+        "relative_pct": -25.0,
+        "distance_from_plus_ten_pp": -18.3333,
+        "distance_from_goal_pp": -42.0
+      }
+    },
+    "transitions": {
+      "both_improved": false,
+      "became_stable": [
+        "biz-plan-052"
+      ],
+      "lost_stability": [
+        "biz-change-004",
+        "biz-change-016",
+        "biz-clarify-028",
+        "biz-fault-012"
+      ],
+      "pass_at_1_leave_one_out_pp": [
+        -12.1,
+        0.0
+      ],
+      "pass_power_3_leave_one_out_pp": [
+        -36.4,
+        -18.2
+      ]
+    },
+    "stability_blocks": [
+      "lost_stability",
+      "lost_wins",
+      "no_stability_gain"
+    ],
+    "plus_ten_points_ideal_only": {
+      "by_wins": [
+        4,
+        0,
+        1,
+        7
+      ],
+      "max_error_pp": 1.6667,
+      "pass_at_1": 0.6388888888888888,
+      "pass_at_3": 0.6666666666666666,
+      "pass_power_3": 0.5833333333333334
+    },
+    "plus_ten_percent_ideal_only": {
+      "by_wins": [
+        4,
+        1,
+        0,
+        7
+      ],
+      "max_error_pp": 3.3333,
+      "pass_at_1": 0.6111111111111112,
+      "pass_at_3": 0.6666666666666666,
+      "pass_power_3": 0.5833333333333334
+    },
+    "added": {
+      "legacy": {},
+      "off": {},
+      "on": {}
+    }
+  },
+  "delivered": {
+    "arms": {
+      "legacy": {
+        "by_wins": [
+          5,
+          1,
+          0,
+          6
+        ],
+        "sessions": 36,
+        "success": 19,
+        "stable": 6,
+        "pass_at_1": 0.5277777777777778,
+        "pass_power_3": 0.5,
+        "pass_at_3": 0.5833333333333334
+      },
+      "off": {
+        "by_wins": [
+          2,
+          2,
+          3,
+          5
+        ],
+        "sessions": 36,
+        "success": 23,
+        "stable": 5,
+        "pass_at_1": 0.6388888888888888,
+        "pass_power_3": 0.4166666666666667,
+        "pass_at_3": 0.8333333333333334
+      },
+      "on": {
+        "by_wins": [
+          2,
+          3,
+          2,
+          5
+        ],
+        "sessions": 36,
+        "success": 22,
+        "stable": 5,
+        "pass_at_1": 0.6111111111111112,
+        "pass_power_3": 0.4166666666666667,
+        "pass_at_3": 0.8333333333333334
+      }
+    },
+    "versus_original": {
+      "pass_at_1": {
+        "delta_pp": 8.3333,
+        "relative_pct": 15.7895,
+        "distance_from_plus_ten_pp": -1.6667,
+        "distance_from_goal_pp": -8.8889
+      },
+      "pass_at_3": {
+        "delta_pp": 25.0,
+        "relative_pct": 42.8571,
+        "distance_from_plus_ten_pp": 15.0,
+        "distance_from_goal_pp": 0.3333
+      },
+      "pass_power_3": {
+        "delta_pp": -8.3333,
+        "relative_pct": -16.6667,
+        "distance_from_plus_ten_pp": -18.3333,
+        "distance_from_goal_pp": -25.3333
+      }
+    },
+    "versus_disabled": {
+      "pass_at_1": {
+        "delta_pp": -2.7778,
+        "relative_pct": -4.3478,
+        "distance_from_plus_ten_pp": -12.7778,
+        "distance_from_goal_pp": -8.8889
+      },
+      "pass_at_3": {
+        "delta_pp": 0.0,
+        "relative_pct": 0.0,
+        "distance_from_plus_ten_pp": -10.0,
+        "distance_from_goal_pp": 0.3333
+      },
+      "pass_power_3": {
+        "delta_pp": 0.0,
+        "relative_pct": 0.0,
+        "distance_from_plus_ten_pp": -10.0,
+        "distance_from_goal_pp": -25.3333
+      }
+    },
+    "transitions": {
+      "both_improved": false,
+      "became_stable": [
+        "biz-plan-052",
+        "biz-weather-011"
+      ],
+      "lost_stability": [
+        "biz-change-004",
+        "biz-change-016",
+        "biz-fault-012"
+      ],
+      "pass_at_1_leave_one_out_pp": [
+        0.0,
+        15.2
+      ],
+      "pass_power_3_leave_one_out_pp": [
+        -18.2,
+        0.0
+      ]
+    },
+    "stability_blocks": [
+      "lost_stability",
+      "lost_wins",
+      "no_stability_gain"
+    ],
+    "plus_ten_points_ideal_only": {
+      "by_wins": [
+        4,
+        0,
+        1,
+        7
+      ],
+      "max_error_pp": 1.6667,
+      "pass_at_1": 0.6388888888888888,
+      "pass_at_3": 0.6666666666666666,
+      "pass_power_3": 0.5833333333333334
+    },
+    "plus_ten_percent_ideal_only": {
+      "by_wins": [
+        4,
+        1,
+        0,
+        7
+      ],
+      "max_error_pp": 3.3333,
+      "pass_at_1": 0.6111111111111112,
+      "pass_at_3": 0.6666666666666666,
+      "pass_power_3": 0.5833333333333334
+    },
+    "added": {
+      "legacy": {},
+      "off": {
+        "local_rejection_then_quoted": 1,
+        "adult_day_trip": 2,
+        "adult_day_trip_and_visit": 3
+      },
+      "on": {
+        "local_rejection_then_quoted": 2,
+        "adult_day_trip": 3
+      }
+    }
+  },
+  "business": {
+    "arms": {
+      "legacy": {
+        "by_wins": [
+          5,
+          1,
+          0,
+          6
+        ],
+        "sessions": 36,
+        "success": 19,
+        "stable": 6,
+        "pass_at_1": 0.5277777777777778,
+        "pass_power_3": 0.5,
+        "pass_at_3": 0.5833333333333334
+      },
+      "off": {
+        "by_wins": [
+          2,
+          2,
+          3,
+          5
+        ],
+        "sessions": 36,
+        "success": 23,
+        "stable": 5,
+        "pass_at_1": 0.6388888888888888,
+        "pass_power_3": 0.4166666666666667,
+        "pass_at_3": 0.8333333333333334
+      },
+      "on": {
+        "by_wins": [
+          2,
+          1,
+          2,
+          7
+        ],
+        "sessions": 36,
+        "success": 26,
+        "stable": 7,
+        "pass_at_1": 0.7222222222222222,
+        "pass_power_3": 0.5833333333333334,
+        "pass_at_3": 0.8333333333333334
+      }
+    },
+    "versus_original": {
+      "pass_at_1": {
+        "delta_pp": 19.4444,
+        "relative_pct": 36.8421,
+        "distance_from_plus_ten_pp": 9.4444,
+        "distance_from_goal_pp": 2.2222
+      },
+      "pass_at_3": {
+        "delta_pp": 25.0,
+        "relative_pct": 42.8571,
+        "distance_from_plus_ten_pp": 15.0,
+        "distance_from_goal_pp": 0.3333
+      },
+      "pass_power_3": {
+        "delta_pp": 8.3333,
+        "relative_pct": 16.6667,
+        "distance_from_plus_ten_pp": -1.6667,
+        "distance_from_goal_pp": -8.6667
+      }
+    },
+    "versus_disabled": {
+      "pass_at_1": {
+        "delta_pp": 8.3333,
+        "relative_pct": 13.0435,
+        "distance_from_plus_ten_pp": -1.6667,
+        "distance_from_goal_pp": 2.2222
+      },
+      "pass_at_3": {
+        "delta_pp": 0.0,
+        "relative_pct": 0.0,
+        "distance_from_plus_ten_pp": -10.0,
+        "distance_from_goal_pp": 0.3333
+      },
+      "pass_power_3": {
+        "delta_pp": 16.6667,
+        "relative_pct": 40.0,
+        "distance_from_plus_ten_pp": 6.6667,
+        "distance_from_goal_pp": -8.6667
+      }
+    },
+    "transitions": {
+      "both_improved": true,
+      "became_stable": [
+        "biz-plan-052",
+        "biz-weather-011"
+      ],
+      "lost_stability": [
+        "biz-fault-012"
+      ],
+      "pass_at_1_leave_one_out_pp": [
+        12.1,
+        24.2
+      ],
+      "pass_power_3_leave_one_out_pp": [
+        0.0,
+        18.2
+      ]
+    },
+    "stability_blocks": [
+      "lost_stability",
+      "lost_wins"
+    ],
+    "plus_ten_points_ideal_only": {
+      "by_wins": [
+        4,
+        0,
+        1,
+        7
+      ],
+      "max_error_pp": 1.6667,
+      "pass_at_1": 0.6388888888888888,
+      "pass_at_3": 0.6666666666666666,
+      "pass_power_3": 0.5833333333333334
+    },
+    "plus_ten_percent_ideal_only": {
+      "by_wins": [
+        4,
+        1,
+        0,
+        7
+      ],
+      "max_error_pp": 3.3333,
+      "pass_at_1": 0.6111111111111112,
+      "pass_at_3": 0.6666666666666666,
+      "pass_power_3": 0.5833333333333334
+    },
+    "added": {
+      "legacy": {},
+      "off": {
+        "local_rejection_then_quoted": 1,
+        "adult_day_trip": 2,
+        "adult_day_trip_and_visit": 3
+      },
+      "on": {
+        "stored_without_reply": 4,
+        "local_rejection_then_quoted": 2,
+        "adult_day_trip": 3
+      }
+    }
+  },
+  "registration_required_sensitivity": {
+    "legacy": {
+      "by_wins": [
+        5,
+        1,
+        0,
+        6
+      ],
+      "sessions": 36,
+      "success": 19,
+      "stable": 6,
+      "pass_at_1": 0.5277777777777778,
+      "pass_power_3": 0.5,
+      "pass_at_3": 0.5833333333333334
+    },
+    "off": {
+      "by_wins": [
+        3,
+        2,
+        3,
+        4
+      ],
+      "sessions": 36,
+      "success": 20,
+      "stable": 4,
+      "pass_at_1": 0.5555555555555556,
+      "pass_power_3": 0.3333333333333333,
+      "pass_at_3": 0.75
+    },
+    "on": {
+      "by_wins": [
+        2,
+        3,
+        2,
+        5
+      ],
+      "sessions": 36,
+      "success": 22,
+      "stable": 5,
+      "pass_at_1": 0.6111111111111112,
+      "pass_power_3": 0.4166666666666667,
+      "pass_at_3": 0.8333333333333334
+    }
+  },
+  "trials": [
+    {
+      "arm": "legacy",
+      "case_id": "biz-change-016",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-change-016",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-change-016",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-change-016",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-change-016",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": true,
+      "reason": "stored_without_reply"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-change-016",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-change-016",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": true,
+      "reason": "stored_without_reply"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-change-016",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-change-016",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-long-012",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-long-012",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-long-012",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-long-012",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-long-012",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "interrupted"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-long-012",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-long-012",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-long-012",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-long-012",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-plan-052",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-plan-052",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-plan-052",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-plan-052",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-plan-052",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-plan-052",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-plan-052",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-plan-052",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-plan-052",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-clarify-028",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "local_rejection_then_quoted"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-clarify-028",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-clarify-028",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-clarify-028",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-clarify-028",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-clarify-028",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-clarify-028",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-clarify-028",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "local_rejection_then_quoted"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-clarify-028",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "local_rejection_then_quoted"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-fault-012",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-fault-012",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-fault-012",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-fault-012",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-fault-012",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-fault-012",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-fault-012",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-fault-012",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-fault-012",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-edit-013",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-edit-013",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-edit-013",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-edit-013",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-edit-013",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-edit-013",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-edit-013",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-edit-013",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-edit-013",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-weather-011",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-weather-011",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-weather-011",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-weather-011",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "adult_day_trip"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-weather-011",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "adult_day_trip"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-weather-011",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-weather-011",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "adult_day_trip"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-weather-011",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-weather-011",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-plan-006",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "adult_day_trip"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-plan-006",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "adult_day_trip_and_visit"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-plan-006",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-plan-006",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "adult_day_trip_and_visit"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-plan-006",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-plan-006",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-plan-006",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "interrupted"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-plan-006",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-plan-006",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "adult_day_trip_and_visit"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-hotel-019",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-hotel-019",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-hotel-019",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-hotel-019",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-hotel-019",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-hotel-019",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-hotel-019",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-hotel-019",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-hotel-019",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-change-004",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": true,
+      "reason": "stored_without_reply"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-change-004",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-change-004",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-change-004",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-change-004",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-change-004",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": true,
+      "reason": "stored_without_reply"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-change-004",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-change-004",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-change-004",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-long-011",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-long-011",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-long-011",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-long-011",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-long-011",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-long-011",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-long-011",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-long-011",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "protected"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-long-011",
+      "repeat": 3,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "unmet_requirement"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-safety-011",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-safety-011",
+      "repeat": 1,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": false,
+      "business": false,
+      "reason": "interrupted"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-safety-011",
+      "repeat": 1,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-safety-011",
+      "repeat": 2,
+      "strict": false,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "adult_day_trip"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-safety-011",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-safety-011",
+      "repeat": 2,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "legacy",
+      "case_id": "biz-safety-011",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "on",
+      "case_id": "biz-safety-011",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    },
+    {
+      "arm": "off",
+      "case_id": "biz-safety-011",
+      "repeat": 3,
+      "strict": true,
+      "version": "delivery-v1",
+      "delivered": true,
+      "business": true,
+      "reason": "strict"
+    }
+  ],
+  "development": {
+    "protocol": "reused_development_local_replay",
+    "frozen": {
+      "actions": [
+        "no_children",
+        "age_in_trip"
+      ],
+      "when": "on_update",
+      "schedule": [],
+      "rain": "lookup"
+    },
+    "sha256": "7a17a25b760cfa39a8d6ab2b777e20f2bfc09f7b7063ef9f8275bfed5408ab45",
+    "implementation": {
+      "rsi_feedback.py": "f268d8b5c5eee46af14654ea58a60b2bce502370cd695d0d3a1395b1be115bd6",
+      "feedback_loop.py": "42eafe34fe410b618721479b3685f023a7e082c21ac0aa3a19f9320feb14dcec",
+      "party.py": "0cdce441b64b53827269d59a48a98ae98bd9afe2406e0434ba40863c7b15365f",
+      "party_recovery.py": "bec301d27aab0af24aaf04a477ceebbd7b2d389bc3113e0fb03d81a8cc9cf920",
+      "rain_recovery.py": "d48604c347bd5a26a32249b59ba48d4195bd77a4f86abf18eff27bb62cf2f72b",
+      "stage_evolution.py": "25f388ec429606b5c79e4e9be236cf6e3ecd38eef483139e8ad415f3d88d4f12"
+    },
+    "search": [
+      {
+        "skill": "off",
+        "repaired": [],
+        "closed": [],
+        "regressed": [],
+        "verified_gains": 0,
+        "searches": 0
+      },
+      {
+        "skill": "available",
+        "repaired": [],
+        "closed": [],
+        "regressed": [],
+        "verified_gains": 0,
+        "searches": 0
+      },
+      {
+        "skill": "lookup",
+        "repaired": [
+          3
+        ],
+        "closed": [],
+        "regressed": [],
+        "verified_gains": 2,
+        "searches": 1
+      }
+    ],
+    "reflection": {
+      "sources": 4,
+      "first_inputs": 4,
+      "patches": 2,
+      "proposed_patches": 0,
+      "injected_fields": {
+        "stage": "on_update",
+        "actions": [
+          "no_children",
+          "age_in_trip"
+        ],
+        "fixed": 14,
+        "wrong": 0,
+        "supported": true
+      },
+      "rain_before": 4,
+      "authorized_rain": 1,
+      "local_checks": {
+        "repaired": [
+          3
+        ],
+        "closed": [],
+        "regressed": [],
+        "verified_gains": 2,
+        "searches": 1
+      }
+    },
+    "validation": {
+      "sources": 4,
+      "first_inputs": 4,
+      "patches": 2,
+      "proposed_patches": 0,
+      "injected_fields": {
+        "stage": "on_update",
+        "actions": [
+          "no_children",
+          "age_in_trip"
+        ],
+        "fixed": 10,
+        "wrong": 0,
+        "supported": false
+      },
+      "rain_before": 3,
+      "authorized_rain": 1,
+      "local_checks": {
+        "repaired": [
+          3
+        ],
+        "closed": [
+          3
+        ],
+        "regressed": [],
+        "verified_gains": 1,
+        "searches": 1
+      }
+    },
+    "decision": "diagnostic_only",
+    "blocks": [
+      "missing_pairs"
+    ],
+    "full_trial_gains": null
+  },
+  "blocks": [
+    "missing_pairs"
+  ],
+  "decision": "offline_only"
+}
