@@ -5,8 +5,18 @@ on:
 permissions:
   contents: read
 jobs:
-  python:
+  python-tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # 完整离线套件已超过单次 900 秒。互补筛选保留全部用例，各用独立的临时库。
+      matrix:
+        include:
+          - group: evaluation-sdk
+            keyword: 'eval or sdk'
+          - group: remaining
+            keyword: 'not (eval or sdk)'
+    name: Python ${{ matrix.group }}
     services:
       postgres:
         image: postgres:17
@@ -37,8 +47,20 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run python scripts/dev.py check
-      - run: uv run python scripts/dev.py test
+      - if: matrix.group == 'evaluation-sdk'
+        run: uv run python scripts/dev.py check
+      - run: uv run python scripts/dev.py test --keyword "$TEST_SELECTION"
+        env:
+          TEST_SELECTION: ${{ matrix.keyword }}
+  # 保留已有的必需检查名，任一分组失败或未执行均不能通过。
+  python:
+    needs: python-tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.python-tests.result }}
   web:
     runs-on: ubuntu-latest
     steps:
