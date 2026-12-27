@@ -24,6 +24,7 @@ from backend.providers.claude_agent.budget import (
     link_pilot,
     party_pilot,
     quartet_pilot,
+    regression_pilot,
 )
 from backend.providers.claude_agent.feedback_receipts import FeedbackReceipts
 from backend.providers.claude_agent.paid_eval import PaidStage
@@ -98,7 +99,13 @@ class Guard:
                 cache_context=self.cache_context,
                 development_pilot=self.model_output
                 and self.budget.phase2
-                and (party_pilot() or quartet_pilot() or link_pilot() or development_sample()),
+                and (
+                    party_pilot()
+                    or quartet_pilot()
+                    or link_pilot()
+                    or development_sample()
+                    or regression_pilot()
+                ),
             )
             retries = 0
             http_retried = False

@@ -80,7 +80,23 @@ def development_sample() -> bool:
     ) == str(SAMPLE_CAP)
 
 
+REGRESSION_BATCH = "p365-return12-once"
+REGRESSION_START = Decimal("283.13670176")
+REGRESSION_CAP = REGRESSION_START + Decimal("6")
+REGRESSION_RETIRED = True
+
+
+def regression_pilot() -> bool:
+    return (
+        not REGRESSION_RETIRED
+        and os.environ.get("TRAVEL_HISTORY_BATCH") == REGRESSION_BATCH
+        and os.environ.get("TRAVEL_PHASE2_LEDGER_CAP_CNY") == str(REGRESSION_CAP)
+    )
+
+
 def phase2_limits() -> tuple[Decimal, Decimal]:
+    if regression_pilot():
+        return REGRESSION_CAP, REGRESSION_CAP
     if development_sample():
         return SAMPLE_CAP, SAMPLE_CAP
     if link_pilot():

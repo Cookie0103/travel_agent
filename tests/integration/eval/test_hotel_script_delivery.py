@@ -94,8 +94,15 @@ class QuoteActor(OfflineRuntime):
         return reply("已展示可比较的住宿，请在列表中选一家。")
 
 
+@pytest.mark.parametrize("combined", [False, True])
 @pytest.mark.parametrize("use_goal", [False, True])
-def test_user_receives_both_selections(postgres_url: URL, tmp_path: Path, use_goal: bool) -> None:
+def test_user_receives_both_selections(
+    postgres_url: URL, tmp_path: Path, use_goal: bool, combined: bool
+) -> None:
+    from scripts.live.rsi_regression import policy
+
+    revised = policy() if combined else SkillConfig(repair_intent=True)
+
     async def exercise(business: DatabaseEvaluation) -> None:
         scripts: list[tuple[str, str, str, str, int, int, dict[str, object]]] = [
             (
@@ -143,7 +150,7 @@ def test_user_receives_both_selections(postgres_url: URL, tmp_path: Path, use_go
                     False,
                     tmp_path,
                     {},
-                    skills=SkillConfig(repair_intent=enabled),
+                    skills=revised if enabled else SkillConfig(),
                     offline_factory=build,
                 )
                 row = await run_trial(business, case, 1, cfg, None)

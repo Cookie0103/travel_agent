@@ -57,7 +57,11 @@ from backend.persistence.models import (
 from backend.persistence.temporary import temporary_database
 from backend.profile import A7_LONG_PROFILE, LOCAL_EVAL_PROFILE_ENV
 from backend.providers.claude_agent.application import GuardedRuntime
-from backend.providers.claude_agent.budget import SAMPLE_BATCH, Phase2ReviewRequired
+from backend.providers.claude_agent.budget import (
+    REGRESSION_BATCH,
+    SAMPLE_BATCH,
+    Phase2ReviewRequired,
+)
 from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.paid_eval import (
     PEAK_PAUSE,
@@ -651,6 +655,11 @@ async def run_trial(
     trace_id: str | None,
 ) -> dict[str, object]:
     config.skills.authorize(evaluation=True, dsn=business.dsn())
+    regression = config.meta.get("trial_group") == REGRESSION_BATCH
+    if regression or os.environ.get("TRAVEL_HISTORY_BATCH") == REGRESSION_BATCH:
+        from eval.v3.regression import check_trial
+
+        check_trial(case, repeat, config)
     if (
         config.skills.record_decisions
         or os.environ.get("TRAVEL_HISTORY_BATCH") == SAMPLE_BATCH
@@ -870,7 +879,12 @@ async def run_trial(
         QUARTET_BATCH,
     )
 
-    if config.meta.get("trial_group") in (LINK_BATCH, PARTY_PILOT, QUARTET_BATCH, SAMPLE_BATCH):
+    if regression or config.meta.get("trial_group") in (
+        LINK_BATCH,
+        PARTY_PILOT,
+        QUARTET_BATCH,
+        SAMPLE_BATCH,
+    ):
         from eval.v3.session_acceptance import party_observation
 
         if config.meta.get("trial_group") in (QUARTET_BATCH, LINK_BATCH):

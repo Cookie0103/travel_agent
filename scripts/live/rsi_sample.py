@@ -170,6 +170,11 @@ def main() -> None:
         return
     if SAMPLE_RETIRED:
         raise SystemExit("P-359 开发采集已结束，只可使用 rsi_preflight --sample-review 复核")
+    with exclusive(phase2_checkout_root(ROOT) / ".cache/trip14/serial.lock"):
+        perform(configured_budget(SAMPLE_BATCH, SAMPLE_CAP))
+
+
+def configured_budget(batch: str, cap: Decimal) -> Budget:
     refuse_live_under_pytest(True)
     configure_environment()
     pinned_cli()
@@ -184,14 +189,12 @@ def main() -> None:
     for key in CAP_NAMES.values():
         os.environ[key] = "0"
     for key, value in (
-        ("TRAVEL_HISTORY_BATCH", SAMPLE_BATCH),
-        ("TRAVEL_PHASE2_LEDGER_CAP_CNY", str(SAMPLE_CAP)),
+        ("TRAVEL_HISTORY_BATCH", batch),
+        ("TRAVEL_PHASE2_LEDGER_CAP_CNY", str(cap)),
     ):
         if os.environ.setdefault(key, value) != value:
             raise ValueError("已有批次或金额不一致")
-    budget = runtime_budget(ROOT, load_runtime_settings(os.environ), phase2=True)
-    with exclusive(root / ".cache/trip14/serial.lock"):
-        perform(budget)
+    return runtime_budget(ROOT, load_runtime_settings(os.environ), phase2=True)
 
 
 if __name__ == "__main__":

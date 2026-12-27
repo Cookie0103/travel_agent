@@ -403,6 +403,9 @@ if __name__ == "__main__":
     mode.add_argument(
         "--delivery-gaps", action="store_true", help="复算退役旅程的交付缺口与干预范围"
     )
+    mode.add_argument(
+        "--known-regression", action="store_true", help="原十二条完整旅程单次开发回归与实际费用"
+    )
     mode.add_argument("--route-feedback", action="store_true", help="首轮选路失败后的授权与预算")
     mode.add_argument("--route-choice", action="store_true", help="仅合成路网的等上限两段选路")
     mode.add_argument(
@@ -426,7 +429,11 @@ if __name__ == "__main__":
     if args.reflection_archive and not (args.verify_local and args.delivery):
         parser.error("排程归档只随 --delivery --verify-local 核验")
     try:
-        if args.delivery_gaps:
+        if args.known_regression:
+            from scripts.devtools.rsi_regression_review import report as regression_report
+
+            report = regression_report(verify_local=args.verify_local)
+        elif args.delivery_gaps:
             from scripts.devtools.rsi_delivery_gaps import report as gap_report
 
             report = gap_report(verify_local=args.verify_local)

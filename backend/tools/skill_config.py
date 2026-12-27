@@ -100,7 +100,10 @@ class SkillConfig(BaseModel):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
         if self.repair_intent:
             if self != SkillConfig(repair_intent=True):
-                raise ValueError("意图修复只允许单独在临时评测库启用")
+                base = self.model_copy(update={"repair_intent": False})
+                if not base.dispatch or base.versions().get("dispatch") != DISPATCH_VERSION:
+                    raise ValueError("意图修复只允许单独在临时评测库启用或配合已冻结的跨轮策略")
+                base.authorize(evaluation=evaluation, dsn=dsn)
             return
         if self.record_decisions:
             if self != SkillConfig(record_decisions=True):
@@ -250,7 +253,11 @@ class SkillConfig(BaseModel):
     def versions(self) -> dict[str, str]:
         if self.repair_intent:
             source = Path(__file__).with_name("intent_repair.py")
-            return {"repair_intent": hashlib.sha256(source.read_bytes()).hexdigest()}
+            base = self.model_copy(update={"repair_intent": False})
+            return {
+                **base.versions(),
+                "repair_intent": hashlib.sha256(source.read_bytes()).hexdigest(),
+            }
         if self.revision_link:
             return {
                 "party": party_version(self.party_actions),

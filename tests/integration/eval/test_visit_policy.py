@@ -64,8 +64,16 @@ def test_visit_explicit_preservation_and_withdrawal(postgres_url: URL) -> None:
     in_eval_db(postgres_url, exercise)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "我俩都是成年人，天气如何？",
+        "我俩都是成年人，12 月 19 日在札幌只逛一天，坐公共交通。能查一下当天有没有雨雪？",
+    ],
+)
 def test_party_in_weather_question_is_written_once_and_cannot_override_a_child(
     postgres_url: URL,
+    text: str,
 ) -> None:
     from scripts.live.triangle import reliability_policy
 
@@ -85,7 +93,7 @@ def test_party_in_weather_question_is_written_once_and_cannot_override_a_child(
                         {"expected_revision": 0, "set": {"child_ages": ages}}
                     ),
                 )
-            turn = await start_turn(b.travel, root, "我俩都是成年人，天气如何？")
+            turn = await start_turn(b.travel, root, text)
             revision = (await b.travel.read_request(root)).revision
             for _ in range(2):
                 executor = TravelToolExecutor(b.travel)
