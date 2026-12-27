@@ -64,3 +64,18 @@ def test_declared_visit_is_rechecked_without_inserting_a_duplicate(postgres_url:
 
     with temporary_database(postgres_url, "eval") as db, selector_runner() as runner:
         runner.run(check(db))
+
+
+def test_learned_program_only_replays_the_committed_two_arms(postgres_url: URL) -> None:
+    from eval.evolve.visit_revision import experiment
+    from scripts.devtools.rsi_comparison import registration
+
+    program, actions, _ = experiment()
+    with temporary_database(postgres_url, "eval") as db, selector_runner() as runner:
+        results = runner.run(registration(db, program, actions))
+    for part in results.values():
+        assert set(part) == {"before", "evolved"}
+        assert part["before"]["final"] == {"absent": 16}
+        assert sum(part["evolved"]["final"].values()) == 16
+    assert results["deferred"]["evolved"]["final"] == {"absent": 16}
+    assert results["pace"]["evolved"]["final"] == {"verified": 12, "conflict": 4}

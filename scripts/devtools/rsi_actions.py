@@ -3,7 +3,7 @@
 import json
 import re
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 from eval.v3.business_suite import file_hash
 from eval.v3.session_acceptance import ACTION_POLICY
@@ -122,7 +122,7 @@ def tool_outcomes(events: list[Row]) -> tuple[str, ...]:
 
 
 def _conversation(directory: Path, row: Row, runs: dict[str, list[Row]]) -> list[ObservedTurn]:
-    data = (directory / "off" / row["transcript_path"]).read_text(encoding="utf-8")
+    data = (directory / row["arm"] / row["transcript_path"]).read_text(encoding="utf-8")
     messages = re.findall(r"^用户：(.*?)\n助手：", data, re.M | re.S)
     if len(messages) != len(row["turns"]) or data.count("## 第") != len(messages):
         raise ValueError("对话记录不完整")
@@ -138,12 +138,14 @@ def _conversation(directory: Path, row: Row, runs: dict[str, list[Row]]) -> list
 
 
 def observed_turns(
-    directory: Path, log: Path, rows: list[Row]
+    directory: Path, log: Path, rows: list[Row], *, arm: Literal["off", "legacy"] = "off"
 ) -> dict[TrialKey, list[ObservedTurn]]:
-    """只取有模型回执的关组前台话轮，保留没有更新的轮次作为对照。"""
+    """只取有模型回执的退役原系统或关组前台话轮，保留没有更新的轮次作为对照。"""
     from scripts.live.session_report import model_receipts
 
-    owners = model_receipts(directory, "off")
+    if arm not in ("off", "legacy"):
+        raise ValueError("只允许已退役原系统或关闭组")
+    owners = model_receipts(directory, arm)
     pending: dict[str, list[Row]] = {}
     result = {}
     seen: set[str] = set()
@@ -178,7 +180,7 @@ def observed_turns(
                 r["status"],
             ] or any(owners[run] != r["trace_id"] for run in pending):
                 raise ValueError("试次与模型回执不一致")
-            if r["arm"] == "off":
+            if r["arm"] == arm:
                 result[r["case_id"], r["repeat"]] = _conversation(directory, r, pending)
             elif pending:
                 raise ValueError("对照组进程串组")

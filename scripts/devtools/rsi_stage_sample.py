@@ -3,10 +3,11 @@
 import re
 import sys
 from collections import Counter
+from collections.abc import Callable, Coroutine
 from contextlib import redirect_stdout
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import Literal, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 from sqlalchemy import URL
 
@@ -26,10 +27,12 @@ from backend.tools.travel import TravelToolExecutor
 from eval.core.cases import Case
 from eval.core.database import DatabaseEvaluation, database_evaluation, selector_runner
 from eval.evolve.request_recovery import requires_confirmation
+from eval.evolve.visit_revision import P356_UTTERANCES
 from eval.v3.stage_replay import CheckedStage, StagePair, capture, require_fixture
 from scripts.devtools.rsi_pairs import Row
 
 TODAY = date(2026, 10, 24)
+type Prepare = Callable[[TravelRequest, str], Row]
 type Scenario = Literal["tight", "open", "late"]
 SCENARIOS: tuple[Scenario, ...] = ("tight", "open", "late")
 
@@ -72,7 +75,7 @@ async def sample(
     user_text: str = "请排京都行程。",
     policy: SkillConfig | None = None,
     known_party: bool = True,
-    explicit: bool = False,
+    prepare: Prepare | None = None,
 ) -> StagePair:
     require_fixture(business)
     # 仅限临时库的快照日期窗口，证据过期仍按实际时间判。
@@ -102,8 +105,8 @@ async def sample(
         action = await tools.execute(
             context,
             "update_travel_request",
-            explicit_patch(request, await business.travel.trusted_user_text(context))
-            if explicit
+            prepare(request, await business.travel.trusted_user_text(context))
+            if prepare
             else {"expected_revision": request.revision, "set": {"adults": 2}},
         )
         if action.code is not None:
@@ -189,23 +192,27 @@ async def visit_probe(business: DatabaseEvaluation, rates: tuple[RouteRate, ...]
         "explicit": SkillConfig(),
     }
     return {
-        k: await _registration(business, rates, policies, known_party=k == "unchanged")
+        k: await registration_probe(
+            business,
+            rates,
+            policies,
+            known_party=k == "unchanged",
+            prepare={"explicit": explicit_patch},
+        )
         for k in ("unchanged", "new")
     }
 
 
-async def _registration(
+async def registration_probe(
     business: DatabaseEvaluation,
     rates: tuple[RouteRate, ...],
     policies: dict[str, SkillConfig],
     *,
     known_party: bool,
+    prepare: dict[str, Prepare],
+    utterances: dict[str, str] | None = None,
 ) -> Row:
-    texts = {
-        "direct": "两名成人，二条城必去。",
-        "pace": "不想太赶，二条城必去。",
-        "deferred": "二条城必去，等我确认后再登记。",
-    }
+    texts = P356_UTTERANCES if utterances is None else utterances
     results: Row = {}
     for label, text in texts.items():
         part: Row = {}
@@ -229,7 +236,7 @@ async def _registration(
                         user_text=text,
                         policy=policy,
                         known_party=known_party,
-                        explicit=name == "explicit",
+                        prepare=prepare.get(name),
                     )
                     key = (rate.endpoints, rate.transport, reverse)
                     initial, after = _itinerary(row.before), _itinerary(row.final)
@@ -286,11 +293,11 @@ async def exercise(url: URL) -> Row:
     )
 
 
-def run_sample() -> Row:
+def run_sample(task: Callable[[URL], Coroutine[Any, Any, Row]] = exercise) -> Row:
     # 迁移器把健康检查写到标准输出，统一入口的标准输出只保留 JSON。
     with (
         redirect_stdout(sys.stderr),
         temporary_database(database_url(configuration()), "eval") as db,
         selector_runner() as runner,
     ):
-        return runner.run(exercise(db))
+        return runner.run(task(db))

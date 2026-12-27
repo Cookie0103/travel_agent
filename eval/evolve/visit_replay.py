@@ -99,6 +99,12 @@ class Result:
 def replay(prefix: Prefix, program: VisitProgram) -> Result:
     p, current = prefix.actor, prefix.current
     alt, _ = recover(p, prefix.text, current, DAY, program)
+    return score(prefix, program, alt)
+
+
+def score(prefix: Prefix, program: VisitProgram, alt: ConversationRequestPatch) -> Result:
+    """原补丁与事前修正共享同一授权、合并和候选可见性检查。"""
+    p, current = prefix.actor, prefix.current
     hard = "hard_constraints"
     if hard in alt.explicit_fields and hard not in grounded_fields(
         alt, alt.explicit_fields, prefix.text, current, today=DAY

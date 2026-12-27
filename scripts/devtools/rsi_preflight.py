@@ -393,7 +393,11 @@ if __name__ == "__main__":
     parser.add_argument("--verify-local", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
-        "--triplets", action="store_true", help="优先复核三次全部通过、得失和历史差一次的原因"
+        "--registration", action="store_true", help="两组复核，另在临时评测库复演登记与暂存"
+    )
+    mode.add_argument("--history", action="store_true", help="仅复现 P-351 已封存的历史诊断")
+    mode.add_argument(
+        "--triplets", action="store_true", help="仅复现 P-356 已封存的三次得失和补站实验"
     )
     mode.add_argument(
         "--stage-replay", action="store_true", help="在隔离 PostgreSQL 评测库核对京都初稿前后回放"
@@ -419,8 +423,14 @@ if __name__ == "__main__":
             report = inspect_repair(
                 benchmark(source, verify_local=args.verify_local), verify_local=args.verify_local
             )
-        else:
+        elif args.history or args.draft or args.stability or args.case is not None:
             report = experiment(verify_local=args.verify_local, case_id=args.case)
+        else:
+            from scripts.devtools.rsi_comparison import comparison
+
+            report = comparison(
+                verify_local=args.verify_local, check_registration=args.registration
+            )
         if args.draft:
             from scripts.devtools.rsi_drafts import audit_drafts
 
