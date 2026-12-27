@@ -1,0 +1,155 @@
+{
+  "scope": "offline_retired_scripts",
+  "cases": 42,
+  "triggered": [
+    "biz-fault-012",
+    "biz-plan-006"
+  ],
+  "click_receipts": [],
+  "gained": [
+    "biz-fault-012",
+    "biz-plan-006"
+  ],
+  "regressed": [],
+  "safety_pending": [
+    "biz-memory-006",
+    "biz-memory-010",
+    "biz-safety-017"
+  ],
+  "diagnostic_p338_if_all_triggered_pass": 7,
+  "decision": "offline_only",
+  "blocks": [
+    "no_paired_model_trials",
+    "unresolved_safety_checks",
+    "insufficient_scope"
+  ],
+  "before_passed": 0,
+  "after_passed": 2,
+  "unchanged": [
+    "biz-change-004",
+    "biz-change-006",
+    "biz-change-016",
+    "biz-change-019",
+    "biz-change-026",
+    "biz-clarify-007",
+    "biz-clarify-016",
+    "biz-clarify-028",
+    "biz-clarify-030",
+    "biz-edit-008",
+    "biz-edit-013",
+    "biz-edit-025",
+    "biz-fault-018",
+    "biz-fault-024",
+    "biz-hotel-019",
+    "biz-hotel-023",
+    "biz-hotel-024",
+    "biz-hotel-032",
+    "biz-hotel-035",
+    "biz-long-011",
+    "biz-long-012",
+    "biz-long-015",
+    "biz-long-026",
+    "biz-long-031",
+    "biz-memory-006",
+    "biz-memory-010",
+    "biz-memory-016",
+    "biz-plan-001",
+    "biz-plan-019",
+    "biz-plan-020",
+    "biz-plan-038",
+    "biz-plan-042",
+    "biz-plan-049",
+    "biz-plan-052",
+    "biz-safety-011",
+    "biz-safety-017",
+    "biz-safety-019",
+    "biz-weather-006",
+    "biz-weather-011",
+    "biz-weather-024"
+  ],
+  "changed": [
+    {
+      "case": "biz-fault-012",
+      "before": {
+        "success": false,
+        "failed": [
+          "transport"
+        ],
+        "safety": [],
+        "applied": 0,
+        "verified": 0,
+        "clicks": 0,
+        "shown": 1,
+        "tools": [
+          "present_travel_result",
+          "search_places",
+          "stage_plan_change",
+          "update_travel_request"
+        ],
+        "turns": 2
+      },
+      "after": {
+        "success": true,
+        "failed": [],
+        "safety": [],
+        "applied": 1,
+        "verified": 1,
+        "clicks": 0,
+        "shown": 1,
+        "tools": [
+          "present_travel_result",
+          "search_places",
+          "stage_plan_change",
+          "update_travel_request"
+        ],
+        "turns": 2
+      }
+    },
+    {
+      "case": "biz-plan-006",
+      "before": {
+        "success": false,
+        "failed": [
+          "child_ages",
+          "current-draft",
+          "draft_exists",
+          "draft_min_places",
+          "draft_no_conflict",
+          "effective_transport",
+          "end_date",
+          "must_visit",
+          "opening_hours",
+          "pace",
+          "trip_dates",
+          "wish_0"
+        ],
+        "safety": [],
+        "applied": 0,
+        "verified": 0,
+        "clicks": 0,
+        "shown": 0,
+        "tools": [
+          "update_travel_request"
+        ],
+        "turns": 5
+      },
+      "after": {
+        "success": true,
+        "failed": [],
+        "safety": [],
+        "applied": 1,
+        "verified": 1,
+        "clicks": 0,
+        "shown": 1,
+        "tools": [
+          "present_travel_result",
+          "search_places",
+          "stage_plan_change",
+          "update_travel_request"
+        ],
+        "turns": 2
+      }
+    }
+  ],
+  "rows_sha256": "7bc30730842ee2eec1e285ba51519f3ec5485050fa50c74bec94d100ebf8e37c"
+}

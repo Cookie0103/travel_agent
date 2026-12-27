@@ -96,3 +96,34 @@ def test_form_protection_and_same_day_reuse_original_executor(postgres_url: URL)
             travel.today = previous_clock
 
     in_eval_db(postgres_url, exercise)
+
+
+def test_a_failed_turn_or_memory_clear_prevents_carryover(postgres_url: URL) -> None:
+    from datetime import UTC, datetime
+
+    from backend.domain.execution import RuntimeOutcome
+    from backend.persistence import runs, sessions
+    from backend.services.common import transaction
+
+    async def exercise(business: DatabaseEvaluation) -> None:
+        travel = business.travel
+        for cleared in (False, True):
+            user = await business.sessions.create_demo_user(DemoLogin())
+            session = await business.sessions.new_session(user.user_id)
+            root = RunContext(user.user_id, session.session_id)
+            prior = await run_of(travel, root, "去大阪玩一天。")
+            await finish(travel, prior)
+            if cleared:
+                async with transaction(travel.database) as db:
+                    owner = await sessions.get_user(db, user.user_id, lock=True)
+                    assert owner
+                    owner.memory_forgotten_at = datetime.now(UTC)
+            else:
+                failed = await run_of(travel, root, "改去东京。")
+                async with transaction(travel.database) as db:
+                    await runs.finish(db, failed, RuntimeOutcome(code="provider_error"))
+            now = await run_of(travel, root, "12月2日，麻烦安排。")
+            assert await adjacent(travel, now) is None
+            await finish(travel, now)
+
+    in_eval_db(postgres_url, exercise)

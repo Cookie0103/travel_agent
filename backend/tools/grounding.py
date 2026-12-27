@@ -679,8 +679,38 @@ def _clear_cued(name: str, text: str) -> bool:
     return False
 
 
+def _display_audience(text: str, adults: int) -> str:
+    """只分离独立的展示委托；前文仍交原规则核实同行与否定范围。"""
+    compact = _compact(text)
+    prefix, _, last = compact.rstrip("。!").rpartition("。")
+    if not prefix or not re.fullmatch(
+        r"(?:麻烦|请|就)?(?:按这个|按以上要求)?(?:排|安排|规划|把行程)给[他她]们看", last
+    ):
+        return text
+    count = 0
+    for part in re.split(r"[,、。!]", prefix):
+        party = re.fullmatch(
+            rf"({_N})(?:位|名|个)?(?:大人|成人)(?:没有|不带|无)(?:儿童|小朋友|小孩|孩子)", part
+        )
+        if party and _integer(party[1]) == adults:
+            count += 1
+        elif not (
+            re.fullmatch(r"(?:[0-9]{4}年)?[0-9]{1,2}月[0-9]{1,2}[日号]", part)
+            or re.fullmatch(r"[\u4e00-\u9fff]{2,10}必须去", part)
+            or _pace_clause(part)
+            or any(re.fullmatch(mode, part) for mode in _TRANSPORT.values())
+        ):
+            return text
+    return prefix if count == 1 else text
+
+
 def guard_child_ages(
-    patch: ConversationRequestPatch, text: str, current: TravelRequest, *, partial_group: bool
+    patch: ConversationRequestPatch,
+    text: str,
+    current: TravelRequest,
+    *,
+    partial_group: bool,
+    separate_audience: bool = False,
 ) -> ConversationRequestPatch:
     """会话来源也必须核对年龄依据，不能仅依靠手填字段的显式声明保护。"""
     if "child_ages" in patch.clear and current.child_ages is not None:
@@ -689,6 +719,14 @@ def guard_child_ages(
     if ages and ages != current.child_ages:
         if not supported_child_ages(ages, text, previous=current.child_ages):
             return omit_ages(patch)
+    if (
+        separate_audience is True
+        and ages == ()
+        and current.child_ages is None
+        and not partial_group
+        and patch.set_fields.adults
+    ):
+        text = _display_audience(text, patch.set_fields.adults)
     return guard_empty_party(patch, text, current, partial_group=partial_group)
 
 

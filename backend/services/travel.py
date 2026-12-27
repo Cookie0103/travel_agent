@@ -187,6 +187,25 @@ class TravelService:
             run = await runs.owned(db, context.user_id, context.run_id)
         return (run.user_text or "") if run else ""
 
+    async def previous_user_turn(self, context: RunContext) -> tuple[RunContext, int, str] | None:
+        """只为正在执行的请求提供紧邻的可信原话，尊重用户记忆清除界限。"""
+        async with transaction(self.database) as db:
+            pair = await runs.adjacent_pair(db, context)
+            if not pair or pair[0].status != "running":
+                return None
+            previous = pair[1]
+            user = await sessions.get_user(db, context.user_id)
+            if not previous.user_text or not user:
+                return None
+            cutoff = MemoryService.cutoff(user)
+            if cutoff and previous.created_at < cutoff:
+                return None
+            row = await travel.read_request(db, context)
+            if not row:
+                return None
+            origin = RunContext(context.user_id, context.session_id, previous.id)
+            return origin, row.revision, previous.user_text
+
     async def current_pick_text(self, context: RunContext, revision: int) -> str:
         """仅本轮、同会话、同条件下，已经核对过完整选择的用户原话。"""
         async with transaction(self.database) as db:

@@ -137,3 +137,32 @@ def test_day_window_cannot_confirm_a_conflicting_update(field: str, value: objec
         )
         is None
     )
+
+
+def test_model_tool_candidate_requires_a_dedicated_local_evaluation() -> None:
+    from backend.tools.skill_config import SkillConfig
+
+    dsn = "postgresql+psycopg://127.0.0.1/travel_agent_eval_" + "b" * 32
+    assert "repair_intent" not in SkillConfig().model_dump()
+    policy = SkillConfig(repair_intent=True)
+    policy.authorize(evaluation=True, dsn=dsn)
+    assert "repair_intent" in policy.versions()
+    with pytest.raises(ValueError):
+        policy.authorize(evaluation=False, dsn=dsn)
+    with pytest.raises(ValueError):
+        policy.authorize(evaluation=True, dsn=dsn.replace("127.0.0.1", "remote"))
+    with pytest.raises(ValueError):
+        policy.model_copy(update={"record_decisions": True}).authorize(evaluation=True, dsn=dsn)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        dict(rooms=1),
+        dict(lodging_budget_unlimited=True),
+        dict(hard_constraints=["必去：大阪城"]),
+        dict(soft_constraints=["节奏：慢节奏"]),
+    ],
+)
+def test_correction_must_not_endorse_unrelated_actor_fields(extra: dict[str, object]) -> None:
+    assert propose(RUN, PARTY, patch(4, **extra), UPDATE, today=NOW) is None

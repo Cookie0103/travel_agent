@@ -572,6 +572,7 @@ class TravelToolExecutor:
         if live is not None:
             travel.live = live
         self.invocations = self.serial_position = 0
+        self.intent_repairs = 0
         self.issue_after_success = False
         self.fresh_request: tuple[RunContext, int] | None = None
         self.stay_guard: RunContext | None = None
@@ -1391,10 +1392,35 @@ class TravelToolExecutor:
                     detail=("date_range_mismatch",),
                     suggestion="本次提交日期与用户明确给出的完整日期区间不符。核对起止年月日后再提交，未修改条件。",
                 )
+            intent = None
+            if (
+                self.skill_config.repair_intent
+                and self.travel.live
+                and self.travel.live.data_mode == "synthetic"
+            ):
+                from backend.tools.intent_repair import adjacent, propose
+
+                intent = propose(
+                    context,
+                    current_request,
+                    actor,
+                    text,
+                    today=self.travel.travel_today(),
+                    prior=await adjacent(self.travel, context),
+                )
+                if intent:
+                    self.intent_repairs += 1
+                    actor = intent.patch
             dispatch = self.skill_config.dispatch
             # 守住已知同行者是基础校验，所有执行档位都适用。
             partial = partial_group(text, current_request, actor)
-            parsed = guard_child_ages(actor, text, current_request, partial_group=partial)
+            parsed = guard_child_ages(
+                actor,
+                text,
+                current_request,
+                partial_group=partial,
+                separate_audience=intent is not None,
+            )
             child_rejected = parsed is not actor
             parsed = reconcile_pace(parsed, text, current_request)
             parsed = reconcile_visits(parsed, text, current_request)
@@ -1487,6 +1513,22 @@ class TravelToolExecutor:
                 update = await self.travel.patch_request(
                     context, parsed, source="conversation", explicit_fields=grounded
                 )
+            if intent:
+                receipt = dict(
+                    request_revision=update.request.revision,
+                    changed_fields=update.changed_fields,
+                    skipped_fields=update.skipped_fields,
+                )
+                actual = await self.travel.read_request(context)
+                verified = actual == update.request and intent.confirmed(context, actual, receipt)
+                trace("intent_repair", context.run_id, verified=verified)
+                if not verified:
+                    return ToolResult(
+                        receipt,
+                        code="validation",
+                        detail=("request_mismatch",),
+                        suggestion="本次修改未完整核实，请重新读取当前条件并澄清差异，暂勿估路或提交。",
+                    )
             if (
                 self.skill_config.revision_link
                 and not update.replayed

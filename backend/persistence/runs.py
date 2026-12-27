@@ -70,6 +70,35 @@ async def active(db: AsyncSession, session_id: UUID) -> bool:
 MEMORY_EXTRACTOR = "memory_extractor"  # run后异步记忆抽取的事件来源名(不是模型工具)
 
 
+async def adjacent_pair(
+    db: AsyncSession, context: RunContext
+) -> tuple[TaskRunRow, TaskRunRow] | None:
+    """只取同会话的最新一轮和紧邻的上一轮。不能跳过失败、取消或未完成的执行。"""
+    pair = list(
+        await db.scalars(
+            select(TaskRunRow)
+            .where(
+                TaskRunRow.user_id == context.user_id, TaskRunRow.session_id == context.session_id
+            )
+            .order_by(TaskRunRow.created_at.desc(), TaskRunRow.id)
+            .limit(2)
+        )
+    )
+    if len(pair) != 2:
+        return None
+    current, previous = pair
+    if (
+        current.id != context.run_id
+        or previous.status != "completed"
+        or previous.error_code
+        or not previous.finished_at
+        or previous.finished_at > current.created_at
+        or previous.created_at >= current.created_at
+    ):
+        return None
+    return current, previous
+
+
 async def recent_completed(
     db: AsyncSession, context: RunContext, *, after: datetime | None = None
 ) -> list[TaskRunRow]:

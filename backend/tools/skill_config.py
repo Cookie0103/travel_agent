@@ -47,6 +47,7 @@ class SkillConfig(BaseModel):
     directory: Path | None = None
     placement: SkillPlacement = "layered"
     record_reflection: bool = False
+    repair_intent: StrictBool = Field(default=False, exclude_if=lambda value: not value)
     record_decisions: StrictBool = Field(default=False, exclude_if=lambda value: not value)
     allow_turn_pause: bool = False
     pause_after_update: bool = False
@@ -97,6 +98,10 @@ class SkillConfig(BaseModel):
             return
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
+        if self.repair_intent:
+            if self != SkillConfig(repair_intent=True):
+                raise ValueError("意图修复只允许单独在临时评测库启用")
+            return
         if self.record_decisions:
             if self != SkillConfig(record_decisions=True):
                 raise ValueError("初稿采集不得混用其他评测配置")
@@ -243,6 +248,9 @@ class SkillConfig(BaseModel):
         return {str(signal): value for signal, value in parsed.items()}
 
     def versions(self) -> dict[str, str]:
+        if self.repair_intent:
+            source = Path(__file__).with_name("intent_repair.py")
+            return {"repair_intent": hashlib.sha256(source.read_bytes()).hexdigest()}
         if self.revision_link:
             return {
                 "party": party_version(self.party_actions),

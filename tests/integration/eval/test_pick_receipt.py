@@ -17,10 +17,11 @@ from backend.persistence import travel as requests
 from backend.services.common import transaction
 from backend.services.runs import MessageInput, RunService
 from backend.services.sessions import DemoLogin
+from backend.services.travel import TravelService
 from backend.tools.execution import execute_observed
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from eval.core.database import DatabaseEvaluation
-from eval.evolve.pick_receipt import recover
+from eval.evolve.pick_receipt import acknowledge, recover
 from tests.integration.eval.test_eval_v3_smoke import in_eval_db
 from tests.integration.travel.test_ask_and_select import finish, goals, known, run_of
 from tests.support.fakes import FakeRuntime
@@ -32,6 +33,7 @@ class FailedWorker(FakeRuntime):
     """同一次执行保留两条相互独立的记录，应用层不转发 worker 的终态。"""
 
     observed_events: tuple[RuntimeEvent, ...] = ()
+    receipt_service: TravelService | None = None
 
     async def execute(
         self,
@@ -41,6 +43,11 @@ class FailedWorker(FakeRuntime):
         emit: EventSink,
         cancelled: asyncio.Event,
     ) -> RuntimeOutcome:
+        if self.receipt_service and not cancelled.is_set():
+            reply = await acknowledge(self.receipt_service, context)
+            if reply and not cancelled.is_set():
+                emit(RuntimeEvent(context, "text", text=reply))
+                return RuntimeOutcome(reply, sdk_session_id or str(uuid4()))
         self.observed_events = (
             RuntimeEvent(context, "started"),
             RuntimeEvent(context, "failed", code="provider_error"),
@@ -49,7 +56,11 @@ class FailedWorker(FakeRuntime):
 
 
 async def _pick(
-    business: DatabaseEvaluation, variant: str, *, existing: RunContext | None = None
+    business: DatabaseEvaluation,
+    variant: str,
+    *,
+    existing: RunContext | None = None,
+    direct: bool = False,
 ) -> tuple[RunContext, tuple[RuntimeEvent, ...]]:
     travel = business.travel
     if existing is None:
@@ -105,6 +116,8 @@ async def _pick(
         code="blocked", reason="budget_limit" if variant == "budget" else "local_guard"
     )
     runtime = FailedWorker(error, ("部分答复",) if variant == "partial" else ())
+    if direct:
+        runtime.receipt_service = travel
     service = RunService(travel.database, runtime_factory=lambda _: runtime)
     try:
         msg = MessageInput(
@@ -230,5 +243,40 @@ def test_two_selections_around_a_changed_request(postgres_url: URL) -> None:
                     assert run and run.error_code == "blocked" and not run.answer
                 assert await db.scalar(select(BookingRow).limit(1)) is None
                 assert await db.scalar(select(SupplierOrderRow).limit(1)) is None
+
+    in_eval_db(postgres_url, exercise)
+
+
+def test_validated_click_gets_a_real_reply_before_the_worker(postgres_url: URL) -> None:
+    from backend.domain.travel_request import RequestPatch
+
+    async def exercise(business: DatabaseEvaluation) -> None:
+        travel = business.travel
+
+        async def confirm(previous: RunContext | None = None) -> RunContext:
+            ctx, events = await _pick(business, "click", existing=previous, direct=True)
+            assert not events
+            async with transaction(travel.database) as db:
+                run = await runs.owned(db, ctx.user_id, ctx.run_id)
+                assert run and run.status == "completed" and not run.error_code
+                assert run.answer == "已记录你的酒店选择，尚未预订或付款。"
+                recorded = await runs.events(db, ctx.run_id, 0)
+                assert [e.payload["kind"] for e in recorded] == ["started", "text", "completed"]
+            assert await acknowledge(travel, ctx) is None
+            return ctx
+
+        for changes in ({"end_date": "2026-11-06"}, {"child_ages": [8]}):
+            ctx = await confirm()
+            current = await travel.read_request(ctx)
+            await travel.patch_request(
+                RunContext(ctx.user_id, ctx.session_id),
+                RequestPatch.model_validate(dict(expected_revision=current.revision, set=changes)),
+            )
+            await confirm(ctx)
+        for variant in ("plan", "other_goal", "extra", "no_panel", "wrong_display", "missing_goal"):
+            ctx, _ = await _pick(business, variant, direct=True)
+            async with transaction(travel.database) as db:
+                run = await runs.owned(db, ctx.user_id, ctx.run_id)
+                assert run and run.status == "failed" and not run.answer, variant
 
     in_eval_db(postgres_url, exercise)

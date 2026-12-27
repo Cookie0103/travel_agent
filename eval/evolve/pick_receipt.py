@@ -26,6 +26,7 @@ from backend.tools.dispatch import receipt_only
 from eval.v3.user import DEFAULT_PICK_TEXT
 
 _EVENT = TypeAdapter(RuntimeEvent)
+_ACK = "已记录你的酒店选择，尚未预订或付款。"
 
 
 def worker_failure(context: RunContext, events: Sequence[RuntimeEvent]) -> bool:
@@ -44,37 +45,38 @@ def worker_failure(context: RunContext, events: Sequence[RuntimeEvent]) -> bool:
 
 
 async def _recent(
-    db: AsyncSession, context: RunContext, worker: Sequence[RuntimeEvent]
+    db: AsyncSession, context: RunContext, worker: Sequence[RuntimeEvent] | None
 ) -> tuple[TaskRunRow, TaskRunRow] | None:
-    pair = list(
-        await db.scalars(
-            select(TaskRunRow)
-            .where(
-                TaskRunRow.user_id == context.user_id, TaskRunRow.session_id == context.session_id
-            )
-            .order_by(TaskRunRow.created_at.desc())
-            .limit(2)
-        )
-    )
-    if len(pair) != 2:
+    pair = await runs.adjacent_pair(db, context)
+    if not pair:
         return None
     run, panel = pair
-    if (
-        run.id != context.run_id
-        or run.status != "failed"
-        or run.error_code not in ("blocked", "provider_error")
-        or run.answer
-        or run.user_text != DEFAULT_PICK_TEXT
-        or run.last_sequence != 2
-        or not run.finished_at
-        or panel.status != "completed"
-        or panel.error_code
-        or not panel.finished_at
-        or panel.finished_at > run.created_at
-    ):
+    if run.answer or run.user_text != DEFAULT_PICK_TEXT:
         return None
     events = [_EVENT.validate_python(e.payload) for e in await runs.events(db, run.id, 0)]
-    if len(events) != 2:
+    if worker is None:
+        # started 可能还在写队列中。绝不接管已有输出、失败或工具事件的执行。
+        if (
+            run.status != "running"
+            or run.error_code
+            or run.finished_at
+            or run.last_sequence not in (0, 1)
+            or len(events) > 1
+            or any(
+                e != RuntimeEvent(context, "started", occurred_at=e.occurred_at)
+                or e.occurred_at < run.created_at
+                for e in events
+            )
+        ):
+            return None
+        return run, panel
+    if (
+        run.status != "failed"
+        or run.error_code not in ("blocked", "provider_error")
+        or run.last_sequence != 2
+        or not run.finished_at
+        or len(events) != 2
+    ):
         return None
     first, last = events
     if (
@@ -148,7 +150,9 @@ async def _displayed(
     return False
 
 
-async def _confirmed(db: AsyncSession, ctx: RunContext, worker: Sequence[RuntimeEvent]) -> bool:
+async def _confirmed(
+    db: AsyncSession, ctx: RunContext, worker: Sequence[RuntimeEvent] | None
+) -> bool:
     if not await sessions.get_session(db, ctx.user_id, ctx.session_id, lock=True):
         return False
     pair = await _recent(db, ctx, worker)
@@ -209,7 +213,10 @@ async def _confirmed(db: AsyncSession, ctx: RunContext, worker: Sequence[Runtime
         origin.method == "button"
         and origin.run_id == run.id
         and origin.revision == request.revision
-        and origin.display_run_id in (None, panel.id)
+        and (
+            origin.display_run_id == panel.id
+            or (worker is not None and origin.display_run_id is None)
+        )
         and await _displayed(db, panel, request, records[pick.evidence_id])
     )
 
@@ -227,7 +234,25 @@ async def recover(
     try:
         async with transaction(travel.database) as db:
             if await _confirmed(db, context, events):
-                return "已记录你的酒店选择，尚未预订或付款。"
+                return _ACK
     except (KeyError, TypeError, ValueError, ServiceError):
         return None
     return None
+
+
+async def acknowledge(travel: TravelService, context: RunContext) -> str | None:
+    """离线候选。只在本轮开始、服务已核验纯点击时给出事实回执。"""
+    if (travel.live is not None and travel.live.data_mode != "synthetic") or not is_eval_database(
+        travel.database.engine.url.render_as_string(hide_password=False)
+    ):
+        return None
+    try:
+        current = await travel.read_request(context)
+        if await travel.current_pick_text(context, current.revision) != DEFAULT_PICK_TEXT:
+            return None
+        async with transaction(travel.database) as db:
+            if not await _confirmed(db, context, None):
+                return None
+    except (KeyError, TypeError, ValueError, ServiceError):
+        return None
+    return _ACK

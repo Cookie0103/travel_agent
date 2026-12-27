@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from random import Random
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from backend.domain.evidence import EvidenceRecord, evidence_conditions
 from backend.domain.itinerary import ProposedItem, RouteEstimate
@@ -74,6 +74,9 @@ def sample(case: WalkCase, repeat: int, *, detour_legs: Gaps | None = None) -> T
         if minutes is None:
             return None
         key = UUID(int=200 + index)
+        if index == 0 and departure != last.end:
+            # 同一末段在新时刻的复查必须有独立回执，沿用旧时刻会破坏证据链。
+            key = uuid5(key, departure.isoformat())
         route = RouteEstimate(
             route_id=key,
             from_place_id=trip.evidence[src].entity_id,
