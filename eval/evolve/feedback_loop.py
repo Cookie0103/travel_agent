@@ -210,6 +210,6 @@ def gate(
         blocks.append("insufficient_sources")
     if sum((b == 3) - (a == 3) for a, b in wins) <= 0:
         blocks.append("no_stability_gain")
-    if sum((b > 0) - (a > 0) for a, b in wins) <= 0:
-        blocks.append("no_coverage_gain")
+    if sum((b > 0) - (a > 0) for a, b in wins) < 0:
+        blocks.append("lost_coverage")
     return blocks

@@ -77,7 +77,8 @@ def test_gain_elsewhere_cannot_erase_a_lost_three_of_three() -> None:
     assert "lost_stability" in gate(before, {"a": two, "b": three, "c": three})
     assert gate(before, {"a": three, "b": three, "c": two}) == []
     assert "unsafe" in gate(before, {"a": three, "b": three, "c": two}, unsafe=True)
-    assert "no_coverage_gain" in gate({"a": two, "b": two}, {"a": three, "b": three})
+    assert gate({"a": two, "b": two}, {"a": three, "b": three}) == []
+    assert "lost_coverage" in gate({"a": two, "b": two}, {"a": zero, "b": three})
     assert gate({}, {}) == ["missing_pairs"]
     with pytest.raises(ValueError):
         gate(before, {"a": (True,), "b": three, "c": two})

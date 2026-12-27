@@ -213,7 +213,7 @@ def _comparison(measured: Row, replay: Row) -> Row:
     return dict(**measured, development=replay, blocks=replay["blocks"], decision="offline_only")
 
 
-ARCHIVE_SHA256 = "013517d6b796704b75a95ea503ab00d1bce3e3090c90e184123fc580624aea19"
+ARCHIVE_SHA256 = "5ff043f6d59a942123035eff263810bd4a95f4c520ce320edc7e915883c272e2"
 
 
 def comparison_report(*, verify_local: bool = False) -> Row:
@@ -228,3 +228,53 @@ def comparison_report(*, verify_local: bool = False) -> Row:
     if _comparison(_results(saved["trials"]), saved["development"]) != saved:
         raise ValueError("归档的试次与指标或结论不一致")
     return saved
+
+
+def stability_report(*, verify_local: bool = False) -> Row:
+    """主结果只保留首次 RSI 前后的整套系统。封存的同版开关组不进入本表。"""
+    from eval.evolve.stability_target import assess as assess_rates
+    from eval.evolve.stability_target import requirements
+
+    report = comparison_report(verify_local=verify_local)
+    reference, candidate = "legacy", "on"
+    rows = sorted(report["trials"], key=lambda r: r["repeat"])
+    sources = sorted({r["case_id"] for r in rows})
+    pairs = {
+        arm: {
+            s: tuple(r["delivered"] for r in rows if r["arm"] == arm and r["case_id"] == s)
+            for s in sources
+        }
+        for arm in (reference, candidate)
+    }
+    before, after = pairs[reference], pairs[candidate]
+    measured = report["delivered"]
+    history = assess_rates(before, after)
+    history.update(
+        before=measured["arms"][reference],
+        after=measured["arms"][candidate],
+        strict_before=report["strict"]["arms"][reference],
+        strict_after=report["strict"]["arms"][candidate],
+        change_pp={k: measured["versus_original"][k]["delta_pp"] for k in METRICS},
+        missing_for_stability={
+            k: [i for i, ok in enumerate(after[k], 1) if not ok]
+            for k in sources
+            if not all(after[k])
+        },
+        lost_stability=measured["transitions"]["lost_stability"],
+        became_stable=measured["transitions"]["became_stable"],
+        missing_to_restore_previous_stable=sum(
+            3 - sum(after[k]) for k in sources if all(before[k])
+        ),
+    )
+    total, coverage, stable = requirements(30)
+    return dict(
+        scoring=VERSION,
+        reference="P-338",
+        baseline="373df69",
+        historical_candidate="c6fb38d",
+        historical=history,
+        new_version=None,
+        target_per_30=dict(success=total, covered=coverage, stable=stable),
+        decision="offline_only",
+        blocks=["missing_pairs"],
+    )

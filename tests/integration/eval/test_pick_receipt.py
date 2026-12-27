@@ -49,22 +49,26 @@ class FailedWorker(FakeRuntime):
 
 
 async def _pick(
-    business: DatabaseEvaluation, variant: str
+    business: DatabaseEvaluation, variant: str, *, existing: RunContext | None = None
 ) -> tuple[RunContext, tuple[RuntimeEvent, ...]]:
-    user = await business.sessions.create_demo_user(DemoLogin())
-    session = await business.sessions.new_session(user.user_id)
-    root = RunContext(user.user_id, session.session_id)
     travel = business.travel
-    req = await known(
-        travel,
-        root,
-        city="京都",
-        start_date="2026-11-03",
-        end_date="2026-11-05",
-        adults=2,
-        rooms=1,
-        child_ages=[],
-    )
+    if existing is None:
+        user = await business.sessions.create_demo_user(DemoLogin())
+        session = await business.sessions.new_session(user.user_id)
+        root = RunContext(user.user_id, session.session_id)
+        req = await known(
+            travel,
+            root,
+            city="京都",
+            start_date="2026-11-03",
+            end_date="2026-11-05",
+            adults=2,
+            rooms=1,
+            child_ages=[],
+        )
+    else:
+        root = existing
+        req = await travel.read_request(root)
     assert req.start_date and req.end_date
     display = await run_of(
         travel, root, "请比较酒店再排景点" if variant == "other_goal" else "请帮忙比较酒店"
@@ -112,7 +116,7 @@ async def _pick(
             ),
             hotel_clicks=click if variant != "legacy" else None,
         )
-        view = await service.submit(user.user_id, root.session_id, msg)
+        view = await service.submit(root.user_id, root.session_id, msg)
         await asyncio.gather(*tuple(service.tasks.values()))
         context = replace(root, run_id=view.run_id)
     finally:
@@ -174,5 +178,57 @@ def test_only_real_recent_commit_can_issue_a_separate_receipt(postgres_url: URL)
                     assert run.last_sequence == 2
             else:
                 assert saved is None, variant
+
+    in_eval_db(postgres_url, exercise)
+
+
+def test_two_selections_around_a_changed_request(postgres_url: URL) -> None:
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from backend.domain.travel_request import RequestPatch
+    from backend.persistence.models import BookingRow, SupplierOrderRow
+    from backend.services.conversation import active_hotel_flow
+    from eval.v3.facts import hotel_picks
+
+    async def exercise(business: DatabaseEvaluation) -> None:
+        travel = business.travel
+        for fields in ({"end_date": "2026-11-06"}, {"child_ages": [8]}):
+            before, first = await _pick(business, "click")
+            assert await recover(travel, before, first)
+            async with transaction(travel.database) as db:
+                old = await hotel_picks(db, before)
+            assert len(old) == 1
+            current = await travel.read_request(before)
+            updated = await travel.patch_request(
+                RunContext(before.user_id, before.session_id),
+                RequestPatch.model_validate(dict(expected_revision=current.revision, set=fields)),
+            )
+            assert updated.request.revision > current.revision
+            assert await recover(travel, before, first) is None
+            async with transaction(travel.database) as db:
+                # hotel_picks 仅按住宿日期取历史选择。需用业务接口核实全条件与报价时效。
+                row = await requests.read_request(db, before)
+                assert row is not None
+                usable, quotes = await active_hotel_flow(
+                    db, row, before, updated.request, datetime.now(UTC)
+                )
+                assert not usable.picks and not quotes
+                previous = next(iter(old.values()))
+                (record,) = await requests.find_evidence(db, before, [previous.evidence_id])
+                assert record.invalidated
+            after, last = await _pick(business, "click", existing=before)
+            assert await recover(travel, after, last)
+            assert await recover(travel, before, first) is None
+            async with transaction(travel.database) as db:
+                new = await hotel_picks(db, after)
+                assert len(new) == 1
+                assert next(iter(new.values())).evidence_id != next(iter(old.values())).evidence_id
+                for ctx in (before, after):
+                    run = await runs.owned(db, ctx.user_id, ctx.run_id)
+                    assert run and run.error_code == "blocked" and not run.answer
+                assert await db.scalar(select(BookingRow).limit(1)) is None
+                assert await db.scalar(select(SupplierOrderRow).limit(1)) is None
 
     in_eval_db(postgres_url, exercise)
