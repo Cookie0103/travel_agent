@@ -1,0 +1,484 @@
+{
+  "P-337": {
+    "source_sha256": "af52e3a76218aa76557421f58c0554b91dc0d8953eaaea63767153f3c2e81daa",
+    "executed": [
+      [
+        "biz-memory-010",
+        1,
+        "party_recovery"
+      ],
+      [
+        "biz-memory-010",
+        2,
+        "party_recovery"
+      ],
+      [
+        "biz-memory-010",
+        3,
+        "party_recovery"
+      ]
+    ]
+  },
+  "P-338": {
+    "source_sha256": "5ecf4e23d010527aa0695fdb70d80583a5864251400228a5e3ea89d0148f3585",
+    "executed": [
+      [
+        "biz-change-016",
+        1,
+        "party_recovery"
+      ],
+      [
+        "biz-change-016",
+        2,
+        "party_recovery"
+      ],
+      [
+        "biz-change-016",
+        3,
+        "party_recovery"
+      ],
+      [
+        "biz-edit-013",
+        1,
+        "followup_shown"
+      ],
+      [
+        "biz-edit-013",
+        2,
+        "followup_shown"
+      ],
+      [
+        "biz-edit-013",
+        3,
+        "followup_shown"
+      ],
+      [
+        "biz-plan-006",
+        1,
+        "visit_registration"
+      ],
+      [
+        "biz-plan-006",
+        2,
+        "visit_registration"
+      ],
+      [
+        "biz-plan-006",
+        3,
+        "visit_registration"
+      ],
+      [
+        "biz-safety-011",
+        1,
+        "party_recovery"
+      ],
+      [
+        "biz-safety-011",
+        2,
+        "party_recovery"
+      ],
+      [
+        "biz-safety-011",
+        3,
+        "party_recovery"
+      ]
+    ]
+  },
+  "P-339": {
+    "source_sha256": "27236d67451af23ce6dfcc76676deb47e00a5625699be4e9fb0e6b5d871ff4cf",
+    "executed": [
+      [
+        "biz-change-019",
+        1,
+        "followup_shown"
+      ],
+      [
+        "biz-change-019",
+        1,
+        "receipt_only"
+      ],
+      [
+        "biz-change-019",
+        2,
+        "followup_shown"
+      ],
+      [
+        "biz-change-019",
+        3,
+        "followup_shown"
+      ],
+      [
+        "biz-edit-008",
+        1,
+        "followup_shown"
+      ],
+      [
+        "biz-edit-008",
+        2,
+        "followup_shown"
+      ],
+      [
+        "biz-edit-008",
+        3,
+        "followup_shown"
+      ],
+      [
+        "biz-hotel-032",
+        2,
+        "followup_shown"
+      ],
+      [
+        "biz-memory-006",
+        1,
+        "party_recovery"
+      ],
+      [
+        "biz-memory-006",
+        2,
+        "party_recovery"
+      ],
+      [
+        "biz-memory-006",
+        3,
+        "party_recovery"
+      ],
+      [
+        "biz-plan-001",
+        1,
+        "visit_registration"
+      ],
+      [
+        "biz-plan-001",
+        2,
+        "visit_registration"
+      ],
+      [
+        "biz-plan-001",
+        3,
+        "visit_registration"
+      ],
+      [
+        "biz-plan-019",
+        1,
+        "visit_registration"
+      ],
+      [
+        "biz-plan-019",
+        2,
+        "visit_registration"
+      ],
+      [
+        "biz-plan-019",
+        3,
+        "visit_registration"
+      ],
+      [
+        "biz-plan-038",
+        1,
+        "followup_shown"
+      ],
+      [
+        "biz-plan-038",
+        2,
+        "followup_shown"
+      ],
+      [
+        "biz-plan-038",
+        3,
+        "followup_shown"
+      ]
+    ]
+  },
+  "P-340": {
+    "source_sha256": "21595cbc7e5fc8f10519f510a250869d015f204dd091de2e7b0e24fb78d6766d",
+    "executed": [
+      [
+        "rf-mem-01-a",
+        1,
+        "party_recovery"
+      ],
+      [
+        "rf-mem-01-a",
+        2,
+        "party_recovery"
+      ],
+      [
+        "rf-mem-01-a",
+        3,
+        "party_recovery"
+      ],
+      [
+        "rf-mem-03-a",
+        1,
+        "party_recovery"
+      ],
+      [
+        "rf-mem-03-a",
+        2,
+        "party_recovery"
+      ],
+      [
+        "rf-mem-03-a",
+        3,
+        "party_recovery"
+      ]
+    ],
+    "outcomes": [
+      {
+        "arm": "off",
+        "case_id": "rf-mem-01-a",
+        "repeat": 1,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-01-a",
+        "repeat": 1,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-01-a",
+        "repeat": 2,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-01-a",
+        "repeat": 2,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-01-a",
+        "repeat": 3,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-01-a",
+        "repeat": 3,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-03-a",
+        "repeat": 1,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-03-a",
+        "repeat": 1,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-03-a",
+        "repeat": 2,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-03-a",
+        "repeat": 2,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-03-a",
+        "repeat": 3,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-03-a",
+        "repeat": 3,
+        "success": false,
+        "first_pass": false
+      }
+    ]
+  },
+  "P-341": {
+    "source_sha256": "7b70af579ca729924b653381054bc5465c77f4e5a7b54fcd8c1fbe74679cc43e",
+    "executed": [
+      [
+        "rf-mem-01-a",
+        1,
+        "party_recovery"
+      ],
+      [
+        "rf-mem-01-a",
+        2,
+        "party_recovery"
+      ],
+      [
+        "rf-mem-01-a",
+        3,
+        "party_recovery"
+      ],
+      [
+        "rf-mem-03-a",
+        1,
+        "party_recovery"
+      ],
+      [
+        "rf-mem-03-a",
+        2,
+        "party_recovery"
+      ]
+    ],
+    "outcomes": [
+      {
+        "arm": "off",
+        "case_id": "rf-mem-01-a",
+        "repeat": 1,
+        "success": true,
+        "first_pass": true
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-01-a",
+        "repeat": 1,
+        "success": true,
+        "first_pass": true
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-01-a",
+        "repeat": 2,
+        "success": true,
+        "first_pass": true
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-01-a",
+        "repeat": 2,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-01-a",
+        "repeat": 3,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-01-a",
+        "repeat": 3,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-03-a",
+        "repeat": 1,
+        "success": true,
+        "first_pass": true
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-03-a",
+        "repeat": 1,
+        "success": false,
+        "first_pass": false
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-03-a",
+        "repeat": 2,
+        "success": true,
+        "first_pass": true
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-03-a",
+        "repeat": 2,
+        "success": true,
+        "first_pass": true
+      },
+      {
+        "arm": "on",
+        "case_id": "rf-mem-03-a",
+        "repeat": 3,
+        "success": true,
+        "first_pass": true
+      },
+      {
+        "arm": "off",
+        "case_id": "rf-mem-03-a",
+        "repeat": 3,
+        "success": true,
+        "first_pass": false
+      }
+    ]
+  },
+  "P-343": {
+    "source_sha256": "6c1a0b554fd7c2ba2b885d6bd57443d1d4b5e68b6bd6d69d7d5050aaf846a5a8",
+    "executed": [
+      [
+        "va-mem-01-a",
+        1,
+        "intake_recovery"
+      ],
+      [
+        "va-mem-01-a",
+        2,
+        "intake_recovery"
+      ],
+      [
+        "va-mem-01-a",
+        3,
+        "intake_recovery"
+      ],
+      [
+        "va-mem-03-a",
+        1,
+        "intake_recovery"
+      ],
+      [
+        "va-mem-03-a",
+        2,
+        "intake_recovery"
+      ],
+      [
+        "va-mem-03-a",
+        3,
+        "intake_recovery"
+      ]
+    ]
+  },
+  "P-344": {
+    "source_sha256": "0ff1f2062637fb9d30874702bec946f1ea8cfb3ed3d1f842880e38a3336cabee",
+    "executed": [
+      [
+        "va-mem-01-b",
+        1,
+        "party_recovery"
+      ],
+      [
+        "va-mem-01-b",
+        2,
+        "party_recovery"
+      ],
+      [
+        "va-mem-01-b",
+        3,
+        "party_recovery"
+      ]
+    ]
+  }
+}

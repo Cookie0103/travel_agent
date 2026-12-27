@@ -1,0 +1,68 @@
+{
+  "ablations": {
+    "deferred": {
+      "expected_loss": [
+        "defer"
+      ],
+      "gained": {},
+      "lost": {
+        "defer": 3
+      }
+    },
+    "delete": {
+      "expected_loss": [
+        "hotel"
+      ],
+      "gained": {},
+      "lost": {
+        "hotel": 3
+      }
+    },
+    "echo": {
+      "expected_loss": [
+        "echo"
+      ],
+      "gained": {},
+      "lost": {
+        "echo": 3
+      }
+    },
+    "named": {
+      "expected_loss": [
+        "omission"
+      ],
+      "gained": {},
+      "lost": {
+        "omission": 3
+      }
+    },
+    "pace": {
+      "expected_loss": [
+        "pace"
+      ],
+      "gained": {},
+      "lost": {
+        "pace": 3
+      }
+    },
+    "rank": {
+      "expected_loss": [
+        "omission",
+        "pace"
+      ],
+      "gained": {},
+      "lost": {
+        "omission": 3,
+        "pace": 3
+      }
+    }
+  },
+  "background": 211,
+  "full": {
+    "background_passed": 211,
+    "passed": 27
+  },
+  "probes": 27,
+  "scope": "retrospective_synthetic_visit_replay",
+  "source_sha256": "dbf9f75bad57c4e0c76d90976aa7ec203542d0689bde6813a9fdb4596ea66383"
+}

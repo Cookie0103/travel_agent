@@ -9,6 +9,7 @@ from typing import Any
 from eval.core.report import reliability
 from eval.v3.business_suite import file_hash
 from eval.v3.cases import ROOT
+from scripts.devtools.rsi_actions import from_logs, matched
 
 type Row = dict[str, Any]
 type Wins = dict[str, int]
@@ -20,6 +21,8 @@ BATCHES = {
     337: ("monthly/pilot12", 12, ("legacy", "off", "on")),
     338: ("monthly/handoff12", 12, ("legacy", "off", "on")),
     339: ("monthly/reliability18", 18, ("legacy", "off", "on")),
+    340: ("monthly/party-pilot", 2, ("off", "on")),
+    341: ("monthly/party-recheck", 2, ("off", "on")),
     343: ("monthly/quartet", 2, ("a", "b", "off", "on")),
     344: ("monthly/link", 3, ("off", "on")),
 }
@@ -86,6 +89,7 @@ def compare(before: Wins, after: Wins) -> Row:
         ]
 
     return dict(
+        both_improved=sum(delta) > 0 and sum(stable) > 0,
         became_stable=sorted(c for c in before if before[c] < 3 and after[c] == 3),
         lost_stability=sorted(c for c in before if after[c] < 3 and before[c] == 3),
         pass_at_1_leave_one_out_pp=span(delta, 3),
@@ -105,6 +109,8 @@ def verify_source(path: Path, digest: str, rows: list[Row]) -> None:
 
 def audit(*, verify_local: bool = False) -> dict[str, Row]:
     result = {}
+    proofs = json.loads((EVIDENCE / "monthly/paired-actions.json").read_text(encoding="utf-8"))
+    sessions = json.loads((EVIDENCE / "monthly/sessions.json").read_text(encoding="utf-8"))
     for number, (name, size, arms) in BATCHES.items():
         doc = json.loads((EVIDENCE / f"{name}.json").read_text(encoding="utf-8"))
         excluded = set(doc.get("excluded_from_paired", []))
@@ -117,9 +123,9 @@ def audit(*, verify_local: bool = False) -> dict[str, Row]:
             digest = doc["trials_sha256"]
             published = doc["arms"]
         else:
-            rows = doc["outcomes"]
+            rows = doc["outcomes"] if "outcomes" in doc else proofs[f"P-{number}"]["outcomes"]
             digest = doc["assessment"]["source_sha256"]
-            published = doc["assessment"]["arms"] | doc["historical_descriptive_only"]
+            published = doc["assessment"]["arms"] | doc.get("historical_descriptive_only", {})
             if [[r["arm"], r["case_id"], r["repeat"]] for r in rows] != reg["schedule"]:
                 raise ValueError("执行顺序与预登记不符")
         validate(rows, set(arms), size, excluded)
@@ -167,6 +173,18 @@ def audit(*, verify_local: bool = False) -> dict[str, Row]:
                 population=reg["population"],
                 prospectively_selected=doc["assessment"]["prospectively_selected"],
             )
+        if "off" in arms:
+            report = (
+                doc["assessment"] if "registration" in doc else sessions["cohorts"][doc["protocol"]]
+            )
+            proof = proofs[f"P-{number}"]
+            versions = reg["versions"]["on"]
+            if report["source_sha256"] != digest:
+                raise ValueError("汇总与试次来源不一致")
+            if verify_local and from_logs(ROOT / ".cache", number, versions, digest) != proof:
+                raise ValueError("公开执行记录与本机日志不符")
+            changed = {k: v for k, v in versions.items() if reg["versions"]["off"].get(k) != v}
+            design["actions"] = matched(rows, proof, report, changed)
         result[f"P-{number}"] = dict(
             **design,
             logged=len(rows),

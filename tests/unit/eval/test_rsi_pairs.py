@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Any
 
@@ -47,7 +48,7 @@ def test_invalid_or_unmatched_trial_fails_closed(change: dict[str, Any]) -> None
 
 def test_recompute_frozen_evidence_including_exclusions_and_no_history() -> None:
     reports = audit()
-    assert sum(r["logged"] for r in reports.values()) == 636
+    assert sum(r["logged"] for r in reports.values()) == 660
     assert reports["P-335"]["excluded"] == ["biz-edit-017"]
     assert reports["P-335"]["arms"]["pre-rsi"]["sessions"] == 105
     assert reports["P-339"]["arms"]["legacy"]["success"] == 31
@@ -86,3 +87,100 @@ def test_field_replay_controls_require_no_guessing() -> None:
         assert all(
             results[k] == "abstain" for k, (_, expected) in PROBES.items() if expected is None
         )
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "both"),
+    [
+        ((1, 1), (2, 2), False),
+        ((2, 2), (3, 1), False),
+        ((1, 2), (2, 3), True),
+        ((3, 3), (3, 3), False),
+    ],
+)
+def test_both_metrics_must_improve(
+    before: tuple[int, int], after: tuple[int, int], both: bool
+) -> None:
+    result = compare({"a": before[0], "b": before[1]}, {"a": after[0], "b": after[1]})
+    assert result["both_improved"] is both
+
+
+def test_action_evidence_is_matched_to_the_changed_session() -> None:
+    reports = audit()
+    assert reports["P-340"]["comparisons"]["off"]["both_improved"] is False
+    assert reports["P-341"]["comparisons"]["off"]["both_improved"] is True
+    assert reports["P-341"]["actions"]["gained_with_action"] == 2
+    assert reports["P-341"]["actions"]["newly_stable_with_action"] == ["rf-mem-03-a"]
+    assert reports["P-341"]["prospectively_selected"] is False
+    assert reports["P-344"]["comparisons"]["off"]["both_improved"] is True
+    assert reports["P-344"]["actions"]["gained_with_action"] == 0
+    assert reports["P-344"]["actions"]["newly_stable_with_action"] == []
+    assert reports["P-339"]["actions"]["lost_with_action"] == 4
+    assert reports["P-339"]["actions"]["newly_stable_with_action"] == []
+    assert "actions" not in reports["P-335"]
+
+
+def test_ablations_use_the_original_program_and_keep_controls() -> None:
+    from scripts.devtools.rsi_visit_ablation import FROZEN, experiment
+
+    data = experiment()
+    assert data == json.loads(FROZEN.with_name("visit-ablation.json").read_text(encoding="utf-8"))
+    assert data["full"]["passed"] == data["probes"] == 27
+    assert data["background"] == data["full"]["background_passed"] == 211
+    assert len(data["ablations"]) == 6
+    assert data["ablations"]["rank"]["lost"] == {"omission": 3, "pace": 3}
+    assert data["ablations"]["deferred"]["lost"] == {"defer": 3}
+
+
+def test_one_action_cannot_explain_two_changed_sessions() -> None:
+    from scripts.devtools.rsi_actions import matched
+
+    rows = [
+        dict(arm=a, case_id="x", repeat=i, success=a == "on" or i == 3)
+        for a in ("off", "on")
+        for i in (1, 2, 3)
+    ]
+    proof = dict(source_sha256="same", executed=[["x", 1, "party_recovery"]])
+    report = dict(
+        source_sha256="same",
+        intervention=dict(
+            executed_sessions=1,
+            gained_vs_off=1,
+            lost_vs_off=0,
+            action_sessions=dict(party_recovery=dict(executed=1, gained=1, lost=0)),
+        ),
+        incremental=dict(blocks=[]),
+    )
+    with pytest.raises(ValueError, match="未登记"):
+        matched(rows, proof, report, {})
+    versions = {"party": "changed"}
+    assert matched(rows, proof, report, versions)["newly_stable_with_action"] == []
+    with pytest.raises(ValueError, match="统计不符"):
+        matched(rows, dict(proof, executed=[["x", 3, "party_recovery"]]), report, versions)
+
+
+def test_missing_second_action_in_same_session_is_detected() -> None:
+    from scripts.devtools.rsi_actions import matched
+
+    rows = [
+        dict(arm=a, case_id="x", repeat=i, success=True) for a in ("off", "on") for i in (1, 2, 3)
+    ]
+    proof = dict(
+        source_sha256="same", executed=[["x", 1, "followup_shown"], ["x", 1, "receipt_only"]]
+    )
+    stats = dict(executed=1, gained=0, lost=0)
+    report = dict(
+        source_sha256="same",
+        intervention=dict(
+            executed_sessions=1,
+            gained_vs_off=0,
+            lost_vs_off=0,
+            action_sessions=dict(followup_shown=stats, receipt_only=stats),
+        ),
+        incremental=dict(blocks=[]),
+    )
+    versions = {"dispatch": "changed"}
+    matched(rows, proof, report, versions)
+    partial = dict(proof, executed=[["x", 1, "followup_shown"]])
+    with pytest.raises(ValueError, match="动作.*不符"):
+        matched(rows, partial, report, versions)
