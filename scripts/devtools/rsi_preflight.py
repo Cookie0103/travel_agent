@@ -397,6 +397,7 @@ if __name__ == "__main__":
     mode.add_argument(
         "--registration", action="store_true", help="两组复核，另在临时评测库复演登记与暂存"
     )
+    mode.add_argument("--route-choice", action="store_true", help="仅合成路网的等上限两段选路")
     mode.add_argument(
         "--stability-goal", action="store_true", help="主表只比较原系统与完整 RSI，三次全过至少 65%"
     )
@@ -418,7 +419,11 @@ if __name__ == "__main__":
     if args.reflection_archive and not (args.verify_local and args.delivery):
         parser.error("排程归档只随 --delivery --verify-local 核验")
     try:
-        if args.stability_goal:
+        if args.route_choice:
+            from scripts.devtools.rsi_routes import report as route_report
+
+            report = route_report()
+        elif args.stability_goal:
             from scripts.devtools.rsi_outcomes import stability_report
 
             report = stability_report(verify_local=args.verify_local)
