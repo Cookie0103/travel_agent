@@ -300,8 +300,15 @@ class TrialConfig:
     paid_stage: PaidStage | None = None
     baseline_draft_gate: BaselineDraftGate | None = None
     private_workspace: Path | None = None
+    offline_factory: (
+        Callable[[ToolExecutor, dict[UUID, list[RuntimeEvent]], SkillConfig], OfflineRuntime] | None
+    ) = None
 
     def __post_init__(self) -> None:
+        if self.offline_factory and (
+            self.live or self.cloud or self.judge or self.local_model or self.private_hotels
+        ):
+            raise ValueError("开发回放只允许本地离线夹具")
         if self.private_hotels and (self.cloud or (self.live and not self.local_model)):
             raise ValueError("本机乐天快照只用于本机评测")
 
@@ -674,7 +681,7 @@ async def run_trial(
     def offline_runtime(executor: ToolExecutor) -> OfflineRuntime:
         if fixture is not None and isinstance(executor, TravelToolExecutor):
             executor.travel.live = fixture
-        return OfflineRuntime(executor, events, config.skills)
+        return (config.offline_factory or OfflineRuntime)(executor, events, config.skills)
 
     def live_runtime(_: ToolExecutor) -> V3Runtime:
         runtime = V3Runtime(

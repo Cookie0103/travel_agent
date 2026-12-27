@@ -3,8 +3,6 @@
 import json
 import re
 from collections import defaultdict
-from datetime import datetime
-from pathlib import Path
 
 from backend.domain.catalog import Place
 from backend.domain.commitments import names
@@ -13,6 +11,7 @@ from backend.domain.schedule_rules import must_visit_checks
 from backend.domain.travel_request import TravelRequest, city_key
 from backend.tools.party_clause import _CITY
 from eval.evolve.draft_examples import catalog
+from eval.evolve.receipt_replay import _turns
 from eval.evolve.request_recovery import DIRECT, preview, requires_confirmation
 from eval.v3.business_suite import file_hash
 from eval.v3.cases import ROOT
@@ -113,35 +112,6 @@ def _inspect(
         # 展示不是决策前输入。即使卡片没截断也没有当时可选的有向路线回执。
         replayable=False,
     )
-
-
-def _turns(directory: Path, rows: dict[str, Row]) -> dict[str, tuple[str, int]]:
-    """按模型成功响应的完整 run_id 绑定试次。一个前台进程可有多个模型请求。"""
-    times: dict[str, dict[str, datetime]] = defaultdict(dict)
-    for f in (directory / "legacy/traces").rglob("*.jsonl"):
-        for span in map(json.loads, f.read_bytes().splitlines()):
-            a = span["attributes"]
-            if (
-                span["name"] != "gen_ai.chat"
-                or a.get("http.response.status_code") != 200
-                or a.get("travel.response_complete") is not True
-            ):
-                continue
-            trace = span["context"]["trace_id"].removeprefix("0x")
-            run = a["travel.run_id"]
-            start = datetime.fromisoformat(span["start_time"])
-            times[trace][run] = min(start, times[trace].get(run, start))
-    if times.keys() != rows.keys():
-        raise ValueError("原系统模型响应与已退役试次不符")
-    owners = {}
-    for trace, runs in times.items():
-        if len(runs) != len(rows[trace]["turns"]) or len(set(runs.values())) != len(runs):
-            raise ValueError("无法确定用户话轮次序")
-        for i, run in enumerate(sorted(runs, key=runs.__getitem__), 1):
-            if run in owners:
-                raise ValueError("模型进程重复")
-            owners[run] = (trace, i)
-    return owners
 
 
 def _displays(batch: int, owners: dict[str, tuple[str, int]]) -> dict[str, Presentations]:

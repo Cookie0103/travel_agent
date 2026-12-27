@@ -38,6 +38,20 @@ def required(n: int) -> tuple[int, int]:
     return (3 * n * TARGET_PP + 99) // 100, (n * TARGET_PP + 99) // 100
 
 
+def joint_minimum(histogram: list[int]) -> int | None:
+    """保住全部旧成功，先给零胜旅程补足首过，再按还差几场转稳排序。"""
+    if len(histogram) != 4 or any(type(v) is not int or v < 0 for v in histogram):
+        raise ValueError("无效的三次成功分布")
+    n = sum(histogram)
+    single, hits = required(n)
+    zero, one, two, stable = histogram
+    if zero < hits or stable == n:
+        return None
+    gaps = [1] * two + [2] * (one + hits) + [3] * (zero - hits)
+    needed = max(1, stable_needed(n) - stable)
+    return max(single, hits + sum(gaps[:needed]))
+
+
 def delta(before: Wins, after: Wins) -> Row:
     if before.keys() != after.keys() or any(
         type(w) is not int or not 0 <= w <= 3 for arm in (before, after) for w in arm.values()
@@ -63,6 +77,30 @@ def delta(before: Wins, after: Wins) -> Row:
         and net >= single
         and len(gained) - len(lost) >= journeys_needed,
         meets_both=net >= single and fixed >= journeys_needed,
+    )
+
+
+def targets(before: Wins, after: Wins) -> Row:
+    """只检查整数门槛。退役上界与正式复验共用，不能据此宣布真实增益。"""
+    change = delta(before, after)
+    n = len(before)
+    original, candidate = counts(before), counts(after)
+    single, hits = required(n)
+    net = candidate["success"] - original["success"]
+    added = len(change["gained_hits"]) - len(change["lost_hits"])
+    stable = candidate["stable"]
+    needed = max(original["stable"] + 1, stable_needed(n))
+    return dict(
+        journeys=n,
+        net_sessions=net,
+        net_hits=added,
+        stable=stable,
+        remaining=dict(
+            pass_at_1=max(single - net, 0),
+            pass_at_3=max(hits - added, 0),
+            pass_power_3=max(needed - stable, 0),
+        ),
+        meets_counts=net >= single and added >= hits and stable >= needed,
     )
 
 
@@ -153,15 +191,16 @@ def verify_blockers(
         raise ValueError("原系统逐次阻塞与本机回执不一致")
 
 
-def anchor(arms: dict[str, Row], rows: list[Row]) -> Row:
+def anchor(number: int, arms: dict[str, Row], rows: list[Row]) -> Row:
     """历史描述。新验收必须在同一批新旅程上重跑原系统。"""
-    result: Row = dict(revision=ORIGINAL, journeys=18)
+    expected = {338: (36, 19, 7, 6), 339: (54, 31, 13, 7)}[number]
+    result: Row = dict(revision=ORIGINAL, journeys=BATCHES[number][1])
     for name in ("legacy", "off", "on"):
         wins = arms[name]["wins"]
         scores = counts(wins)
         result[name] = dict(**scores, hits=len(wins) - scores["by_wins"][0])
     base = result["legacy"]
-    if (base["sessions"], base["success"], base["hits"], base["stable"]) != (54, 31, 13, 7):
+    if (base["sessions"], base["success"], base["hits"], base["stable"]) != expected:
         raise ValueError("原系统基准漂移")
     diffs = delta(arms["legacy"]["wins"], arms["on"]["wins"])
     paired = summarize([r for r in rows if r["arm"] != "off"], "success", ("legacy", "on"))
@@ -175,7 +214,9 @@ def anchor(arms: dict[str, Row], rows: list[Row]) -> Row:
     return result
 
 
-def benchmark(reports: dict[str, Row], *, verify_local: bool) -> Row:
+def benchmark(reports: dict[str, Row], *, verify_local: bool, reference_batch: int = 339) -> Row:
+    if reference_batch not in (338, 339):
+        raise ValueError("未登记的历史参照")
     if file_hash(OTHER) != OTHER_SHA:
         raise ValueError("原系统附加阻塞清单变化")
     records = json.loads(OTHER.read_bytes())
@@ -216,8 +257,8 @@ def benchmark(reports: dict[str, Row], *, verify_local: bool) -> Row:
         if verify_local:
             verify_blockers(number, batch["source_sha256"], failed, proof, sources)
         failures.update(failed)
-        if number == 339:
-            reference = anchor(arms, rows)
+        if number == reference_batch:
+            reference = anchor(number, arms, rows)
         sessions += len(rows)
         cost += sum(Decimal(r["cost_cny"]) for r in rows)
     fields = {"ages", "visit", "arrival_boundary", "departure_boundary"}
@@ -228,8 +269,8 @@ def benchmark(reports: dict[str, Row], *, verify_local: bool) -> Row:
     candidate["absent_visit"] = sorted(set(candidate["attempts"]) & absent)
     wider = potential(failures, schedule)
     wider["with_stage_call"] = len(set(wider["attempts"]) - no_stage)
-    return {
-        "P-339": reference,
+    result: Row = {
+        f"P-{reference_batch}": reference,
         "primary": ["pass_power_3"],
         "p355_secondary_targets": ["pass_at_1", "pass_at_3"],
         "stable_required_for_30": stable_needed(JOURNEYS),
@@ -250,3 +291,8 @@ def benchmark(reports: dict[str, Row], *, verify_local: bool) -> Row:
             projected_four_arms_cny=f"{cost * 4 * 3 * JOURNEYS / sessions:.2f}",
         ),
     }
+    if reference_batch == 338:
+        result["retired"]["missing"] = {
+            cid: [i for i in (1, 2, 3) if failures[cid, i]] for cid in sorted(sources)
+        }
+    return result

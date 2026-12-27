@@ -4,6 +4,7 @@ import argparse
 import json
 from collections import Counter
 from dataclasses import asdict
+from pathlib import Path
 
 from eval.evolve import party, request_delivery
 from eval.evolve.request_recovery import (
@@ -391,10 +392,12 @@ def explain(report: Row) -> str:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-local", action="store_true")
+    parser.add_argument("--reflection-archive", type=Path, help="只接受已登记的 P3-B1 反思归档")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--registration", action="store_true", help="两组复核，另在临时评测库复演登记与暂存"
     )
+    mode.add_argument("--delivery", action="store_true", help="隔离库运行完整开发脚本与已展示反例")
     mode.add_argument("--history", action="store_true", help="仅复现 P-351 已封存的历史诊断")
     mode.add_argument(
         "--triplets", action="store_true", help="仅复现 P-356 已封存的三次得失和补站实验"
@@ -407,6 +410,8 @@ if __name__ == "__main__":
     mode.add_argument("--stability", action="store_true", help="附加已授权临时改线的三份全过对照")
     mode.add_argument("--case", help="显示一条已退役旅程，例如 biz-plan-001")
     args = parser.parse_args()
+    if args.reflection_archive and not (args.verify_local and args.delivery):
+        parser.error("排程归档只随 --delivery --verify-local 核验")
     try:
         if args.triplets or args.stage_replay:
             from scripts.devtools.rsi_triplets import triplets
@@ -429,8 +434,14 @@ if __name__ == "__main__":
             from scripts.devtools.rsi_comparison import comparison
 
             report = comparison(
-                verify_local=args.verify_local, check_registration=args.registration
+                verify_local=args.verify_local,
+                check_registration=args.registration,
+                check_delivery=args.delivery,
             )
+        if args.reflection_archive:
+            from scripts.devtools.rsi_coverage import scheduling_reflection
+
+            report["scheduling_reflection"] = scheduling_reflection(args.reflection_archive)
         if args.draft:
             from scripts.devtools.rsi_drafts import audit_drafts
 

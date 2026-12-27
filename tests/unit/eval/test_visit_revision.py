@@ -69,8 +69,23 @@ def test_primary_plan_never_calls_historical_rule_screens(monkeypatch: pytest.Mo
     monkeypatch.setattr("eval.evolve.draft_completion.report", forbidden)
     result = comparison(verify_local=False)
     assert result["arms"] == ["original", "frozen_rsi"]
-    assert result["historical"]["original"]["stable"] == 7
-    assert result["historical"]["frozen_rsi"]["stable"] == 6
+    history = result["historical"]
+    assert history["batch"] == "P-338" and history["journeys"] == 12
+    assert history["original"]["by_wins"] == [5, 1, 0, 6]
+    assert history["original"]["success"] == 19 and history["original"]["hits"] == 7
+    assert history["original"]["stable"] == 6 and history["frozen_rsi"]["stable"] == 3
+    assert result["target_percent"] == {
+        "pass_power_3": 65,
+        "pass_at_1": [65, 69],
+        "pass_at_3": [65, 69],
+    }
+    assert result["required_net"] == {"pass_power_3": 1, "pass_at_1": 7, "pass_at_3": 3}
+    retired = result["retired"]
+    assert retired["by_wins"] == [13, 7, 6, 16] and retired["minimum_session_repairs"] == 18
+    assert len(retired["missing"]) == 42
+    assert sum(len(row) for row in retired["missing"].values()) == 59
+    assert retired["missing"]["biz-plan-019"] == [2, 3]
+    assert retired["missing"]["biz-plan-001"] == [1, 2, 3]
     assert result["primary"] == "pass_power_3"
     assert result["planned_sessions"] == 180 and result["needed_for_30"] == 20
     assert result["new_real_journeys"] == 0 and result["decision"] == "offline_only"

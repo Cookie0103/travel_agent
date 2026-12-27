@@ -98,15 +98,11 @@ def _explicit(
     return values
 
 
-def propose(
-    actor: ConversationRequestPatch,
-    text: str,
-    current: TravelRequest,
-    program: VisitProgram,
-    actions: Actions,
-) -> ConversationRequestPatch:
-    """只变换获准的同人数更新。返回的补丁仍须通过原工具的授权和事务。"""
-    if (
+def eligible_idle(
+    actor: ConversationRequestPatch, text: str, current: TravelRequest, actions: Actions
+) -> bool:
+    """仅放行同一版本、同人数、无其他动作或未解释约束的更新。"""
+    return not (
         not actions
         or not _adult_only(actor)
         or current.adults != actor.set_fields.adults
@@ -116,7 +112,18 @@ def propose(
         or set(current.hard_constraints) - KNOWN_CHOICES
         or conflicting_room_choices(current.hard_constraints)
         or requires_confirmation(text)
-    ):
+    )
+
+
+def propose(
+    actor: ConversationRequestPatch,
+    text: str,
+    current: TravelRequest,
+    program: VisitProgram,
+    actions: Actions,
+) -> ConversationRequestPatch:
+    """只变换获准的同人数更新。返回的补丁仍须通过原工具的授权和事务。"""
+    if not eligible_idle(actor, text, current, actions):
         return actor
     tags, clause = signals(actor, text, current)
     action = program.choose(tags)
@@ -129,6 +136,13 @@ def propose(
     values = _explicit(actor, clause, current)
     if not values:
         return actor
+    return checked_registration(actor, text, current, values)
+
+
+def checked_registration(
+    actor: ConversationRequestPatch, text: str, current: TravelRequest, values: tuple[str, ...]
+) -> ConversationRequestPatch:
+    """仅为已核实的同人数空更新组装补丁，复核原话、字段差和升版次数。"""
     hard = "hard_constraints"
     updated = (*current.hard_constraints, *(f"必去：{n}" for n in values))
     try:
