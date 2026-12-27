@@ -42,6 +42,7 @@ from backend.domain.travel_request import (
 )
 from backend.domain.visit_clause import recover_clause
 from backend.domain.visit_policy import recover as recover_visits
+from backend.services import decision_archive
 from backend.services.bookings import BookingService
 from backend.services.catalog import CatalogResult, CatalogService
 from backend.services.choices import ChoiceService
@@ -1194,6 +1195,11 @@ class TravelToolExecutor:
                 warnings=("仅模拟暂留，不是订单；只允许用户在页面独立确认预订",),
             )
         if isinstance(parsed, StageInput):
+            snapshot = (
+                await decision_archive.before(self.travel, context, parsed)
+                if self.skill_config.record_decisions
+                else None
+            )
             if (
                 self.repairs_exhausted
                 and self.best is not None
@@ -1203,12 +1209,17 @@ class TravelToolExecutor:
                 parsed = StageInput(change=InitialStage(kind="initial", proposal=self.best[0]))
             validations: list[ValidatedProposal] = []
 
+            def observed_check(item: ValidatedProposal) -> None:
+                validations.append(item)
+                if snapshot is not None:
+                    snapshot.checked(item)
+
             async def stage(arguments: StageInput) -> PlanDraft:
                 return await self.plans.stage(
                     context,
                     arguments,
                     before_validate=lambda proposal: self._take_validation(proposal, staging=True),
-                    on_validated=validations.append,
+                    on_validated=observed_check,
                 )
 
             def admit_route() -> bool:
@@ -1257,6 +1268,9 @@ class TravelToolExecutor:
                     for k in draft.content.proposal(draft.request_revision).evidence_ids()
                     if k not in validations[0].records
                 )
+            finally:
+                if snapshot is not None:
+                    await decision_archive.save(self.travel, context, snapshot)
             self._remember(draft.content.proposal(draft.request_revision), draft.validation)
             data = draft.summary()
             if draft.validation.status != "conflict":
@@ -1367,6 +1381,9 @@ class TravelToolExecutor:
             text = await self.travel.trusted_user_text(context)
             current_request = await self.travel.read_request(context)
             actor = parsed
+            if self.skill_config.record_decisions:
+                patch_input = await decision_archive.before(self.travel, context, actor)
+                await decision_archive.save(self.travel, context, patch_input)
             if conflicting_range(actor, text, self.travel.travel_today()):
                 return ToolResult(
                     {},

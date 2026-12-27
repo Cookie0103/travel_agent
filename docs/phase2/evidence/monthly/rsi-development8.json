@@ -1,0 +1,224 @@
+{
+  "historical": {
+    "source": "P-338 legacy",
+    "wins": [
+      5,
+      1,
+      0,
+      6
+    ],
+    "failed": 17,
+    "multiple": 14,
+    "coverage_and_conflict": 10,
+    "also_no_draft": 6
+  },
+  "registration_sha256": "c9e3c1d795e12e70424f977ec39f2670e1af11406db1d6a9d16d55762fadf162",
+  "candidate_sha256": "25f388ec429606b5c79e4e9be236cf6e3ecd38eef483139e8ad415f3d88d4f12",
+  "freeze_sha256": "0eeb20b49072f08760889c4e4490379eeea7bb17058253a77012884009f6fa46",
+  "reflection": [
+    {
+      "case": "rf-main-01-a",
+      "requests": 16,
+      "cost_cny": "0.06576180",
+      "draft_exists": true,
+      "inputs_sha256": "ecedb34fbee1e6f126eeb7bd71bdcf96d2a7268ccda4ba54b2a4a41fb99480dd",
+      "result_sha256": "36e417139b963f51a2bd978c96de03a1a91293d7cdfd6199ea71c164db880ee1",
+      "patches": 0,
+      "stage_calls": 3,
+      "checks": 5,
+      "verified": 5,
+      "resolved_by_builtin": 2,
+      "exclusion": "hotel_selection_only",
+      "first_turn": 3,
+      "first_check": "partial",
+      "last_check_in_first_call": "partial",
+      "eligible_initial": false
+    },
+    {
+      "case": "rf-com-01-b",
+      "requests": 30,
+      "cost_cny": "0.11022480",
+      "draft_exists": true,
+      "inputs_sha256": "67bb4b4c999c899c0b24266bcf07edf25261027183a86406e2e544268022df95",
+      "result_sha256": "2a59f1c1e1b92666271135ee3cd0e4f776193d1c2ee90b03c3e6b501c037bc4d",
+      "patches": 1,
+      "stage_calls": 6,
+      "checks": 7,
+      "verified": 7,
+      "resolved_by_builtin": 3,
+      "exclusion": "hotel_selection_only",
+      "first_turn": 3,
+      "first_check": "conflict",
+      "last_check_in_first_call": "partial",
+      "eligible_initial": false
+    },
+    {
+      "case": "rf-res-01-b",
+      "requests": 15,
+      "cost_cny": "0.05635100",
+      "draft_exists": true,
+      "inputs_sha256": "60b0918fd6f72e9c24267acc9e7121ac30bfbf0e9c1d09952276681898471d8f",
+      "result_sha256": "79922aafd8e3657ed711e250d3f3ce20e9a4fd7a99b285117a73a78b046d40dc",
+      "patches": 1,
+      "stage_calls": 1,
+      "checks": 2,
+      "verified": 2,
+      "resolved_by_builtin": 1,
+      "exclusion": "hotel_selection_only",
+      "first_turn": 3,
+      "first_check": "conflict",
+      "last_check_in_first_call": "partial",
+      "eligible_initial": false
+    },
+    {
+      "case": "rf-rain-01-b",
+      "requests": 11,
+      "cost_cny": "0.05796432",
+      "draft_exists": true,
+      "inputs_sha256": "eee6bc55ecaa027887e56dcec1af876ebf56fa73b4eda481de05c9743f68183e",
+      "result_sha256": "98a218235f8288ebf31786e1b61d8c7d27d255b2da8ef2a91fb9ff18728d2ee6",
+      "patches": 0,
+      "stage_calls": 1,
+      "checks": 2,
+      "verified": 2,
+      "resolved_by_builtin": 1,
+      "exclusion": "hotel_selection_only",
+      "first_turn": 3,
+      "first_check": "conflict",
+      "last_check_in_first_call": "partial",
+      "eligible_initial": false
+    }
+  ],
+  "search": [],
+  "frozen_triggers": [],
+  "validation": [
+    {
+      "case": "va-main-01-b",
+      "requests": 15,
+      "cost_cny": "0.05757460",
+      "draft_exists": true,
+      "inputs_sha256": "5175347fd5cca3339faa0225f6836931d28336198463ae74e4d5eade815ac654",
+      "result_sha256": "809f3a3bfa258ff5540bdf5c1354ab3430107e23d28e01afa01a712262c03453",
+      "patches": 0,
+      "stage_calls": 1,
+      "checks": 1,
+      "verified": 1,
+      "resolved_by_builtin": 0,
+      "exclusion": "no_explicit_draft_request",
+      "first_turn": 3,
+      "first_check": "partial",
+      "last_check_in_first_call": "partial",
+      "eligible_initial": false
+    },
+    {
+      "case": "va-com-01-b",
+      "requests": 13,
+      "cost_cny": "0.06131884",
+      "draft_exists": true,
+      "inputs_sha256": "f610f90243b06d1d2a617f9c3ea657711ec3954b123bf681ea707d2703738e0a",
+      "result_sha256": "259e2efc18f8dc02c29505381ecd0b259f4691298c68a6970506bc32937b0a81",
+      "patches": 1,
+      "stage_calls": 1,
+      "checks": 2,
+      "verified": 2,
+      "resolved_by_builtin": 1,
+      "exclusion": "hotel_selection_only",
+      "first_turn": 2,
+      "first_check": "conflict",
+      "last_check_in_first_call": "partial",
+      "eligible_initial": false
+    },
+    {
+      "case": "va-res-01-a",
+      "requests": 32,
+      "cost_cny": "0.11148420",
+      "draft_exists": true,
+      "inputs_sha256": "f83f0f1aeba15b74857eccb712fc9e9b8eda33a62a0f85ee08a79a0efdf1301d",
+      "result_sha256": "e6397fffdabfa97db798acac6122a6164d1a11826b2d3fb83975285e0fa7fa1e",
+      "patches": 1,
+      "stage_calls": 4,
+      "checks": 4,
+      "verified": 4,
+      "resolved_by_builtin": 1,
+      "exclusion": null,
+      "first_turn": 4,
+      "first_check": "conflict",
+      "last_check_in_first_call": "conflict",
+      "eligible_initial": true,
+      "example": 0
+    },
+    {
+      "case": "va-rain-01-b",
+      "requests": 22,
+      "cost_cny": "0.08229336",
+      "draft_exists": true,
+      "inputs_sha256": "6c2774267f8ca2eb8f6f4113e544d7a2a87f9a7e81f46d43669778b51cb387d0",
+      "result_sha256": "ae6a51ccebb029677fd46f60b7010bbab3aec794f81e3024af393ddb23037f0e",
+      "patches": 0,
+      "stage_calls": 1,
+      "checks": 2,
+      "verified": 2,
+      "resolved_by_builtin": 1,
+      "exclusion": "no_explicit_draft_request",
+      "first_turn": 3,
+      "first_check": "conflict",
+      "last_check_in_first_call": "partial",
+      "eligible_initial": false
+    }
+  ],
+  "changes": {
+    "reflection": [],
+    "validation": []
+  },
+  "rain_diagnostics": [
+    {
+      "case": "rf-rain-01-b",
+      "turn": 3,
+      "first_conflicts": [
+        "route_scope"
+      ],
+      "unresolved": 4,
+      "missing": 3,
+      "already_planned": 1,
+      "distinct_archived": 8,
+      "distinct_planned": 7,
+      "unused_indoor": 0
+    },
+    {
+      "case": "va-res-01-a",
+      "turn": 4,
+      "first_conflicts": [
+        "opening_hours",
+        "route_scope",
+        "route_unexpected"
+      ],
+      "unresolved": 2,
+      "missing": 2,
+      "already_planned": 0,
+      "distinct_archived": 8,
+      "distinct_planned": 7,
+      "unused_indoor": 0
+    },
+    {
+      "case": "va-rain-01-b",
+      "turn": 3,
+      "first_conflicts": [
+        "route_gap"
+      ],
+      "unresolved": 1,
+      "missing": 1,
+      "already_planned": 0,
+      "distinct_archived": 8,
+      "distinct_planned": 4,
+      "unused_indoor": 0
+    }
+  ],
+  "requests": 154,
+  "cost_cny": "0.60297292",
+  "ledger_after": "283.13670176",
+  "formal_trials": 0,
+  "decision": "offline_only",
+  "blocks": [
+    "no_paired_full_journey_repair_evidence"
+  ]
+}

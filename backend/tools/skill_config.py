@@ -47,6 +47,7 @@ class SkillConfig(BaseModel):
     directory: Path | None = None
     placement: SkillPlacement = "layered"
     record_reflection: bool = False
+    record_decisions: StrictBool = Field(default=False, exclude_if=lambda value: not value)
     allow_turn_pause: bool = False
     pause_after_update: bool = False
     pause_reminder: str | None = Field(default=None, max_length=650)
@@ -96,6 +97,10 @@ class SkillConfig(BaseModel):
             return
         if not evaluation or not is_eval_database(dsn):
             raise ValueError("Skill 变体和候选目录只允许专用本地评测库")
+        if self.record_decisions:
+            if self != SkillConfig(record_decisions=True):
+                raise ValueError("初稿采集不得混用其他评测配置")
+            return
         if self.revision_link:
             if (
                 self != SkillConfig(revision_link=True, party_actions=self.party_actions)

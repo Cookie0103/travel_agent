@@ -18,7 +18,13 @@ from urllib.parse import urlsplit
 from backend.domain.execution import RunContext
 from backend.limits import ProbeError, Settings, StallError, price_for
 from backend.profile import current
-from backend.providers.claude_agent.budget import Budget, link_pilot, party_pilot, quartet_pilot
+from backend.providers.claude_agent.budget import (
+    Budget,
+    development_sample,
+    link_pilot,
+    party_pilot,
+    quartet_pilot,
+)
 from backend.providers.claude_agent.feedback_receipts import FeedbackReceipts
 from backend.providers.claude_agent.paid_eval import PaidStage
 from backend.providers.claude_agent.request import (
@@ -92,7 +98,7 @@ class Guard:
                 cache_context=self.cache_context,
                 development_pilot=self.model_output
                 and self.budget.phase2
-                and (party_pilot() or quartet_pilot() or link_pilot()),
+                and (party_pilot() or quartet_pilot() or link_pilot() or development_sample()),
             )
             retries = 0
             http_retried = False

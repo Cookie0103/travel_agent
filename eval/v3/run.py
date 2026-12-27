@@ -57,7 +57,7 @@ from backend.persistence.models import (
 from backend.persistence.temporary import temporary_database
 from backend.profile import A7_LONG_PROFILE, LOCAL_EVAL_PROFILE_ENV
 from backend.providers.claude_agent.application import GuardedRuntime
-from backend.providers.claude_agent.budget import Phase2ReviewRequired
+from backend.providers.claude_agent.budget import SAMPLE_BATCH, Phase2ReviewRequired
 from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.paid_eval import (
     PEAK_PAUSE,
@@ -651,6 +651,14 @@ async def run_trial(
     trace_id: str | None,
 ) -> dict[str, object]:
     config.skills.authorize(evaluation=True, dsn=business.dsn())
+    if (
+        config.skills.record_decisions
+        or os.environ.get("TRAVEL_HISTORY_BATCH") == SAMPLE_BATCH
+        or config.meta.get("trial_group") == SAMPLE_BATCH
+    ):
+        from eval.v3.decision_sample import check_case
+
+        check_case(case, repeat, config)
     events: dict[UUID, list[RuntimeEvent]] = {}
     usage: list[Mapping[str, object]] = []
     memory_receipts: list[str | None] = []
@@ -752,6 +760,16 @@ async def run_trial(
         )
         await runner.start(context.user_id, context.session_id)
         result = await runner.run()
+        if config.skills.record_decisions:
+            from eval.v3.decision_sample import export_decisions
+
+            await export_decisions(
+                business,
+                result.sessions,
+                [UUID(t.run_id) for t in result.turns],
+                config.directory / f"{case.case_id}.inputs",
+                events,
+            )
         if config.skills.record_reflection:
             if (
                 config.private_workspace is not None
@@ -825,9 +843,13 @@ async def run_trial(
         after_edits=result.after_edits,
     )
     row.update(card_clicks=result.card_clicks, form_submissions=result.form_submissions)
-    from backend.providers.claude_agent.budget import LINK_BATCH, PARTY_PILOT, QUARTET_BATCH
+    from backend.providers.claude_agent.budget import (
+        LINK_BATCH,
+        PARTY_PILOT,
+        QUARTET_BATCH,
+    )
 
-    if config.meta.get("trial_group") in (LINK_BATCH, PARTY_PILOT, QUARTET_BATCH):
+    if config.meta.get("trial_group") in (LINK_BATCH, PARTY_PILOT, QUARTET_BATCH, SAMPLE_BATCH):
         from eval.v3.session_acceptance import party_observation
 
         if config.meta.get("trial_group") in (QUARTET_BATCH, LINK_BATCH):

@@ -65,7 +65,24 @@ def party_pilot() -> bool:
     ) == str(PARTY_CAP)
 
 
+SAMPLE_BATCH = "p359-development-8"
+SAMPLE_START = Decimal("282.53372884")
+SAMPLE_CAP = SAMPLE_START + Decimal("2")
+# 8 个独立来源已采完。即使再设置原批次环境变量也不能复用剩余额度。
+SAMPLE_RETIRED = True
+
+
+def development_sample() -> bool:
+    if SAMPLE_RETIRED:
+        return False
+    return os.environ.get("TRAVEL_HISTORY_BATCH") == SAMPLE_BATCH and os.environ.get(
+        "TRAVEL_PHASE2_LEDGER_CAP_CNY"
+    ) == str(SAMPLE_CAP)
+
+
 def phase2_limits() -> tuple[Decimal, Decimal]:
+    if development_sample():
+        return SAMPLE_CAP, SAMPLE_CAP
     if link_pilot():
         return LINK_CAP, LINK_CAP
     if quartet_pilot():

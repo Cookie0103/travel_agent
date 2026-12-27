@@ -397,6 +397,7 @@ if __name__ == "__main__":
     mode.add_argument(
         "--registration", action="store_true", help="两组复核，另在临时评测库复演登记与暂存"
     )
+    mode.add_argument("--sample-review", action="store_true", help="复核一次开发采集与排程候选")
     mode.add_argument("--delivery", action="store_true", help="隔离库运行完整开发脚本与已展示反例")
     mode.add_argument("--history", action="store_true", help="仅复现 P-351 已封存的历史诊断")
     mode.add_argument(
@@ -413,7 +414,15 @@ if __name__ == "__main__":
     if args.reflection_archive and not (args.verify_local and args.delivery):
         parser.error("排程归档只随 --delivery --verify-local 核验")
     try:
-        if args.triplets or args.stage_replay:
+        if args.sample_review:
+            from scripts.devtools.rsi_sample_review import EVIDENCE, review
+
+            report = (
+                review()
+                if args.verify_local
+                else json.loads((EVIDENCE / "rsi-development8.json").read_bytes())
+            )
+        elif args.triplets or args.stage_replay:
             from scripts.devtools.rsi_triplets import triplets
 
             report = triplets(verify_local=args.verify_local)
