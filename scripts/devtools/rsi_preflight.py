@@ -1,4 +1,4 @@
-"""请求写入前的统一离线筛选。真实会话、注入遗漏和可干预估计严格分开。"""
+"""默认复核 P-365 同题前后结果。历史诊断和合成专项仅在显式指定时运行。"""
 
 import argparse
 import json
@@ -394,6 +394,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-local", action="store_true")
     parser.add_argument("--reflection-archive", type=Path, help="只接受已登记的 P3-B1 反思归档")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--legacy-comparison", action="store_true", help="仅复算旧版离线对照")
     mode.add_argument(
         "--registration", action="store_true", help="两组复核，另在临时评测库复演登记与暂存"
     )
@@ -429,11 +430,7 @@ if __name__ == "__main__":
     if args.reflection_archive and not (args.verify_local and args.delivery):
         parser.error("排程归档只随 --delivery --verify-local 核验")
     try:
-        if args.known_regression:
-            from scripts.devtools.rsi_regression_review import report as regression_report
-
-            report = regression_report(verify_local=args.verify_local)
-        elif args.delivery_gaps:
+        if args.delivery_gaps:
             from scripts.devtools.rsi_delivery_gaps import report as gap_report
 
             report = gap_report(verify_local=args.verify_local)
@@ -483,7 +480,7 @@ if __name__ == "__main__":
             )
         elif args.history or args.draft or args.stability or args.case is not None:
             report = experiment(verify_local=args.verify_local, case_id=args.case)
-        else:
+        elif args.registration or args.delivery or args.legacy_comparison:
             from scripts.devtools.rsi_comparison import comparison
 
             report = comparison(
@@ -491,6 +488,10 @@ if __name__ == "__main__":
                 check_registration=args.registration,
                 check_delivery=args.delivery,
             )
+        else:
+            from scripts.devtools.rsi_regression_review import latest
+
+            report = latest(verify_local=args.verify_local)
         if args.reflection_archive:
             from scripts.devtools.rsi_coverage import scheduling_reflection
 

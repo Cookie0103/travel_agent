@@ -105,6 +105,10 @@ def verify_source(path: Path, digest: str, rows: list[Row]) -> None:
         for k in ("arm", "case_id", "repeat", "success", "first_pass"):
             if type(raw[k]) is not type(public[k]) or raw[k] != public[k]:
                 raise ValueError("脱敏记录与原始试次不符")
+        if "turn_s" in public and public["turn_s"] != [
+            t["latency_s"] for t in raw.get("turns", [])
+        ]:
+            raise ValueError("单轮耗时与原始试次不符")
 
 
 def audit(*, verify_local: bool = False) -> dict[str, Row]:

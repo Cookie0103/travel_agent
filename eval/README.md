@@ -2,10 +2,10 @@
 
 ## 现在怎样评测
 
-[评测结果与面试口径](../docs/phase2/final-results.md) · [任务与判据](../docs/phase2/design.md#独立端到端评测) · [复算命令](../docs/phase2/operations/small-experiments.md#p-340-会话复核)
+[P-365 结果与面试口径](../docs/phase2/final-results.md) · [策略装配](evolve/policy.py) · [判据](../docs/phase2/design.md#p-365-已知旅程模型回归) · [复算代码](../scripts/devtools/rsi_regression_review.py)
 
 - 201 道多轮任务用于历史自进化，含 61 道反思、60 道验证、80 道留出。留出题在此仓库只有登记信息。
-- [305 道验收题](cases/business305/manifest.json)按[月测清单](v3/monthly.py)分为 205 道[局部诊断](v3/monthly_checks.py)和 100 道独立旅程。只对抽中的端到端任务每版独立跑 3 次。[P-357](../docs/phase2/final-results.md#三次全过离目标还有多远) 以 pass^3 为首要指标，计三次都成功的旅程比例，目标至少 65%。同时报告 pass@1（成功会话数除以全部会话数）、pass@3（至少成功一次的旅程比例）和原有稳定旅程的损失。任一版漏跑就不发整组分数。
+- [305 道验收题](cases/business305/manifest.json)按[月测清单](v3/monthly.py)分为 205 道[局部诊断](v3/monthly_checks.py)和 100 道独立旅程。只对抽中的端到端任务每版独立跑 3 次。[P-365](../docs/phase2/final-results.md#最新实测与验收目标) 以 pass^3 为首要指标，计三次都成功的旅程比例，目标至少 65%。同时报告 pass@1（成功会话数除以全部会话数）、pass@3（至少成功一次的旅程比例）和原有稳定旅程的损失。任一版漏跑就不发整组分数。
 - 用同一次任务的状态和工具轨迹解释失败。历史 411 道规则、180 道商业用例另有来源，这 591 道没并到 305 分母里，也不追加单独模块评测。
 
 ```sh
@@ -14,7 +14,7 @@ uv run python scripts/dev.py eval-business --sample --audit
 uv run python -m scripts.devtools.rsi_preflight
 ```
 
-前两项离线检查题库和部分供给条件。最后一项按原系统与冻结 RSI 两组复算历史结果，另列[自动选择与回放记录](../docs/phase2/final-results.md#自学习具体改了什么)。加 `--registration` 可执行临时库的两组登记实验。付费条件未满足时输出 JSON 后返回 1。旧协议须显式指定 `--history` 或对应历史实验参数。真实模型试验与回看使用 `eval-business`，下文的 `eval-v3` 还支持历史协议，两者续跑规则不同。
+前两项离线检查题库和部分供给条件。最后一项默认只读复算 P-365，等价于 `--known-regression`。输出 12 条完整旅程的成功率、耗时与门槛，`regular_subset` 单列事后选取的常规范围。输出后返回 1 表示批次关闭且未通过晋级条件。持有原始记录时用 `--verify-local` 逐项核对。旧版离线比较须指定 `--legacy-comparison`，更早的协议用 `--history` 或对应专项参数。
 
 ## 目录
 

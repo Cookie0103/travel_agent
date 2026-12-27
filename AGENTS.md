@@ -1,7 +1,7 @@
 # AGENTS.md — 项目地图与执行入口
 
 当前模式：**长程自主开发**（用户 2026-10-03 明确授权，替代逐任务人工关卡）。
-历史自进化实验于 2026-12-01 收尾，2026-12-25 新增独立端到端评测。产品改进、三版候选结果和证据边界见[最终复盘](docs/phase2/final-results.md)。第二阶段的设计与记录保存在 [docs/phase2/](docs/phase2/README.md)，第一阶段材料在[归档](archive/phase1/README.md)。
+自进化面试只从 [P-365 整程回归与实现](docs/phase2/final-results.md) 进入。默认复核命令 `uv run python -m scripts.devtools.rsi_preflight`。单人只读准备，已关闭的批次不再调模型。第二阶段的设计与记录保存在 [docs/phase2/](docs/phase2/README.md)，第一阶段材料在[归档](archive/phase1/README.md)。
 
 ## 项目长期方法约定（用户 2026-10-21）
 

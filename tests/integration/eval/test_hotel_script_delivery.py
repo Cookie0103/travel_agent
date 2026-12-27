@@ -99,7 +99,7 @@ class QuoteActor(OfflineRuntime):
 def test_user_receives_both_selections(
     postgres_url: URL, tmp_path: Path, use_goal: bool, combined: bool
 ) -> None:
-    from scripts.live.rsi_regression import policy
+    from eval.evolve.policy import policy
 
     revised = policy() if combined else SkillConfig(repair_intent=True)
 

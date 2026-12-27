@@ -11,7 +11,6 @@ from typing import Any
 from dotenv import load_dotenv
 
 from backend.adapters.external_api import CAP_NAMES
-from backend.domain.commitments import APPROVED
 from backend.providers.claude_agent.budget import (
     FOLLOWUP_BATCH,
     MONTHLY_BATCH,
@@ -21,10 +20,13 @@ from backend.providers.claude_agent.budget import (
 from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.live import phase2_checkout_root, runtime_budget
 from backend.providers.claude_agent.settings import load_runtime_settings
-from backend.tools.skill_config import SkillConfig
 from eval.core.guard import refuse_live_under_pytest, refuse_retired_rsi
 from eval.evolve.commitments import select_program
 from eval.evolve.party import learn
+from eval.evolve.policy import followup_policy as followup_policy
+from eval.evolve.policy import monthly_policy as monthly_policy
+from eval.evolve.policy import reliability_policy as reliability_policy
+from eval.evolve.policy import treatment as treatment
 from eval.v3 import monthly
 from eval.v3.business_report import load_rows, review_ordered
 from eval.v3.business_suite import LOCK_SHA
@@ -33,7 +35,6 @@ from eval.v3.edit_observation import INTERACTION_VERSION
 from eval.v3.run import configure_profile
 from eval.v3.score import SCORING_VERSION
 from eval.v3.triangle import ARMS, LEGACY, SEED, draw, schedule
-from scripts.live.edit_program import candidate
 from scripts.live.historical_incident import verify_costs
 from scripts.live.historical_pair import run_registered
 from scripts.live.historical_snapshot import digest
@@ -98,55 +99,6 @@ def add_batch(parser: argparse.ArgumentParser) -> None:
     group.add_argument("--monthly", dest="batch", action="store_const", const=PILOT, default=BASE)
     group.add_argument("--reliability", dest="batch", action="store_const", const=RELIABILITY)
     group.add_argument("--followup", dest="batch", action="store_const", const=FOLLOWUP)
-
-
-def reliability_policy() -> SkillConfig:
-    from eval.evolve.party_clause import learn as clauses
-
-    policy = followup_policy()
-    assert policy.dispatch is not None
-    updated = policy.model_copy(
-        update={"dispatch": policy.dispatch.model_copy(update={"party": clauses()})}
-    )
-    updated.authorize(evaluation=True, dsn="postgresql://127.0.0.1/travel_agent_eval_" + "0" * 32)
-    return updated
-
-
-def followup_policy() -> SkillConfig:
-    from backend.tools.dispatch import Dispatch
-    from eval.evolve.hotel_followup import learn as display
-    from eval.evolve.visit_clause import learn as clause
-
-    skills = monthly_policy().model_copy(
-        update={"dispatch": Dispatch(clause=clause(), display=display())}
-    )
-    skills.authorize(evaluation=True, dsn="postgresql://127.0.0.1/travel_agent_eval_" + "0" * 32)
-    return skills
-
-
-def monthly_policy() -> SkillConfig:
-    from eval.evolve.lookup_program import experiment
-    from eval.evolve.visit_search import learn as learn_visits
-
-    lookup = experiment()
-    if not lookup.approved_for_review:
-        raise ValueError("空搜候选被反例淘汰")
-    skills = SkillConfig(
-        edit_recovery=candidate(),
-        party_actions=learn(),
-        visit_program=learn_visits(),
-        lookup_program=lookup.candidate,
-    )
-    skills.authorize(evaluation=True, dsn="postgresql://127.0.0.1/travel_agent_eval_" + "0" * 32)
-    return skills
-
-
-def treatment() -> SkillConfig:
-    return SkillConfig(
-        edit_recovery=candidate(),
-        party_actions=("no_children", "age_in_trip"),
-        visit_steps=APPROVED,
-    )
 
 
 def detached(root: Path) -> str:

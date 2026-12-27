@@ -1,6 +1,6 @@
 # 文档入口
 
-运行本地 Agent 从[离线演示](../README.zh-CN.md#快速开始)开始。评测只需先读[旅行 Agent 评测总览](phase2/final-results.md)，涵盖 201 题自进化、305 题独立验收和真实模型对照。
+运行本地 Agent 从[离线演示](../README.zh-CN.md#快速开始)开始。面试准备先读[自进化实现与 P-365 整程结果](phase2/final-results.md)，包含策略、Harness、Skill、回归依据和真实退化。
 
 ## 按问题查找
 

@@ -1,6 +1,7 @@
 """P-365 的同题开发回归。只读脱敏逐场记录，可用本机回执和账本交叉复核。"""
 
 import json
+import math
 from collections import Counter
 from decimal import Decimal
 
@@ -13,18 +14,38 @@ from backend.providers.claude_agent.budget import (
 )
 from backend.providers.claude_agent.live import phase2_checkout_root
 from backend.providers.claude_agent.response import cache_totals
+from eval.core.report import distribution
 from eval.evolve.stability_target import assess
 from eval.v3.business_suite import file_hash
-from eval.v3.cases import ROOT
+from eval.v3.cases import ROOT, V3Case
 from eval.v3.outcome_score import VERSION
 from eval.v3.regression import DIRECTORY, fingerprint
 from eval.v3.score import SCORING_VERSION
-from scripts.devtools.rsi_outcomes import comparison_report
-from scripts.devtools.rsi_pairs import EVIDENCE, Row, compare, counts
-from scripts.live.rsi_regression import schedule
+from scripts.devtools.rsi_history import retired_cases
+from scripts.devtools.rsi_outcomes import BATCH, _source, comparison_report
+from scripts.devtools.rsi_pairs import EVIDENCE, Row, compare, counts, verify_source
 
 ARCHIVE = EVIDENCE / "monthly/return12.json"
+TIMINGS = ARCHIVE.with_name("return12-turns.json")
 REGISTRATION = "75055a310d55460b368b6d3a969774475608696cd4b4e9953fbab13188cf084f"
+
+
+MINIMUM = dict(success=22, hits=10, stable=8)
+
+
+def schedule() -> list[tuple[V3Case, int]]:
+    rows = _source()["trials"]
+    keys = [(r["case_id"], r["repeat"]) for r in rows if r["arm"] == "on"]
+    cases = retired_cases({cid for cid, _ in keys})
+    if (
+        len(keys) != 36
+        or len(cases) != 12
+        or set(keys) != {(cid, i) for cid in cases for i in (1, 2, 3)}
+        or not all(c.seed_id for c in cases.values())
+        or len({c.seed_id for c in cases.values()}) != 12
+    ):
+        raise ValueError("历史脚本或分母错误")
+    return [(cases[cid], i) for cid, i in keys]
 
 
 def summarize(rows: list[Row]) -> Row:
@@ -115,7 +136,8 @@ def local() -> Row:
     registered = json.loads(path.read_bytes())
     batch = schedule()
     if (
-        registered["schedule"] != [fingerprint(c, n) for c, n in batch]
+        registered["minimum"] != MINIMUM
+        or registered["schedule"] != [fingerprint(c, n) for c, n in batch]
         or len(list(DIRECTORY.glob("*.result"))) != 36
         or len(list(DIRECTORY.glob("*.started"))) != 36
     ):
@@ -175,6 +197,15 @@ def local() -> Row:
             )
         )
         raw.append(row)
+    if _timings() != [
+        dict(
+            case_id=row["case_id"],
+            repeat=row["repeat"],
+            turn_s=[t["latency_s"] for t in row["turns"]],
+        )
+        for row in raw
+    ]:
+        raise ValueError("单轮耗时与回执不符")
     target = summarize(details)
     subset = everyday(details)
     choice = DIRECTORY / "scope.json"
@@ -230,7 +261,7 @@ def local() -> Row:
     )
 
 
-def report(*, verify_local: bool = False) -> Row:
+def archive(*, verify_local: bool = False) -> Row:
     if file_hash(ARCHIVE) != "ce17d1d87351fd22fe99eb637188c26623691b68881e67bb86eabff40b948d01":
         raise ValueError("开发回归归档变化")
     saved: Row = json.loads(ARCHIVE.read_bytes())
@@ -240,10 +271,98 @@ def report(*, verify_local: bool = False) -> Row:
         or (verify_local and local() != saved)
     ):
         raise ValueError("逐次复算不符")
+    if verify_local:
+        source = _source()
+        verify_source(BATCH / "trials.jsonl", source["trials_sha256"], source["trials"])
+    return saved
+
+
+def report(*, verify_local: bool = False) -> Row:
+    """保留原常规范围的读取接口。"""
+    saved = archive(verify_local=verify_local)
     return dict(
         **saved["aggregate"],
         model=saved["model"],
         delivery=saved["delivery"],
         whole_batch_cost_cny=saved["accounting"]["cost_cny"],
         blocks=saved["blocks"],
+    )
+
+
+def latency(items: list[Row]) -> Row:
+    """以独立旅程和重复号配对。整场只加总各轮实际等待，忽略夹具准备时间。"""
+    expected = {(case.case_id, n) for case, n in schedule()}
+    turns: list[float] = []
+    sessions: list[float] = []
+    for row in items:
+        key = (row.get("case_id"), row.get("repeat"))
+        values = row.get("turn_s")
+        if (
+            not isinstance(key[0], str)
+            or type(key[1]) is not int
+            or key not in expected
+            or not isinstance(values, list)
+            or not values
+            or any(type(v) not in (float, int) or not math.isfinite(v) or v < 0 for v in values)
+        ):
+            raise ValueError("耗时缺失、无效或重复")
+        expected.remove(key)
+        turns.extend(values)
+        sessions.append(round(sum(values), 3))
+    if expected:
+        raise ValueError("耗时未覆盖完整批次")
+    return dict(turn_s=distribution(turns), session_s=distribution(sessions))
+
+
+def _timings() -> list[Row]:
+    if file_hash(TIMINGS) != "8415558aeec2868f09dee29419a6bce5bd890d7c6277aed90ae7860bd7629be0":
+        raise ValueError("单轮耗时摘要变化")
+    items: list[Row] = json.loads(TIMINGS.read_bytes())
+    return items
+
+
+def latest(*, verify_local: bool = False) -> Row:
+    """同一组 12 条完整旅程。事后常规子集单列，门槛不参与计分。"""
+    saved = archive(verify_local=verify_local)
+    source = _source()
+    results = saved["results"]
+    data = results["delivered"]
+    subset = saved["aggregate"]["trials"]
+
+    def arm(name: str, items: list[Row]) -> Row:
+        wins = data["by_case"][name]
+        stable = sum(wins[cid] == 3 for cid in subset)
+        return dict(
+            **data["metrics"][name],
+            journeys=len(wins),
+            covered=sum(n > 0 for n in wins.values()),
+            strict_success=results["strict"]["metrics"][name]["success"],
+            regular_subset=dict(
+                post_hoc=True,
+                journeys=len(subset),
+                stable=stable,
+                pass_power_3=stable / len(subset),
+            ),
+            **latency(items),
+        )
+
+    target = data["target"]
+    return dict(
+        version="P-365",
+        scope=saved["scope"],
+        original=source["revisions"]["legacy"][:7],
+        tree=saved["tree"],
+        versions=saved["versions"],
+        model=saved["model"],
+        delivery=saved["delivery"],
+        before=arm("original", [r for r in source["trials"] if r["arm"] == "legacy"]),
+        after=arm("current", _timings()),
+        minimum=dict(success=MINIMUM["success"], covered=MINIMUM["hits"], stable=MINIMUM["stable"]),
+        joint_requirements=target["required"],
+        minimum_extra_successes=target["minimum_extra_successes"],
+        meets_rates=target["meets_rates"],
+        became_stable=data["versus_original"]["became_stable"],
+        lost_stability=data["versus_original"]["lost_stability"],
+        whole_batch_cost_cny=saved["accounting"]["cost_cny"],
+        blocks=saved["blocks"] + target["blocks"],
     )

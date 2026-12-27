@@ -2,7 +2,6 @@
 
 import argparse
 import asyncio
-import hashlib
 import json
 import os
 import re
@@ -20,7 +19,6 @@ from backend.adapters.evaluation_faults import evaluation_data
 from backend.adapters.external_api import CAP_NAMES
 from backend.agent.runtime import EventSink
 from backend.domain.catalog import Place
-from backend.domain.edit_recovery import Program
 from backend.domain.execution import RunContext, RuntimeEvent, RuntimeOutcome
 from backend.domain.itinerary import RouteEstimate
 from backend.limits import read_budget
@@ -37,6 +35,8 @@ from eval.core.evaluation_world import phase2_world
 from eval.core.guard import refuse_live_under_pytest
 from eval.core.report import distribution, reliability
 from eval.evolve.city_trials import leg_fits, leg_too_long
+from eval.evolve.policy import LOCK as LOCK
+from eval.evolve.policy import candidate as candidate
 from eval.v3.cases import ROOT
 from eval.v3.edit_goals import claims_edit
 from eval.v3.run import (
@@ -52,20 +52,9 @@ from tests.integration.eval.test_eval_v3_smoke import in_eval_db
 from tests.integration.plans.test_walk_policy import latest
 from tests.support.edit_seed import SCENES, EditScene, seed_edit
 
-LOCK = "ad9871a2775bca9e8ff29d2a893804516f7207dec0a744f537d0ef626132b55c"
 ARMS = ("engineering", "candidate")
 PROTOCOL = "edit-prefix-v3"
 type Row = dict[str, Any]
-
-
-def candidate() -> Program:
-    blob = (
-        (ROOT / "docs/phase2/evolution/edit-program/v3.json").read_bytes().replace(b"\r\n", b"\n")
-    )
-    result = json.loads(blob)
-    if hashlib.sha256(blob).hexdigest() != LOCK or result["fallback"]:
-        raise ValueError("候选版本有变或未通过离线验证")
-    return Program.model_validate({"rules": result["search"]})
 
 
 def schedule() -> list[tuple[int, int, str]]:

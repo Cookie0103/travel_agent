@@ -73,6 +73,8 @@ def test_source_requires_both_digest_and_trial_identity(tmp_path: Path) -> None:
     )
     row = dict(case_id="a", arm="on", repeat=1, success=True, first_pass=False)
     verify_source(p, file_hash(p), [row])
+    with pytest.raises(ValueError, match="耗时"):
+        verify_source(p, file_hash(p), [dict(row, turn_s=[1.1])])
     with pytest.raises(ValueError, match="摘要"):
         verify_source(p, "0" * 64, [row])
     with pytest.raises(ValueError, match="原始试次"):
