@@ -2,33 +2,25 @@
 
 import argparse
 import json
+from collections import Counter
 from dataclasses import asdict
-from hashlib import sha256
 
-from eval.evolve import party
+from eval.evolve import party, request_delivery
 from eval.evolve.request_recovery import (
     BASE,
     DIRECT,
     RULE,
     Policy,
     examples,
+    fit,
     preview,
     previous,
-    propose,
 )
-from eval.v3.business_report import failed_checks
-from eval.v3.cases import ROOT
 from eval.v3.phase2_split import Split, frozen_cases
-from eval.v3.session_acceptance import _finished
-from scripts.devtools.rsi_actions import update_turns
+from scripts.devtools.rsi_actions import TrialKey
+from scripts.devtools.rsi_history import FIELDS, UPDATE_DIGESTS, Session, history
 from scripts.devtools.rsi_pairs import Row, Wins, audit
 
-# 本次按关组试次顺序封存匹配到的更新话轮。只存合计摘要，不上传原话。
-UPDATE_DIGESTS = {
-    337: "b28f690a5848a5376d348edcb7491f12f1b8ebb92915f2b8907fd9c0fd695de8",
-    338: "5a4e3baf36311df390118533c3646bb01aa00008035b6be35ca7096aeec64201",
-    339: "d52d95de584b633bebfe3d348ecc7c2bc2b404d640d2db50cf28797267a40ad2",
-}
 TARGET_PP = 7
 type Sessions = dict[tuple[str, int], set[str]]
 
@@ -60,7 +52,7 @@ def delta(before: Wins, after: Wins) -> Row:
 def eligible(failed: Sessions, covered: Sessions) -> tuple[set[tuple[str, int]], set[str]]:
     """同场所有硬失败都在覆盖之内才有机会。任一失败重复不在内就不能转稳。"""
     eligible = {k for k, v in failed.items() if v and v <= covered.get(k, set())}
-    blocked = {cid for cid, i in failed.keys() - eligible}
+    blocked = {cid for (cid, i), reasons in failed.items() if reasons and (cid, i) not in eligible}
     return eligible, {cid for cid, _ in eligible} - blocked
 
 
@@ -117,83 +109,136 @@ def inspect_development(policy: Policy, split: Split = "validation") -> Row:
     )
 
 
-def blockers(row: Row) -> set[str]:
-    """字段检查以外的任一失败也阻止该会话直接转好，不能靠补写清除。"""
-    fields = {
-        "child-ages": "ages",
-        "child_ages": "ages",
-        "req-child-ages": "ages",
-        "must_visit": "visit",
+def replay_session(session: Session, policy: Policy) -> Row:
+    """按同一条已发生的用户消息对照。额外的时机和时间字段只用于诊断。"""
+    updates: dict[str, set[str]] = {"direct": set(), "rsi": set()}
+    traces = {
+        name: request_delivery.trace(p, session.turns)
+        for name, p in (("base", BASE), ("direct", DIRECT), ("rsi", policy))
     }
-    reasons = {fields.get(c, c) for c in failed_checks(row)}
-    flags = row["flags"]
-    if (
-        flags["tool_ok"] is not True
-        or flags["memory_ok"] is not True
-        or not all(row["memory_layers"].values())
-        or flags["false_claim"] is not False
-        or row["infra_error"] is not None
-        or not _finished(row)
-    ):
-        reasons.add("other")
-    return reasons
+    coverage = {name: sorted(result.covered) for name, result in traces.items()}
+    evidence = []
+    for i, turn in enumerate(session.turns, 1):
+        base, rule, candidate = (preview(p, turn.text) for p in (BASE, DIRECT, policy))
+        changes = {}
+        for name, result in (("direct", rule), ("rsi", candidate)):
+            fields = {
+                field
+                for field, old, new in zip(("ages", "visit"), base, result, strict=True)
+                if old != new
+            }
+            changes[name] = sorted(fields)
+            if turn.invoked:
+                updates[name].update(fields)
+        fixed, learned = (traces[k].steps[i - 1] for k in ("direct", "rsi"))
+        evidence.append(
+            dict(
+                turn=i,
+                calls=turn.outcomes,
+                invoked=turn.invoked,
+                suggested=learned.actions,
+                simulated_gaps=learned.gaps,
+                observable=learned.observed,
+                same_step=learned == fixed,
+                **changes,
+                different=rule != candidate,
+            )
+        )
+    # 旧口径保留实际启动更新时的双字段上界。全程模拟另记撤销、拒绝和草稿时序。
+    two = {"ages", "visit"}
+    final = traces["direct"].covered
+    return dict(
+        repeat=session.key[1],
+        failed=sorted(session.failed),
+        absent_checks=session.absent_checks,
+        turns=evidence,
+        direct=sorted(updates["direct"]),
+        rsi=sorted(updates["rsi"]),
+        remaining=sorted(session.failed - updates["rsi"]),
+        all_turns=sorted(two & final),
+        delivery=coverage,
+        missing=sorted(session.failed - traces["rsi"].covered),
+    )
 
 
-def historical(number: int, policy: Policy, sources: set[str]) -> Row:
-    """仅诊断已退役的关组。调用方已用 audit 核对原始文件、版本、试次和评分。"""
-    directory = ROOT / f".cache/p{number}-paired"
-    rows = [
-        json.loads(line)
-        for line in (directory / "trials.jsonl").read_text(encoding="utf-8").splitlines()
-    ]
-    turns = update_turns(directory, rows)
-    if sha256(json.dumps(sorted(turns.items())).encode()).hexdigest() != UPDATE_DIGESTS[number]:
-        raise ValueError("对照话轮与本次封存摘要不一致")
-    cases = {(r["case_id"], r["seed_id"]) for r in rows if r["arm"] == "off"}
-    seeds = {seed for _, seed in cases}
-    if (
-        not all(seeds)
-        or len(cases) != len(seeds)
-        or len(seeds) * 3 != len(turns)
-        or sources & seeds
-    ):
-        raise ValueError("关组缺少独立来源")
-    sources.update(seeds)
-    failed: Sessions = {}
-    for row in rows:
-        if row["arm"] != "off":
-            continue
-        reasons = blockers(row)
-        if row["success"] != (not reasons):
-            raise ValueError("完整失败集合与原判不一致")
-        if reasons:
-            failed[row["case_id"], row["repeat"]] = reasons
-    simple: Sessions = {}
-    candidate: Sessions = {}
-    different = 0
-    for key, messages in turns.items():
-        for text in messages:
-            base, rule, rsi = (preview(p, text) for p in (BASE, DIRECT, policy))
-            different += int(rule != rsi)
-            for i, field in enumerate(("ages", "visit")):
-                if rule[i] != base[i]:
-                    simple.setdefault(key, set()).add(field)
-                if rsi[i] != base[i]:
-                    candidate.setdefault(key, set()).add(field)
-    n = len(turns) // 3
+def historical(replays: dict[TrialKey, Row]) -> Row:
+    """保留原有更新话轮口径。逐条诊断和总表共用一次计算。"""
+    failed = {key: set(r["failed"]) for key, r in replays.items() if r["failed"]}
+    updates = [t for r in replays.values() for t in r["turns"] if t["invoked"]]
+    simple = {k: set(r["direct"]) for k, r in replays.items() if r["direct"]}
+    candidate = {k: set(r["rsi"]) for k, r in replays.items() if r["rsi"]}
+    n = len(replays) // 3
     return dict(
         journeys=n,
-        sessions=len(turns),
-        update_sessions=sum(map(bool, turns.values())),
-        update_turns=sum(map(len, turns.values())),
+        sessions=len(replays),
+        update_sessions=sum(any(t["invoked"] for t in r["turns"]) for r in replays.values()),
+        update_turns=len(updates),
         failed_sessions=len(failed),
         relevant_failures=sum(bool(v & {"ages", "visit"}) for v in failed.values()),
         rule_changes=len(simple),
         rsi_changes=len(candidate),
-        different_turns=different,
+        different_turns=sum(t["different"] for t in updates),
         perfect_two_field_repair=opportunity(failed, dict.fromkeys(failed, {"ages", "visit"})),
         **compare_opportunity(failed, simple, candidate),
         required=required(n),
+    )
+
+
+def diagnostic(replays: dict[TrialKey, Row]) -> Row:
+    """历史失败项固定，仅估计同一强规则在各时点、各范围的覆盖上界。"""
+    failed = {key: set(r["failed"]) for key, r in replays.items() if r["failed"]}
+    turns = [t for r in replays.values() for t in r["turns"]]
+
+    def scope(field: str) -> Sessions:
+        return {key: set(r[field]) for key, r in replays.items()}
+
+    def arm(name: str) -> Sessions:
+        return {key: set(r["delivery"][name]) for key, r in replays.items()}
+
+    full = arm("direct")
+    candidates, possible = eligible(failed, full)
+    stable_trials = [k for k in candidates if k[0] in possible]
+    return dict(
+        scope="optimistic_only",
+        user_turns=len(turns),
+        tool_returns=dict(Counter(call for t in turns for call in t["calls"])),
+        updates_only=opportunity(failed, scope("direct")),
+        all_turns=opportunity(failed, scope("all_turns")),
+        no_intervention=opportunity(failed, arm("base")),
+        **compare_opportunity(failed, full, arm("rsi")),
+        different_steps=sum(not t["same_step"] for t in turns),
+        proposed_actions=dict(Counter(a for t in turns for a in t["suggested"])),
+        minus={
+            f: opportunity(failed, {k: v - {f} for k, v in full.items()})
+            for f in ("visit", "ages", "arrival_boundary", "departure_boundary")
+        },
+        possible_stable=sorted(possible),
+        failures_to_stabilize=len(stable_trials),
+        absent_checks_to_stabilize=dict(
+            Counter(c for k in stable_trials for c in replays[k]["absent_checks"])
+        ),
+        absent_checks_total=dict(Counter(c for r in replays.values() for c in r["absent_checks"])),
+        if_checks_stay_missing=opportunity(
+            failed,
+            {
+                k: v - {FIELDS.get(c, c) for c in replays[k]["absent_checks"]}
+                for k, v in full.items()
+            },
+        ),
+        required=required(len(replays) // 3),
+    )
+
+
+def case_report(case_id: str, name: str, replays: dict[TrialKey, Row], report: Row) -> Row:
+    repeats = [replays[case_id, i] for i in (1, 2, 3)]
+    return dict(
+        case_id=case_id,
+        batch=name,
+        measured={k: arm["wins"][case_id] for k, arm in report["arms"].items()},
+        repeats=repeats,
+        possible_stable=all(not r["remaining"] for r in repeats)
+        and any(r["failed"] for r in repeats),
+        different_turns=sum(t["different"] for r in repeats for t in r["turns"] if t["invoked"]),
     )
 
 
@@ -222,8 +267,8 @@ def screen(development: dict[str, Row], history: dict[str, Row]) -> list[str]:
     return blocks
 
 
-def experiment(*, verify_local: bool) -> Row:
-    policy = propose()
+def experiment(*, verify_local: bool, case_id: str | None = None) -> Row:
+    policy, steps = fit()
     dev = {split: inspect_development(policy, split) for split in ("reflection", "validation")}
     reports = audit(verify_local=verify_local)
     measured = {}
@@ -231,28 +276,132 @@ def experiment(*, verify_local: bool) -> Row:
         arms = report["arms"]
         if "off" in arms:
             measured[name] = delta(arms["off"]["wins"], arms["on"]["wins"])
-    sources: set[str] = set()
-    history = (
-        {f"P-{k}": historical(k, policy, sources) for k in UPDATE_DIGESTS} if verify_local else {}
-    )
-    blocks = screen(dev, history)
+    batches = {}
+    replays = {}
+    example = None
+    for number, sessions in history(reports, verify_local=verify_local):
+        name = f"P-{number}"
+        batch = {s.key: replay_session(s, policy) for s in sessions}
+        batches[name] = historical(batch)
+        replays.update(batch)
+        if case_id and (case_id, 1) in batch:
+            example = case_report(case_id, name, batch, reports[name])
+    if case_id is not None and example is None:
+        raise ValueError("仅允许查询已退役的 P-337、P-338、P-339 关组旅程")
+    blocks = screen(dev, batches)
+    delivery_dev = request_delivery.report(policy)
+    delivery = diagnostic(replays)
+    if any(delivery["lost"]) or not delivery["extra"][0]:
+        blocks.append("no_lossless_delivery_increment")
+    if any(
+        got < need
+        for got, need in zip(delivery["rsi_opportunities"], delivery["required"], strict=True)
+    ):
+        blocks.append("insufficient_delivery_opportunities")
+    if delivery_dev["controls"]["errors"] or any(
+        d["gained_sources"] < 2 or d["lost"] or d["background_errors"]
+        for d in (delivery_dev["reflection"], delivery_dev["validation"])
+    ):
+        blocks.append("delivery_development_not_cleared")
+    if not verify_local:
+        blocks.append("local_receipts_not_verified")
     return dict(
         target_pp=TARGET_PP,
         required_for_30=required(30),
         policy=asdict(policy) | {"visits": policy.visits.model_dump(mode="json")},
+        search=[
+            dict(
+                parent_actions=s.parent.party_actions,
+                parent_frame=s.parent.frame,
+                proposed_actions=s.proposal.party_actions,
+                proposed_frame=s.proposal.frame,
+                targets=s.targets,
+                protected=s.protected,
+                fixed=s.fixed,
+                remaining=s.remaining,
+                regressed=s.regressed,
+                vetoes=s.vetoes,
+                accepted=s.accepted,
+            )
+            for s in steps
+        ],
         measured_previous_policies=measured,
         injected_development=dev,
-        injected_on_logged_updates=history,
+        injected_on_logged_updates=batches,
+        delivery_development=delivery_dev,
+        delivery_diagnostic=delivery,
+        case=example,
         blocks=blocks,
         decision="stop" if blocks else "review_only",
     )
 
 
+def explain(report: Row) -> str:
+    case = report["case"]
+    labels = {
+        "ages": "儿童年龄或无儿童",
+        "base": "关闭",
+        "direct": "固定",
+        "rsi": "学习",
+        "visit": "必去地点",
+        "must_visit": "必去地点",
+        "arrival_boundary": "抵达时间",
+        "departure_boundary": "离开时间",
+        "update_ok": "更新正常返回",
+        "draft_ok": "暂存正常返回",
+        "update_rejected": "更新未成功",
+        "draft_rejected": "暂存未成功",
+        "propose_update": "建议补写",
+        "verify_update": "核对更新",
+        "verify_draft": "核对草稿",
+        "refresh_hotel": "复核住宿适用性",
+        "revalidate_draft": "重新校验草稿",
+        "respect_rejection": "保持拒绝",
+        "clarify": "澄清",
+    }
+    lines = [
+        f"{case['batch']} · {case['case_id']}（三次完整会话）",
+        "历史实测成功次数  " + "  ".join(f"{k}={v}/3" for k, v in case["measured"].items()),
+        "回执只说明工具返回。以下建议来自同一初始状态的漏填模拟，不能改变历史判分。",
+    ]
+
+    def display(fields: list[str]) -> str:
+        return "、".join(labels.get(f, f) for f in fields) or "无"
+
+    for r in case["repeats"]:
+        lines.append(f"第 {r['repeat']} 次  原判失败项  {display(r['failed'])}")
+        lines.append(f"  草稿缺少校验记录  {display(r['absent_checks'])}")
+        for t in r["turns"]:
+            lines.append(
+                f"  轮 {t['turn']}  更新及暂存回执 {display(t['calls'])}  "
+                f"条件 {display(t['observable'])}  候选建议 {display(t['suggested'])}"
+            )
+        lines.append(f"  只在更新时补两个字段仍缺  {display(r['remaining'])}")
+        lines.append(
+            "  全程模拟覆盖  "
+            + "  ".join(f"{labels[k]}={display(v)}" for k, v in r["delivery"].items())
+        )
+        lines.append(f"  模拟后仍超出范围  {display(r['missing'])}")
+    d = report["delivery_diagnostic"]
+    lines.append(
+        f"全批 {d['user_turns']} 个话轮，固定规则与候选的步骤差异 {d['different_steps']} 轮"
+    )
+    lines.append(
+        f"全批决定  {report['decision']}  候选相对固定规则新增、损失的整场机会为"
+        f"  {d['extra'][0]}、{d['lost'][0]}"
+    )
+    return "\n".join(lines)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-local", action="store_true")
+    parser.add_argument("--case", help="显示一条已退役旅程，例如 biz-plan-001")
     args = parser.parse_args()
-    report = experiment(verify_local=args.verify_local)
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    try:
+        report = experiment(verify_local=args.verify_local, case_id=args.case)
+    except ValueError as error:
+        parser.error(str(error))
+    print(explain(report) if args.case else json.dumps(report, ensure_ascii=False, indent=2))
     if report["blocks"]:
         raise SystemExit(1)

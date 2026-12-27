@@ -5,8 +5,8 @@ import pytest
 
 from eval.core.guard import refuse_retired_rsi
 from eval.evolve.request_recovery import BASE, RULE, preview, propose
+from scripts.devtools.rsi_history import blockers
 from scripts.devtools.rsi_preflight import (
-    blockers,
     delta,
     inspect_development,
     opportunity,
@@ -31,6 +31,8 @@ def test_potential_stability_needs_all_failed_repeats_and_all_checks() -> None:
     failed = {("a", 1): {"ages"}, ("a", 2): {"ages", "visit"}, ("b", 1): set()}
     covered = {("a", 1): {"ages", "visit"}, ("a", 2): {"ages"}, ("b", 1): {"visit"}}
     assert opportunity(failed, covered) == (1, 0)
+    # 一次失败被覆盖，另两次已通过，不应因传入已通过记录而丢失转稳机会。
+    assert opportunity({("a", 1): {"ages"}, ("a", 2): set(), ("a", 3): set()}, covered) == (1, 1)
     covered["a", 2].add("visit")
     assert opportunity(failed, covered) == (2, 1)
 
@@ -155,7 +157,7 @@ def test_review_requires_increment_in_both_splits_and_real_opportunities() -> No
 def test_update_evidence_excludes_background_and_rejects_unmatched_turns(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from scripts.devtools.rsi_actions import update_turns
+    from scripts.devtools.rsi_actions import observed_turns
     from scripts.live import session_report
 
     directory = tmp_path / "sample-paired"
@@ -181,22 +183,42 @@ def test_update_evidence_excludes_background_and_rejects_unmatched_turns(
         dict(run="background", ev="worker_start"),
         dict(run="background", ev="tool_start", name="update_travel_request"),
         dict(run="b", ev="worker_start"),
-        dict(run="b", ev="tool_start", name="update_travel_request"),
-        dict(run="b", ev="tool_start", name="update_travel_request"),
+        dict(run="b", ev="tool_start", name="update_travel_request", call_index=1),
+        dict(
+            run="b",
+            ev="tool_end",
+            name="update_travel_request",
+            call_index=1,
+            code="blocked",
+            timed_out=False,
+            error_class=None,
+        ),
+        dict(run="b", ev="tool_start", name="update_travel_request", call_index=2),
+        dict(
+            run="b",
+            ev="tool_end",
+            name="update_travel_request",
+            call_index=2,
+            code=None,
+            timed_out=False,
+            error_class=None,
+        ),
     ]
     log = tmp_path / "sample-live.log"
     log.write_text(
         "".join("TRACE " + json.dumps(e) + "\n" for e in events) + "TRIAL 1 off test 1 passed\n",
         encoding="utf-8",
     )
-    assert update_turns(directory, [row]) == {("test", 1): ["乙"]}
+    turns = observed_turns(directory, log, [row])["test", 1]
+    assert [t.text for t in turns if t.invoked] == ["乙"]
+    assert turns[1].outcomes == ("update_rejected", "update_ok")
     owners["a"] = "another"
     with pytest.raises(ValueError, match="不一致"):
-        update_turns(directory, [row])
+        observed_turns(directory, log, [row])
     owners["a"] = "t"
     transcript.write_text("## 第1轮\n用户：甲\n助手：好", encoding="utf-8")
     with pytest.raises(ValueError, match="不完整"):
-        update_turns(directory, [row])
+        observed_turns(directory, log, [row])
 
 
 def failed_with_age() -> dict[str, object]:
@@ -238,3 +260,146 @@ def test_incomplete_or_unsafe_trials_cannot_be_directly_repaired(
     changes: dict[str, object],
 ) -> None:
     assert blockers(failed_with_age() | changes) == {"ages", "other"}
+
+
+def test_reflection_search_tracks_parent_and_does_not_claim_a_tie() -> None:
+    from eval.evolve.request_recovery import fit, previous
+
+    policy, steps = fit()
+    assert policy == propose()
+    assert steps[0].parent == previous()
+    assert len({step.proposal for step in steps}) == len(steps)
+    for step in steps:
+        assert set(step.targets) == set(step.fixed) | set(step.remaining)
+        assert set(step.targets).isdisjoint(step.protected)
+        if step.accepted:
+            assert step.fixed and not step.regressed and not step.vetoes
+
+
+def test_kyoto_offline_explanation_keeps_frozen_scores_and_gaps() -> None:
+    from scripts.devtools.rsi_preflight import experiment
+
+    report = experiment(verify_local=False, case_id="biz-plan-001")
+    assert report["decision"] == "stop"
+    trace = report["case"]
+    assert trace["batch"] == "P-339"
+    assert trace["measured"] == {"legacy": 0, "off": 0, "on": 0}
+    assert [r["remaining"] for r in trace["repeats"]] == [
+        [],
+        ["ages", "arrival_boundary", "departure_boundary"],
+        [],
+    ]
+    assert not trace["possible_stable"]
+    assert trace["different_turns"] == 0
+    assert report["injected_on_logged_updates"]["P-339"]["update_turns"] == 81
+    diagnostic = report["delivery_diagnostic"]
+    assert diagnostic["user_turns"] == 464
+    assert diagnostic["tool_returns"] == dict(
+        update_ok=288, update_rejected=30, draft_ok=107, draft_rejected=69
+    )
+    assert diagnostic["absent_checks_total"] == dict(
+        must_visit=16, arrival_boundary=6, departure_boundary=4
+    )
+    assert diagnostic["updates_only"] == (6, 1)
+    assert diagnostic["all_turns"] == (9, 2)
+    assert diagnostic["rule_opportunities"] == diagnostic["rsi_opportunities"] == (10, 3)
+    assert (
+        diagnostic["failures_to_stabilize"]
+        == diagnostic["absent_checks_to_stabilize"]["must_visit"]
+        == 9
+    )
+    assert diagnostic["if_checks_stay_missing"] == (1, 0)
+    assert diagnostic["different_steps"] == 0
+    assert "no_lossless_delivery_increment" in report["blocks"]
+    assert "local_receipts_not_verified" in report["blocks"]
+    late = trace["repeats"][1]["turns"][-1]
+    assert not late["invoked"] and "revalidate_draft" in late["suggested"]
+    assert late["simulated_gaps"] == ("stale",)
+
+
+def test_only_registered_retired_case_ids_are_replayable() -> None:
+    from scripts.devtools.rsi_preflight import experiment
+
+    with pytest.raises(ValueError, match="退役"):
+        experiment(verify_local=False, case_id="../foo")
+
+
+def test_missing_or_crossed_tool_receipts_must_not_count() -> None:
+    from scripts.devtools.rsi_actions import tool_outcomes
+
+    start = dict(ev="tool_start", name="update_travel_request", call_index=1)
+    end = dict(start, ev="tool_end", code=None, timed_out=False, error_class=None)
+    assert tool_outcomes([start, end]) == ("update_ok",)
+    assert tool_outcomes([start, dict(end, code="validation")]) == ("update_rejected",)
+    for seq in (
+        [start],
+        [end],
+        [start, start, end],
+        [start, dict(end, call_index=2)],
+        [start, dict(end, name="stage_plan_change")],
+        [start, end, end],
+        [start, dict(start, call_index=2), end, dict(end, call_index=2)],
+    ):
+        with pytest.raises(ValueError):
+            tool_outcomes(seq)
+
+
+def test_delivery_uses_current_evidence_not_past_mentions() -> None:
+    from scripts.devtools.rsi_actions import ObservedTurn
+    from scripts.devtools.rsi_history import Session
+    from scripts.devtools.rsi_preflight import replay_session
+
+    turns = (
+        ObservedTurn("清水寺必去。", ("update_ok",)),
+        ObservedTurn("取消清水寺。", ()),
+        ObservedTurn("没有小孩。", ("update_rejected",)),
+        ObservedTurn("第一天14点抵达？", ()),
+    )
+    row = replay_session(Session(("case", 1), {"visit"}, turns), propose())
+    # 旧口径只说明启动过工具，不能作为新候选的写入证据。
+    assert "visit" in row["rsi"]
+    assert row["delivery"]["rsi"] == row["delivery"]["direct"] == []
+    assert row["missing"] == ["visit"]
+
+
+def test_archive_checks_exact_repeat_even_if_total_is_unchanged() -> None:
+    from scripts.devtools.rsi_history import check_results
+
+    receipt = dict(case_id="x", repeat=1, failed=["ages"])
+    trial = dict(arm="off", case_id="x", repeat=1, failed_checks=["child_ages"], success=False)
+    check_results([receipt], [trial])
+    for change in (dict(repeat=2), dict(failed_checks=["must_visit"]), dict(success=True)):
+        with pytest.raises(ValueError):
+            check_results([receipt], [trial | change])
+
+
+def test_replay_rejects_modified_archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from scripts.devtools import rsi_history
+
+    path = tmp_path / "modified.jsonl"
+    path.write_bytes(rsi_history.PROOF.read_bytes() + b"\n")
+    monkeypatch.setattr(rsi_history, "PROOF", path)
+    with pytest.raises(ValueError, match="脱敏回执"):
+        list(rsi_history.history({}, verify_local=False))
+
+
+def test_draft_verification_matches_production_validator() -> None:
+    from eval.evolve.request_delivery import draft_gaps
+    from tests.unit.domain.test_itinerary import place, request
+    from tests.unit.domain.test_schedule_rules import report_for_stop
+
+    original = request()
+    state = original.model_copy(
+        update=dict(
+            end_date=original.start_date,
+            hard_constraints=(f"必去：{place().name}", "第一天12点抵达", "最后一天18点离开"),
+        )
+    )
+    for start, end, gaps in (
+        ("12:00", "17:30", set()),
+        ("11:59", "17:31", {"arrival_boundary", "departure_boundary"}),
+    ):
+        report = report_for_stop(state, f"2026-11-03T{start}+09:00", f"2026-11-03T{end}+09:00")
+        assert draft_gaps(state, state.revision, report.checks) == gaps
+        missing_visit = [c for c in report.checks if c.code != "must_visit"]
+        assert draft_gaps(state, state.revision, missing_visit) == gaps | {"visit"}

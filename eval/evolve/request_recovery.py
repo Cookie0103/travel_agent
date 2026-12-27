@@ -45,8 +45,18 @@ type Fields = tuple[tuple[int, ...] | None, tuple[str, ...]]
 
 
 _RETRACT = re.compile(
-    r"看情况|再决定|不带了|先不|暂不|别记|有误|错了|说错|填错|更正|作废|撤回|待确认"
+    r"看情况|再决定|不带了|先不|暂不|别记|有误|错了|说错|填错|更正|作废|撤回|待确认|"
+    r"取消|放弃|不去|不用去|别去|不要去|改成|改为|改到|换成|撤销|不再|算了|先别|暂缓|"
+    r"清除|清空|删除|删掉|去掉|重置|只是备选|(?:别|不要|不许)[^,。;!]{0,6}(?:记|登|写|录入)|"
+    r"(?:不必|不要|不用|别|不)(?:记|登|写|排|安排|加|保存)|不一定|未必|不是|不对|"
+    r"没(?:定|确定|确认|想好)|(?:尚未|未|不)确定|未定|待定|未知|不清楚|等我确认|晚点再定"
 )
+
+
+def requires_confirmation(text: str) -> bool:
+    """同一轮的否定、暂缓或改口优先于局部肯定，两种策略共用。"""
+    compact = _compact(text)
+    return bool(_RETRACT.search(compact) or _DEFER.search(compact))
 
 
 def _frame(text: str) -> str:
@@ -70,8 +80,8 @@ def _frame(text: str) -> str:
 
 def preview(policy: Policy, text: str) -> Fields:
     """同一初始状态、同一注入补丁，只评估两个空字段。不会提交或调用模型。"""
-    if policy.frame and (_RETRACT.search(_compact(text)) or _DEFER.search(_compact(text))):
-        policy = BASE
+    if requires_confirmation(text):
+        return None, ()
     actor = reconcile_visits(reconcile_pace(OMITTED, text, INITIAL), text, INITIAL)
     partial = partial_group(text, INITIAL, OMITTED)
     patch, _ = recover_party(
@@ -128,26 +138,70 @@ def previous() -> Policy:
     return Policy(selected.actions, visit_search.fit().candidate)
 
 
+@dataclass(frozen=True)
+class Attempt:
+    """先登记父版仍失败和已正确的整题，再核对候选实际修复和退化。"""
+
+    parent: Policy
+    proposal: Policy
+    targets: tuple[str, ...]
+    protected: tuple[str, ...]
+    fixed: tuple[str, ...]
+    remaining: tuple[str, ...]
+    regressed: tuple[str, ...]
+    vetoes: tuple[str, ...]
+
+    @property
+    def accepted(self) -> bool:
+        return not self.vetoes
+
+
+def missed_tasks(rows: list[Turn], states: list[Fields]) -> set[str]:
+    return {t.task for t, v in zip(rows, states, strict=True) if v != t.expected}
+
+
 @cache
-def propose() -> Policy:
-    """只在反思区比较完整请求。优先保住已正确的字段，再最大化整题补对数。"""
+def fit() -> tuple[Policy, tuple[Attempt, ...]]:
+    """只看反思区。候选有界去重，整题严格改善且不破坏任一已有正确更新才替换父版。"""
     parent = previous()
     rows = examples("reflection")
     controls = [x.text for x in party.examples("reflection") if x.family == "counterexample"]
-    best = parent
-    states = [preview(best, t.text) for t in rows]
-    for actions in (parent.party_actions, DIRECT.party_actions):
+    states = [preview(parent, t.text) for t in rows]
+    tasks = {t.task for t in rows}
+    history = []
+    for actions in dict.fromkeys((parent.party_actions, DIRECT.party_actions)):
         child = Policy(actions, parent.visits, frame=True)
-        trial = [preview(child, t.text) for t in rows]
-        if any(preview(child, text)[0] is not None for text in controls):
+        if child == parent:
             continue
+        targets = missed_tasks(rows, states)
+        protected = tasks - targets
+        trial = [preview(child, t.text) for t in rows]
+        errors = missed_tasks(rows, trial)
+        vetoes = []
+        if any(preview(child, text)[0] is not None for text in controls):
+            vetoes.append("counterexample")
         if any(
             new != old and new != t.expected
             for old, new, t in zip(states, trial, rows, strict=True)
         ):
-            continue
-        errors = {t.task for t, v in zip(rows, states, strict=True) if v != t.expected}
-        remaining = {t.task for t, v in zip(rows, trial, strict=True) if v != t.expected}
-        if remaining < errors:
-            best, states = child, trial
-    return best
+            vetoes.append("incorrect_change")
+        if not errors < targets:
+            vetoes.append("no_strict_improvement")
+        step = Attempt(
+            parent,
+            child,
+            tuple(sorted(targets)),
+            tuple(sorted(protected)),
+            tuple(sorted(targets - errors)),
+            tuple(sorted(targets & errors)),
+            tuple(sorted(protected & errors)),
+            tuple(vetoes),
+        )
+        history.append(step)
+        if step.accepted:
+            parent, states = child, trial
+    return parent, tuple(history)
+
+
+def propose() -> Policy:
+    return fit()[0]

@@ -10,9 +10,39 @@
 
 ## 1. 自进化怎么做
 
-**当前只有一个目标。** 用户已说清同行情况、必去地点，模型写入旅行请求时仍可能漏掉。RSI 在会话外比较补写动作的组合，在同一次请求更新前核对原话，保留正确值。有歧义、暂缓或撤回时放弃补写。两个条件一起判，任何一个仍然缺失，这道题就不能算补对。
+**这一轮能证明什么？** 只在模型调用更新工具时补字段，会错过草稿之后才说清的要求。把干预扩展到后续话轮和抵离时间后，固定规则与学习候选仍在 464 个话轮上给出相同步骤。没有证据证明搜索本身提高了单次成功或连续三次成功。本轮没有调用 DeepSeek。
 
-**本轮决定为停机，新增 DeepSeek 费用 0 元。** [统一入口](../../scripts/devtools/rsi_preflight.py)从[反思区搜索](../../eval/evolve/request_recovery.py)得到一个候选，在验证区用相同的模拟遗漏对照，再核对历史更新时点。固定规则直接启用已有的无儿童、明确年龄和点名必去识别。候选还检查年龄前后的日期、目的地及整句否定。策略只在离线评测里运行。
+### 一条真实旅程怎样失败
+
+```bash
+uv run python -m scripts.devtools.rsi_preflight --case biz-plan-001
+```
+
+P-339 的京都转车任务要求中午抵达京都站、18 点离开、公交往返清水寺。历史版、同版关组和同版开组各成功 0/3。命令先列这三组原判，再沿关组三次会话对照工具回执与离线建议。第二次最有代表性。
+
+1. 第 2 轮给出了时间和必去地点。更新和暂存工具都正常返回。最终草稿评测仍找不到对应的必去、抵达和离开三项校验。缺检查不能推断清水寺一定没排进去。
+2. 第 3 轮用户补充自己出行、没有小孩、当天不住宿。这一轮没有再调用更新工具。只在模型发起更新时补字段，根本等不到这条信息。
+3. [全程回放](../../eval/evolve/request_delivery.py)给固定规则和候选相同的机会。两者都建议补写、复核住宿适用性、重新校验旧草稿。是否真正写入、重新排程并交付合格行程，旧日志无法回答。模拟不能给原判加分。
+
+### 这个问题有多普遍
+
+[脚本索引和工具回执](evidence/monthly/request-turns.jsonl)覆盖 P-337 至 P-339 关组的 42 个独立来源，每个三次，共 126 场。318 次更新调用中 288 次正常返回，30 次未成功。176 次暂存中 107 次正常返回，69 次未成功。一场可以多次调用工具。以下两列只数**所有已知失败项都有处理机会**的场次和旅程，尚未验证行动效果。已成功的场次不计新增机会。
+
+| 假设其他失败不变 | 可能补救的失败会话 | 所有失败重复都有机会的旅程 |
+| --- | ---: | ---: |
+| 只在真实更新话轮模拟补同行、必去 | 6 | 1 |
+| 允许后续话轮继续补这两项 | 9 | 2 |
+| 再处理明确抵离时间，固定规则 | 10 | 3 |
+| 同样时机、同样字段，反思区选出的候选 | 10 | 3 |
+| 如果原来缺失的草稿校验仍然缺失 | 1 | 0 |
+
+三条可能转稳的旅程是 `biz-plan-001`、`biz-plan-006` 和 `biz-plan-019`。它们共有九次失败，**九次都有草稿，九次都缺少对应的必去校验**。[原判代码](../../eval/v3/score.py)把找不到相应校验标为未知。即使更新工具返回成功，也须在同一请求版本的草稿中核实每个必去对象和日期对应的抵离检查。下一轮最有价值的证据是更新前后的请求、实际补丁、草稿版本和逐项校验，能区分漏写、没有重新生成草稿和行程本身不合格。验证区没有自然出现的可识别抵离时间任务，构造的边界测试只验证程序行为。
+
+### 候选怎么选出来
+
+**先看请求写入。** 用户已说清同行情况、必去地点，模型写入旅行请求时仍可能漏掉。RSI 在会话外比较补写动作的组合，在同一次请求更新前核对原话，保留正确值。有歧义、暂缓或撤回时放弃补写。两个条件一起判，任何一个仍然缺失，这道题就不能算补对。
+
+[统一入口](../../scripts/devtools/rsi_preflight.py)从[反思区搜索](../../eval/evolve/request_recovery.py)得到一个候选，在验证区用相同的模拟遗漏对照，再核对历史更新时点。固定规则直接启用已有的无儿童、明确年龄和点名必去识别。候选还检查年龄前后的日期、目的地及整句否定。策略只在离线评测里运行。
 
 | 已标注的目标任务，按整题补对计 | 原版 | 仅无儿童和点名必去 | 前一候选 | 全部固定规则 | 新候选 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -33,7 +63,7 @@
 
 **唯一验收口径。** 同版、同一候选、30 条未见旅程各跑三次，pass@1 和 pass^3 都要提高至少 7 个百分点，即净增至少 7 场成功和 3 条三次全过，并优于固定规则。差值按全部试次计算，不能只算触发的会话。[真实历史得分](#单次成功和三次全过是否一起提高)与上述机会分列。旧批次不重跑，[新标准](design.md#p-351-请求写入前的统一检查与付费条件)保留安全、耗时和证据要求。
 
-运行 `uv run python -m scripts.devtools.rsi_preflight --verify-local` 可在保有私有日志的机器上重算。省略参数只复算开发区和已公开成绩。退出码 1 表示证据不足或候选淘汰，退出码 0 只允许复核，命令本身不联系模型。下面各节保留旧批次的来源与口径。
+运行 `uv run python -m scripts.devtools.rsi_preflight --verify-local` 可在保有私有日志的机器上重算。省略参数可用仓库内的脱敏记录复现逐轮对照、候选选择和历史成绩。加参数会逐批校验本机原始试次、模型及工具记录。退出码 1 表示证据不足或候选淘汰，退出码 0 只允许复核，命令本身不联系模型。下面各节保留旧批次的来源与口径。
 
 **历史取舍。** [改程 Skill 实验](evidence/p2v2-evolution-comparison.md)中，整段重写使验证集从 31/60 变为 38/60，留出集却从 53/80 降到 42/80，最终未发布。只改一句的候选留出为 43/80，同样被拒。这里每题跑一次，无法计算三次重复的指标。80 道留出题当前仓库只保留登记与当时成绩。
 
@@ -46,6 +76,10 @@
 | [AFlow · `Optimizer._optimize_graph`](https://github.com/FoundationAgents/AFlow/blob/3f457218fc716093fe53f6df8a5d5e6379d66346/scripts/optimizer.py#L120-L199) | 从得分靠前的轮次选父版本，读取图、日志、历史经验和可用操作，提出修改、查重，再跑验证并记录经验。 | [`observations / propose`](../../eval/evolve/commitments.py) 从退役失败生成结构化建议。[必去景点搜索](../../eval/evolve/visit_search.py)只从失败发生前可观察的条件生成单步变动。用同一状态回放，拒绝损害原有成功的候选，优先通过更多、状态更准确、规则更少的版本。没有让模型重写任意 Python 工作流，也没有照用它的父版本抽样。 |
 | [AHE · `evaluate_changes`](https://github.com/china-qijizhifeng/agentic-harness-engineering/blob/182ea06e578df7b1d503eca537503c1e4c5a8a58/evolve.py#L2247-L2339) | 把每项改动预期修好的任务和可能受损的任务，同实际转好、转坏集合做交叉检查，单列未解释的退化。 | [`verified_actions`](../../scripts/live/session_report.py) 核对试次、策略版本、工具和模型回执。[会话评测](../../eval/v3/session_acceptance.py)的 `_compare / activity` 记录每题得失、硬条件退化与干预覆盖。[本轮核查](../../scripts/devtools/rsi_actions.py)再查新增的稳定旅程里，每次失败转成功是否都有执行证据。旧实验没有完整的逐改动预测清单，不能补称预先预测命中。 |
 | [Anthropic Commerce Agents · SDK 入口](https://github.com/anthropics/commerce-agents/blob/fd4d59224ab96b43c6dc6888207c67b3bd5a24cf/shopping-agent/runtime-agent-sdk/shopping_agent_sdk/agent.py#L56-L125) 与[工具桥接](https://github.com/anthropics/commerce-agents/blob/fd4d59224ab96b43c6dc6888207c67b3bd5a24cf/commerce-common/commerce_common/agent_sdk.py#L181-L273) | `make_options / run_turn` 配置会话，`build_sdk_tools / collect_turn` 接工具并收集输出。 | [运行时](../../backend/providers/claude_agent/runtime.py)沿用 Claude Agent SDK，[数据库工具](../../backend/providers/claude_agent/database_tools.py)接入[旅行执行器](../../backend/tools/travel.py)。授权、版本检查和草稿校验留在服务端。它是执行架构的参考，未提供 RSI 搜索算法。 |
+
+**沿 AFlow 追一轮。** [默认入口](https://github.com/FoundationAgents/AFlow/blob/3f457218fc716093fe53f6df8a5d5e6379d66346/run.py#L68-L78)最多 20 轮，默认每轮验证一遍。先评已有基线。[父代选择](https://github.com/FoundationAgents/AFlow/blob/3f457218fc716093fe53f6df8a5d5e6379d66346/scripts/optimizer_utils/data_utils.py#L40-L145)从均分靠前的四轮混合抽样，读取历史日志。[经验表](https://github.com/FoundationAgents/AFlow/blob/3f457218fc716093fe53f6df8a5d5e6379d66346/scripts/optimizer_utils/experience_utils.py#L12-L95)按同一父版本的修改文本去重，严格超过父版均分才算成功。[保存候选](https://github.com/FoundationAgents/AFlow/blob/3f457218fc716093fe53f6df8a5d5e6379d66346/scripts/optimizer_utils/graph_utils.py#L115-L125)和[记录成绩、更新经验](https://github.com/FoundationAgents/AFlow/blob/3f457218fc716093fe53f6df8a5d5e6379d66346/scripts/optimizer_utils/evaluation_utils.py#L30-L53)分开。旅行项目把试验空间限制在可审查的结构化动作，按动作组合去重。[本次搜索记录](../../eval/evolve/request_recovery.py)从上一候选出发，先增加日期和目的地上下文识别，修好反思区剩余 4 题中的 1 题，再补充明确年龄回复，修好剩余 3 题中的 2 题。两步各自保留父版、保护范围、实际得失和否决原因。搜索只用了反思区，验证区仍要单独证明增量。
+
+**沿 AHE 追两轮。** [改动提示](https://github.com/china-qijizhifeng/agentic-harness-engineering/blob/182ea06e578df7b1d503eca537503c1e4c5a8a58/agents/evolve_agent/evolve_prompt.md#L160-L222)要求比较同题成败轨迹，列出预期修复和风险。[这一轮存档](https://github.com/china-qijizhifeng/agentic-harness-engineering/blob/182ea06e578df7b1d503eca537503c1e4c5a8a58/evolve.py#L4507-L4530)后，[下一轮评估](https://github.com/china-qijizhifeng/agentic-harness-engineering/blob/182ea06e578df7b1d503eca537503c1e4c5a8a58/evolve.py#L4267-L4347)再做[逐题差分](https://github.com/china-qijizhifeng/agentic-harness-engineering/blob/182ea06e578df7b1d503eca537503c1e4c5a8a58/evolve.py#L838-L922)。1/3 变 2/3 是部分改善，2/3 变 3/3 才转为全过。[缺少变更清单时](https://github.com/china-qijizhifeng/agentic-harness-engineering/blob/182ea06e578df7b1d503eca537503c1e4c5a8a58/evolve.py#L4379-L4404)跳过归因。多个修改可能同时命中同一题。旅行项目对每步先登记父版失败题和应保护题，再对照实际变化，按完整旅程去重。只有三次均有可靠原判才谈稳定性。工具回执、补写模拟和实际成功分列。共同命中只提供排查线索。
 
 [早期 Skill 研究](design.md#45-参考了什么)里的 GEPA、ACE，以及后续的 ReHarness、TwinCheck 属于论文方法参考。局部修订、利用反例和同状态回放各有来源。不能把论文结果或这些项目都写成直接使用的代码库。
 

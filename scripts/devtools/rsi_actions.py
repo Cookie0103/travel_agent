@@ -1,8 +1,9 @@
 """把同版开关的逐次得失与可核实的执行动作配对。共现不能替代单独消融。"""
 
 import json
+import re
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from eval.v3.business_suite import file_hash
 from eval.v3.session_acceptance import ACTION_POLICY
@@ -83,18 +84,70 @@ def matched(rows: list[Row], record: Row, report: Row, versions: dict[str, str])
     )
 
 
-def update_turns(directory: Path, rows: list[Row]) -> dict[tuple[str, int], list[str]]:
-    """用实际对话模型回执排除后台进程。只在内存中配对 OFF 用户话轮和更新工具。"""
-    import re
+TOOLS = {"update_travel_request": "update", "stage_plan_change": "draft"}
+type TrialKey = tuple[str, int]
 
+
+class ObservedTurn(NamedTuple):
+    text: str
+    outcomes: tuple[str, ...]
+
+    @property
+    def invoked(self) -> bool:
+        return any(event.startswith("update_") for event in self.outcomes)
+
+
+def tool_outcomes(events: list[Row]) -> tuple[str, ...]:
+    """同一前台进程按调用序号核对开始与结束。返回正常不能证明实际写入。"""
+    started: dict[int, str] = {}
+    completed: dict[int, str] = {}
+    for e in events:
+        i, tool = e.get("call_index"), e["name"]
+        if type(i) is not int or i < 1:
+            raise ValueError("工具序号无效")
+        if e["ev"] == "tool_start" and i not in started:
+            if len(started) != len(completed):
+                raise ValueError("工具执行重叠，不能确定更新和暂存的先后")
+            started[i] = tool
+        elif e["ev"] == "tool_end" and started.get(i) == tool and i not in completed:
+            if "code" not in e or "timed_out" not in e or "error_class" not in e:
+                raise ValueError("工具回执缺少完成状态")
+            ok = e["code"] is None and e["timed_out"] is False and e["error_class"] is None
+            completed[i] = TOOLS[tool] + ("_ok" if ok else "_rejected")
+        else:
+            raise ValueError("重复或错配的工具回执")
+    if started.keys() != completed.keys():
+        raise ValueError("工具调用未完成")
+    return tuple(completed[i] for i in started)
+
+
+def _conversation(directory: Path, row: Row, runs: dict[str, list[Row]]) -> list[ObservedTurn]:
+    data = (directory / "off" / row["transcript_path"]).read_text(encoding="utf-8")
+    messages = re.findall(r"^用户：(.*?)\n助手：", data, re.M | re.S)
+    if len(messages) != len(row["turns"]) or data.count("## 第") != len(messages):
+        raise ValueError("对话记录不完整")
+    turns = [
+        ObservedTurn(text, tool_outcomes(events))
+        for text, events in zip(messages, runs.values(), strict=True)
+    ]
+    for tool, kind in TOOLS.items():
+        found = any(e.startswith(kind + "_") for t in turns for e in t.outcomes)
+        if found != (tool in row["tools"]["started"]):
+            raise ValueError("工具记录不完整")
+    return turns
+
+
+def observed_turns(
+    directory: Path, log: Path, rows: list[Row]
+) -> dict[TrialKey, list[ObservedTurn]]:
+    """只取有模型回执的关组前台话轮，保留没有更新的轮次作为对照。"""
     from scripts.live.session_report import model_receipts
 
     owners = model_receipts(directory, "off")
-    pending: dict[str, bool] = {}
+    pending: dict[str, list[Row]] = {}
     result = {}
     seen: set[str] = set()
     index = 0
-    log = directory.with_name(directory.name.removesuffix("-paired") + "-live.log")
     with log.open(encoding="utf-8") as stream:
         for line in stream:
             if line.startswith("TRACE "):
@@ -106,13 +159,15 @@ def update_turns(directory: Path, rows: list[Row]) -> dict[tuple[str, int], list
                     if run in seen:
                         raise ValueError("重复的对话进程")
                     seen.add(run)
-                    pending[run] = False
-                if e["ev"] == "tool_start" and e["name"] == "update_travel_request":
+                    pending[run] = []
+                if e["ev"] in {"tool_start", "tool_end"} and e["name"] in TOOLS:
                     if run not in pending:
-                        raise ValueError("更新工具没有对应进程")
-                    pending[run] = True
+                        raise ValueError("工具没有对应进程")
+                    pending[run].append(e)
             if not line.startswith("TRIAL "):
                 continue
+            if index >= len(rows):
+                raise ValueError("未登记的试次")
             r = rows[index]
             index += 1
             if line.split()[1:6] != [
@@ -124,19 +179,7 @@ def update_turns(directory: Path, rows: list[Row]) -> dict[tuple[str, int], list
             ] or any(owners[run] != r["trace_id"] for run in pending):
                 raise ValueError("试次与模型回执不一致")
             if r["arm"] == "off":
-                transcript = (directory / "off" / r["transcript_path"]).read_text(encoding="utf-8")
-                messages = re.findall(r"^用户：(.*?)\n助手：", transcript, re.M | re.S)
-                if (
-                    len(messages) != len(r["turns"])
-                    or transcript.count("## 第") != len(messages)
-                    or any(pending.values()) != ("update_travel_request" in r["tools"]["started"])
-                ):
-                    raise ValueError("对话或工具记录不完整")
-                result[r["case_id"], r["repeat"]] = [
-                    text
-                    for text, invoked in zip(messages, pending.values(), strict=True)
-                    if invoked
-                ]
+                result[r["case_id"], r["repeat"]] = _conversation(directory, r, pending)
             elif pending:
                 raise ValueError("对照组进程串组")
             pending.clear()
