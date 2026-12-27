@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2009" viewBox="0 0 1600 2009">
+<style>text{font-family:"Heiti SC","STHeiti","PingFang SC","Noto Sans CJK SC",sans-serif}</style>
+<rect width="1600" height="2009" fill="#F7F9FC"/>
+<text x="54" y="79.56" font-size="46" fill="#192735" font-weight="600">方案 A  固定清单 · Jev 单次快检</text>
+<text x="56" y="130.22" font-size="27" fill="#506373" font-weight="400">适合初始版本：先发现问题，不启动自动补查或语义修复</text>
+<text x="56" y="170.78" font-size="23" fill="#506373" font-weight="400">蓝色：代码与规则   紫色：模型与评测   红色：安全检查   绿色：交付</text>
+<rect x="56" y="220" width="920" height="180" rx="18" fill="#FFFFFF" stroke="#B5C3CE" stroke-width="2"/>
+<path d="M60,240V380" stroke="#516C80" stroke-width="5"/>
+<text x="82" y="269.8" font-size="30" fill="#192735" font-weight="600">01 主 Agent：生成候选行程</text>
+<text x="82" y="321.22" font-size="27" fill="#192735" font-weight="400">输入：用户原话、当前条件、已确认偏好。</text>
+<text x="82" y="366.22" font-size="27" fill="#192735" font-weight="400">调用旅行工具，形成草稿；规则修复后按实际内容同步待发回复。</text>
+<rect x="56" y="444" width="920" height="438" rx="18" fill="#EDF5FC" stroke="#9ABBD7" stroke-width="2"/>
+<path d="M60,464V862" stroke="#286491" stroke-width="5"/>
+<text x="82" y="493.8" font-size="30" fill="#192735" font-weight="600">02 Python：规则校验与局部修复</text>
+<text x="82" y="545.22" font-size="27" fill="#192735" font-weight="400">营业时间覆盖整段停留；日期与当天城市正确。</text>
+<text x="82" y="590.22" font-size="27" fill="#192735" font-weight="400">景点不重复；活动不重叠；首项符合出发时刻。</text>
+<text x="82" y="635.22" font-size="27" fill="#192735" font-weight="400">用餐留白：早饭约1小时、午晚饭各2小时；路线端点、交通方式、到达时</text>
+<text x="82" y="672.22" font-size="27" fill="#192735" font-weight="400">间匹配。</text>
+<text x="82" y="717.22" font-size="27" fill="#192735" font-weight="400">酒店报价有效期、入住条件和住宿段覆盖；核对预算。</text>
+<text x="82" y="762.22" font-size="27" fill="#192735" font-weight="400">证据归属与版本有效；缺来源、缺费用不能当作已满足。</text>
+<text x="82" y="807.22" font-size="27" fill="#192735" font-weight="400">局部修复：调时长、移时段、移日、最后删冲突项；重建受影响路线。</text>
+<text x="82" y="848.78" font-size="23" fill="#286491" font-weight="400">用餐和部分预算项仅提醒；硬冲突不能确认。报价有效不保证即时价格不变。</text>
+<polyline points="516.0,403 516.0,436" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,436 509.53509154241925,423.58207108109 522.4649084575808,423.58207108109" fill="#7C8D9D"/>
+<rect x="56" y="926" width="920" height="225" rx="18" fill="#F2F0FC" stroke="#B1A7DA" stroke-width="2"/>
+<path d="M60,946V1131" stroke="#65519A" stroke-width="5"/>
+<text x="82" y="975.8" font-size="30" fill="#192735" font-weight="600">03 Jev 类专用判别模型：单次快检</text>
+<text x="82" y="1027.22" font-size="27" fill="#192735" font-weight="400">输入：固定清单、用户原话、实际草稿、待发回复和对应证据。</text>
+<text x="82" y="1072.22" font-size="27" fill="#192735" font-weight="400">逐项输出：满足 / 不满足 / 证据不足；超时或坏输出另记“核查未完成”。</text>
+<text x="82" y="1117.22" font-size="27" fill="#192735" font-weight="400">Jev 只判别，不搜资料、不写行程；问题和证据 ID 由代码预先绑定。</text>
+<polyline points="516.0,885 516.0,918" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,918 509.53509154241925,905.58207108109 522.4649084575808,905.58207108109" fill="#7C8D9D"/>
+<rect x="1032" y="220" width="512" height="552" rx="18" fill="#F2F0FC" stroke="#B1A7DA" stroke-width="2"/>
+<path d="M1036,240V752" stroke="#65519A" stroke-width="5"/>
+<text x="1058" y="268.08" font-size="28" fill="#192735" font-weight="600">固定检查清单：谁定、查什么</text>
+<text x="1058" y="317.5" font-size="25" fill="#192735" font-weight="400">开发者维护模板，代码填入已确认条件；</text>
+<text x="1058" y="352.5" font-size="25" fill="#192735" font-weight="400">不调用清单生成模型。</text>
+<text x="1058" y="395.5" font-size="25" fill="#192735" font-weight="400">① 需求覆盖：必去、避开、保留内容是否</text>
+<text x="1058" y="430.5" font-size="25" fill="#192735" font-weight="400">落实。</text>
+<text x="1058" y="473.5" font-size="25" fill="#192735" font-weight="400">② 修改范围：只改指定时段，有没有误改</text>
+<text x="1058" y="508.5" font-size="25" fill="#192735" font-weight="400">酒店或其他天。</text>
+<text x="1058" y="551.5" font-size="25" fill="#192735" font-weight="400">③ 证据支持：室内、亲子、少走路等说法</text>
+<text x="1058" y="586.5" font-size="25" fill="#192735" font-weight="400">有没有事实。</text>
+<text x="1058" y="629.5" font-size="25" fill="#192735" font-weight="400">④ 回复一致：删项、未知、超预算与未完</text>
+<text x="1058" y="664.5" font-size="25" fill="#192735" font-weight="400">成是否如实说明。</text>
+<a href="https://aclanthology.org/2026.emnlp-main.566/"><text x="1058" y="705.78" font-size="23" fill="#65519A" font-weight="400">固定标准，并把输入证据绑定到检查项（</text></a>
+<a href="https://aclanthology.org/2026.emnlp-main.566/"><text x="1058" y="738.78" font-size="23" fill="#65519A" font-weight="400">RULERS，2026，EMNLP Main）。</text></a>
+<polyline points="1032,732 1004,732 1004,1001 982,1001" fill="none" stroke="#7C8D9D" stroke-width="3" stroke-dasharray="9 7"/>
+<polygon points="982,1001 994.41792891891,994.5350915424192 994.41792891891,1007.4649084575808" fill="#7C8D9D"/>
+<rect x="1032" y="926" width="512" height="437" rx="18" fill="#F2F0FC" stroke="#B1A7DA" stroke-width="2"/>
+<path d="M1036,946V1343" stroke="#65519A" stroke-width="5"/>
+<text x="1058" y="974.08" font-size="28" fill="#192735" font-weight="600">离线先验证 Judge 是否可靠</text>
+<text x="1058" y="1023.5" font-size="25" fill="#192735" font-weight="400">人工标注旅行样本，核对每条判决。</text>
+<text x="1058" y="1066.5" font-size="25" fill="#192735" font-weight="400">统计误放、误拒；比较逐条与小批量检查。</text>
+<a href="https://aclanthology.org/2026.emnlp-main.2192/"><text x="1058" y="1107.78" font-size="23" fill="#65519A" font-weight="400">用人工真值评价评判模型，而非让模型证明自</text></a>
+<a href="https://aclanthology.org/2026.emnlp-main.2192/"><text x="1058" y="1140.78" font-size="23" fill="#65519A" font-weight="400">己正确（RuVerBench，2026，</text></a>
+<a href="https://aclanthology.org/2026.emnlp-main.2192/"><text x="1058" y="1173.78" font-size="23" fill="#65519A" font-weight="400">EMNLP Main）。</text></a>
+<text x="1058" y="1216.5" font-size="25" fill="#192735" font-weight="400">项目另测：材料不足误判、中文/日文、</text>
+<text x="1058" y="1251.5" font-size="25" fill="#192735" font-weight="400">成本和 P50/P95。</text>
+<text x="1058" y="1294.5" font-size="25" fill="#192735" font-weight="400">这是离线选型与校准，不是每次用户请求</text>
+<text x="1058" y="1329.5" font-size="25" fill="#192735" font-weight="400">再跑一遍。</text>
+<rect x="56" y="1195" width="920" height="180" rx="18" fill="#EDF5FC" stroke="#9ABBD7" stroke-width="2"/>
+<path d="M60,1215V1355" stroke="#286491" stroke-width="5"/>
+<text x="82" y="1244.8" font-size="30" fill="#192735" font-weight="600">04 Python：合并判决与缺口</text>
+<text x="82" y="1296.22" font-size="27" fill="#192735" font-weight="400">不满足或缺证据：展示对应问题，不自动补查、不自动修改。</text>
+<text x="82" y="1341.22" font-size="27" fill="#192735" font-weight="400">用可信模板说明检查结果；避免再生成一份未经核对的总结。</text>
+<polyline points="516.0,1154 516.0,1187" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,1187 509.53509154241925,1174.58207108109 522.4649084575808,1174.58207108109" fill="#7C8D9D"/>
+<rect x="56" y="1419" width="920" height="266" rx="18" fill="#FFF0EF" stroke="#D8A39F" stroke-width="2"/>
+<path d="M60,1439V1665" stroke="#A44E48" stroke-width="5"/>
+<text x="82" y="1468.8" font-size="30" fill="#192735" font-weight="600">05 展示前隐私与安全检查（新增）</text>
+<text x="82" y="1520.22" font-size="27" fill="#192735" font-weight="400">代码隔离/脱敏 ＋ 专用安全检测器（待选型）。</text>
+<text x="82" y="1565.22" font-size="27" fill="#192735" font-weight="400">检查越权信息回显、隐私泄露、危险建议等；业务规则不能代替安全检查。</text>
+<text x="82" y="1610.22" font-size="27" fill="#192735" font-weight="400">通过才展示；不通过或未完成，只给可信兜底提示。</text>
+<text x="82" y="1651.78" font-size="23" fill="#A44E48" font-weight="400">覆盖回复、草稿卡及读取路径；不能先流出再检查。检测降低风险，不保证零漏检。</text>
+<polyline points="516.0,1378 516.0,1411" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,1411 509.53509154241925,1398.58207108109 522.4649084575808,1398.58207108109" fill="#7C8D9D"/>
+<rect x="56" y="1729" width="920" height="180" rx="18" fill="#ECF7F2" stroke="#96BFAE" stroke-width="2"/>
+<path d="M60,1749V1889" stroke="#36785F" stroke-width="5"/>
+<text x="82" y="1778.8" font-size="30" fill="#192735" font-weight="600">06 展示方案与缺口 → 用户确认</text>
+<text x="82" y="1830.22" font-size="27" fill="#192735" font-weight="400">确认时再次核对身份、版本、证据时效和硬规则；具备资格才正式保存。</text>
+<text x="82" y="1875.22" font-size="27" fill="#192735" font-weight="400">满足要求和如实披露是两件事；不能把“已告知没做到”计为“已做到”。</text>
+<polyline points="516.0,1688 516.0,1721" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,1721 509.53509154241925,1708.58207108109 522.4649084575808,1708.58207108109" fill="#7C8D9D"/>
+<rect x="1032" y="1407" width="512" height="408" rx="18" fill="#FFF7E8" stroke="#D8BC87" stroke-width="2"/>
+<path d="M1036,1427V1795" stroke="#976D20" stroke-width="5"/>
+<text x="1058" y="1455.08" font-size="28" fill="#192735" font-weight="600">A 的取舍</text>
+<text x="1058" y="1504.5" font-size="25" fill="#192735" font-weight="400">新增一次质量判别，链路最短。</text>
+<text x="1058" y="1547.5" font-size="25" fill="#192735" font-weight="400">固定模板可能遗漏特殊自由文本需求；不</text>
+<text x="1058" y="1582.5" font-size="25" fill="#192735" font-weight="400">是全面语义保证。</text>
+<text x="1058" y="1625.5" font-size="25" fill="#192735" font-weight="400">不自动修行程，用户可能还需发起修改。</text>
+<text x="1058" y="1668.5" font-size="25" fill="#192735" font-weight="400">安全检查不能省略；若调用安全模型，等</text>
+<text x="1058" y="1703.5" font-size="25" fill="#192735" font-weight="400">待与费用另计。</text>
+<text x="1058" y="1746.5" font-size="25" fill="#192735" font-weight="400">论文提供方法启发，不保证 Jev 在旅行任</text>
+<text x="1058" y="1781.5" font-size="25" fill="#192735" font-weight="400">务中的效果。</text>
+<text x="56" y="1973.78" font-size="23" fill="#506373" font-weight="400">设计提案 · 2026-11-17  |  论文方法的工程组合，非已上线功能；安全与质量均需实测</text>
+</svg>

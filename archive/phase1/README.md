@@ -12,7 +12,7 @@
 | [docs/evidence/](docs/evidence/README.md) | 242 份脱敏证据（JSON、截图、乐天原始响应样本） | 某个结论的原始数据 |
 | [docs/operations/](docs/operations/README.md) | 操作手册与命令原始过程 | 当时怎么部署、怎么跑评测 |
 | [docs/review/](docs/review/README.md) | 面试案例、审计报告、架构复盘、项目讲解稿 | 准备面试、回顾设计取舍 |
-| [docs/proposals/](docs/proposals/) | Product V2 方案、规划修复论文调研、v3 评测重设计与结果 | v3 评测为什么这么设计、30 题的结果 |
+| [docs/proposals/](docs/proposals/) | Product V2 方案、规划修复论文调研、v3 评测重设计与结果、[11 月语义核查方案](docs/proposals/2026-11-17-semantic-review-roadmap.md)及[审阅材料](docs/proposals/2026-11-17-claude-review-brief.md) | 回顾 v3 评测和第二阶段前的候选设计 |
 | [docs/tasks/](docs/tasks/) | M0–M4 里程碑规格 | 最初的验收标准 |
 | [docs/protocols/](docs/protocols/) | Agent SDK 与 DeepSeek 的协议实测 | SDK 行为、兼容性结论 |
 | [docs/archive/](docs/archive/README.md) | 2026-10-08 之前更早的归档（M0 日志、旧执行计划） | 最早期的历史 |

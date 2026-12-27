@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2792" viewBox="0 0 1600 2792">
+<style>text{font-family:"Heiti SC","STHeiti","PingFang SC","Noto Sans CJK SC",sans-serif}</style>
+<rect width="1600" height="2792" fill="#F7F9FC"/>
+<text x="54" y="79.56" font-size="46" fill="#192735" font-weight="600">方案 B  动态清单 · 输出前有限修复</text>
+<text x="56" y="130.22" font-size="27" fill="#506373" font-weight="400">质量检查由轻量模型完成；查资料和改行程仍由现有主 Agent 完成</text>
+<text x="56" y="170.78" font-size="23" fill="#506373" font-weight="400">蓝色：代码与规则   紫色：模型与评测   红色：安全检查   绿色：交付</text>
+<rect x="56" y="220" width="920" height="225" rx="18" fill="#F2F0FC" stroke="#B1A7DA" stroke-width="2"/>
+<path d="M60,240V425" stroke="#65519A" stroke-width="5"/>
+<text x="82" y="269.8" font-size="30" fill="#192735" font-weight="600">01 清单生成器：Gemini 3.5 Flash-Lite</text>
+<text x="82" y="321.22" font-size="27" fill="#192735" font-weight="400">只读用户原话、当前条件和确认偏好，不先看候选答案。</text>
+<text x="82" y="366.22" font-size="27" fill="#192735" font-weight="400">输出本次 Rubric：一条要求、适用范围、原话出处、需要的证据。</text>
+<text x="82" y="411.22" font-size="27" fill="#192735" font-weight="400">Python 补固定检查项并冻结清单；修复时不能改标准来刷通过。</text>
+<rect x="1032" y="220" width="512" height="525" rx="18" fill="#F2F0FC" stroke="#B1A7DA" stroke-width="2"/>
+<path d="M1036,240V725" stroke="#65519A" stroke-width="5"/>
+<text x="1058" y="268.08" font-size="28" fill="#192735" font-weight="600">本次清单长什么样</text>
+<text x="1058" y="317.5" font-size="25" fill="#192735" font-weight="400">例：第二天下午改室内，酒店别换，漫画</text>
+<text x="1058" y="352.5" font-size="25" fill="#192735" font-weight="400">博物馆必须保留。</text>
+<text x="1058" y="395.5" font-size="25" fill="#192735" font-weight="400">R1 酒店 ID 保持不变 → 代码。</text>
+<text x="1058" y="438.5" font-size="25" fill="#192735" font-weight="400">R2 博物馆仍在计划中 → 实体确定后代码</text>
+<text x="1058" y="473.5" font-size="25" fill="#192735" font-weight="400">判断。</text>
+<text x="1058" y="516.5" font-size="25" fill="#192735" font-weight="400">R3 下午活动有室内证据 → 语义核查。</text>
+<text x="1058" y="559.5" font-size="25" fill="#192735" font-weight="400">R4 未做到的部分被如实披露 → 语义核查。</text>
+<a href="https://aclanthology.org/2026.emnlp-main.566/"><text x="1058" y="600.78" font-size="23" fill="#65519A" font-weight="400">冻结检查标准与证据要求（RULERS，2026，</text></a>
+<a href="https://aclanthology.org/2026.emnlp-main.566/"><text x="1058" y="633.78" font-size="23" fill="#65519A" font-weight="400">EMNLP Main）。</text></a>
+<text x="1058" y="676.5" font-size="25" fill="#192735" font-weight="400">动态提取是本项目设计；另测漏项、捏造</text>
+<text x="1058" y="711.5" font-size="25" fill="#192735" font-weight="400">和否定理解。</text>
+<rect x="56" y="489" width="920" height="135" rx="18" fill="#FFFFFF" stroke="#B5C3CE" stroke-width="2"/>
+<path d="M60,509V604" stroke="#516C80" stroke-width="5"/>
+<text x="82" y="538.8" font-size="30" fill="#192735" font-weight="600">02 主 Agent：查资料并生成行程</text>
+<text x="82" y="590.22" font-size="27" fill="#192735" font-weight="400">依据本次有效要求调用旅行工具；生成候选行程。</text>
+<polyline points="516.0,448 516.0,481" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,481 509.53509154241925,468.58207108109 522.4649084575808,468.58207108109" fill="#7C8D9D"/>
+<rect x="56" y="668" width="920" height="438" rx="18" fill="#EDF5FC" stroke="#9ABBD7" stroke-width="2"/>
+<path d="M60,688V1086" stroke="#286491" stroke-width="5"/>
+<text x="82" y="717.8" font-size="30" fill="#192735" font-weight="600">03 Python：规则校验与局部修复</text>
+<text x="82" y="769.22" font-size="27" fill="#192735" font-weight="400">营业时间覆盖整段停留；日期与当天城市正确。</text>
+<text x="82" y="814.22" font-size="27" fill="#192735" font-weight="400">景点不重复；活动不重叠；首项符合出发时刻。</text>
+<text x="82" y="859.22" font-size="27" fill="#192735" font-weight="400">用餐留白：早饭约1小时、午晚饭各2小时；路线端点、交通方式、到达时</text>
+<text x="82" y="896.22" font-size="27" fill="#192735" font-weight="400">间匹配。</text>
+<text x="82" y="941.22" font-size="27" fill="#192735" font-weight="400">酒店报价有效期、入住条件和住宿段覆盖；核对预算。</text>
+<text x="82" y="986.22" font-size="27" fill="#192735" font-weight="400">证据归属与版本有效；缺来源、缺费用不能当作已满足。</text>
+<text x="82" y="1031.22" font-size="27" fill="#192735" font-weight="400">局部修复：调时长、移时段、移日、最后删冲突项；重建受影响路线。</text>
+<text x="82" y="1072.78" font-size="23" fill="#286491" font-weight="400">用餐和部分预算项仅提醒；硬冲突不能确认。报价有效不保证即时价格不变。</text>
+<polyline points="516.0,627 516.0,660" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,660 509.53509154241925,647.58207108109 522.4649084575808,647.58207108109" fill="#7C8D9D"/>
+<rect x="56" y="1150" width="920" height="262" rx="18" fill="#F2F0FC" stroke="#B1A7DA" stroke-width="2"/>
+<path d="M60,1170V1392" stroke="#65519A" stroke-width="5"/>
+<text x="82" y="1199.8" font-size="30" fill="#192735" font-weight="600">04 Judge：Gemini 3.5 Flash-Lite</text>
+<text x="82" y="1251.22" font-size="27" fill="#192735" font-weight="400">独立无工具调用：读取清单、实际草稿、同步后的待发回复和证据。</text>
+<text x="82" y="1296.22" font-size="27" fill="#192735" font-weight="400">逐项返回：满足 / 不满足 / 证据不足，以及问题对象与证据引用。</text>
+<text x="82" y="1341.22" font-size="27" fill="#192735" font-weight="400">代码核对引用存在；清单生成器与 Judge 是不同角色，不是新训练的专</text>
+<text x="82" y="1378.22" font-size="27" fill="#192735" font-weight="400">用模型。</text>
+<polyline points="516.0,1109 516.0,1142" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,1142 509.53509154241925,1129.58207108109 522.4649084575808,1129.58207108109" fill="#7C8D9D"/>
+<rect x="1032" y="789" width="512" height="439" rx="18" fill="#F2F0FC" stroke="#B1A7DA" stroke-width="2"/>
+<path d="M1036,809V1208" stroke="#65519A" stroke-width="5"/>
+<text x="1058" y="837.08" font-size="28" fill="#192735" font-weight="600">发现问题后怎样反馈</text>
+<text x="1058" y="886.5" font-size="25" fill="#192735" font-weight="400">定位：哪条要求、哪个项目出了问题？</text>
+<text x="1058" y="929.5" font-size="25" fill="#192735" font-weight="400">核实：拆成能查证的小问题，只补必要证</text>
+<text x="1058" y="964.5" font-size="25" fill="#192735" font-weight="400">据。</text>
+<text x="1058" y="1007.5" font-size="25" fill="#192735" font-weight="400">反馈：给主 Agent 具体修改目标，不只</text>
+<text x="1058" y="1042.5" font-size="25" fill="#192735" font-weight="400">给总分。</text>
+<a href="https://aclanthology.org/2026.findings-acl.1243/"><text x="1058" y="1083.78" font-size="23" fill="#65519A" font-weight="400">定位疑点、定向核实、具体反馈（</text></a>
+<a href="https://aclanthology.org/2026.findings-acl.1243/"><text x="1058" y="1116.78" font-size="23" fill="#65519A" font-weight="400">DeepVerifier，2026，ACL Findings）。</text></a>
+<text x="1058" y="1159.5" font-size="25" fill="#192735" font-weight="400">本项目由主 Agent 使用工具；Judge 自</text>
+<text x="1058" y="1194.5" font-size="25" fill="#192735" font-weight="400">己不联网。</text>
+<rect x="56" y="1456" width="920" height="180" rx="18" fill="#FFF7E8" stroke="#D8BC87" stroke-width="2"/>
+<path d="M60,1476V1616" stroke="#976D20" stroke-width="5"/>
+<text x="82" y="1505.8" font-size="30" fill="#192735" font-weight="600">05 Python：判断是否值得修复</text>
+<text x="82" y="1557.22" font-size="27" fill="#192735" font-weight="400">重要问题 ＋ 有权限修改 ＋ 有工具 ＋ 余量足够完成复查 → 修复。</text>
+<text x="82" y="1602.22" font-size="27" fill="#192735" font-weight="400">否则保留有效原稿与缺口；不为所有 unknown 开始查询。</text>
+<polyline points="516.0,1415 516.0,1448" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,1448 509.53509154241925,1435.58207108109 522.4649084575808,1435.58207108109" fill="#7C8D9D"/>
+<rect x="56" y="1694" width="438" height="209" rx="18" fill="#F2F0FC" stroke="#B1A7DA" stroke-width="2"/>
+<path d="M60,1714V1883" stroke="#65519A" stroke-width="5"/>
+<text x="82" y="1742.08" font-size="28" fill="#192735" font-weight="600">主 Agent 局部修复</text>
+<text x="82" y="1791.5" font-size="25" fill="#192735" font-weight="400">定向补证据或修改受影响项目。</text>
+<text x="82" y="1834.5" font-size="25" fill="#192735" font-weight="400">补查与修改合计最多一个语义修复</text>
+<text x="82" y="1869.5" font-size="25" fill="#192735" font-weight="400">周期。</text>
+<rect x="538" y="1694" width="438" height="209" rx="18" fill="#FFF7E8" stroke="#D8BC87" stroke-width="2"/>
+<path d="M542,1714V1883" stroke="#976D20" stroke-width="5"/>
+<text x="564" y="1742.08" font-size="28" fill="#192735" font-weight="600">保留有效原候选</text>
+<text x="564" y="1791.5" font-size="25" fill="#192735" font-weight="400">无可行修法、需用户取舍，或时间/</text>
+<text x="564" y="1826.5" font-size="25" fill="#192735" font-weight="400">费用不足。</text>
+<text x="564" y="1869.5" font-size="25" fill="#192735" font-weight="400">说明缺口，不强行修改。</text>
+<polyline points="516.0,1639 516.0,1669 275.0,1669 275.0,1687" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="275.0,1687 268.53509154241925,1674.58207108109 281.46490845758075,1674.58207108109" fill="#7C8D9D"/>
+<polyline points="516.0,1639 516.0,1669 757.0,1669 757.0,1687" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="757.0,1687 750.5350915424192,1674.58207108109 763.4649084575808,1674.58207108109" fill="#7C8D9D"/>
+<rect x="56" y="1947" width="438" height="209" rx="18" fill="#EDF5FC" stroke="#9ABBD7" stroke-width="2"/>
+<path d="M60,1967V2136" stroke="#286491" stroke-width="5"/>
+<text x="82" y="1995.08" font-size="28" fill="#192735" font-weight="600">修订后必须复查</text>
+<text x="82" y="2044.5" font-size="25" fill="#192735" font-weight="400">规则重验、同步回复、Judge 复查。</text>
+<text x="82" y="2087.5" font-size="25" fill="#192735" font-weight="400">完成才用新稿；未完成则回退仍有</text>
+<text x="82" y="2122.5" font-size="25" fill="#192735" font-weight="400">效的原稿。</text>
+<polyline points="275.0,1906 275.0,1939" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="275.0,1939 268.53509154241925,1926.58207108109 281.46490845758075,1926.58207108109" fill="#7C8D9D"/>
+<rect x="56" y="2202" width="920" height="266" rx="18" fill="#FFF0EF" stroke="#D8A39F" stroke-width="2"/>
+<path d="M60,2222V2448" stroke="#A44E48" stroke-width="5"/>
+<text x="82" y="2251.8" font-size="30" fill="#192735" font-weight="600">06 展示前隐私与安全检查（新增）</text>
+<text x="82" y="2303.22" font-size="27" fill="#192735" font-weight="400">代码隔离/脱敏 ＋ 专用安全检测器（待选型）。</text>
+<text x="82" y="2348.22" font-size="27" fill="#192735" font-weight="400">检查越权信息回显、隐私泄露、危险建议等；业务规则不能代替安全检查。</text>
+<text x="82" y="2393.22" font-size="27" fill="#192735" font-weight="400">通过才展示；不通过或未完成，只给可信兜底提示。</text>
+<text x="82" y="2434.78" font-size="23" fill="#A44E48" font-weight="400">覆盖回复、草稿卡及读取路径；不能先流出再检查。检测降低风险，不保证零漏检。</text>
+<polyline points="275.0,2159 275.0,2179 516.0,2179 516.0,2195" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,2195 509.53509154241925,2182.58207108109 522.4649084575808,2182.58207108109" fill="#7C8D9D"/>
+<polyline points="757.0,1906 757.0,2179 516.0,2179" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,2179 528.41792891891,2172.535091542419 528.41792891891,2185.464908457581" fill="#7C8D9D"/>
+<rect x="56" y="2512" width="920" height="180" rx="18" fill="#ECF7F2" stroke="#96BFAE" stroke-width="2"/>
+<path d="M60,2532V2672" stroke="#36785F" stroke-width="5"/>
+<text x="82" y="2561.8" font-size="30" fill="#192735" font-weight="600">07 展示方案与缺口 → 用户确认</text>
+<text x="82" y="2613.22" font-size="27" fill="#192735" font-weight="400">确认时重新核对身份、版本、证据有效性和硬规则。</text>
+<text x="82" y="2658.22" font-size="27" fill="#192735" font-weight="400">只保存用户确认的具体版本，不用 Judge 总分代替保存资格。</text>
+<polyline points="516.0,2471 516.0,2504" fill="none" stroke="#7C8D9D" stroke-width="3"/>
+<polygon points="516.0,2504 509.53509154241925,2491.58207108109 522.4649084575808,2491.58207108109" fill="#7C8D9D"/>
+<rect x="1032" y="1272" width="512" height="478" rx="18" fill="#FFF7E8" stroke="#D8BC87" stroke-width="2"/>
+<path d="M1036,1292V1730" stroke="#976D20" stroke-width="5"/>
+<text x="1058" y="1320.08" font-size="28" fill="#192735" font-weight="600">B 的边界与评测</text>
+<text x="1058" y="1369.5" font-size="25" fill="#192735" font-weight="400">最多修一次是工程取舍，不是论文证明的</text>
+<text x="1058" y="1404.5" font-size="25" fill="#192735" font-weight="400">最佳轮数。</text>
+<text x="1058" y="1447.5" font-size="25" fill="#192735" font-weight="400">先留足复查预算，再启动修复；到期不继</text>
+<text x="1058" y="1482.5" font-size="25" fill="#192735" font-weight="400">续循环。</text>
+<text x="1058" y="1525.5" font-size="25" fill="#192735" font-weight="400">分别测原稿与修订稿：解决了多少问题，</text>
+<text x="1058" y="1560.5" font-size="25" fill="#192735" font-weight="400">又改坏了多少原本正确的内容。</text>
+<text x="1058" y="1603.5" font-size="25" fill="#192735" font-weight="400">模型超时是核查失败，不是满足或事实缺</text>
+<text x="1058" y="1638.5" font-size="25" fill="#192735" font-weight="400">失。</text>
+<text x="1058" y="1681.5" font-size="25" fill="#192735" font-weight="400">完整候选和回复绑定同一版本；未经复查</text>
+<text x="1058" y="1716.5" font-size="25" fill="#192735" font-weight="400">的新稿不冒充最终结果。</text>
+<text x="56" y="2756.78" font-size="23" fill="#506373" font-weight="400">设计提案 · 2026-11-17  |  论文方法的工程组合，非已上线功能；安全与质量均需实测</text>
+</svg>
