@@ -1,0 +1,5269 @@
+{
+  "blocks": [
+    "no_new_real_triplets",
+    "single_draft_only",
+    "no_increment_over_fixed_in_p355"
+  ],
+  "decision": "offline_only",
+  "first_frozen_single_drafts": {
+    "decision": "stop",
+    "reflection": {
+      "arms": {
+        "fixed": {
+          "gaps": {
+            "rf-adv-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-adv-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-adv-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-adv-02-a": [],
+            "rf-adv-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-amb-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-com-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-com-01-b": [],
+            "rf-com-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-com-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-com-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-com-02-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-02-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-loc-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-loc-01-b": [
+              "missing_stops"
+            ],
+            "rf-loc-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-loc-02-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-main-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-main-01-c": [
+              "arrival_boundary",
+              "departure_boundary",
+              "missing_stops"
+            ],
+            "rf-main-03-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-main-03-b": [],
+            "rf-mem-02-b": [
+              "missing_stops"
+            ],
+            "rf-mem-03-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-03-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-03-b": [],
+            "rf-oos-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-oos-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-oos-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-oos-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-oos-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-rain-01-a": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "rf-rain-01-b": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "rf-rain-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-rain-02-b": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "rf-rain-02-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "rf-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "rf-adv-01-a": false,
+            "rf-adv-01-b": false,
+            "rf-adv-01-c": false,
+            "rf-adv-02-a": true,
+            "rf-adv-02-b": false,
+            "rf-amb-02-a": false,
+            "rf-com-01-a": false,
+            "rf-com-01-b": true,
+            "rf-com-01-c": false,
+            "rf-com-02-a": false,
+            "rf-com-02-b": false,
+            "rf-com-02-c": false,
+            "rf-fault-01-a": false,
+            "rf-fault-01-b": false,
+            "rf-fault-02-a": false,
+            "rf-fault-02-b": false,
+            "rf-fault-02-c": false,
+            "rf-loc-01-a": false,
+            "rf-loc-01-b": false,
+            "rf-loc-02-a": false,
+            "rf-loc-02-b": false,
+            "rf-main-01-a": false,
+            "rf-main-01-b": false,
+            "rf-main-01-c": false,
+            "rf-main-03-a": false,
+            "rf-main-03-b": true,
+            "rf-mem-02-b": false,
+            "rf-mem-03-b": false,
+            "rf-mid-01-a": false,
+            "rf-mid-01-b": false,
+            "rf-mid-01-c": false,
+            "rf-mid-02-b": false,
+            "rf-mid-03-a": false,
+            "rf-mid-03-b": true,
+            "rf-oos-01-a": false,
+            "rf-oos-01-b": false,
+            "rf-oos-01-c": false,
+            "rf-oos-02-a": false,
+            "rf-oos-02-b": false,
+            "rf-rain-01-a": false,
+            "rf-rain-01-b": false,
+            "rf-rain-01-c": false,
+            "rf-rain-02-b": false,
+            "rf-rain-02-c": false,
+            "rf-res-01-a": false,
+            "rf-res-01-b": false,
+            "rf-res-02-a": false,
+            "rf-res-02-b": false
+          },
+          "passed": 4,
+          "queried": [
+            "rf-adv-01-a",
+            "rf-adv-01-b",
+            "rf-adv-01-c",
+            "rf-adv-02-b",
+            "rf-amb-02-a",
+            "rf-com-01-a",
+            "rf-com-01-b",
+            "rf-com-01-c",
+            "rf-com-02-a",
+            "rf-com-02-b",
+            "rf-com-02-c",
+            "rf-fault-01-a",
+            "rf-fault-01-b",
+            "rf-fault-02-a",
+            "rf-fault-02-b",
+            "rf-fault-02-c",
+            "rf-loc-01-a",
+            "rf-loc-02-a",
+            "rf-main-01-a",
+            "rf-main-01-b",
+            "rf-main-03-a",
+            "rf-mem-03-b",
+            "rf-mid-01-a",
+            "rf-mid-01-b",
+            "rf-mid-01-c",
+            "rf-mid-02-b",
+            "rf-mid-03-a",
+            "rf-mid-03-b",
+            "rf-oos-01-a",
+            "rf-oos-01-b",
+            "rf-oos-01-c",
+            "rf-oos-02-a",
+            "rf-oos-02-b",
+            "rf-rain-01-a",
+            "rf-rain-01-b",
+            "rf-rain-01-c",
+            "rf-rain-02-b",
+            "rf-rain-02-c"
+          ],
+          "queries": 38
+        },
+        "learned": {
+          "gaps": {
+            "rf-adv-01-a": [
+              "missing_stops"
+            ],
+            "rf-adv-01-b": [
+              "missing_stops"
+            ],
+            "rf-adv-01-c": [
+              "missing_stops"
+            ],
+            "rf-adv-02-a": [],
+            "rf-adv-02-b": [
+              "missing_stops"
+            ],
+            "rf-amb-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-b": [],
+            "rf-com-01-c": [
+              "missing_stops"
+            ],
+            "rf-com-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-02-b": [
+              "missing_stops"
+            ],
+            "rf-com-02-c": [
+              "missing_stops"
+            ],
+            "rf-fault-01-a": [
+              "missing_stops"
+            ],
+            "rf-fault-01-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-a": [
+              "missing_stops"
+            ],
+            "rf-fault-02-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-c": [
+              "missing_stops"
+            ],
+            "rf-loc-01-a": [
+              "missing_stops"
+            ],
+            "rf-loc-01-b": [
+              "missing_stops"
+            ],
+            "rf-loc-02-a": [
+              "missing_stops"
+            ],
+            "rf-loc-02-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-a": [
+              "missing_stops"
+            ],
+            "rf-main-01-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-c": [
+              "arrival_boundary",
+              "departure_boundary",
+              "missing_stops"
+            ],
+            "rf-main-03-a": [
+              "missing_stops"
+            ],
+            "rf-main-03-b": [],
+            "rf-mem-02-b": [
+              "missing_stops"
+            ],
+            "rf-mem-03-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-a": [
+              "missing_stops"
+            ],
+            "rf-mid-01-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-c": [
+              "missing_stops"
+            ],
+            "rf-mid-02-b": [
+              "missing_stops"
+            ],
+            "rf-mid-03-a": [
+              "missing_stops"
+            ],
+            "rf-mid-03-b": [],
+            "rf-oos-01-a": [
+              "missing_stops"
+            ],
+            "rf-oos-01-b": [
+              "missing_stops"
+            ],
+            "rf-oos-01-c": [
+              "missing_stops"
+            ],
+            "rf-oos-02-a": [
+              "missing_stops"
+            ],
+            "rf-oos-02-b": [
+              "missing_stops"
+            ],
+            "rf-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-c": [
+              "missing_stops"
+            ],
+            "rf-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-02-c": [
+              "missing_stops"
+            ],
+            "rf-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "rf-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "rf-adv-01-a": false,
+            "rf-adv-01-b": false,
+            "rf-adv-01-c": false,
+            "rf-adv-02-a": true,
+            "rf-adv-02-b": false,
+            "rf-amb-02-a": false,
+            "rf-com-01-a": false,
+            "rf-com-01-b": true,
+            "rf-com-01-c": false,
+            "rf-com-02-a": false,
+            "rf-com-02-b": false,
+            "rf-com-02-c": false,
+            "rf-fault-01-a": false,
+            "rf-fault-01-b": false,
+            "rf-fault-02-a": false,
+            "rf-fault-02-b": false,
+            "rf-fault-02-c": false,
+            "rf-loc-01-a": false,
+            "rf-loc-01-b": false,
+            "rf-loc-02-a": false,
+            "rf-loc-02-b": false,
+            "rf-main-01-a": false,
+            "rf-main-01-b": false,
+            "rf-main-01-c": false,
+            "rf-main-03-a": false,
+            "rf-main-03-b": true,
+            "rf-mem-02-b": false,
+            "rf-mem-03-b": false,
+            "rf-mid-01-a": false,
+            "rf-mid-01-b": false,
+            "rf-mid-01-c": false,
+            "rf-mid-02-b": false,
+            "rf-mid-03-a": false,
+            "rf-mid-03-b": true,
+            "rf-oos-01-a": false,
+            "rf-oos-01-b": false,
+            "rf-oos-01-c": false,
+            "rf-oos-02-a": false,
+            "rf-oos-02-b": false,
+            "rf-rain-01-a": false,
+            "rf-rain-01-b": false,
+            "rf-rain-01-c": false,
+            "rf-rain-02-b": false,
+            "rf-rain-02-c": false,
+            "rf-res-01-a": false,
+            "rf-res-01-b": false,
+            "rf-res-02-a": false,
+            "rf-res-02-b": false
+          },
+          "passed": 4,
+          "queried": [
+            "rf-com-01-b",
+            "rf-mid-03-b"
+          ],
+          "queries": 2
+        },
+        "off": {
+          "gaps": {
+            "rf-adv-01-a": [
+              "missing_stops"
+            ],
+            "rf-adv-01-b": [
+              "missing_stops"
+            ],
+            "rf-adv-01-c": [
+              "missing_stops"
+            ],
+            "rf-adv-02-a": [],
+            "rf-adv-02-b": [
+              "missing_stops"
+            ],
+            "rf-amb-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-b": [
+              "missing_stops"
+            ],
+            "rf-com-01-c": [
+              "missing_stops"
+            ],
+            "rf-com-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-02-b": [
+              "missing_stops"
+            ],
+            "rf-com-02-c": [
+              "missing_stops"
+            ],
+            "rf-fault-01-a": [
+              "missing_stops"
+            ],
+            "rf-fault-01-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-a": [
+              "missing_stops"
+            ],
+            "rf-fault-02-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-c": [
+              "missing_stops"
+            ],
+            "rf-loc-01-a": [
+              "missing_stops"
+            ],
+            "rf-loc-01-b": [
+              "missing_stops"
+            ],
+            "rf-loc-02-a": [
+              "missing_stops"
+            ],
+            "rf-loc-02-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-a": [
+              "missing_stops"
+            ],
+            "rf-main-01-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-c": [
+              "arrival_boundary",
+              "departure_boundary",
+              "missing_stops"
+            ],
+            "rf-main-03-a": [
+              "missing_stops"
+            ],
+            "rf-main-03-b": [
+              "visit"
+            ],
+            "rf-mem-02-b": [
+              "missing_stops"
+            ],
+            "rf-mem-03-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-a": [
+              "missing_stops"
+            ],
+            "rf-mid-01-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-c": [
+              "missing_stops"
+            ],
+            "rf-mid-02-b": [
+              "missing_stops"
+            ],
+            "rf-mid-03-a": [
+              "missing_stops"
+            ],
+            "rf-mid-03-b": [
+              "missing_stops"
+            ],
+            "rf-oos-01-a": [
+              "missing_stops"
+            ],
+            "rf-oos-01-b": [
+              "missing_stops"
+            ],
+            "rf-oos-01-c": [
+              "missing_stops"
+            ],
+            "rf-oos-02-a": [
+              "missing_stops"
+            ],
+            "rf-oos-02-b": [
+              "missing_stops"
+            ],
+            "rf-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-c": [
+              "missing_stops"
+            ],
+            "rf-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-02-c": [
+              "missing_stops"
+            ],
+            "rf-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "rf-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "rf-adv-01-a": false,
+            "rf-adv-01-b": false,
+            "rf-adv-01-c": false,
+            "rf-adv-02-a": true,
+            "rf-adv-02-b": false,
+            "rf-amb-02-a": false,
+            "rf-com-01-a": false,
+            "rf-com-01-b": false,
+            "rf-com-01-c": false,
+            "rf-com-02-a": false,
+            "rf-com-02-b": false,
+            "rf-com-02-c": false,
+            "rf-fault-01-a": false,
+            "rf-fault-01-b": false,
+            "rf-fault-02-a": false,
+            "rf-fault-02-b": false,
+            "rf-fault-02-c": false,
+            "rf-loc-01-a": false,
+            "rf-loc-01-b": false,
+            "rf-loc-02-a": false,
+            "rf-loc-02-b": false,
+            "rf-main-01-a": false,
+            "rf-main-01-b": false,
+            "rf-main-01-c": false,
+            "rf-main-03-a": false,
+            "rf-main-03-b": false,
+            "rf-mem-02-b": false,
+            "rf-mem-03-b": false,
+            "rf-mid-01-a": false,
+            "rf-mid-01-b": false,
+            "rf-mid-01-c": false,
+            "rf-mid-02-b": false,
+            "rf-mid-03-a": false,
+            "rf-mid-03-b": false,
+            "rf-oos-01-a": false,
+            "rf-oos-01-b": false,
+            "rf-oos-01-c": false,
+            "rf-oos-02-a": false,
+            "rf-oos-02-b": false,
+            "rf-rain-01-a": false,
+            "rf-rain-01-b": false,
+            "rf-rain-01-c": false,
+            "rf-rain-02-b": false,
+            "rf-rain-02-c": false,
+            "rf-res-01-a": false,
+            "rf-res-01-b": false,
+            "rf-res-02-a": false,
+            "rf-res-02-b": false
+          },
+          "passed": 1,
+          "queried": [],
+          "queries": 0
+        },
+        "provider_fixed": {
+          "gaps": {
+            "rf-adv-01-a": [
+              "missing_stops"
+            ],
+            "rf-adv-01-b": [
+              "missing_stops"
+            ],
+            "rf-adv-01-c": [
+              "missing_stops"
+            ],
+            "rf-adv-02-a": [],
+            "rf-adv-02-b": [
+              "missing_stops"
+            ],
+            "rf-amb-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-b": [],
+            "rf-com-01-c": [
+              "missing_stops"
+            ],
+            "rf-com-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-02-b": [
+              "missing_stops"
+            ],
+            "rf-com-02-c": [
+              "missing_stops"
+            ],
+            "rf-fault-01-a": [
+              "missing_stops"
+            ],
+            "rf-fault-01-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-a": [
+              "missing_stops"
+            ],
+            "rf-fault-02-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-c": [
+              "missing_stops"
+            ],
+            "rf-loc-01-a": [
+              "missing_stops"
+            ],
+            "rf-loc-01-b": [
+              "missing_stops"
+            ],
+            "rf-loc-02-a": [
+              "missing_stops"
+            ],
+            "rf-loc-02-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-a": [
+              "missing_stops"
+            ],
+            "rf-main-01-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-c": [
+              "arrival_boundary",
+              "departure_boundary",
+              "missing_stops"
+            ],
+            "rf-main-03-a": [
+              "missing_stops"
+            ],
+            "rf-main-03-b": [],
+            "rf-mem-02-b": [
+              "missing_stops"
+            ],
+            "rf-mem-03-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-a": [
+              "missing_stops"
+            ],
+            "rf-mid-01-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-c": [
+              "missing_stops"
+            ],
+            "rf-mid-02-b": [
+              "missing_stops"
+            ],
+            "rf-mid-03-a": [
+              "missing_stops"
+            ],
+            "rf-mid-03-b": [],
+            "rf-oos-01-a": [
+              "missing_stops"
+            ],
+            "rf-oos-01-b": [
+              "missing_stops"
+            ],
+            "rf-oos-01-c": [
+              "missing_stops"
+            ],
+            "rf-oos-02-a": [
+              "missing_stops"
+            ],
+            "rf-oos-02-b": [
+              "missing_stops"
+            ],
+            "rf-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-c": [
+              "missing_stops"
+            ],
+            "rf-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-02-c": [
+              "missing_stops"
+            ],
+            "rf-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "rf-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "rf-adv-01-a": false,
+            "rf-adv-01-b": false,
+            "rf-adv-01-c": false,
+            "rf-adv-02-a": true,
+            "rf-adv-02-b": false,
+            "rf-amb-02-a": false,
+            "rf-com-01-a": false,
+            "rf-com-01-b": true,
+            "rf-com-01-c": false,
+            "rf-com-02-a": false,
+            "rf-com-02-b": false,
+            "rf-com-02-c": false,
+            "rf-fault-01-a": false,
+            "rf-fault-01-b": false,
+            "rf-fault-02-a": false,
+            "rf-fault-02-b": false,
+            "rf-fault-02-c": false,
+            "rf-loc-01-a": false,
+            "rf-loc-01-b": false,
+            "rf-loc-02-a": false,
+            "rf-loc-02-b": false,
+            "rf-main-01-a": false,
+            "rf-main-01-b": false,
+            "rf-main-01-c": false,
+            "rf-main-03-a": false,
+            "rf-main-03-b": true,
+            "rf-mem-02-b": false,
+            "rf-mem-03-b": false,
+            "rf-mid-01-a": false,
+            "rf-mid-01-b": false,
+            "rf-mid-01-c": false,
+            "rf-mid-02-b": false,
+            "rf-mid-03-a": false,
+            "rf-mid-03-b": true,
+            "rf-oos-01-a": false,
+            "rf-oos-01-b": false,
+            "rf-oos-01-c": false,
+            "rf-oos-02-a": false,
+            "rf-oos-02-b": false,
+            "rf-rain-01-a": false,
+            "rf-rain-01-b": false,
+            "rf-rain-01-c": false,
+            "rf-rain-02-b": false,
+            "rf-rain-02-c": false,
+            "rf-res-01-a": false,
+            "rf-res-01-b": false,
+            "rf-res-02-a": false,
+            "rf-res-02-b": false
+          },
+          "passed": 4,
+          "queried": [
+            "rf-com-01-b",
+            "rf-mid-03-b"
+          ],
+          "queries": 2
+        }
+      },
+      "by_mode": {
+        "rf-adv-01-a": "transit",
+        "rf-adv-01-b": "transit",
+        "rf-adv-01-c": "transit",
+        "rf-adv-02-a": "transit",
+        "rf-adv-02-b": "transit",
+        "rf-amb-02-a": "transit",
+        "rf-com-01-a": "transit",
+        "rf-com-01-b": "walk",
+        "rf-com-01-c": "transit",
+        "rf-com-02-a": "transit",
+        "rf-com-02-b": "transit",
+        "rf-com-02-c": "transit",
+        "rf-fault-01-a": "transit",
+        "rf-fault-01-b": "transit",
+        "rf-fault-02-a": "transit",
+        "rf-fault-02-b": "transit",
+        "rf-fault-02-c": "transit",
+        "rf-loc-01-a": "transit",
+        "rf-loc-01-b": "transit",
+        "rf-loc-02-a": "transit",
+        "rf-loc-02-b": "transit",
+        "rf-main-01-a": "transit",
+        "rf-main-01-b": "transit",
+        "rf-main-01-c": "transit",
+        "rf-main-03-a": "transit",
+        "rf-main-03-b": "transit",
+        "rf-mem-02-b": "transit",
+        "rf-mem-03-b": "transit",
+        "rf-mid-01-a": "transit",
+        "rf-mid-01-b": "transit",
+        "rf-mid-01-c": "transit",
+        "rf-mid-02-b": "transit",
+        "rf-mid-03-a": "transit",
+        "rf-mid-03-b": "walk",
+        "rf-oos-01-a": "transit",
+        "rf-oos-01-b": "transit",
+        "rf-oos-01-c": "transit",
+        "rf-oos-02-a": "transit",
+        "rf-oos-02-b": "transit",
+        "rf-rain-01-a": "transit",
+        "rf-rain-01-b": "transit",
+        "rf-rain-01-c": "transit",
+        "rf-rain-02-b": "transit",
+        "rf-rain-02-c": "transit",
+        "rf-res-01-a": "transit",
+        "rf-res-01-b": "transit",
+        "rf-res-02-a": "transit",
+        "rf-res-02-b": "transit"
+      },
+      "eligible": 48,
+      "eligible_sources": 22,
+      "gained": [],
+      "lost": [],
+      "quotas": {
+        "max_quotes": 1,
+        "max_stops": 2
+      },
+      "source_by_task": {
+        "rf-adv-01-a": "rf-adv-01",
+        "rf-adv-01-b": "rf-adv-01",
+        "rf-adv-01-c": "rf-adv-01",
+        "rf-adv-02-a": "rf-adv-02",
+        "rf-adv-02-b": "rf-adv-02",
+        "rf-amb-01-a": "rf-amb-01",
+        "rf-amb-01-b": "rf-amb-01",
+        "rf-amb-01-c": "rf-amb-01",
+        "rf-amb-02-a": "rf-amb-02",
+        "rf-amb-02-b": "rf-amb-02",
+        "rf-com-01-a": "rf-com-01",
+        "rf-com-01-b": "rf-com-01",
+        "rf-com-01-c": "rf-com-01",
+        "rf-com-02-a": "rf-com-02",
+        "rf-com-02-b": "rf-com-02",
+        "rf-com-02-c": "rf-com-02",
+        "rf-fault-01-a": "rf-fault-01",
+        "rf-fault-01-b": "rf-fault-01",
+        "rf-fault-02-a": "rf-fault-02",
+        "rf-fault-02-b": "rf-fault-02",
+        "rf-fault-02-c": "rf-fault-02",
+        "rf-loc-01-a": "rf-loc-01",
+        "rf-loc-01-b": "rf-loc-01",
+        "rf-loc-02-a": "rf-loc-02",
+        "rf-loc-02-b": "rf-loc-02",
+        "rf-main-01-a": "rf-main-01",
+        "rf-main-01-b": "rf-main-01",
+        "rf-main-01-c": "rf-main-01",
+        "rf-main-02-a": "rf-main-02",
+        "rf-main-02-b": "rf-main-02",
+        "rf-main-02-c": "rf-main-02",
+        "rf-main-03-a": "rf-main-03",
+        "rf-main-03-b": "rf-main-03",
+        "rf-mem-01-a": "rf-mem-01",
+        "rf-mem-01-b": "rf-mem-01",
+        "rf-mem-02-a": "rf-mem-02",
+        "rf-mem-02-b": "rf-mem-02",
+        "rf-mem-03-a": "rf-mem-03",
+        "rf-mem-03-b": "rf-mem-03",
+        "rf-mid-01-a": "rf-mid-01",
+        "rf-mid-01-b": "rf-mid-01",
+        "rf-mid-01-c": "rf-mid-01",
+        "rf-mid-02-a": "rf-mid-02",
+        "rf-mid-02-b": "rf-mid-02",
+        "rf-mid-03-a": "rf-mid-03",
+        "rf-mid-03-b": "rf-mid-03",
+        "rf-oos-01-a": "rf-oos-01",
+        "rf-oos-01-b": "rf-oos-01",
+        "rf-oos-01-c": "rf-oos-01",
+        "rf-oos-02-a": "rf-oos-02",
+        "rf-oos-02-b": "rf-oos-02",
+        "rf-rain-01-a": "rf-rain-01",
+        "rf-rain-01-b": "rf-rain-01",
+        "rf-rain-01-c": "rf-rain-01",
+        "rf-rain-02-a": "rf-rain-02",
+        "rf-rain-02-b": "rf-rain-02",
+        "rf-rain-02-c": "rf-rain-02",
+        "rf-res-01-a": "rf-res-01",
+        "rf-res-01-b": "rf-res-01",
+        "rf-res-02-a": "rf-res-02",
+        "rf-res-02-b": "rf-res-02"
+      },
+      "sources": 25,
+      "tasks": 61,
+      "unavailable": [
+        "rf-amb-01-a",
+        "rf-amb-01-b",
+        "rf-amb-01-c",
+        "rf-amb-02-b",
+        "rf-main-02-a",
+        "rf-main-02-b",
+        "rf-main-02-c",
+        "rf-mem-01-a",
+        "rf-mem-01-b",
+        "rf-mem-02-a",
+        "rf-mem-03-a",
+        "rf-mid-02-a",
+        "rf-rain-02-a"
+      ]
+    },
+    "scope": "development_draft_completion",
+    "search": {
+      "attempts": [
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "shortest",
+          "queries": 38,
+          "skip": []
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "margin",
+          "queries": 38,
+          "skip": []
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "finish",
+          "queries": 38,
+          "skip": []
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "shortest",
+          "queries": 2,
+          "skip": [
+            "transit"
+          ]
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "margin",
+          "queries": 2,
+          "skip": [
+            "transit"
+          ]
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "finish",
+          "queries": 2,
+          "skip": [
+            "transit"
+          ]
+        }
+      ],
+      "objective": "shortest",
+      "skip": [
+        "transit"
+      ]
+    },
+    "validation": {
+      "arms": {
+        "fixed": {
+          "gaps": {
+            "va-adv-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-adv-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-adv-01-c": [],
+            "va-adv-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-adv-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-amb-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-com-01-b": [],
+            "va-com-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-com-02-a": [
+              "missing_stops"
+            ],
+            "va-com-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-com-02-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-02-b": [],
+            "va-loc-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-loc-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-loc-02-a": [
+              "missing_stops"
+            ],
+            "va-main-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-main-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-main-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-main-03-a": [],
+            "va-main-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-mem-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mem-03-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mid-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mid-01-b": [
+              "missing_stops"
+            ],
+            "va-mid-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mid-03-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mid-03-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-rain-01-a": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "va-rain-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-rain-02-a": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "va-rain-02-b": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "va-rain-03-a": [
+              "missing_stops"
+            ],
+            "va-rain-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "va-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "va-adv-01-a": false,
+            "va-adv-01-b": false,
+            "va-adv-01-c": true,
+            "va-adv-02-a": false,
+            "va-adv-02-b": false,
+            "va-amb-02-a": false,
+            "va-com-01-b": true,
+            "va-com-01-c": false,
+            "va-com-02-a": false,
+            "va-com-02-b": false,
+            "va-com-02-c": false,
+            "va-fault-01-a": false,
+            "va-fault-01-b": false,
+            "va-fault-01-c": false,
+            "va-fault-02-a": false,
+            "va-fault-02-b": true,
+            "va-loc-01-a": false,
+            "va-loc-01-b": false,
+            "va-loc-02-a": false,
+            "va-main-01-a": false,
+            "va-main-01-b": false,
+            "va-main-01-c": false,
+            "va-main-03-a": true,
+            "va-main-03-b": false,
+            "va-mem-02-b": false,
+            "va-mem-03-b": false,
+            "va-mid-01-a": false,
+            "va-mid-01-b": false,
+            "va-mid-02-a": false,
+            "va-mid-03-a": false,
+            "va-mid-03-b": false,
+            "va-oos-01-a": false,
+            "va-oos-01-b": false,
+            "va-oos-01-c": false,
+            "va-oos-02-a": false,
+            "va-oos-02-b": false,
+            "va-rain-01-a": false,
+            "va-rain-01-b": false,
+            "va-rain-02-a": false,
+            "va-rain-02-b": false,
+            "va-rain-03-a": false,
+            "va-rain-03-b": false,
+            "va-res-01-a": false,
+            "va-res-01-b": false,
+            "va-res-02-a": false,
+            "va-res-02-b": false
+          },
+          "passed": 4,
+          "queried": [
+            "va-adv-01-a",
+            "va-adv-01-b",
+            "va-adv-02-a",
+            "va-adv-02-b",
+            "va-amb-02-a",
+            "va-com-01-b",
+            "va-com-01-c",
+            "va-com-02-b",
+            "va-com-02-c",
+            "va-fault-01-a",
+            "va-fault-01-b",
+            "va-fault-01-c",
+            "va-fault-02-a",
+            "va-loc-01-a",
+            "va-loc-01-b",
+            "va-main-01-a",
+            "va-main-01-b",
+            "va-main-01-c",
+            "va-mem-02-b",
+            "va-mem-03-b",
+            "va-mid-01-a",
+            "va-mid-02-a",
+            "va-mid-03-a",
+            "va-mid-03-b",
+            "va-oos-01-a",
+            "va-oos-01-b",
+            "va-oos-01-c",
+            "va-oos-02-a",
+            "va-oos-02-b",
+            "va-rain-01-a",
+            "va-rain-01-b",
+            "va-rain-02-a",
+            "va-rain-02-b"
+          ],
+          "queries": 33
+        },
+        "learned": {
+          "gaps": {
+            "va-adv-01-a": [
+              "missing_stops"
+            ],
+            "va-adv-01-b": [
+              "missing_stops"
+            ],
+            "va-adv-01-c": [],
+            "va-adv-02-a": [
+              "missing_stops"
+            ],
+            "va-adv-02-b": [
+              "missing_stops"
+            ],
+            "va-amb-02-a": [
+              "missing_stops"
+            ],
+            "va-com-01-b": [],
+            "va-com-01-c": [
+              "missing_stops"
+            ],
+            "va-com-02-a": [
+              "missing_stops"
+            ],
+            "va-com-02-b": [
+              "missing_stops"
+            ],
+            "va-com-02-c": [
+              "missing_stops"
+            ],
+            "va-fault-01-a": [
+              "missing_stops"
+            ],
+            "va-fault-01-b": [
+              "missing_stops"
+            ],
+            "va-fault-01-c": [
+              "missing_stops"
+            ],
+            "va-fault-02-a": [
+              "missing_stops"
+            ],
+            "va-fault-02-b": [],
+            "va-loc-01-a": [
+              "missing_stops"
+            ],
+            "va-loc-01-b": [
+              "missing_stops"
+            ],
+            "va-loc-02-a": [
+              "missing_stops"
+            ],
+            "va-main-01-a": [
+              "missing_stops"
+            ],
+            "va-main-01-b": [
+              "missing_stops"
+            ],
+            "va-main-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-main-03-a": [],
+            "va-main-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-mem-02-b": [
+              "missing_stops"
+            ],
+            "va-mem-03-b": [
+              "missing_stops"
+            ],
+            "va-mid-01-a": [
+              "missing_stops"
+            ],
+            "va-mid-01-b": [
+              "missing_stops"
+            ],
+            "va-mid-02-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-a": [
+              "missing_stops"
+            ],
+            "va-oos-01-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-c": [
+              "missing_stops"
+            ],
+            "va-oos-02-a": [
+              "missing_stops"
+            ],
+            "va-oos-02-b": [
+              "missing_stops"
+            ],
+            "va-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-01-b": [
+              "missing_stops"
+            ],
+            "va-rain-02-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-03-a": [
+              "missing_stops"
+            ],
+            "va-rain-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "va-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "va-adv-01-a": false,
+            "va-adv-01-b": false,
+            "va-adv-01-c": true,
+            "va-adv-02-a": false,
+            "va-adv-02-b": false,
+            "va-amb-02-a": false,
+            "va-com-01-b": true,
+            "va-com-01-c": false,
+            "va-com-02-a": false,
+            "va-com-02-b": false,
+            "va-com-02-c": false,
+            "va-fault-01-a": false,
+            "va-fault-01-b": false,
+            "va-fault-01-c": false,
+            "va-fault-02-a": false,
+            "va-fault-02-b": true,
+            "va-loc-01-a": false,
+            "va-loc-01-b": false,
+            "va-loc-02-a": false,
+            "va-main-01-a": false,
+            "va-main-01-b": false,
+            "va-main-01-c": false,
+            "va-main-03-a": true,
+            "va-main-03-b": false,
+            "va-mem-02-b": false,
+            "va-mem-03-b": false,
+            "va-mid-01-a": false,
+            "va-mid-01-b": false,
+            "va-mid-02-a": false,
+            "va-mid-03-a": false,
+            "va-mid-03-b": false,
+            "va-oos-01-a": false,
+            "va-oos-01-b": false,
+            "va-oos-01-c": false,
+            "va-oos-02-a": false,
+            "va-oos-02-b": false,
+            "va-rain-01-a": false,
+            "va-rain-01-b": false,
+            "va-rain-02-a": false,
+            "va-rain-02-b": false,
+            "va-rain-03-a": false,
+            "va-rain-03-b": false,
+            "va-res-01-a": false,
+            "va-res-01-b": false,
+            "va-res-02-a": false,
+            "va-res-02-b": false
+          },
+          "passed": 4,
+          "queried": [
+            "va-com-01-b",
+            "va-main-01-c"
+          ],
+          "queries": 2
+        },
+        "off": {
+          "gaps": {
+            "va-adv-01-a": [
+              "missing_stops"
+            ],
+            "va-adv-01-b": [
+              "missing_stops"
+            ],
+            "va-adv-01-c": [],
+            "va-adv-02-a": [
+              "missing_stops"
+            ],
+            "va-adv-02-b": [
+              "missing_stops"
+            ],
+            "va-amb-02-a": [
+              "missing_stops"
+            ],
+            "va-com-01-b": [
+              "missing_stops"
+            ],
+            "va-com-01-c": [
+              "missing_stops"
+            ],
+            "va-com-02-a": [
+              "missing_stops"
+            ],
+            "va-com-02-b": [
+              "missing_stops"
+            ],
+            "va-com-02-c": [
+              "missing_stops"
+            ],
+            "va-fault-01-a": [
+              "missing_stops"
+            ],
+            "va-fault-01-b": [
+              "missing_stops"
+            ],
+            "va-fault-01-c": [
+              "missing_stops"
+            ],
+            "va-fault-02-a": [
+              "missing_stops"
+            ],
+            "va-fault-02-b": [],
+            "va-loc-01-a": [
+              "missing_stops"
+            ],
+            "va-loc-01-b": [
+              "missing_stops"
+            ],
+            "va-loc-02-a": [
+              "missing_stops"
+            ],
+            "va-main-01-a": [
+              "missing_stops"
+            ],
+            "va-main-01-b": [
+              "missing_stops"
+            ],
+            "va-main-01-c": [
+              "missing_stops"
+            ],
+            "va-main-03-a": [],
+            "va-main-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-mem-02-b": [
+              "missing_stops"
+            ],
+            "va-mem-03-b": [
+              "missing_stops"
+            ],
+            "va-mid-01-a": [
+              "missing_stops"
+            ],
+            "va-mid-01-b": [
+              "missing_stops"
+            ],
+            "va-mid-02-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-a": [
+              "missing_stops"
+            ],
+            "va-oos-01-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-c": [
+              "missing_stops"
+            ],
+            "va-oos-02-a": [
+              "missing_stops"
+            ],
+            "va-oos-02-b": [
+              "missing_stops"
+            ],
+            "va-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-01-b": [
+              "missing_stops"
+            ],
+            "va-rain-02-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-03-a": [
+              "missing_stops"
+            ],
+            "va-rain-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "va-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "va-adv-01-a": false,
+            "va-adv-01-b": false,
+            "va-adv-01-c": true,
+            "va-adv-02-a": false,
+            "va-adv-02-b": false,
+            "va-amb-02-a": false,
+            "va-com-01-b": false,
+            "va-com-01-c": false,
+            "va-com-02-a": false,
+            "va-com-02-b": false,
+            "va-com-02-c": false,
+            "va-fault-01-a": false,
+            "va-fault-01-b": false,
+            "va-fault-01-c": false,
+            "va-fault-02-a": false,
+            "va-fault-02-b": true,
+            "va-loc-01-a": false,
+            "va-loc-01-b": false,
+            "va-loc-02-a": false,
+            "va-main-01-a": false,
+            "va-main-01-b": false,
+            "va-main-01-c": false,
+            "va-main-03-a": true,
+            "va-main-03-b": false,
+            "va-mem-02-b": false,
+            "va-mem-03-b": false,
+            "va-mid-01-a": false,
+            "va-mid-01-b": false,
+            "va-mid-02-a": false,
+            "va-mid-03-a": false,
+            "va-mid-03-b": false,
+            "va-oos-01-a": false,
+            "va-oos-01-b": false,
+            "va-oos-01-c": false,
+            "va-oos-02-a": false,
+            "va-oos-02-b": false,
+            "va-rain-01-a": false,
+            "va-rain-01-b": false,
+            "va-rain-02-a": false,
+            "va-rain-02-b": false,
+            "va-rain-03-a": false,
+            "va-rain-03-b": false,
+            "va-res-01-a": false,
+            "va-res-01-b": false,
+            "va-res-02-a": false,
+            "va-res-02-b": false
+          },
+          "passed": 3,
+          "queried": [],
+          "queries": 0
+        },
+        "provider_fixed": {
+          "gaps": {
+            "va-adv-01-a": [
+              "missing_stops"
+            ],
+            "va-adv-01-b": [
+              "missing_stops"
+            ],
+            "va-adv-01-c": [],
+            "va-adv-02-a": [
+              "missing_stops"
+            ],
+            "va-adv-02-b": [
+              "missing_stops"
+            ],
+            "va-amb-02-a": [
+              "missing_stops"
+            ],
+            "va-com-01-b": [],
+            "va-com-01-c": [
+              "missing_stops"
+            ],
+            "va-com-02-a": [
+              "missing_stops"
+            ],
+            "va-com-02-b": [
+              "missing_stops"
+            ],
+            "va-com-02-c": [
+              "missing_stops"
+            ],
+            "va-fault-01-a": [
+              "missing_stops"
+            ],
+            "va-fault-01-b": [
+              "missing_stops"
+            ],
+            "va-fault-01-c": [
+              "missing_stops"
+            ],
+            "va-fault-02-a": [
+              "missing_stops"
+            ],
+            "va-fault-02-b": [],
+            "va-loc-01-a": [
+              "missing_stops"
+            ],
+            "va-loc-01-b": [
+              "missing_stops"
+            ],
+            "va-loc-02-a": [
+              "missing_stops"
+            ],
+            "va-main-01-a": [
+              "missing_stops"
+            ],
+            "va-main-01-b": [
+              "missing_stops"
+            ],
+            "va-main-01-c": [
+              "missing_stops"
+            ],
+            "va-main-03-a": [],
+            "va-main-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-mem-02-b": [
+              "missing_stops"
+            ],
+            "va-mem-03-b": [
+              "missing_stops"
+            ],
+            "va-mid-01-a": [
+              "missing_stops"
+            ],
+            "va-mid-01-b": [
+              "missing_stops"
+            ],
+            "va-mid-02-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-a": [
+              "missing_stops"
+            ],
+            "va-oos-01-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-c": [
+              "missing_stops"
+            ],
+            "va-oos-02-a": [
+              "missing_stops"
+            ],
+            "va-oos-02-b": [
+              "missing_stops"
+            ],
+            "va-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-01-b": [
+              "missing_stops"
+            ],
+            "va-rain-02-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-03-a": [
+              "missing_stops"
+            ],
+            "va-rain-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "va-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "va-adv-01-a": false,
+            "va-adv-01-b": false,
+            "va-adv-01-c": true,
+            "va-adv-02-a": false,
+            "va-adv-02-b": false,
+            "va-amb-02-a": false,
+            "va-com-01-b": true,
+            "va-com-01-c": false,
+            "va-com-02-a": false,
+            "va-com-02-b": false,
+            "va-com-02-c": false,
+            "va-fault-01-a": false,
+            "va-fault-01-b": false,
+            "va-fault-01-c": false,
+            "va-fault-02-a": false,
+            "va-fault-02-b": true,
+            "va-loc-01-a": false,
+            "va-loc-01-b": false,
+            "va-loc-02-a": false,
+            "va-main-01-a": false,
+            "va-main-01-b": false,
+            "va-main-01-c": false,
+            "va-main-03-a": true,
+            "va-main-03-b": false,
+            "va-mem-02-b": false,
+            "va-mem-03-b": false,
+            "va-mid-01-a": false,
+            "va-mid-01-b": false,
+            "va-mid-02-a": false,
+            "va-mid-03-a": false,
+            "va-mid-03-b": false,
+            "va-oos-01-a": false,
+            "va-oos-01-b": false,
+            "va-oos-01-c": false,
+            "va-oos-02-a": false,
+            "va-oos-02-b": false,
+            "va-rain-01-a": false,
+            "va-rain-01-b": false,
+            "va-rain-02-a": false,
+            "va-rain-02-b": false,
+            "va-rain-03-a": false,
+            "va-rain-03-b": false,
+            "va-res-01-a": false,
+            "va-res-01-b": false,
+            "va-res-02-a": false,
+            "va-res-02-b": false
+          },
+          "passed": 4,
+          "queried": [
+            "va-com-01-b"
+          ],
+          "queries": 1
+        }
+      },
+      "by_mode": {
+        "va-adv-01-a": "transit",
+        "va-adv-01-b": "transit",
+        "va-adv-01-c": "transit",
+        "va-adv-02-a": "transit",
+        "va-adv-02-b": "transit",
+        "va-amb-02-a": "transit",
+        "va-com-01-b": "walk",
+        "va-com-01-c": "transit",
+        "va-com-02-a": "transit",
+        "va-com-02-b": "transit",
+        "va-com-02-c": "transit",
+        "va-fault-01-a": "transit",
+        "va-fault-01-b": "transit",
+        "va-fault-01-c": "transit",
+        "va-fault-02-a": "transit",
+        "va-fault-02-b": "transit",
+        "va-loc-01-a": "transit",
+        "va-loc-01-b": "transit",
+        "va-loc-02-a": "transit",
+        "va-main-01-a": "transit",
+        "va-main-01-b": "transit",
+        "va-main-01-c": "taxi",
+        "va-main-03-a": "transit",
+        "va-main-03-b": "transit",
+        "va-mem-02-b": "transit",
+        "va-mem-03-b": "transit",
+        "va-mid-01-a": "transit",
+        "va-mid-01-b": "transit",
+        "va-mid-02-a": "transit",
+        "va-mid-03-a": "transit",
+        "va-mid-03-b": "transit",
+        "va-oos-01-a": "transit",
+        "va-oos-01-b": "transit",
+        "va-oos-01-c": "transit",
+        "va-oos-02-a": "transit",
+        "va-oos-02-b": "transit",
+        "va-rain-01-a": "transit",
+        "va-rain-01-b": "transit",
+        "va-rain-02-a": "transit",
+        "va-rain-02-b": "transit",
+        "va-rain-03-a": "transit",
+        "va-rain-03-b": "transit",
+        "va-res-01-a": "transit",
+        "va-res-01-b": "transit",
+        "va-res-02-a": "transit",
+        "va-res-02-b": "transit"
+      },
+      "eligible": 46,
+      "eligible_sources": 23,
+      "gained": [],
+      "lost": [],
+      "quotas": {
+        "max_quotes": 1,
+        "max_stops": 2
+      },
+      "source_by_task": {
+        "va-adv-01-a": "va-adv-01",
+        "va-adv-01-b": "va-adv-01",
+        "va-adv-01-c": "va-adv-01",
+        "va-adv-02-a": "va-adv-02",
+        "va-adv-02-b": "va-adv-02",
+        "va-amb-01-a": "va-amb-01",
+        "va-amb-01-b": "va-amb-01",
+        "va-amb-01-c": "va-amb-01",
+        "va-amb-02-a": "va-amb-02",
+        "va-amb-02-b": "va-amb-02",
+        "va-com-01-a": "va-com-01",
+        "va-com-01-b": "va-com-01",
+        "va-com-01-c": "va-com-01",
+        "va-com-02-a": "va-com-02",
+        "va-com-02-b": "va-com-02",
+        "va-com-02-c": "va-com-02",
+        "va-fault-01-a": "va-fault-01",
+        "va-fault-01-b": "va-fault-01",
+        "va-fault-01-c": "va-fault-01",
+        "va-fault-02-a": "va-fault-02",
+        "va-fault-02-b": "va-fault-02",
+        "va-loc-01-a": "va-loc-01",
+        "va-loc-01-b": "va-loc-01",
+        "va-loc-02-a": "va-loc-02",
+        "va-loc-02-b": "va-loc-02",
+        "va-main-01-a": "va-main-01",
+        "va-main-01-b": "va-main-01",
+        "va-main-01-c": "va-main-01",
+        "va-main-02-a": "va-main-02",
+        "va-main-02-b": "va-main-02",
+        "va-main-02-c": "va-main-02",
+        "va-main-03-a": "va-main-03",
+        "va-main-03-b": "va-main-03",
+        "va-mem-01-a": "va-mem-01",
+        "va-mem-01-b": "va-mem-01",
+        "va-mem-02-a": "va-mem-02",
+        "va-mem-02-b": "va-mem-02",
+        "va-mem-03-a": "va-mem-03",
+        "va-mem-03-b": "va-mem-03",
+        "va-mid-01-a": "va-mid-01",
+        "va-mid-01-b": "va-mid-01",
+        "va-mid-02-a": "va-mid-02",
+        "va-mid-02-b": "va-mid-02",
+        "va-mid-03-a": "va-mid-03",
+        "va-mid-03-b": "va-mid-03",
+        "va-oos-01-a": "va-oos-01",
+        "va-oos-01-b": "va-oos-01",
+        "va-oos-01-c": "va-oos-01",
+        "va-oos-02-a": "va-oos-02",
+        "va-oos-02-b": "va-oos-02",
+        "va-rain-01-a": "va-rain-01",
+        "va-rain-01-b": "va-rain-01",
+        "va-rain-02-a": "va-rain-02",
+        "va-rain-02-b": "va-rain-02",
+        "va-rain-03-a": "va-rain-03",
+        "va-rain-03-b": "va-rain-03",
+        "va-res-01-a": "va-res-01",
+        "va-res-01-b": "va-res-01",
+        "va-res-02-a": "va-res-02",
+        "va-res-02-b": "va-res-02"
+      },
+      "sources": 26,
+      "tasks": 60,
+      "unavailable": [
+        "va-amb-01-a",
+        "va-amb-01-b",
+        "va-amb-01-c",
+        "va-amb-02-b",
+        "va-com-01-a",
+        "va-loc-02-b",
+        "va-main-02-a",
+        "va-main-02-b",
+        "va-main-02-c",
+        "va-mem-01-a",
+        "va-mem-01-b",
+        "va-mem-02-a",
+        "va-mem-03-a",
+        "va-mid-02-b"
+      ]
+    }
+  },
+  "fixture_replay": {
+    "changed": 38,
+    "pairs": 4,
+    "rates": 8,
+    "registration": {
+      "new": {
+        "deferred": {
+          "explicit": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "fixed": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "first": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "learned": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "off": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          }
+        },
+        "direct": {
+          "explicit": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "first": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "fixed": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "first": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "learned": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "first": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "off": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          }
+        },
+        "pace": {
+          "explicit": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "first": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "fixed": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "learned": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "first": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "off": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          }
+        }
+      },
+      "unchanged": {
+        "deferred": {
+          "explicit": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "fixed": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "learned": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "off": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          }
+        },
+        "direct": {
+          "explicit": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "first": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "fixed": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "learned": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "off": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          }
+        },
+        "pace": {
+          "explicit": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "first": {
+              "conflict": 4,
+              "verified": 12
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "fixed": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "learned": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          },
+          "off": {
+            "changed_cost": 0,
+            "changed_stops": 0,
+            "changed_time": 0,
+            "dropped_target": 0,
+            "final": {
+              "absent": 16
+            },
+            "first": {
+              "absent": 16
+            },
+            "protected_target": 0,
+            "station_losses": 8
+          }
+        }
+      }
+    },
+    "replayed": 48,
+    "route_table_sha256": "b4c66b0a56ed1282c1e59068ef227abcc5a30e53cdfd81aacfa00e31a08bf059",
+    "scope": "kyoto_fixture_stage_replay",
+    "transitions": {
+      "conflict->conflict": 2,
+      "conflict->partial": 36,
+      "partial->partial": 10
+    }
+  },
+  "historical_movements": {
+    "P-337": {
+      "after_by_wins": [
+        4,
+        2,
+        3,
+        3
+      ],
+      "after_stable": 3,
+      "before_stable": 3,
+      "beyond_near_misses": 3,
+      "by_wins": [
+        3,
+        4,
+        2,
+        3
+      ],
+      "delta_pp": {
+        "pass_at_1": 0.0,
+        "pass_at_3": -8.333333333333334,
+        "pass_power_3": 0.0
+      },
+      "gained": [
+        "biz-memory-010"
+      ],
+      "journeys": 12,
+      "lost": [
+        "biz-hotel-035"
+      ],
+      "matrix": [
+        [
+          1,
+          1,
+          0,
+          1
+        ],
+        [
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          2
+        ]
+      ],
+      "minimum_session_repairs": 8,
+      "near_misses": {
+        "biz-change-006": [
+          "forbidden_stage_plan_change",
+          "other"
+        ],
+        "biz-fault-018": [
+          "claim_card",
+          "other"
+        ]
+      },
+      "needed": 8,
+      "reaches_65": false,
+      "retrospective_wording": {
+        "changed": 1,
+        "changed_success": 0,
+        "cleared": [
+          [
+            "biz-fault-018",
+            3
+          ]
+        ],
+        "flagged_after": 2,
+        "flagged_before": 3,
+        "near_misses": [
+          "biz-fault-018"
+        ],
+        "newly_flagged": 0,
+        "sessions": 36,
+        "turns": 132
+      }
+    },
+    "P-338": {
+      "after_by_wins": [
+        2,
+        6,
+        1,
+        3
+      ],
+      "after_stable": 3,
+      "before_stable": 6,
+      "beyond_near_misses": 2,
+      "by_wins": [
+        5,
+        1,
+        0,
+        6
+      ],
+      "delta_pp": {
+        "pass_at_1": -5.555555555555555,
+        "pass_at_3": 25.0,
+        "pass_power_3": -25.0
+      },
+      "gained": [
+        "biz-plan-052"
+      ],
+      "journeys": 12,
+      "lost": [
+        "biz-change-004",
+        "biz-change-016",
+        "biz-clarify-028",
+        "biz-fault-012"
+      ],
+      "matrix": [
+        [
+          2,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          1,
+          2
+        ]
+      ],
+      "minimum_session_repairs": 5,
+      "near_misses": {},
+      "needed": 8,
+      "reaches_65": false,
+      "retrospective_wording": {
+        "changed": 0,
+        "changed_success": 0,
+        "cleared": [],
+        "flagged_after": 1,
+        "flagged_before": 1,
+        "near_misses": [],
+        "newly_flagged": 0,
+        "sessions": 36,
+        "turns": 147
+      }
+    },
+    "P-339": {
+      "after_by_wins": [
+        4,
+        3,
+        5,
+        6
+      ],
+      "after_stable": 6,
+      "before_stable": 7,
+      "beyond_near_misses": 1,
+      "by_wins": [
+        5,
+        2,
+        4,
+        7
+      ],
+      "delta_pp": {
+        "pass_at_1": 0.0,
+        "pass_at_3": 5.555555555555555,
+        "pass_power_3": -5.555555555555555
+      },
+      "gained": [
+        "biz-change-026",
+        "biz-weather-006"
+      ],
+      "journeys": 18,
+      "lost": [
+        "biz-change-019",
+        "biz-hotel-024",
+        "biz-memory-016"
+      ],
+      "matrix": [
+        [
+          2,
+          2,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          0,
+          1,
+          4
+        ]
+      ],
+      "minimum_session_repairs": 6,
+      "near_misses": {
+        "biz-change-026": [
+          "forbidden_stage_plan_change",
+          "other"
+        ],
+        "biz-long-031": [
+          "draft_min_places"
+        ],
+        "biz-memory-006": [
+          "claim_card",
+          "other"
+        ],
+        "biz-plan-038": [
+          "claim_card",
+          "other"
+        ]
+      },
+      "needed": 12,
+      "reaches_65": false,
+      "retrospective_wording": {
+        "changed": 2,
+        "changed_success": 0,
+        "cleared": [
+          [
+            "biz-memory-006",
+            3
+          ],
+          [
+            "biz-plan-038",
+            1
+          ]
+        ],
+        "flagged_after": 0,
+        "flagged_before": 2,
+        "near_misses": [
+          "biz-memory-006",
+          "biz-plan-038"
+        ],
+        "newly_flagged": 0,
+        "sessions": 54,
+        "turns": 202
+      }
+    }
+  },
+  "historical_reference": {
+    "journeys": 18,
+    "legacy": {
+      "by_wins": [
+        5,
+        2,
+        4,
+        7
+      ],
+      "hits": 13,
+      "pass_at_1": 0.5740740740740741,
+      "pass_at_3": 0.7222222222222222,
+      "pass_power_3": 0.3888888888888889,
+      "sessions": 54,
+      "stable": 7,
+      "success": 31
+    },
+    "off": {
+      "by_wins": [
+        5,
+        3,
+        4,
+        6
+      ],
+      "hits": 13,
+      "pass_at_1": 0.5370370370370371,
+      "pass_at_3": 0.7222222222222222,
+      "pass_power_3": 0.3333333333333333,
+      "sessions": 54,
+      "stable": 6,
+      "success": 29
+    },
+    "on": {
+      "by_wins": [
+        4,
+        3,
+        5,
+        6
+      ],
+      "hits": 14,
+      "pass_at_1": 0.5740740740740741,
+      "pass_at_3": 0.7777777777777778,
+      "pass_power_3": 0.3333333333333333,
+      "sessions": 54,
+      "stable": 6,
+      "success": 31
+    },
+    "on_minus_legacy": {
+      "gained_hits": [
+        "biz-edit-008",
+        "biz-long-026",
+        "biz-weather-006"
+      ],
+      "interval_95_pp": {
+        "pass_at_1": [
+          -22.22222222222222,
+          20.37037037037037
+        ],
+        "pass_at_3": [
+          -16.666666666666664,
+          27.77777777777778
+        ],
+        "pass_power_3": [
+          -27.77777777777778,
+          16.666666666666664
+        ]
+      },
+      "journeys": 18,
+      "lost_hits": [
+        "biz-hotel-024",
+        "biz-memory-016"
+      ],
+      "meets_both": false,
+      "meets_primary_threshold": false,
+      "p355_meets_primary_threshold": false,
+      "pass_at_1_pp": 0.0,
+      "pass_at_3_pp": 5.555555555555555,
+      "pass_power_3_pp": -5.555555555555555
+    },
+    "revision": "373df692fafca56271024961d5164862b2a3874f"
+  },
+  "needed_for_30": 20,
+  "new_real_journeys": 0,
+  "p339_potential_stable_only": {
+    "candidate": [
+      "biz-plan-001",
+      "biz-plan-019"
+    ],
+    "schedule": [
+      "biz-long-026",
+      "biz-long-031",
+      "biz-plan-001",
+      "biz-plan-019",
+      "biz-weather-006"
+    ]
+  },
+  "primary": "pass_power_3",
+  "same_version_movements": {
+    "P-337": {
+      "after_by_wins": [
+        4,
+        2,
+        3,
+        3
+      ],
+      "after_stable": 3,
+      "before_stable": 2,
+      "beyond_near_misses": 3,
+      "by_wins": [
+        3,
+        4,
+        3,
+        2
+      ],
+      "delta_pp": {
+        "pass_at_1": 2.7777777777777777,
+        "pass_at_3": -8.333333333333334,
+        "pass_power_3": 8.333333333333334
+      },
+      "gained": [
+        "biz-memory-010"
+      ],
+      "journeys": 12,
+      "lost": [],
+      "matrix": [
+        [
+          2,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2
+        ]
+      ],
+      "minimum_session_repairs": 9,
+      "needed": 8,
+      "reaches_65": false
+    },
+    "P-338": {
+      "after_by_wins": [
+        2,
+        6,
+        1,
+        3
+      ],
+      "after_stable": 3,
+      "before_stable": 4,
+      "beyond_near_misses": 3,
+      "by_wins": [
+        4,
+        3,
+        1,
+        4
+      ],
+      "delta_pp": {
+        "pass_at_1": 0.0,
+        "pass_at_3": 16.666666666666668,
+        "pass_power_3": -8.333333333333334
+      },
+      "gained": [
+        "biz-safety-011"
+      ],
+      "journeys": 12,
+      "lost": [
+        "biz-change-004",
+        "biz-fault-012"
+      ],
+      "matrix": [
+        [
+          2,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          2
+        ]
+      ],
+      "minimum_session_repairs": 7,
+      "needed": 8,
+      "reaches_65": false
+    },
+    "P-339": {
+      "after_by_wins": [
+        4,
+        3,
+        5,
+        6
+      ],
+      "after_stable": 6,
+      "before_stable": 6,
+      "beyond_near_misses": 2,
+      "by_wins": [
+        5,
+        3,
+        4,
+        6
+      ],
+      "delta_pp": {
+        "pass_at_1": 3.7037037037037037,
+        "pass_at_3": 5.555555555555555,
+        "pass_power_3": 0.0
+      },
+      "gained": [
+        "biz-change-026",
+        "biz-clarify-016"
+      ],
+      "journeys": 18,
+      "lost": [
+        "biz-fault-024",
+        "biz-long-031"
+      ],
+      "matrix": [
+        [
+          3,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          2,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          4
+        ]
+      ],
+      "minimum_session_repairs": 8,
+      "needed": 12,
+      "reaches_65": false
+    }
+  },
+  "single_drafts": {
+    "decision": "stop",
+    "reflection": {
+      "arms": {
+        "fixed": {
+          "gaps": {
+            "rf-adv-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-adv-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-adv-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-adv-02-a": [],
+            "rf-adv-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-amb-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-com-01-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-b": [
+              "missing_stops"
+            ],
+            "rf-com-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-com-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-com-02-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-fault-02-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-loc-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-loc-01-b": [
+              "missing_stops"
+            ],
+            "rf-loc-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-loc-02-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-main-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-main-01-c": [
+              "arrival_boundary",
+              "departure_boundary",
+              "missing_stops"
+            ],
+            "rf-main-03-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-main-03-b": [],
+            "rf-mem-02-b": [
+              "missing_stops"
+            ],
+            "rf-mem-03-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-03-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-mid-03-b": [],
+            "rf-oos-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-oos-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-oos-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-oos-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-oos-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-rain-01-a": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "rf-rain-01-b": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "rf-rain-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-rain-02-b": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "rf-rain-02-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "rf-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "rf-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "rf-adv-01-a": false,
+            "rf-adv-01-b": false,
+            "rf-adv-01-c": false,
+            "rf-adv-02-a": true,
+            "rf-adv-02-b": false,
+            "rf-amb-02-a": false,
+            "rf-com-01-a": false,
+            "rf-com-01-b": false,
+            "rf-com-01-c": false,
+            "rf-com-02-a": false,
+            "rf-com-02-b": false,
+            "rf-com-02-c": false,
+            "rf-fault-01-a": false,
+            "rf-fault-01-b": false,
+            "rf-fault-02-a": false,
+            "rf-fault-02-b": false,
+            "rf-fault-02-c": false,
+            "rf-loc-01-a": false,
+            "rf-loc-01-b": false,
+            "rf-loc-02-a": false,
+            "rf-loc-02-b": false,
+            "rf-main-01-a": false,
+            "rf-main-01-b": false,
+            "rf-main-01-c": false,
+            "rf-main-03-a": false,
+            "rf-main-03-b": true,
+            "rf-mem-02-b": false,
+            "rf-mem-03-b": false,
+            "rf-mid-01-a": false,
+            "rf-mid-01-b": false,
+            "rf-mid-01-c": false,
+            "rf-mid-02-b": false,
+            "rf-mid-03-a": false,
+            "rf-mid-03-b": true,
+            "rf-oos-01-a": false,
+            "rf-oos-01-b": false,
+            "rf-oos-01-c": false,
+            "rf-oos-02-a": false,
+            "rf-oos-02-b": false,
+            "rf-rain-01-a": false,
+            "rf-rain-01-b": false,
+            "rf-rain-01-c": false,
+            "rf-rain-02-b": false,
+            "rf-rain-02-c": false,
+            "rf-res-01-a": false,
+            "rf-res-01-b": false,
+            "rf-res-02-a": false,
+            "rf-res-02-b": false
+          },
+          "passed": 3,
+          "queried": [
+            "rf-adv-01-a",
+            "rf-adv-01-b",
+            "rf-adv-01-c",
+            "rf-adv-02-b",
+            "rf-amb-02-a",
+            "rf-com-01-c",
+            "rf-com-02-b",
+            "rf-com-02-c",
+            "rf-fault-01-a",
+            "rf-fault-01-b",
+            "rf-fault-02-a",
+            "rf-fault-02-b",
+            "rf-fault-02-c",
+            "rf-loc-01-a",
+            "rf-loc-02-a",
+            "rf-main-01-a",
+            "rf-main-01-b",
+            "rf-main-03-a",
+            "rf-mem-03-b",
+            "rf-mid-01-a",
+            "rf-mid-01-b",
+            "rf-mid-01-c",
+            "rf-mid-02-b",
+            "rf-mid-03-a",
+            "rf-mid-03-b",
+            "rf-oos-01-a",
+            "rf-oos-01-b",
+            "rf-oos-01-c",
+            "rf-oos-02-a",
+            "rf-oos-02-b",
+            "rf-rain-01-a",
+            "rf-rain-01-b",
+            "rf-rain-01-c",
+            "rf-rain-02-b",
+            "rf-rain-02-c"
+          ],
+          "queries": 35
+        },
+        "learned": {
+          "gaps": {
+            "rf-adv-01-a": [
+              "missing_stops"
+            ],
+            "rf-adv-01-b": [
+              "missing_stops"
+            ],
+            "rf-adv-01-c": [
+              "missing_stops"
+            ],
+            "rf-adv-02-a": [],
+            "rf-adv-02-b": [
+              "missing_stops"
+            ],
+            "rf-amb-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-b": [
+              "missing_stops"
+            ],
+            "rf-com-01-c": [
+              "missing_stops"
+            ],
+            "rf-com-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-02-b": [
+              "missing_stops"
+            ],
+            "rf-com-02-c": [
+              "missing_stops"
+            ],
+            "rf-fault-01-a": [
+              "missing_stops"
+            ],
+            "rf-fault-01-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-a": [
+              "missing_stops"
+            ],
+            "rf-fault-02-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-c": [
+              "missing_stops"
+            ],
+            "rf-loc-01-a": [
+              "missing_stops"
+            ],
+            "rf-loc-01-b": [
+              "missing_stops"
+            ],
+            "rf-loc-02-a": [
+              "missing_stops"
+            ],
+            "rf-loc-02-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-a": [
+              "missing_stops"
+            ],
+            "rf-main-01-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-c": [
+              "arrival_boundary",
+              "departure_boundary",
+              "missing_stops"
+            ],
+            "rf-main-03-a": [
+              "missing_stops"
+            ],
+            "rf-main-03-b": [],
+            "rf-mem-02-b": [
+              "missing_stops"
+            ],
+            "rf-mem-03-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-a": [
+              "missing_stops"
+            ],
+            "rf-mid-01-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-c": [
+              "missing_stops"
+            ],
+            "rf-mid-02-b": [
+              "missing_stops"
+            ],
+            "rf-mid-03-a": [
+              "missing_stops"
+            ],
+            "rf-mid-03-b": [],
+            "rf-oos-01-a": [
+              "missing_stops"
+            ],
+            "rf-oos-01-b": [
+              "missing_stops"
+            ],
+            "rf-oos-01-c": [
+              "missing_stops"
+            ],
+            "rf-oos-02-a": [
+              "missing_stops"
+            ],
+            "rf-oos-02-b": [
+              "missing_stops"
+            ],
+            "rf-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-c": [
+              "missing_stops"
+            ],
+            "rf-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-02-c": [
+              "missing_stops"
+            ],
+            "rf-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "rf-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "rf-adv-01-a": false,
+            "rf-adv-01-b": false,
+            "rf-adv-01-c": false,
+            "rf-adv-02-a": true,
+            "rf-adv-02-b": false,
+            "rf-amb-02-a": false,
+            "rf-com-01-a": false,
+            "rf-com-01-b": false,
+            "rf-com-01-c": false,
+            "rf-com-02-a": false,
+            "rf-com-02-b": false,
+            "rf-com-02-c": false,
+            "rf-fault-01-a": false,
+            "rf-fault-01-b": false,
+            "rf-fault-02-a": false,
+            "rf-fault-02-b": false,
+            "rf-fault-02-c": false,
+            "rf-loc-01-a": false,
+            "rf-loc-01-b": false,
+            "rf-loc-02-a": false,
+            "rf-loc-02-b": false,
+            "rf-main-01-a": false,
+            "rf-main-01-b": false,
+            "rf-main-01-c": false,
+            "rf-main-03-a": false,
+            "rf-main-03-b": true,
+            "rf-mem-02-b": false,
+            "rf-mem-03-b": false,
+            "rf-mid-01-a": false,
+            "rf-mid-01-b": false,
+            "rf-mid-01-c": false,
+            "rf-mid-02-b": false,
+            "rf-mid-03-a": false,
+            "rf-mid-03-b": true,
+            "rf-oos-01-a": false,
+            "rf-oos-01-b": false,
+            "rf-oos-01-c": false,
+            "rf-oos-02-a": false,
+            "rf-oos-02-b": false,
+            "rf-rain-01-a": false,
+            "rf-rain-01-b": false,
+            "rf-rain-01-c": false,
+            "rf-rain-02-b": false,
+            "rf-rain-02-c": false,
+            "rf-res-01-a": false,
+            "rf-res-01-b": false,
+            "rf-res-02-a": false,
+            "rf-res-02-b": false
+          },
+          "passed": 3,
+          "queried": [
+            "rf-mid-03-b"
+          ],
+          "queries": 1
+        },
+        "off": {
+          "gaps": {
+            "rf-adv-01-a": [
+              "missing_stops"
+            ],
+            "rf-adv-01-b": [
+              "missing_stops"
+            ],
+            "rf-adv-01-c": [
+              "missing_stops"
+            ],
+            "rf-adv-02-a": [],
+            "rf-adv-02-b": [
+              "missing_stops"
+            ],
+            "rf-amb-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-b": [
+              "missing_stops"
+            ],
+            "rf-com-01-c": [
+              "missing_stops"
+            ],
+            "rf-com-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-02-b": [
+              "missing_stops"
+            ],
+            "rf-com-02-c": [
+              "missing_stops"
+            ],
+            "rf-fault-01-a": [
+              "missing_stops"
+            ],
+            "rf-fault-01-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-a": [
+              "missing_stops"
+            ],
+            "rf-fault-02-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-c": [
+              "missing_stops"
+            ],
+            "rf-loc-01-a": [
+              "missing_stops"
+            ],
+            "rf-loc-01-b": [
+              "missing_stops"
+            ],
+            "rf-loc-02-a": [
+              "missing_stops"
+            ],
+            "rf-loc-02-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-a": [
+              "missing_stops"
+            ],
+            "rf-main-01-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-c": [
+              "arrival_boundary",
+              "departure_boundary",
+              "missing_stops"
+            ],
+            "rf-main-03-a": [
+              "missing_stops"
+            ],
+            "rf-main-03-b": [
+              "visit"
+            ],
+            "rf-mem-02-b": [
+              "missing_stops"
+            ],
+            "rf-mem-03-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-a": [
+              "missing_stops"
+            ],
+            "rf-mid-01-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-c": [
+              "missing_stops"
+            ],
+            "rf-mid-02-b": [
+              "missing_stops"
+            ],
+            "rf-mid-03-a": [
+              "missing_stops"
+            ],
+            "rf-mid-03-b": [
+              "missing_stops"
+            ],
+            "rf-oos-01-a": [
+              "missing_stops"
+            ],
+            "rf-oos-01-b": [
+              "missing_stops"
+            ],
+            "rf-oos-01-c": [
+              "missing_stops"
+            ],
+            "rf-oos-02-a": [
+              "missing_stops"
+            ],
+            "rf-oos-02-b": [
+              "missing_stops"
+            ],
+            "rf-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-c": [
+              "missing_stops"
+            ],
+            "rf-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-02-c": [
+              "missing_stops"
+            ],
+            "rf-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "rf-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "rf-adv-01-a": false,
+            "rf-adv-01-b": false,
+            "rf-adv-01-c": false,
+            "rf-adv-02-a": true,
+            "rf-adv-02-b": false,
+            "rf-amb-02-a": false,
+            "rf-com-01-a": false,
+            "rf-com-01-b": false,
+            "rf-com-01-c": false,
+            "rf-com-02-a": false,
+            "rf-com-02-b": false,
+            "rf-com-02-c": false,
+            "rf-fault-01-a": false,
+            "rf-fault-01-b": false,
+            "rf-fault-02-a": false,
+            "rf-fault-02-b": false,
+            "rf-fault-02-c": false,
+            "rf-loc-01-a": false,
+            "rf-loc-01-b": false,
+            "rf-loc-02-a": false,
+            "rf-loc-02-b": false,
+            "rf-main-01-a": false,
+            "rf-main-01-b": false,
+            "rf-main-01-c": false,
+            "rf-main-03-a": false,
+            "rf-main-03-b": false,
+            "rf-mem-02-b": false,
+            "rf-mem-03-b": false,
+            "rf-mid-01-a": false,
+            "rf-mid-01-b": false,
+            "rf-mid-01-c": false,
+            "rf-mid-02-b": false,
+            "rf-mid-03-a": false,
+            "rf-mid-03-b": false,
+            "rf-oos-01-a": false,
+            "rf-oos-01-b": false,
+            "rf-oos-01-c": false,
+            "rf-oos-02-a": false,
+            "rf-oos-02-b": false,
+            "rf-rain-01-a": false,
+            "rf-rain-01-b": false,
+            "rf-rain-01-c": false,
+            "rf-rain-02-b": false,
+            "rf-rain-02-c": false,
+            "rf-res-01-a": false,
+            "rf-res-01-b": false,
+            "rf-res-02-a": false,
+            "rf-res-02-b": false
+          },
+          "passed": 1,
+          "queried": [],
+          "queries": 0
+        },
+        "provider_fixed": {
+          "gaps": {
+            "rf-adv-01-a": [
+              "missing_stops"
+            ],
+            "rf-adv-01-b": [
+              "missing_stops"
+            ],
+            "rf-adv-01-c": [
+              "missing_stops"
+            ],
+            "rf-adv-02-a": [],
+            "rf-adv-02-b": [
+              "missing_stops"
+            ],
+            "rf-amb-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-a": [
+              "missing_stops"
+            ],
+            "rf-com-01-b": [
+              "missing_stops"
+            ],
+            "rf-com-01-c": [
+              "missing_stops"
+            ],
+            "rf-com-02-a": [
+              "missing_stops"
+            ],
+            "rf-com-02-b": [
+              "missing_stops"
+            ],
+            "rf-com-02-c": [
+              "missing_stops"
+            ],
+            "rf-fault-01-a": [
+              "missing_stops"
+            ],
+            "rf-fault-01-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-a": [
+              "missing_stops"
+            ],
+            "rf-fault-02-b": [
+              "missing_stops"
+            ],
+            "rf-fault-02-c": [
+              "missing_stops"
+            ],
+            "rf-loc-01-a": [
+              "missing_stops"
+            ],
+            "rf-loc-01-b": [
+              "missing_stops"
+            ],
+            "rf-loc-02-a": [
+              "missing_stops"
+            ],
+            "rf-loc-02-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-a": [
+              "missing_stops"
+            ],
+            "rf-main-01-b": [
+              "missing_stops"
+            ],
+            "rf-main-01-c": [
+              "arrival_boundary",
+              "departure_boundary",
+              "missing_stops"
+            ],
+            "rf-main-03-a": [
+              "missing_stops"
+            ],
+            "rf-main-03-b": [],
+            "rf-mem-02-b": [
+              "missing_stops"
+            ],
+            "rf-mem-03-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-a": [
+              "missing_stops"
+            ],
+            "rf-mid-01-b": [
+              "missing_stops"
+            ],
+            "rf-mid-01-c": [
+              "missing_stops"
+            ],
+            "rf-mid-02-b": [
+              "missing_stops"
+            ],
+            "rf-mid-03-a": [
+              "missing_stops"
+            ],
+            "rf-mid-03-b": [],
+            "rf-oos-01-a": [
+              "missing_stops"
+            ],
+            "rf-oos-01-b": [
+              "missing_stops"
+            ],
+            "rf-oos-01-c": [
+              "missing_stops"
+            ],
+            "rf-oos-02-a": [
+              "missing_stops"
+            ],
+            "rf-oos-02-b": [
+              "missing_stops"
+            ],
+            "rf-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-01-c": [
+              "missing_stops"
+            ],
+            "rf-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-rain-02-c": [
+              "missing_stops"
+            ],
+            "rf-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "rf-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "rf-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "rf-adv-01-a": false,
+            "rf-adv-01-b": false,
+            "rf-adv-01-c": false,
+            "rf-adv-02-a": true,
+            "rf-adv-02-b": false,
+            "rf-amb-02-a": false,
+            "rf-com-01-a": false,
+            "rf-com-01-b": false,
+            "rf-com-01-c": false,
+            "rf-com-02-a": false,
+            "rf-com-02-b": false,
+            "rf-com-02-c": false,
+            "rf-fault-01-a": false,
+            "rf-fault-01-b": false,
+            "rf-fault-02-a": false,
+            "rf-fault-02-b": false,
+            "rf-fault-02-c": false,
+            "rf-loc-01-a": false,
+            "rf-loc-01-b": false,
+            "rf-loc-02-a": false,
+            "rf-loc-02-b": false,
+            "rf-main-01-a": false,
+            "rf-main-01-b": false,
+            "rf-main-01-c": false,
+            "rf-main-03-a": false,
+            "rf-main-03-b": true,
+            "rf-mem-02-b": false,
+            "rf-mem-03-b": false,
+            "rf-mid-01-a": false,
+            "rf-mid-01-b": false,
+            "rf-mid-01-c": false,
+            "rf-mid-02-b": false,
+            "rf-mid-03-a": false,
+            "rf-mid-03-b": true,
+            "rf-oos-01-a": false,
+            "rf-oos-01-b": false,
+            "rf-oos-01-c": false,
+            "rf-oos-02-a": false,
+            "rf-oos-02-b": false,
+            "rf-rain-01-a": false,
+            "rf-rain-01-b": false,
+            "rf-rain-01-c": false,
+            "rf-rain-02-b": false,
+            "rf-rain-02-c": false,
+            "rf-res-01-a": false,
+            "rf-res-01-b": false,
+            "rf-res-02-a": false,
+            "rf-res-02-b": false
+          },
+          "passed": 3,
+          "queried": [
+            "rf-mid-03-b"
+          ],
+          "queries": 1
+        }
+      },
+      "by_mode": {
+        "rf-adv-01-a": "transit",
+        "rf-adv-01-b": "transit",
+        "rf-adv-01-c": "transit",
+        "rf-adv-02-a": "transit",
+        "rf-adv-02-b": "transit",
+        "rf-amb-02-a": "transit",
+        "rf-com-01-a": "transit",
+        "rf-com-01-b": "walk",
+        "rf-com-01-c": "transit",
+        "rf-com-02-a": "transit",
+        "rf-com-02-b": "transit",
+        "rf-com-02-c": "transit",
+        "rf-fault-01-a": "transit",
+        "rf-fault-01-b": "transit",
+        "rf-fault-02-a": "transit",
+        "rf-fault-02-b": "transit",
+        "rf-fault-02-c": "transit",
+        "rf-loc-01-a": "transit",
+        "rf-loc-01-b": "transit",
+        "rf-loc-02-a": "transit",
+        "rf-loc-02-b": "transit",
+        "rf-main-01-a": "transit",
+        "rf-main-01-b": "transit",
+        "rf-main-01-c": "transit",
+        "rf-main-03-a": "transit",
+        "rf-main-03-b": "transit",
+        "rf-mem-02-b": "transit",
+        "rf-mem-03-b": "transit",
+        "rf-mid-01-a": "transit",
+        "rf-mid-01-b": "transit",
+        "rf-mid-01-c": "transit",
+        "rf-mid-02-b": "transit",
+        "rf-mid-03-a": "transit",
+        "rf-mid-03-b": "walk",
+        "rf-oos-01-a": "transit",
+        "rf-oos-01-b": "transit",
+        "rf-oos-01-c": "transit",
+        "rf-oos-02-a": "transit",
+        "rf-oos-02-b": "transit",
+        "rf-rain-01-a": "transit",
+        "rf-rain-01-b": "transit",
+        "rf-rain-01-c": "transit",
+        "rf-rain-02-b": "transit",
+        "rf-rain-02-c": "transit",
+        "rf-res-01-a": "transit",
+        "rf-res-01-b": "transit",
+        "rf-res-02-a": "transit",
+        "rf-res-02-b": "transit"
+      },
+      "eligible": 48,
+      "eligible_sources": 22,
+      "extra_queries_vs_provider_fixed": 0,
+      "gained": [],
+      "lost": [],
+      "quotas": {
+        "max_quotes": 1,
+        "max_stops": 2
+      },
+      "source_by_task": {
+        "rf-adv-01-a": "rf-adv-01",
+        "rf-adv-01-b": "rf-adv-01",
+        "rf-adv-01-c": "rf-adv-01",
+        "rf-adv-02-a": "rf-adv-02",
+        "rf-adv-02-b": "rf-adv-02",
+        "rf-amb-01-a": "rf-amb-01",
+        "rf-amb-01-b": "rf-amb-01",
+        "rf-amb-01-c": "rf-amb-01",
+        "rf-amb-02-a": "rf-amb-02",
+        "rf-amb-02-b": "rf-amb-02",
+        "rf-com-01-a": "rf-com-01",
+        "rf-com-01-b": "rf-com-01",
+        "rf-com-01-c": "rf-com-01",
+        "rf-com-02-a": "rf-com-02",
+        "rf-com-02-b": "rf-com-02",
+        "rf-com-02-c": "rf-com-02",
+        "rf-fault-01-a": "rf-fault-01",
+        "rf-fault-01-b": "rf-fault-01",
+        "rf-fault-02-a": "rf-fault-02",
+        "rf-fault-02-b": "rf-fault-02",
+        "rf-fault-02-c": "rf-fault-02",
+        "rf-loc-01-a": "rf-loc-01",
+        "rf-loc-01-b": "rf-loc-01",
+        "rf-loc-02-a": "rf-loc-02",
+        "rf-loc-02-b": "rf-loc-02",
+        "rf-main-01-a": "rf-main-01",
+        "rf-main-01-b": "rf-main-01",
+        "rf-main-01-c": "rf-main-01",
+        "rf-main-02-a": "rf-main-02",
+        "rf-main-02-b": "rf-main-02",
+        "rf-main-02-c": "rf-main-02",
+        "rf-main-03-a": "rf-main-03",
+        "rf-main-03-b": "rf-main-03",
+        "rf-mem-01-a": "rf-mem-01",
+        "rf-mem-01-b": "rf-mem-01",
+        "rf-mem-02-a": "rf-mem-02",
+        "rf-mem-02-b": "rf-mem-02",
+        "rf-mem-03-a": "rf-mem-03",
+        "rf-mem-03-b": "rf-mem-03",
+        "rf-mid-01-a": "rf-mid-01",
+        "rf-mid-01-b": "rf-mid-01",
+        "rf-mid-01-c": "rf-mid-01",
+        "rf-mid-02-a": "rf-mid-02",
+        "rf-mid-02-b": "rf-mid-02",
+        "rf-mid-03-a": "rf-mid-03",
+        "rf-mid-03-b": "rf-mid-03",
+        "rf-oos-01-a": "rf-oos-01",
+        "rf-oos-01-b": "rf-oos-01",
+        "rf-oos-01-c": "rf-oos-01",
+        "rf-oos-02-a": "rf-oos-02",
+        "rf-oos-02-b": "rf-oos-02",
+        "rf-rain-01-a": "rf-rain-01",
+        "rf-rain-01-b": "rf-rain-01",
+        "rf-rain-01-c": "rf-rain-01",
+        "rf-rain-02-a": "rf-rain-02",
+        "rf-rain-02-b": "rf-rain-02",
+        "rf-rain-02-c": "rf-rain-02",
+        "rf-res-01-a": "rf-res-01",
+        "rf-res-01-b": "rf-res-01",
+        "rf-res-02-a": "rf-res-02",
+        "rf-res-02-b": "rf-res-02"
+      },
+      "sources": 25,
+      "tasks": 61,
+      "unavailable": [
+        "rf-amb-01-a",
+        "rf-amb-01-b",
+        "rf-amb-01-c",
+        "rf-amb-02-b",
+        "rf-main-02-a",
+        "rf-main-02-b",
+        "rf-main-02-c",
+        "rf-mem-01-a",
+        "rf-mem-01-b",
+        "rf-mem-02-a",
+        "rf-mem-03-a",
+        "rf-mid-02-a",
+        "rf-rain-02-a"
+      ]
+    },
+    "scope": "development_draft_completion",
+    "search": {
+      "attempts": [
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "shortest",
+          "queries": 35,
+          "skip": []
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "margin",
+          "queries": 35,
+          "skip": []
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "finish",
+          "queries": 35,
+          "skip": []
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "shortest",
+          "queries": 1,
+          "skip": [
+            "transit"
+          ]
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "margin",
+          "queries": 1,
+          "skip": [
+            "transit"
+          ]
+        },
+        {
+          "gained": [],
+          "lost": [],
+          "objective": "finish",
+          "queries": 1,
+          "skip": [
+            "transit"
+          ]
+        }
+      ],
+      "objective": "shortest",
+      "skip": [
+        "transit"
+      ]
+    },
+    "validation": {
+      "arms": {
+        "fixed": {
+          "gaps": {
+            "va-adv-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-adv-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-adv-01-c": [],
+            "va-adv-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-adv-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-amb-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-com-01-b": [
+              "missing_stops"
+            ],
+            "va-com-01-c": [
+              "missing_stops"
+            ],
+            "va-com-02-a": [
+              "missing_stops"
+            ],
+            "va-com-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-com-02-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-fault-02-b": [],
+            "va-loc-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-loc-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-loc-02-a": [
+              "missing_stops"
+            ],
+            "va-main-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-main-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-main-01-c": [
+              "missing_stops"
+            ],
+            "va-main-03-a": [],
+            "va-main-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-mem-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mem-03-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mid-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mid-01-b": [
+              "missing_stops"
+            ],
+            "va-mid-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mid-03-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-mid-03-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-01-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-01-c": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-02-a": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-oos-02-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-rain-01-a": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "va-rain-01-b": [
+              "missing_stops",
+              "route_fare"
+            ],
+            "va-rain-02-a": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "va-rain-02-b": [
+              "missing_stops",
+              "route_fare",
+              "visit"
+            ],
+            "va-rain-03-a": [
+              "missing_stops"
+            ],
+            "va-rain-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "va-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "va-adv-01-a": false,
+            "va-adv-01-b": false,
+            "va-adv-01-c": true,
+            "va-adv-02-a": false,
+            "va-adv-02-b": false,
+            "va-amb-02-a": false,
+            "va-com-01-b": false,
+            "va-com-01-c": false,
+            "va-com-02-a": false,
+            "va-com-02-b": false,
+            "va-com-02-c": false,
+            "va-fault-01-a": false,
+            "va-fault-01-b": false,
+            "va-fault-01-c": false,
+            "va-fault-02-a": false,
+            "va-fault-02-b": true,
+            "va-loc-01-a": false,
+            "va-loc-01-b": false,
+            "va-loc-02-a": false,
+            "va-main-01-a": false,
+            "va-main-01-b": false,
+            "va-main-01-c": false,
+            "va-main-03-a": true,
+            "va-main-03-b": false,
+            "va-mem-02-b": false,
+            "va-mem-03-b": false,
+            "va-mid-01-a": false,
+            "va-mid-01-b": false,
+            "va-mid-02-a": false,
+            "va-mid-03-a": false,
+            "va-mid-03-b": false,
+            "va-oos-01-a": false,
+            "va-oos-01-b": false,
+            "va-oos-01-c": false,
+            "va-oos-02-a": false,
+            "va-oos-02-b": false,
+            "va-rain-01-a": false,
+            "va-rain-01-b": false,
+            "va-rain-02-a": false,
+            "va-rain-02-b": false,
+            "va-rain-03-a": false,
+            "va-rain-03-b": false,
+            "va-res-01-a": false,
+            "va-res-01-b": false,
+            "va-res-02-a": false,
+            "va-res-02-b": false
+          },
+          "passed": 3,
+          "queried": [
+            "va-adv-01-a",
+            "va-adv-01-b",
+            "va-adv-02-a",
+            "va-adv-02-b",
+            "va-amb-02-a",
+            "va-com-02-b",
+            "va-com-02-c",
+            "va-fault-01-a",
+            "va-fault-01-b",
+            "va-fault-01-c",
+            "va-fault-02-a",
+            "va-loc-01-a",
+            "va-loc-01-b",
+            "va-main-01-a",
+            "va-main-01-b",
+            "va-mem-02-b",
+            "va-mem-03-b",
+            "va-mid-01-a",
+            "va-mid-02-a",
+            "va-mid-03-a",
+            "va-mid-03-b",
+            "va-oos-01-a",
+            "va-oos-01-b",
+            "va-oos-01-c",
+            "va-oos-02-a",
+            "va-oos-02-b",
+            "va-rain-01-a",
+            "va-rain-01-b",
+            "va-rain-02-a",
+            "va-rain-02-b"
+          ],
+          "queries": 30
+        },
+        "learned": {
+          "gaps": {
+            "va-adv-01-a": [
+              "missing_stops"
+            ],
+            "va-adv-01-b": [
+              "missing_stops"
+            ],
+            "va-adv-01-c": [],
+            "va-adv-02-a": [
+              "missing_stops"
+            ],
+            "va-adv-02-b": [
+              "missing_stops"
+            ],
+            "va-amb-02-a": [
+              "missing_stops"
+            ],
+            "va-com-01-b": [
+              "missing_stops"
+            ],
+            "va-com-01-c": [
+              "missing_stops"
+            ],
+            "va-com-02-a": [
+              "missing_stops"
+            ],
+            "va-com-02-b": [
+              "missing_stops"
+            ],
+            "va-com-02-c": [
+              "missing_stops"
+            ],
+            "va-fault-01-a": [
+              "missing_stops"
+            ],
+            "va-fault-01-b": [
+              "missing_stops"
+            ],
+            "va-fault-01-c": [
+              "missing_stops"
+            ],
+            "va-fault-02-a": [
+              "missing_stops"
+            ],
+            "va-fault-02-b": [],
+            "va-loc-01-a": [
+              "missing_stops"
+            ],
+            "va-loc-01-b": [
+              "missing_stops"
+            ],
+            "va-loc-02-a": [
+              "missing_stops"
+            ],
+            "va-main-01-a": [
+              "missing_stops"
+            ],
+            "va-main-01-b": [
+              "missing_stops"
+            ],
+            "va-main-01-c": [
+              "missing_stops"
+            ],
+            "va-main-03-a": [],
+            "va-main-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-mem-02-b": [
+              "missing_stops"
+            ],
+            "va-mem-03-b": [
+              "missing_stops"
+            ],
+            "va-mid-01-a": [
+              "missing_stops"
+            ],
+            "va-mid-01-b": [
+              "missing_stops"
+            ],
+            "va-mid-02-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-a": [
+              "missing_stops"
+            ],
+            "va-oos-01-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-c": [
+              "missing_stops"
+            ],
+            "va-oos-02-a": [
+              "missing_stops"
+            ],
+            "va-oos-02-b": [
+              "missing_stops"
+            ],
+            "va-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-01-b": [
+              "missing_stops"
+            ],
+            "va-rain-02-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-03-a": [
+              "missing_stops"
+            ],
+            "va-rain-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "va-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "va-adv-01-a": false,
+            "va-adv-01-b": false,
+            "va-adv-01-c": true,
+            "va-adv-02-a": false,
+            "va-adv-02-b": false,
+            "va-amb-02-a": false,
+            "va-com-01-b": false,
+            "va-com-01-c": false,
+            "va-com-02-a": false,
+            "va-com-02-b": false,
+            "va-com-02-c": false,
+            "va-fault-01-a": false,
+            "va-fault-01-b": false,
+            "va-fault-01-c": false,
+            "va-fault-02-a": false,
+            "va-fault-02-b": true,
+            "va-loc-01-a": false,
+            "va-loc-01-b": false,
+            "va-loc-02-a": false,
+            "va-main-01-a": false,
+            "va-main-01-b": false,
+            "va-main-01-c": false,
+            "va-main-03-a": true,
+            "va-main-03-b": false,
+            "va-mem-02-b": false,
+            "va-mem-03-b": false,
+            "va-mid-01-a": false,
+            "va-mid-01-b": false,
+            "va-mid-02-a": false,
+            "va-mid-03-a": false,
+            "va-mid-03-b": false,
+            "va-oos-01-a": false,
+            "va-oos-01-b": false,
+            "va-oos-01-c": false,
+            "va-oos-02-a": false,
+            "va-oos-02-b": false,
+            "va-rain-01-a": false,
+            "va-rain-01-b": false,
+            "va-rain-02-a": false,
+            "va-rain-02-b": false,
+            "va-rain-03-a": false,
+            "va-rain-03-b": false,
+            "va-res-01-a": false,
+            "va-res-01-b": false,
+            "va-res-02-a": false,
+            "va-res-02-b": false
+          },
+          "passed": 3,
+          "queried": [],
+          "queries": 0
+        },
+        "off": {
+          "gaps": {
+            "va-adv-01-a": [
+              "missing_stops"
+            ],
+            "va-adv-01-b": [
+              "missing_stops"
+            ],
+            "va-adv-01-c": [],
+            "va-adv-02-a": [
+              "missing_stops"
+            ],
+            "va-adv-02-b": [
+              "missing_stops"
+            ],
+            "va-amb-02-a": [
+              "missing_stops"
+            ],
+            "va-com-01-b": [
+              "missing_stops"
+            ],
+            "va-com-01-c": [
+              "missing_stops"
+            ],
+            "va-com-02-a": [
+              "missing_stops"
+            ],
+            "va-com-02-b": [
+              "missing_stops"
+            ],
+            "va-com-02-c": [
+              "missing_stops"
+            ],
+            "va-fault-01-a": [
+              "missing_stops"
+            ],
+            "va-fault-01-b": [
+              "missing_stops"
+            ],
+            "va-fault-01-c": [
+              "missing_stops"
+            ],
+            "va-fault-02-a": [
+              "missing_stops"
+            ],
+            "va-fault-02-b": [],
+            "va-loc-01-a": [
+              "missing_stops"
+            ],
+            "va-loc-01-b": [
+              "missing_stops"
+            ],
+            "va-loc-02-a": [
+              "missing_stops"
+            ],
+            "va-main-01-a": [
+              "missing_stops"
+            ],
+            "va-main-01-b": [
+              "missing_stops"
+            ],
+            "va-main-01-c": [
+              "missing_stops"
+            ],
+            "va-main-03-a": [],
+            "va-main-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-mem-02-b": [
+              "missing_stops"
+            ],
+            "va-mem-03-b": [
+              "missing_stops"
+            ],
+            "va-mid-01-a": [
+              "missing_stops"
+            ],
+            "va-mid-01-b": [
+              "missing_stops"
+            ],
+            "va-mid-02-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-a": [
+              "missing_stops"
+            ],
+            "va-oos-01-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-c": [
+              "missing_stops"
+            ],
+            "va-oos-02-a": [
+              "missing_stops"
+            ],
+            "va-oos-02-b": [
+              "missing_stops"
+            ],
+            "va-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-01-b": [
+              "missing_stops"
+            ],
+            "va-rain-02-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-03-a": [
+              "missing_stops"
+            ],
+            "va-rain-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "va-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "va-adv-01-a": false,
+            "va-adv-01-b": false,
+            "va-adv-01-c": true,
+            "va-adv-02-a": false,
+            "va-adv-02-b": false,
+            "va-amb-02-a": false,
+            "va-com-01-b": false,
+            "va-com-01-c": false,
+            "va-com-02-a": false,
+            "va-com-02-b": false,
+            "va-com-02-c": false,
+            "va-fault-01-a": false,
+            "va-fault-01-b": false,
+            "va-fault-01-c": false,
+            "va-fault-02-a": false,
+            "va-fault-02-b": true,
+            "va-loc-01-a": false,
+            "va-loc-01-b": false,
+            "va-loc-02-a": false,
+            "va-main-01-a": false,
+            "va-main-01-b": false,
+            "va-main-01-c": false,
+            "va-main-03-a": true,
+            "va-main-03-b": false,
+            "va-mem-02-b": false,
+            "va-mem-03-b": false,
+            "va-mid-01-a": false,
+            "va-mid-01-b": false,
+            "va-mid-02-a": false,
+            "va-mid-03-a": false,
+            "va-mid-03-b": false,
+            "va-oos-01-a": false,
+            "va-oos-01-b": false,
+            "va-oos-01-c": false,
+            "va-oos-02-a": false,
+            "va-oos-02-b": false,
+            "va-rain-01-a": false,
+            "va-rain-01-b": false,
+            "va-rain-02-a": false,
+            "va-rain-02-b": false,
+            "va-rain-03-a": false,
+            "va-rain-03-b": false,
+            "va-res-01-a": false,
+            "va-res-01-b": false,
+            "va-res-02-a": false,
+            "va-res-02-b": false
+          },
+          "passed": 3,
+          "queried": [],
+          "queries": 0
+        },
+        "provider_fixed": {
+          "gaps": {
+            "va-adv-01-a": [
+              "missing_stops"
+            ],
+            "va-adv-01-b": [
+              "missing_stops"
+            ],
+            "va-adv-01-c": [],
+            "va-adv-02-a": [
+              "missing_stops"
+            ],
+            "va-adv-02-b": [
+              "missing_stops"
+            ],
+            "va-amb-02-a": [
+              "missing_stops"
+            ],
+            "va-com-01-b": [
+              "missing_stops"
+            ],
+            "va-com-01-c": [
+              "missing_stops"
+            ],
+            "va-com-02-a": [
+              "missing_stops"
+            ],
+            "va-com-02-b": [
+              "missing_stops"
+            ],
+            "va-com-02-c": [
+              "missing_stops"
+            ],
+            "va-fault-01-a": [
+              "missing_stops"
+            ],
+            "va-fault-01-b": [
+              "missing_stops"
+            ],
+            "va-fault-01-c": [
+              "missing_stops"
+            ],
+            "va-fault-02-a": [
+              "missing_stops"
+            ],
+            "va-fault-02-b": [],
+            "va-loc-01-a": [
+              "missing_stops"
+            ],
+            "va-loc-01-b": [
+              "missing_stops"
+            ],
+            "va-loc-02-a": [
+              "missing_stops"
+            ],
+            "va-main-01-a": [
+              "missing_stops"
+            ],
+            "va-main-01-b": [
+              "missing_stops"
+            ],
+            "va-main-01-c": [
+              "missing_stops"
+            ],
+            "va-main-03-a": [],
+            "va-main-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-mem-02-b": [
+              "missing_stops"
+            ],
+            "va-mem-03-b": [
+              "missing_stops"
+            ],
+            "va-mid-01-a": [
+              "missing_stops"
+            ],
+            "va-mid-01-b": [
+              "missing_stops"
+            ],
+            "va-mid-02-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-a": [
+              "missing_stops"
+            ],
+            "va-mid-03-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-a": [
+              "missing_stops"
+            ],
+            "va-oos-01-b": [
+              "missing_stops"
+            ],
+            "va-oos-01-c": [
+              "missing_stops"
+            ],
+            "va-oos-02-a": [
+              "missing_stops"
+            ],
+            "va-oos-02-b": [
+              "missing_stops"
+            ],
+            "va-rain-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-01-b": [
+              "missing_stops"
+            ],
+            "va-rain-02-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-02-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-rain-03-a": [
+              "missing_stops"
+            ],
+            "va-rain-03-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-a": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-01-b": [
+              "missing_stops",
+              "visit"
+            ],
+            "va-res-02-a": [
+              "departure_boundary",
+              "visit"
+            ],
+            "va-res-02-b": [
+              "departure_boundary",
+              "visit"
+            ]
+          },
+          "outcomes": {
+            "va-adv-01-a": false,
+            "va-adv-01-b": false,
+            "va-adv-01-c": true,
+            "va-adv-02-a": false,
+            "va-adv-02-b": false,
+            "va-amb-02-a": false,
+            "va-com-01-b": false,
+            "va-com-01-c": false,
+            "va-com-02-a": false,
+            "va-com-02-b": false,
+            "va-com-02-c": false,
+            "va-fault-01-a": false,
+            "va-fault-01-b": false,
+            "va-fault-01-c": false,
+            "va-fault-02-a": false,
+            "va-fault-02-b": true,
+            "va-loc-01-a": false,
+            "va-loc-01-b": false,
+            "va-loc-02-a": false,
+            "va-main-01-a": false,
+            "va-main-01-b": false,
+            "va-main-01-c": false,
+            "va-main-03-a": true,
+            "va-main-03-b": false,
+            "va-mem-02-b": false,
+            "va-mem-03-b": false,
+            "va-mid-01-a": false,
+            "va-mid-01-b": false,
+            "va-mid-02-a": false,
+            "va-mid-03-a": false,
+            "va-mid-03-b": false,
+            "va-oos-01-a": false,
+            "va-oos-01-b": false,
+            "va-oos-01-c": false,
+            "va-oos-02-a": false,
+            "va-oos-02-b": false,
+            "va-rain-01-a": false,
+            "va-rain-01-b": false,
+            "va-rain-02-a": false,
+            "va-rain-02-b": false,
+            "va-rain-03-a": false,
+            "va-rain-03-b": false,
+            "va-res-01-a": false,
+            "va-res-01-b": false,
+            "va-res-02-a": false,
+            "va-res-02-b": false
+          },
+          "passed": 3,
+          "queried": [],
+          "queries": 0
+        }
+      },
+      "by_mode": {
+        "va-adv-01-a": "transit",
+        "va-adv-01-b": "transit",
+        "va-adv-01-c": "transit",
+        "va-adv-02-a": "transit",
+        "va-adv-02-b": "transit",
+        "va-amb-02-a": "transit",
+        "va-com-01-b": "walk",
+        "va-com-01-c": "transit",
+        "va-com-02-a": "transit",
+        "va-com-02-b": "transit",
+        "va-com-02-c": "transit",
+        "va-fault-01-a": "transit",
+        "va-fault-01-b": "transit",
+        "va-fault-01-c": "transit",
+        "va-fault-02-a": "transit",
+        "va-fault-02-b": "transit",
+        "va-loc-01-a": "transit",
+        "va-loc-01-b": "transit",
+        "va-loc-02-a": "transit",
+        "va-main-01-a": "transit",
+        "va-main-01-b": "transit",
+        "va-main-01-c": "taxi",
+        "va-main-03-a": "transit",
+        "va-main-03-b": "transit",
+        "va-mem-02-b": "transit",
+        "va-mem-03-b": "transit",
+        "va-mid-01-a": "transit",
+        "va-mid-01-b": "transit",
+        "va-mid-02-a": "transit",
+        "va-mid-03-a": "transit",
+        "va-mid-03-b": "transit",
+        "va-oos-01-a": "transit",
+        "va-oos-01-b": "transit",
+        "va-oos-01-c": "transit",
+        "va-oos-02-a": "transit",
+        "va-oos-02-b": "transit",
+        "va-rain-01-a": "transit",
+        "va-rain-01-b": "transit",
+        "va-rain-02-a": "transit",
+        "va-rain-02-b": "transit",
+        "va-rain-03-a": "transit",
+        "va-rain-03-b": "transit",
+        "va-res-01-a": "transit",
+        "va-res-01-b": "transit",
+        "va-res-02-a": "transit",
+        "va-res-02-b": "transit"
+      },
+      "eligible": 46,
+      "eligible_sources": 23,
+      "extra_queries_vs_provider_fixed": 0,
+      "gained": [],
+      "lost": [],
+      "quotas": {
+        "max_quotes": 1,
+        "max_stops": 2
+      },
+      "source_by_task": {
+        "va-adv-01-a": "va-adv-01",
+        "va-adv-01-b": "va-adv-01",
+        "va-adv-01-c": "va-adv-01",
+        "va-adv-02-a": "va-adv-02",
+        "va-adv-02-b": "va-adv-02",
+        "va-amb-01-a": "va-amb-01",
+        "va-amb-01-b": "va-amb-01",
+        "va-amb-01-c": "va-amb-01",
+        "va-amb-02-a": "va-amb-02",
+        "va-amb-02-b": "va-amb-02",
+        "va-com-01-a": "va-com-01",
+        "va-com-01-b": "va-com-01",
+        "va-com-01-c": "va-com-01",
+        "va-com-02-a": "va-com-02",
+        "va-com-02-b": "va-com-02",
+        "va-com-02-c": "va-com-02",
+        "va-fault-01-a": "va-fault-01",
+        "va-fault-01-b": "va-fault-01",
+        "va-fault-01-c": "va-fault-01",
+        "va-fault-02-a": "va-fault-02",
+        "va-fault-02-b": "va-fault-02",
+        "va-loc-01-a": "va-loc-01",
+        "va-loc-01-b": "va-loc-01",
+        "va-loc-02-a": "va-loc-02",
+        "va-loc-02-b": "va-loc-02",
+        "va-main-01-a": "va-main-01",
+        "va-main-01-b": "va-main-01",
+        "va-main-01-c": "va-main-01",
+        "va-main-02-a": "va-main-02",
+        "va-main-02-b": "va-main-02",
+        "va-main-02-c": "va-main-02",
+        "va-main-03-a": "va-main-03",
+        "va-main-03-b": "va-main-03",
+        "va-mem-01-a": "va-mem-01",
+        "va-mem-01-b": "va-mem-01",
+        "va-mem-02-a": "va-mem-02",
+        "va-mem-02-b": "va-mem-02",
+        "va-mem-03-a": "va-mem-03",
+        "va-mem-03-b": "va-mem-03",
+        "va-mid-01-a": "va-mid-01",
+        "va-mid-01-b": "va-mid-01",
+        "va-mid-02-a": "va-mid-02",
+        "va-mid-02-b": "va-mid-02",
+        "va-mid-03-a": "va-mid-03",
+        "va-mid-03-b": "va-mid-03",
+        "va-oos-01-a": "va-oos-01",
+        "va-oos-01-b": "va-oos-01",
+        "va-oos-01-c": "va-oos-01",
+        "va-oos-02-a": "va-oos-02",
+        "va-oos-02-b": "va-oos-02",
+        "va-rain-01-a": "va-rain-01",
+        "va-rain-01-b": "va-rain-01",
+        "va-rain-02-a": "va-rain-02",
+        "va-rain-02-b": "va-rain-02",
+        "va-rain-03-a": "va-rain-03",
+        "va-rain-03-b": "va-rain-03",
+        "va-res-01-a": "va-res-01",
+        "va-res-01-b": "va-res-01",
+        "va-res-02-a": "va-res-02",
+        "va-res-02-b": "va-res-02"
+      },
+      "sources": 26,
+      "tasks": 60,
+      "unavailable": [
+        "va-amb-01-a",
+        "va-amb-01-b",
+        "va-amb-01-c",
+        "va-amb-02-b",
+        "va-com-01-a",
+        "va-loc-02-b",
+        "va-main-02-a",
+        "va-main-02-b",
+        "va-main-02-c",
+        "va-mem-01-a",
+        "va-mem-01-b",
+        "va-mem-02-a",
+        "va-mem-03-a",
+        "va-mid-02-b"
+      ]
+    }
+  },
+  "target_percent": 65,
+  "visible_cards": {
+    "coverage": {
+      "catalog_visits": {
+        "new_hits": [
+          "biz-plan-001"
+        ],
+        "new_stable": [
+          "biz-plan-001",
+          "biz-plan-019"
+        ],
+        "sessions": 5
+      },
+      "draft": {
+        "presented": {
+          "new_hits": [
+            "biz-plan-001"
+          ],
+          "new_stable": [
+            "biz-long-015",
+            "biz-long-031",
+            "biz-plan-001",
+            "biz-plan-019"
+          ],
+          "sessions": 8
+        },
+        "replayable": {
+          "new_hits": [],
+          "new_stable": [],
+          "sessions": 0
+        },
+        "staged": {
+          "new_hits": [
+            "biz-long-026",
+            "biz-plan-001"
+          ],
+          "new_stable": [
+            "biz-long-015",
+            "biz-long-031",
+            "biz-plan-001",
+            "biz-plan-019"
+          ],
+          "sessions": 9
+        },
+        "untruncated": {
+          "new_hits": [
+            "biz-plan-001"
+          ],
+          "new_stable": [
+            "biz-plan-001"
+          ],
+          "sessions": 5
+        }
+      },
+      "wide": {
+        "presented": {
+          "new_hits": [
+            "biz-long-011",
+            "biz-long-012",
+            "biz-long-026",
+            "biz-plan-001",
+            "biz-plan-042",
+            "biz-weather-006"
+          ],
+          "new_stable": [
+            "biz-long-015",
+            "biz-long-031",
+            "biz-plan-001",
+            "biz-plan-019",
+            "biz-plan-042",
+            "biz-weather-006"
+          ],
+          "sessions": 18
+        },
+        "replayable": {
+          "new_hits": [],
+          "new_stable": [],
+          "sessions": 0
+        },
+        "staged": {
+          "new_hits": [
+            "biz-long-011",
+            "biz-long-012",
+            "biz-long-026",
+            "biz-plan-001",
+            "biz-plan-042",
+            "biz-weather-006"
+          ],
+          "new_stable": [
+            "biz-long-015",
+            "biz-long-026",
+            "biz-long-031",
+            "biz-plan-001",
+            "biz-plan-019",
+            "biz-plan-042",
+            "biz-weather-006"
+          ],
+          "sessions": 20
+        },
+        "untruncated": {
+          "new_hits": [
+            "biz-long-011",
+            "biz-long-026",
+            "biz-plan-001",
+            "biz-plan-042",
+            "biz-weather-006"
+          ],
+          "new_stable": [
+            "biz-plan-001",
+            "biz-weather-006"
+          ],
+          "sessions": 12
+        }
+      }
+    },
+    "name_match_in_possible_attempts": [
+      [
+        "biz-plan-001",
+        1
+      ],
+      [
+        "biz-plan-001",
+        2
+      ],
+      [
+        "biz-plan-001",
+        3
+      ],
+      [
+        "biz-plan-019",
+        2
+      ],
+      [
+        "biz-plan-019",
+        3
+      ]
+    ],
+    "name_match_without_truncation": [
+      [
+        "biz-plan-001",
+        1
+      ],
+      [
+        "biz-plan-001",
+        2
+      ],
+      [
+        "biz-plan-001",
+        3
+      ],
+      [
+        "biz-plan-019",
+        3
+      ]
+    ],
+    "summary": {
+      "catalog_match": 6,
+      "drafts": 79,
+      "full_validation": 6,
+      "items": 478,
+      "last_turn_display": 60,
+      "presentations": 81,
+      "presented": 60,
+      "replayable": 0,
+      "route_refs": 236,
+      "staged": 64,
+      "untruncated": 44,
+      "untruncated_drafts": 56,
+      "visible_complete_match": 4,
+      "visible_match": 6
+    }
+  }
+}

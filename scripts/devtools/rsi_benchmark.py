@@ -25,6 +25,12 @@ TARGET_PP = 7
 type Sessions = dict[TrialKey, set[str]]
 
 
+def stable_needed(n: int) -> int:
+    if type(n) is not int or n <= 0:
+        raise ValueError("没有可比较的旅程")
+    return (65 * n + 99) // 100
+
+
 def required(n: int) -> tuple[int, int]:
     """三次独立重复。只向上取整所需净增数。"""
     if n <= 0:
@@ -52,6 +58,8 @@ def delta(before: Wins, after: Wins) -> Row:
         pass_power_3_pp=100 * fixed / n,
         # P-351 的稳定性门槛保留复算。小样本不能通过新的正式样本量要求。
         meets_primary_threshold=n >= JOURNEYS
+        and sum(w == 3 for w in after.values()) >= stable_needed(n),
+        p355_meets_primary_threshold=n >= JOURNEYS
         and net >= single
         and len(gained) - len(lost) >= journeys_needed,
         meets_both=net >= single and fixed >= journeys_needed,
@@ -222,8 +230,10 @@ def benchmark(reports: dict[str, Row], *, verify_local: bool) -> Row:
     wider["with_stage_call"] = len(set(wider["attempts"]) - no_stage)
     return {
         "P-339": reference,
-        "primary": ["pass_at_1", "pass_at_3"],
-        "required_for_30": required(JOURNEYS),
+        "primary": ["pass_power_3"],
+        "p355_secondary_targets": ["pass_at_1", "pass_at_3"],
+        "stable_required_for_30": stable_needed(JOURNEYS),
+        "p355_required_for_30": required(JOURNEYS),
         "retired": dict(
             journeys=n,
             sessions=len(failures),

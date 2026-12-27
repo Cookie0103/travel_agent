@@ -1,6 +1,7 @@
 """测试/评测共用专用本地数据库；仅清理本次成功创建的随机库，不接受删除目标。"""
 
 import re
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Literal
@@ -50,7 +51,8 @@ def temporary_database(
     ) as admin:
         admin.execute(create)
         try:
-            config = Config(str(ROOT / "backend/persistence/alembic.ini"))
+            # Alembic 的默认流在模块导入时绑定。使用调用时的流，允许评测把迁移信息与 JSON 分开。
+            config = Config(str(ROOT / "backend/persistence/alembic.ini"), stdout=sys.stdout)
             engine = create_engine(target, hide_parameters=True)
             try:
                 with engine.begin() as connection:

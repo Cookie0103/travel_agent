@@ -6,14 +6,14 @@ from scripts.devtools.rsi_benchmark import benchmark, delta, potential
 from scripts.devtools.rsi_pairs import audit
 
 
-def test_primary_requires_net_hits_and_successes_but_keeps_stability_separate() -> None:
+def test_p355_primary_requires_net_hits_and_successes_but_keeps_stability_separate() -> None:
     a = {str(i): 0 for i in range(30)}
     b = a | {"0": 3, "1": 3, "2": 1}
-    assert delta(a, b)["meets_primary_threshold"]
+    assert delta(a, b)["p355_meets_primary_threshold"]
     assert not delta(a, b)["meets_both"]
-    assert not delta(a, b | {"1": 2})["meets_primary_threshold"]
-    assert not delta(a | {"4": 1}, b | {"2": 2})["meets_primary_threshold"]
-    assert not delta({"a": 0, "b": 0}, {"a": 3, "b": 3})["meets_primary_threshold"]
+    assert not delta(a, b | {"1": 2})["p355_meets_primary_threshold"]
+    assert not delta(a | {"4": 1}, b | {"2": 2})["p355_meets_primary_threshold"]
+    assert not delta({"a": 0, "b": 0}, {"a": 3, "b": 3})["p355_meets_primary_threshold"]
 
 
 def test_whole_failure_and_repeat_semantics() -> None:
@@ -46,7 +46,8 @@ def test_reference_and_scope_do_not_drift() -> None:
     assert anchor["on_minus_legacy"]["pass_at_1_pp"] == 0
     assert anchor["on_minus_legacy"]["pass_at_3_pp"] == pytest.approx(100 / 18)
     assert anchor["on_minus_legacy"]["pass_power_3_pp"] == pytest.approx(-100 / 18)
-    assert result["required_for_30"] == (7, 3)
+    assert result["p355_required_for_30"] == (7, 3)
+    assert result["stable_required_for_30"] == 20
     assert result["retired"]["required"] == (9, 3)
     assert result["retired"]["other"] == 23
     scope = result["retired"]["candidate"]

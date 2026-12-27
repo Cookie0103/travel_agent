@@ -5,15 +5,16 @@
 [评测结果与面试口径](../docs/phase2/final-results.md) · [任务与判据](../docs/phase2/design.md#独立端到端评测) · [复算命令](../docs/phase2/operations/small-experiments.md#p-340-会话复核)
 
 - 201 道多轮任务用于历史自进化，含 61 道反思、60 道验证、80 道留出。留出题在此仓库只有登记信息。
-- [305 道验收题](cases/business305/manifest.json)按[月测清单](v3/monthly.py)分为 205 道[局部诊断](v3/monthly_checks.py)和 100 道独立旅程。只对抽中的端到端任务每版独立跑 3 次。主指标 pass@1 用成功会话数除以全部会话数，pass^3 计三次都成功的题，pass@3 仅用于诊断。任一版漏跑就不发整组分数。
+- [305 道验收题](cases/business305/manifest.json)按[月测清单](v3/monthly.py)分为 205 道[局部诊断](v3/monthly_checks.py)和 100 道独立旅程。只对抽中的端到端任务每版独立跑 3 次。[P-356](../docs/phase2/final-results.md#三次全过离目标还有多远) 以 pass^3 为首要指标，计三次都成功的旅程比例，目标至少 65%。同时报告 pass@1（成功会话数除以全部会话数）、pass@3（至少成功一次的旅程比例）和原有稳定旅程的损失。任一版漏跑就不发整组分数。
 - 用同一次任务的状态和工具轨迹解释失败。历史 411 道规则、180 道商业用例另有来源，这 591 道没并到 305 分母里，也不追加单独模块评测。
 
 ```sh
 uv run python scripts/dev.py eval-business --audit
 uv run python scripts/dev.py eval-business --sample --audit
+uv run python -m scripts.devtools.rsi_preflight --triplets
 ```
 
-以上离线检查题库和部分供给条件。真实模型试验与回看使用 `eval-business`，下文的 `eval-v3` 还支持历史协议，两者续跑规则不同。
+前两项离线检查题库和部分供给条件。最后一项复算历史三次结果和单份开发初稿，付费条件未满足时输出 JSON 后返回 1。真实模型试验与回看使用 `eval-business`，下文的 `eval-v3` 还支持历史协议，两者续跑规则不同。
 
 ## 目录
 

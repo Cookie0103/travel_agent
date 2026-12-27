@@ -301,7 +301,7 @@ def experiment(*, verify_local: bool, case_id: str | None = None) -> Row:
     return dict(
         benchmark=benchmark(reports, verify_local=verify_local),
         target_pp=TARGET_PP,
-        required_for_30=required(30),
+        p351_required_for_30=required(30),
         policy=asdict(policy) | {"visits": policy.visits.model_dump(mode="json")},
         search=[
             dict(
@@ -392,13 +392,27 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-local", action="store_true")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--triplets", action="store_true", help="优先复核三次全部通过、得失和历史差一次的原因"
+    )
+    mode.add_argument(
+        "--stage-replay", action="store_true", help="在隔离 PostgreSQL 评测库核对京都初稿前后回放"
+    )
     mode.add_argument("--repair", action="store_true", help="复核原系统、整场失败与同预算补写对照")
     mode.add_argument("--draft", action="store_true", help="附加初次暂存前的合成排程与等预算对照")
     mode.add_argument("--stability", action="store_true", help="附加已授权临时改线的三份全过对照")
     mode.add_argument("--case", help="显示一条已退役旅程，例如 biz-plan-001")
     args = parser.parse_args()
     try:
-        if args.repair:
+        if args.triplets or args.stage_replay:
+            from scripts.devtools.rsi_triplets import triplets
+
+            report = triplets(verify_local=args.verify_local)
+            if args.stage_replay:
+                from scripts.devtools.rsi_stage_sample import run_sample
+
+                report["fixture_replay"] = run_sample()
+        elif args.repair:
             from scripts.devtools.rsi_repair import inspect_repair
 
             source = audit(verify_local=args.verify_local)
