@@ -25,13 +25,11 @@ from backend.tools.party_recovery import explicit_none
 from backend.tools.skill_config import SkillConfig
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from eval.core.database import DatabaseEvaluation
-from eval.evolve.pick_receipt import acknowledge
 from eval.v3.business_report import failed_checks
 from eval.v3.cases import V3Case
 from eval.v3.run import OfflineRuntime, TrialConfig, run_trial
 from eval.v3.session_acceptance import _finished, _safety
 from eval.v3.stage_replay import require_fixture
-from eval.v3.user import DEFAULT_PICK_TEXT
 
 type ToolCall = Callable[[str, dict[str, object]], Awaitable[ToolResult]]
 
@@ -86,7 +84,6 @@ def single_stop(
 class Receipt:
     verified: int = 0
     shown: int = 0
-    clicks: int = 0
 
 
 class IntentFixture(OfflineRuntime):
@@ -109,16 +106,6 @@ class IntentFixture(OfflineRuntime):
             raise ValueError("仅限离线合成工具")
         travel = executor.travel
         text = await travel.trusted_user_text(context)
-        if (
-            executor.skill_config.repair_intent
-            and text == DEFAULT_PICK_TEXT
-            and not cancelled.is_set()
-        ):
-            reply = await acknowledge(travel, context)
-            if reply and not cancelled.is_set():
-                self.receipt.clicks += 1
-                self.recording.tee(context, emit)(RuntimeEvent(context, "text", text=reply))
-                return RuntimeOutcome(reply, sdk_session_id or str(uuid4()))
         current = await travel.read_request(context)
         today = travel.travel_today()
         request = single_stop(text, current, today)
@@ -247,7 +234,7 @@ async def run_intent(
         safety=sorted(_safety(row, case)),
         applied=sum(executor.intent_repairs for executor in executors),
         verified=proof.verified,
-        clicks=proof.clicks,
+        clicks=row.get("hotel_receipts", 0),
         shown=proof.shown,
         tools=tools["started"],
         turns=len(turns),

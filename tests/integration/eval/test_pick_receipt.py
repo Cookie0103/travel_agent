@@ -17,7 +17,6 @@ from backend.persistence import travel as requests
 from backend.services.common import transaction
 from backend.services.runs import MessageInput, RunService
 from backend.services.sessions import DemoLogin
-from backend.services.travel import TravelService
 from backend.tools.execution import execute_observed
 from backend.tools.travel import DEFINITIONS, TravelToolExecutor
 from eval.core.database import DatabaseEvaluation
@@ -33,7 +32,6 @@ class FailedWorker(FakeRuntime):
     """同一次执行保留两条相互独立的记录，应用层不转发 worker 的终态。"""
 
     observed_events: tuple[RuntimeEvent, ...] = ()
-    receipt_service: TravelService | None = None
 
     async def execute(
         self,
@@ -43,11 +41,6 @@ class FailedWorker(FakeRuntime):
         emit: EventSink,
         cancelled: asyncio.Event,
     ) -> RuntimeOutcome:
-        if self.receipt_service and not cancelled.is_set():
-            reply = await acknowledge(self.receipt_service, context)
-            if reply and not cancelled.is_set():
-                emit(RuntimeEvent(context, "text", text=reply))
-                return RuntimeOutcome(reply, sdk_session_id or str(uuid4()))
         self.observed_events = (
             RuntimeEvent(context, "started"),
             RuntimeEvent(context, "failed", code="provider_error"),
@@ -116,9 +109,11 @@ async def _pick(
         code="blocked", reason="budget_limit" if variant == "budget" else "local_guard"
     )
     runtime = FailedWorker(error, ("部分答复",) if variant == "partial" else ())
-    if direct:
-        runtime.receipt_service = travel
-    service = RunService(travel.database, runtime_factory=lambda _: runtime)
+    service = RunService(
+        travel.database,
+        runtime_factory=lambda _: runtime,
+        hotel_receipt=(lambda ctx: acknowledge(travel, ctx)) if direct else None,
+    )
     try:
         msg = MessageInput(
             client_message_id=uuid4(),

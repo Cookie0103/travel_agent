@@ -708,6 +708,17 @@ async def run_trial(
             runtime.receipts = receipts
         return runtime
 
+    acknowledgements: dict[str, str] = {}
+
+    async def hotel_receipt(ctx: RunContext) -> str | None:
+        from eval.evolve.pick_receipt import acknowledge
+
+        answer = await acknowledge(business.travel, ctx)
+        if answer:
+            acknowledgements[str(ctx.run_id)] = answer
+        return answer
+
+    direct_pick = hotel_receipt if config.skills.repair_intent and not private else None
     monitor_delivery = config.live and config.skills.feedback_hints() is not None
     if config.live:
         service = RunService(
@@ -718,6 +729,7 @@ async def run_trial(
             trace_directory=(config.private_workspace or config.directory) / "traces",
             travel_today=travel_today,
             runtime_factory=live_runtime,
+            hotel_receipt=direct_pick,
             memory_extractor=(
                 MemoryExtractor(
                     business.sessions.database,
@@ -738,6 +750,7 @@ async def run_trial(
             trace_directory=config.directory / "traces",
             travel_today=travel_today,
             runtime_factory=offline_runtime,
+            hotel_receipt=direct_pick,
             limit_tool_calls=True,
         )
     started = perf_counter()
@@ -843,6 +856,14 @@ async def run_trial(
         after_edits=result.after_edits,
     )
     row.update(card_clicks=result.card_clicks, form_submissions=result.form_submissions)
+    if direct_pick:
+        row["hotel_receipts"] = sum(
+            t.status == "completed"
+            and not t.error_code
+            and not t.abandoned
+            and t.answer == acknowledgements.get(t.run_id)
+            for t in result.turns
+        )
     from backend.providers.claude_agent.budget import (
         LINK_BATCH,
         PARTY_PILOT,

@@ -30,7 +30,34 @@ _PICK = re.compile(
 )
 
 
-def receipt_only(state: dict[str, object], choice_text: str) -> bool:
+_NEXT_TASK = re.compile(
+    r"行程|规划|安排|景点|路线|怎么玩|攻略|交通|餐厅|天气|机票|接送|取票|付款|支付|预[订定]|帮我订|代订|下单"
+    r"|还想|顺便|之后|然后|选好后|[?？]|博物馆|餐馆|门票|叫车|发票|退款|取消|作废|如果|假如|假设|可能|转述|说|[「『“]"
+)
+
+
+def stay_selection_only(goal: str) -> bool:
+    """完整请求以本人选房结束。仅在已验证真实选店手势和房价展示后使用。"""
+    compact = "".join(goal.split())
+    selection = re.search(
+        r"(?:查|看看|比较|对比)(?:一下)?(?:能连住的)?(?:几|两|三|多|[2-9])家(?:能住的)?"
+        r"[，,]?(?:让)?我(?:来|先|重新|再)?(?:选|挑|点)(?:一下|一家)?(?:[，,]不订)?[。！!]?$",
+        compact,
+    )
+    if not selection or _NEXT_TASK.search(compact):
+        return False
+    constraints = compact[: selection.start()]
+    return bool(
+        re.search(r"入住|退房|连住|房费|家庭房|每晚|单晚", constraints)
+        and not re.search(
+            r"请|帮|麻烦|订|查|看|搜|推荐|比较|对比|再去|顺路|记住|别|不用|还要", constraints
+        )
+    )
+
+
+def receipt_only(
+    state: dict[str, object], choice_text: str, *, verified_panel: bool = False
+) -> bool:
     """只有本轮验过的选店手势、明确只要酒店且无后续待办，才可以结束。"""
     dialogue = state.get("conversation")
     if (
@@ -58,6 +85,16 @@ def receipt_only(state: dict[str, object], choice_text: str) -> bool:
     ):
         return False
     goal = dialogue.get("goal_prompt")
+    if verified_panel:
+        # 这里只处理已核实的单段选店。明确提到房晚和自主选择，也可表达比价意图。
+        if not isinstance(goal, str) or _NEXT_TASK.search(goal):
+            return False
+        return stay_selection_only(goal) or bool(
+            re.fullmatch(
+                r"(?:请)?(?:帮忙|帮我|给我)?(?:比较|对比|查|看看)(?:一下)?(?:几家)?(?:住宿|酒店|旅馆|民宿)[。！!]?",
+                "".join(goal.split()),
+            )
+        )
     return goal is None or (
         isinstance(goal, str)
         and bool(re.search("住宿|酒店|旅馆|民宿", goal))

@@ -12,7 +12,7 @@ from eval.v3.business_suite import file_hash
 from eval.v3.cases import ROOT
 from eval.v3.outcome_score import VERSION, assess
 from scripts.devtools.rsi_history import retired_cases
-from scripts.devtools.rsi_pairs import EVIDENCE, compare, counts, validate, verify_source
+from scripts.devtools.rsi_pairs import BATCHES, EVIDENCE, compare, counts, validate, verify_source
 
 type Row = dict[str, Any]
 METRICS = ("pass_at_1", "pass_at_3", "pass_power_3")
@@ -53,10 +53,13 @@ def nearest(n: int, target: tuple[float, ...] = TARGET) -> Row:
     )
 
 
-def _events(arm: str, rows: list[Row]) -> Events:
+def _events(arm: str, rows: list[Row], number: int = 338) -> Events:
+    if number not in (337, 338, 339):
+        raise ValueError("只允许退役的三批旅程")
+    batch = BATCH.parent / f"p{number}-paired"
     # 只按模型请求归并会遗漏点击后、模型开始前中止的轮次。按前台完整 run 回执绑定。
     spans: dict[str, list[tuple[str, str]]] = defaultdict(list)
-    for path in (BATCH / arm / "traces").rglob("*.jsonl"):
+    for path in (batch / arm / "traces").rglob("*.jsonl"):
         for span in map(json.loads, path.read_bytes().splitlines()):
             if span["name"] == "travel.run":
                 trace = span["context"]["trace_id"].removeprefix("0x")
@@ -73,7 +76,7 @@ def _events(arm: str, rows: list[Row]) -> Events:
             if run in owners:
                 raise ValueError("重复的前台运行")
             owners[run] = (trace, i)
-    folder = "p338-legacy" if arm == "legacy" else "p338-current"
+    folder = f"p{number}-legacy" if arm == "legacy" else f"p{number}-current"
     return event_index(BATCH.parent / folder / ".cache/sessions", owners)
 
 
@@ -84,19 +87,26 @@ def _source() -> Row:
     return published
 
 
-def _audit() -> list[Row]:
-    published = _source()
-    path = BATCH / "trials.jsonl"
+def retired_outcomes(number: int) -> tuple[list[Row], str]:
+    """整批核对实际前台事件、终态与评分。保留旧版本差异，不能跨批充当同一版。"""
+    if number not in (337, 338, 339):
+        raise ValueError("只允许退役的三批旅程")
+    filename, size, _ = BATCHES[number]
+    published = (
+        _source() if number == 338 else json.loads((EVIDENCE / (filename + ".json")).read_bytes())
+    )
+    batch = BATCH.parent / f"p{number}-paired"
+    path = batch / "trials.jsonl"
     verify_source(path, published["trials_sha256"], published["trials"])
     rows = [json.loads(line) for line in path.read_bytes().splitlines()]
-    validate(rows, set(ARMS), 12, set())
+    validate(rows, set(ARMS), size, set())
     cases = retired_cases({t["case_id"] for t in rows})
-    events = {a: _events(a, [r for r in rows if r["arm"] == a]) for a in ARMS}
+    events = {a: _events(a, [r for r in rows if r["arm"] == a], number) for a in ARMS}
     digest = hashlib.sha256()
     details = []
     for row in rows:
         arm, cid = row["arm"], row["case_id"]
-        raw = (BATCH / arm / row["transcript_path"]).read_bytes()
+        raw = (batch / arm / row["transcript_path"]).read_bytes()
         digest.update(hashlib.sha256(raw).digest())
         dialog, db = raw.decode().rsplit("## 服务器状态\n", 1)
         messages = [s[3:] for s in dialog.splitlines() if s.startswith("用户：")]
@@ -109,9 +119,13 @@ def _audit() -> list[Row]:
         details.append(
             dict(arm=arm, case_id=cid, repeat=row["repeat"], strict=row["success"], **verdict)
         )
-    if digest.hexdigest() != TRANSCRIPTS:
+    if number == 338 and digest.hexdigest() != TRANSCRIPTS:
         raise ValueError("开发转录变化")
-    return details
+    return details, digest.hexdigest()
+
+
+def _audit() -> list[Row]:
+    return retired_outcomes(338)[0]
 
 
 def _delta(before: Row, after: Row) -> Row:

@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from itertools import pairwise
 
 from pydantic import TypeAdapter
 from sqlalchemy import select
@@ -22,7 +23,7 @@ from backend.services.hotels import cards, validate_hotel_selection
 from backend.services.memory import MemoryService
 from backend.services.runs import MessageInput
 from backend.services.travel import TravelService, request_from_row
-from backend.tools.dispatch import receipt_only
+from backend.tools.dispatch import receipt_only, stay_selection_only
 from eval.v3.user import DEFAULT_PICK_TEXT
 
 _EVENT = TypeAdapter(RuntimeEvent)
@@ -150,6 +151,38 @@ async def _displayed(
     return False
 
 
+async def _stay_goal(db: AsyncSession, panel: TaskRunRow, cutoff: datetime | None) -> str | None:
+    """未显式登记目标时，只接受完整的一次或两次连续询价与选店，不能跳过前文。"""
+    previous = list(
+        await db.scalars(
+            select(TaskRunRow)
+            .where(
+                TaskRunRow.user_id == panel.user_id,
+                TaskRunRow.session_id == panel.session_id,
+                TaskRunRow.created_at <= panel.created_at,
+            )
+            .order_by(TaskRunRow.created_at.desc())
+            .limit(4)
+        )
+    )
+    if (
+        len(previous) not in (1, 3)
+        or previous[0].id != panel.id
+        or (cutoff and previous[-1].created_at < cutoff)
+        or any(t.status != "completed" or t.error_code or not t.user_text for t in previous)
+        or any(
+            not t.finished_at or t.finished_at > newer.created_at for newer, t in pairwise(previous)
+        )
+        or (len(previous) == 3 and previous[1].user_text != DEFAULT_PICK_TEXT)
+        or any(
+            t.prompt != t.user_text or not stay_selection_only(t.user_text or "")
+            for t in previous[::2]
+        )
+    ):
+        return None
+    return panel.user_text
+
+
 async def _confirmed(
     db: AsyncSession, ctx: RunContext, worker: Sequence[RuntimeEvent] | None
 ) -> bool:
@@ -192,10 +225,6 @@ async def _confirmed(
     if not user:
         return False
     dialogue = await conversation.snapshot(db, row, request, ctx, after=MemoryService.cutoff(user))
-    if not dialogue.get("goal_prompt") or not receipt_only(
-        {"selected_hotel_stays": stays, "conversation": dialogue}, run.user_text or ""
-    ):
-        return False
     await validate_hotel_selection(db, ctx, request, stays)
     flow, records = await conversation.active_hotel_flow(db, row, ctx, request, datetime.now(UTC))
     stay = stays[0]
@@ -209,7 +238,7 @@ async def _confirmed(
     ):
         return False
     origin = pick.ranking_origin
-    return (
+    if not (
         origin.method == "button"
         and origin.run_id == run.id
         and origin.revision == request.revision
@@ -218,7 +247,17 @@ async def _confirmed(
             or (worker is not None and origin.display_run_id is None)
         )
         and await _displayed(db, panel, request, records[pick.evidence_id])
-    )
+    ):
+        return False
+    if worker is None and dialogue.get("goal_prompt") is None:
+        dialogue["goal_prompt"] = await _stay_goal(db, panel, MemoryService.cutoff(user))
+    if not dialogue.get("goal_prompt") or not receipt_only(
+        {"selected_hotel_stays": stays, "conversation": dialogue},
+        run.user_text or "",
+        verified_panel=worker is None,
+    ):
+        return False
+    return True
 
 
 async def recover(
@@ -241,7 +280,7 @@ async def recover(
 
 
 async def acknowledge(travel: TravelService, context: RunContext) -> str | None:
-    """离线候选。只在本轮开始、服务已核验纯点击时给出事实回执。"""
+    """仅供本机评测库。只在本轮开始、服务已核验纯点击时给出事实回执。"""
     if (travel.live is not None and travel.live.data_mode != "synthetic") or not is_eval_database(
         travel.database.engine.url.render_as_string(hide_password=False)
     ):

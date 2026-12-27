@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from pathlib import Path
@@ -167,6 +167,7 @@ class RunService:
         foreground: ForegroundSlots | None = None,
         limit_tool_calls: bool = False,
         runtime_factory: Callable[[ToolExecutor], Runtime] | None = None,
+        hotel_receipt: Callable[[RunContext], Awaitable[str | None]] | None = None,
         trace_directory: Path | None = None,
         trace_cloud: bool = False,
         display_scoring: DisplayScoring | None = None,
@@ -178,6 +179,7 @@ class RunService:
         self.memory_extractor = memory_extractor
         self.travel_today = travel_today
         self.runtime_factory = runtime_factory
+        self.hotel_receipt = hotel_receipt
         self.foreground = foreground
         if live_enabled and runtime_factory is None and foreground is None:
             self.foreground = ForegroundSlots.from_environment(Path(__file__).resolve().parents[2])
@@ -585,6 +587,18 @@ class RunService:
                 )
 
         try:
+            if self.hotel_receipt and message.hotel_clicks and message.hotel_stays:
+                # 选择和报价已在 submit 事务中落库。只有本轮核实的纯选择可直接回复。
+                async with asyncio.timeout(limit):
+                    reply = await self.hotel_receipt(context)
+                if self.cancelled[context.run_id].is_set():
+                    raise asyncio.CancelledError
+                if reply:
+                    emit(RuntimeEvent(context, "started"))
+                    emit(RuntimeEvent(context, "text", text=reply))
+                    outcome = RuntimeOutcome(reply)
+                    return
+                limit = max(0.0, limit - (time.monotonic() - started))
             policy = planning_limits(automated=self.limit_tool_calls)
             executor = TravelToolExecutor(
                 TravelService(

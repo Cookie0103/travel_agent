@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.domain.choices import ChoiceSelection
 from backend.domain.execution import RunContext, RuntimeEvent
-from backend.domain.hotel_flow import lodging_segments
+from backend.domain.hotel_flow import HotelClicks, lodging_segments
 from backend.domain.itinerary import HotelStay
 from backend.domain.travel_request import TravelRequest
 from backend.persistence import plans, runs
@@ -456,11 +456,19 @@ class ScriptRunner:
             request.start_date.isoformat() if request.start_date else None,
             request.end_date.isoformat() if request.end_date else None,
         )
+        panel = None
         if segment_history:
             segment = latest_hotel_segment(events, step.segment, fallback_range)
             segment_count = len(lodging_segments(request))
         else:
-            data = next(hotel_presentations(reversed(events)), None)
+            panel, data = next(
+                (
+                    (event, data)
+                    for event in reversed(events)
+                    for data in hotel_presentations((event,))
+                ),
+                (None, None),
+            )
             segments = hotel_segments(data, fallback_range) if data is not None else []
             segment_count = len(segments)
             segment = segments[step.segment] if step.segment < segment_count else None
@@ -483,9 +491,23 @@ class ScriptRunner:
             return True  # 段未选齐：继续累积，不产生run
         stays = tuple(self.picks[i] for i in sorted(self.picks))
         self.picks.clear()
+        # 仅传已实际用于选卡的那次展示。不同批次拼成的多段选择没有单一来源。
+        clicks = None
+        if (
+            panel
+            and segment_count == 1
+            and panel.context.user_id == self.context.user_id
+            and panel.kind == "presentation"
+            and panel.presentation
+            and panel.presentation.get("status") == "ok"
+        ):
+            clicks = HotelClicks(
+                display_run_id=panel.context.run_id, evidence_ids=(stays[0].hotel_evidence_id,)
+            )
         return await self.submit(
             DEFAULT_PICK_TEXT,
             hotel_stays=stays,
+            hotel_clicks=clicks,
             expected_revision=request.revision,
             rejected_is_step=True,
             note="选定各段酒店",
@@ -578,6 +600,7 @@ class ScriptRunner:
         *,
         selection: ChoiceSelection | None = None,
         hotel_stays: tuple[HotelStay, ...] | None = None,
+        hotel_clicks: HotelClicks | None = None,
         expected_revision: int | None = None,
         rejected_is_step: bool = False,
         skip_hotels: bool | None = None,
@@ -592,6 +615,7 @@ class ScriptRunner:
             expected_revision=expected_revision,
             selection=selection,
             hotel_stays=hotel_stays,
+            hotel_clicks=hotel_clicks,
             skip_hotels=skip_hotels,
         )
         try:

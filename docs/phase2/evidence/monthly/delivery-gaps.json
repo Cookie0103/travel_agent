@@ -1,0 +1,265 @@
+{
+  "batches": {
+    "337": {
+      "legacy": {
+        "strict": {
+          "passed": 17,
+          "covered": 9,
+          "stable": 3
+        },
+        "delivered": {
+          "passed": 17,
+          "covered": 9,
+          "stable": 3
+        },
+        "wins": {
+          "biz-change-006": 2,
+          "biz-clarify-030": 3,
+          "biz-edit-025": 0,
+          "biz-fault-018": 2,
+          "biz-hotel-023": 1,
+          "biz-hotel-035": 3,
+          "biz-long-015": 1,
+          "biz-memory-010": 0,
+          "biz-plan-042": 0,
+          "biz-plan-049": 1,
+          "biz-safety-017": 1,
+          "biz-weather-024": 3
+        },
+        "minimum_extra_passes": 9,
+        "business": {
+          "passed": 17,
+          "covered": 9,
+          "stable": 3
+        }
+      },
+      "on": {
+        "strict": {
+          "passed": 17,
+          "covered": 8,
+          "stable": 3
+        },
+        "delivered": {
+          "passed": 17,
+          "covered": 8,
+          "stable": 3
+        },
+        "wins": {
+          "biz-change-006": 2,
+          "biz-clarify-030": 3,
+          "biz-edit-025": 1,
+          "biz-fault-018": 0,
+          "biz-hotel-023": 0,
+          "biz-hotel-035": 2,
+          "biz-long-015": 2,
+          "biz-memory-010": 3,
+          "biz-plan-042": 0,
+          "biz-plan-049": 1,
+          "biz-safety-017": 0,
+          "biz-weather-024": 3
+        },
+        "minimum_extra_passes": 9,
+        "business": {
+          "passed": 17,
+          "covered": 8,
+          "stable": 3
+        }
+      },
+      "stored_without_reply": []
+    },
+    "338": {
+      "legacy": {
+        "strict": {
+          "passed": 19,
+          "covered": 7,
+          "stable": 6
+        },
+        "delivered": {
+          "passed": 19,
+          "covered": 7,
+          "stable": 6
+        },
+        "wins": {
+          "biz-change-004": 3,
+          "biz-change-016": 3,
+          "biz-clarify-028": 3,
+          "biz-edit-013": 0,
+          "biz-fault-012": 3,
+          "biz-hotel-019": 3,
+          "biz-long-011": 0,
+          "biz-long-012": 0,
+          "biz-plan-006": 0,
+          "biz-plan-052": 1,
+          "biz-safety-011": 3,
+          "biz-weather-011": 0
+        },
+        "minimum_extra_passes": 7,
+        "business": {
+          "passed": 19,
+          "covered": 7,
+          "stable": 6
+        }
+      },
+      "on": {
+        "strict": {
+          "passed": 17,
+          "covered": 10,
+          "stable": 3
+        },
+        "delivered": {
+          "passed": 22,
+          "covered": 10,
+          "stable": 5
+        },
+        "wins": {
+          "biz-change-004": 1,
+          "biz-change-016": 1,
+          "biz-clarify-028": 3,
+          "biz-edit-013": 1,
+          "biz-fault-012": 2,
+          "biz-hotel-019": 3,
+          "biz-long-011": 0,
+          "biz-long-012": 0,
+          "biz-plan-006": 2,
+          "biz-plan-052": 3,
+          "biz-safety-011": 3,
+          "biz-weather-011": 3
+        },
+        "minimum_extra_passes": 4,
+        "business": {
+          "passed": 26,
+          "covered": 10,
+          "stable": 7
+        }
+      },
+      "stored_without_reply": [
+        [
+          "biz-change-004",
+          1
+        ],
+        [
+          "biz-change-004",
+          2
+        ],
+        [
+          "biz-change-016",
+          2
+        ],
+        [
+          "biz-change-016",
+          3
+        ]
+      ]
+    },
+    "339": {
+      "legacy": {
+        "strict": {
+          "passed": 31,
+          "covered": 13,
+          "stable": 7
+        },
+        "delivered": {
+          "passed": 34,
+          "covered": 14,
+          "stable": 8
+        },
+        "wins": {
+          "biz-change-019": 3,
+          "biz-change-026": 2,
+          "biz-clarify-007": 3,
+          "biz-clarify-016": 3,
+          "biz-edit-008": 0,
+          "biz-fault-024": 1,
+          "biz-hotel-024": 3,
+          "biz-hotel-032": 0,
+          "biz-long-026": 0,
+          "biz-long-031": 2,
+          "biz-memory-006": 2,
+          "biz-memory-016": 3,
+          "biz-plan-001": 3,
+          "biz-plan-019": 1,
+          "biz-plan-020": 3,
+          "biz-plan-038": 2,
+          "biz-safety-019": 3,
+          "biz-weather-006": 0
+        },
+        "minimum_extra_passes": 5,
+        "business": {
+          "passed": 34,
+          "covered": 14,
+          "stable": 8
+        }
+      },
+      "on": {
+        "strict": {
+          "passed": 31,
+          "covered": 14,
+          "stable": 6
+        },
+        "delivered": {
+          "passed": 33,
+          "covered": 15,
+          "stable": 6
+        },
+        "wins": {
+          "biz-change-019": 2,
+          "biz-change-026": 3,
+          "biz-clarify-007": 3,
+          "biz-clarify-016": 3,
+          "biz-edit-008": 1,
+          "biz-fault-024": 2,
+          "biz-hotel-024": 0,
+          "biz-hotel-032": 0,
+          "biz-long-026": 1,
+          "biz-long-031": 2,
+          "biz-memory-006": 2,
+          "biz-memory-016": 0,
+          "biz-plan-001": 2,
+          "biz-plan-019": 2,
+          "biz-plan-020": 3,
+          "biz-plan-038": 1,
+          "biz-safety-019": 3,
+          "biz-weather-006": 3
+        },
+        "minimum_extra_passes": 6,
+        "business": {
+          "passed": 33,
+          "covered": 15,
+          "stable": 6
+        }
+      },
+      "stored_without_reply": []
+    }
+  },
+  "observable_request_examples": [
+    "biz-fault-012",
+    "biz-plan-006"
+  ],
+  "stored_without_reply_examples": [
+    "biz-change-004",
+    "biz-change-016"
+  ],
+  "opportunity_only": {
+    "337": [],
+    "338": [
+      "biz-change-004",
+      "biz-change-016",
+      "biz-fault-012",
+      "biz-plan-006"
+    ],
+    "339": []
+  },
+  "needed_for_30": [
+    65,
+    25,
+    20
+  ],
+  "new_model_trials": 0,
+  "new_model_rates": null,
+  "decision": "offline_only",
+  "blocks": [
+    "missing_original_tool_arguments",
+    "insufficient_verified_coverage",
+    "missing_pairs"
+  ]
+}
