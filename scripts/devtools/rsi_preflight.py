@@ -40,10 +40,15 @@ def delta(before: Wins, after: Wins) -> Row:
     n = len(before)
     single, stable = required(n)
     net = sum(after.values()) - sum(before.values())
+    gained = sorted(c for c in before if not before[c] and after[c])
+    lost = sorted(c for c in before if before[c] and not after[c])
     fixed = sum(w == 3 for w in after.values()) - sum(w == 3 for w in before.values())
     return dict(
         journeys=n,
         pass_at_1_pp=100 * net / (3 * n),
+        pass_at_3_pp=100 * (len(gained) - len(lost)) / n,
+        gained_hits=gained,
+        lost_hits=lost,
         pass_power_3_pp=100 * fixed / n,
         meets_both=net >= single and fixed >= stable,
     )
@@ -196,6 +201,16 @@ def diagnostic(replays: dict[TrialKey, Row]) -> Row:
         return {key: set(r["delivery"][name]) for key, r in replays.items()}
 
     full = arm("direct")
+    missing = {
+        k: v - {FIELDS.get(c, c) for c in replays[k]["absent_checks"]} for k, v in full.items()
+    }
+    never = {cid for cid, n in Counter(c for c, _ in failed).items() if n == 3}
+
+    def first_hits(coverage: Sessions) -> set[str]:
+        """只数原先三场全败、现在至少有一场所有阻塞项可覆盖的旅程。"""
+        return {cid for cid, _ in eligible(failed, coverage)[0]} & never
+
+    fixed_hits, rsi_hits = first_hits(full), first_hits(arm("rsi"))
     candidates, possible = eligible(failed, full)
     stable_trials = [k for k in candidates if k[0] in possible]
     return dict(
@@ -218,12 +233,16 @@ def diagnostic(replays: dict[TrialKey, Row]) -> Row:
             Counter(c for k in stable_trials for c in replays[k]["absent_checks"])
         ),
         absent_checks_total=dict(Counter(c for r in replays.values() for c in r["absent_checks"])),
-        if_checks_stay_missing=opportunity(
-            failed,
-            {
-                k: v - {FIELDS.get(c, c) for c in replays[k]["absent_checks"]}
-                for k, v in full.items()
-            },
+        if_checks_stay_missing=opportunity(failed, missing),
+        pass_at_3=dict(
+            previously_zero=len(never),
+            updates_only=sorted(first_hits(scope("direct"))),
+            all_turns=sorted(first_hits(scope("all_turns"))),
+            direct=sorted(fixed_hits),
+            rsi=sorted(rsi_hits),
+            extra=sorted(rsi_hits - fixed_hits),
+            lost=sorted(fixed_hits - rsi_hits),
+            if_checks_stay_missing=sorted(first_hits(missing)),
         ),
         required=required(len(replays) // 3),
     )
@@ -272,8 +291,11 @@ def experiment(*, verify_local: bool, case_id: str | None = None) -> Row:
     dev = {split: inspect_development(policy, split) for split in ("reflection", "validation")}
     reports = audit(verify_local=verify_local)
     measured = {}
+    historical_systems = {}
     for name, report in reports.items():
         arms = report["arms"]
+        if "legacy" in arms:
+            historical_systems[name] = delta(arms["legacy"]["wins"], arms["on"]["wins"])
         if "off" in arms:
             measured[name] = delta(arms["off"]["wins"], arms["on"]["wins"])
     batches = {}
@@ -291,7 +313,7 @@ def experiment(*, verify_local: bool, case_id: str | None = None) -> Row:
     blocks = screen(dev, batches)
     delivery_dev = request_delivery.report(policy)
     delivery = diagnostic(replays)
-    if any(delivery["lost"]) or not delivery["extra"][0]:
+    if any(delivery["lost"]) or delivery["pass_at_3"]["lost"] or not delivery["extra"][0]:
         blocks.append("no_lossless_delivery_increment")
     if any(
         got < need
@@ -326,6 +348,7 @@ def experiment(*, verify_local: bool, case_id: str | None = None) -> Row:
             for s in steps
         ],
         measured_previous_policies=measured,
+        historical_systems=historical_systems,
         injected_development=dev,
         injected_on_logged_updates=batches,
         delivery_development=delivery_dev,
@@ -396,10 +419,16 @@ def explain(report: Row) -> str:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-local", action="store_true")
-    parser.add_argument("--case", help="显示一条已退役旅程，例如 biz-plan-001")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--draft", action="store_true", help="附加初次暂存前的合成排程与等预算对照")
+    mode.add_argument("--case", help="显示一条已退役旅程，例如 biz-plan-001")
     args = parser.parse_args()
     try:
         report = experiment(verify_local=args.verify_local, case_id=args.case)
+        if args.draft:
+            from scripts.devtools.rsi_drafts import audit_drafts
+
+            report["synthetic_drafts"] = audit_drafts()
     except ValueError as error:
         parser.error(str(error))
     print(explain(report) if args.case else json.dumps(report, ensure_ascii=False, indent=2))
