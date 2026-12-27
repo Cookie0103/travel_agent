@@ -1,0 +1,81 @@
+{
+  "scope": "synthetic_child_ages_only",
+  "excluded": [
+    "model",
+    "revision_link",
+    "end_to_end_scoring"
+  ],
+  "revisions": {
+    "373df692fafca56271024961d5164862b2a3874f": {
+      "baseline": {
+        "version": null,
+        "outcomes": {
+          "none": "abstain",
+          "age": "abstain",
+          "none_preference": "abstain",
+          "age_preference": "abstain",
+          "unknown": "abstain",
+          "conflict": "abstain",
+          "quote": "abstain",
+          "conditional": "abstain"
+        }
+      }
+    },
+    "d5d117e9c6dde0920636a4a13dd8e274cc03b58a": {
+      "baseline": {
+        "version": null,
+        "outcomes": {
+          "none": "abstain",
+          "age": "abstain",
+          "none_preference": "abstain",
+          "age_preference": "abstain",
+          "unknown": "abstain",
+          "conflict": "abstain",
+          "quote": "abstain",
+          "conditional": "abstain"
+        }
+      },
+      "intake": {
+        "version": "3284a05fd0847f46903900b7b47851d152d06338c9a56339c0dcbe5ce7338b0f",
+        "outcomes": {
+          "none": "correct",
+          "age": "correct",
+          "none_preference": "abstain",
+          "age_preference": "abstain",
+          "unknown": "abstain",
+          "conflict": "abstain",
+          "quote": "abstain",
+          "conditional": "abstain"
+        }
+      }
+    },
+    "13d4b253ba0c690462be17d842fed5331740c9ad": {
+      "baseline": {
+        "version": null,
+        "outcomes": {
+          "none": "abstain",
+          "age": "abstain",
+          "none_preference": "abstain",
+          "age_preference": "abstain",
+          "unknown": "abstain",
+          "conflict": "abstain",
+          "quote": "abstain",
+          "conditional": "abstain"
+        }
+      },
+      "party": {
+        "version": "9e75738460c584ef72039ac83eb3cb8a79df1356825c4b5faa848cfd281057ec",
+        "outcomes": {
+          "none": "correct",
+          "age": "correct",
+          "none_preference": "correct",
+          "age_preference": "correct",
+          "unknown": "abstain",
+          "conflict": "abstain",
+          "quote": "abstain",
+          "conditional": "abstain"
+        }
+      }
+    }
+  }
+}
