@@ -18,40 +18,11 @@ from eval.evolve.request_recovery import (
 )
 from eval.v3.phase2_split import Split, frozen_cases
 from scripts.devtools.rsi_actions import TrialKey
+from scripts.devtools.rsi_benchmark import TARGET_PP, Sessions, benchmark
+from scripts.devtools.rsi_benchmark import delta as delta
+from scripts.devtools.rsi_benchmark import required as required
 from scripts.devtools.rsi_history import FIELDS, UPDATE_DIGESTS, Session, history
-from scripts.devtools.rsi_pairs import Row, Wins, audit
-
-TARGET_PP = 7
-type Sessions = dict[tuple[str, int], set[str]]
-
-
-def required(n: int) -> tuple[int, int]:
-    """三次独立重复。只向上取整所需净增数。"""
-    if n <= 0:
-        raise ValueError("没有可比较的旅程")
-    return (3 * n * TARGET_PP + 99) // 100, (n * TARGET_PP + 99) // 100
-
-
-def delta(before: Wins, after: Wins) -> Row:
-    if before.keys() != after.keys() or any(
-        type(w) is not int or not 0 <= w <= 3 for arm in (before, after) for w in arm.values()
-    ):
-        raise ValueError("逐旅程三次试验不匹配")
-    n = len(before)
-    single, stable = required(n)
-    net = sum(after.values()) - sum(before.values())
-    gained = sorted(c for c in before if not before[c] and after[c])
-    lost = sorted(c for c in before if before[c] and not after[c])
-    fixed = sum(w == 3 for w in after.values()) - sum(w == 3 for w in before.values())
-    return dict(
-        journeys=n,
-        pass_at_1_pp=100 * net / (3 * n),
-        pass_at_3_pp=100 * (len(gained) - len(lost)) / n,
-        gained_hits=gained,
-        lost_hits=lost,
-        pass_power_3_pp=100 * fixed / n,
-        meets_both=net >= single and fixed >= stable,
-    )
+from scripts.devtools.rsi_pairs import Row, audit
 
 
 def eligible(failed: Sessions, covered: Sessions) -> tuple[set[tuple[str, int]], set[str]]:
@@ -328,6 +299,7 @@ def experiment(*, verify_local: bool, case_id: str | None = None) -> Row:
     if not verify_local:
         blocks.append("local_receipts_not_verified")
     return dict(
+        benchmark=benchmark(reports, verify_local=verify_local),
         target_pp=TARGET_PP,
         required_for_30=required(30),
         policy=asdict(policy) | {"visits": policy.visits.model_dump(mode="json")},
@@ -420,12 +392,21 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-local", action="store_true")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--repair", action="store_true", help="复核原系统、整场失败与同预算补写对照")
     mode.add_argument("--draft", action="store_true", help="附加初次暂存前的合成排程与等预算对照")
     mode.add_argument("--stability", action="store_true", help="附加已授权临时改线的三份全过对照")
     mode.add_argument("--case", help="显示一条已退役旅程，例如 biz-plan-001")
     args = parser.parse_args()
     try:
-        report = experiment(verify_local=args.verify_local, case_id=args.case)
+        if args.repair:
+            from scripts.devtools.rsi_repair import inspect_repair
+
+            source = audit(verify_local=args.verify_local)
+            report = inspect_repair(
+                benchmark(source, verify_local=args.verify_local), verify_local=args.verify_local
+            )
+        else:
+            report = experiment(verify_local=args.verify_local, case_id=args.case)
         if args.draft:
             from scripts.devtools.rsi_drafts import audit_drafts
 
