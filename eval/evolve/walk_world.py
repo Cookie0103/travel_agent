@@ -22,6 +22,11 @@ def development() -> tuple[WalkCase, ...]:
 
 
 def _case(seed: int) -> WalkCase:
+    return with_detour(seed)[0]
+
+
+def with_detour(seed: int) -> tuple[WalkCase, Gaps]:
+    """保持旧抽样顺序，最后才为 B→馆、馆→A 两个新方向各抽一次用时。"""
     rng = Random(seed)
     # 交叉街区、绕行、出入口等候及小幅定位误差。先采样地点和空档，再计算用时。
     xy = [(rng.randint(-1600, 1600), rng.randint(-1600, 1600)) for _ in range(4)]
@@ -40,4 +45,5 @@ def _case(seed: int) -> WalkCase:
 
     points = (point(0), point(1), point(2), point(3))
     legs = tuple((minutes(0, i), minutes(1, i)) for i in (2, 3))
-    return WalkCase(Scenario(seed, "京都", gaps, legs), points)
+    original = WalkCase(Scenario(seed, "京都", gaps, legs), points)
+    return original, (minutes(1, 2), minutes(2, 0))

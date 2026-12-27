@@ -421,6 +421,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-local", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--draft", action="store_true", help="附加初次暂存前的合成排程与等预算对照")
+    mode.add_argument("--stability", action="store_true", help="附加已授权临时改线的三份全过对照")
     mode.add_argument("--case", help="显示一条已退役旅程，例如 biz-plan-001")
     args = parser.parse_args()
     try:
@@ -429,6 +430,10 @@ if __name__ == "__main__":
             from scripts.devtools.rsi_drafts import audit_drafts
 
             report["synthetic_drafts"] = audit_drafts()
+        if args.stability:
+            from scripts.devtools.rsi_stability import audit_stability
+
+            report["synthetic_stability"] = audit_stability()
     except ValueError as error:
         parser.error(str(error))
     print(explain(report) if args.case else json.dumps(report, ensure_ascii=False, indent=2))

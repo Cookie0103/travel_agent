@@ -20,7 +20,7 @@ from eval.evolve.draft_recovery import (
 )
 from eval.evolve.request_delivery import _simulate
 from eval.evolve.request_recovery import DIRECT as WRITE
-from eval.evolve.walk_world import WalkCase, development
+from eval.evolve.walk_world import Gaps, WalkCase, development
 from eval.rules.scenarios import FIRST, TODAY, Trip, _place, _when
 
 
@@ -30,7 +30,7 @@ class Trial:
     quote: Quote
 
 
-def sample(case: WalkCase, repeat: int) -> Trial:
+def sample(case: WalkCase, repeat: int, *, detour_legs: Gaps | None = None) -> Trial:
     # 同一旅程同一用户和路网。只改变原有两项的时刻，不能从时刻倒推真实路程。
     rng = Random(f"initial-draft/{case.scene.seed}/{repeat}")
     before, after = (rng.randrange(10, 61, 5) for _ in range(2))
@@ -59,9 +59,18 @@ def sample(case: WalkCase, repeat: int) -> Trial:
     first, last = proposal.items
     legs = {(last.place_evidence_id, ref): 0, (ref, first.place_evidence_id): 1}
 
+    if detour_legs is not None:
+        legs[first.place_evidence_id, ref] = 2
+        legs[ref, last.place_evidence_id] = 3
+
     def quote(src: UUID, dst: UUID, departure: datetime) -> EvidenceRecord | None:
         index = legs[src, dst]
-        minutes = case.scene.observe(0, index)
+        if index < 2:
+            minutes = case.scene.observe(0, index)
+        elif detour_legs is not None:
+            minutes = detour_legs[index - 2]
+        else:
+            return None
         if minutes is None:
             return None
         key = UUID(int=200 + index)
