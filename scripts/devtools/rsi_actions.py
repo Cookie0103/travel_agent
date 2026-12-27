@@ -81,3 +81,65 @@ def matched(rows: list[Row], record: Row, report: Row, versions: dict[str, str])
         newly_stable_with_action=sorted(stable - {c for c, _ in gained - covered}),
         blocks=report["incremental"]["blocks"],
     )
+
+
+def update_turns(directory: Path, rows: list[Row]) -> dict[tuple[str, int], list[str]]:
+    """用实际对话模型回执排除后台进程。只在内存中配对 OFF 用户话轮和更新工具。"""
+    import re
+
+    from scripts.live.session_report import model_receipts
+
+    owners = model_receipts(directory, "off")
+    pending: dict[str, bool] = {}
+    result = {}
+    seen: set[str] = set()
+    index = 0
+    log = directory.with_name(directory.name.removesuffix("-paired") + "-live.log")
+    with log.open(encoding="utf-8") as stream:
+        for line in stream:
+            if line.startswith("TRACE "):
+                e = json.loads(line[6:])
+                run = e["run"]
+                if run not in owners:
+                    continue
+                if e["ev"] == "worker_start":
+                    if run in seen:
+                        raise ValueError("重复的对话进程")
+                    seen.add(run)
+                    pending[run] = False
+                if e["ev"] == "tool_start" and e["name"] == "update_travel_request":
+                    if run not in pending:
+                        raise ValueError("更新工具没有对应进程")
+                    pending[run] = True
+            if not line.startswith("TRIAL "):
+                continue
+            r = rows[index]
+            index += 1
+            if line.split()[1:6] != [
+                str(index),
+                r["arm"],
+                r["case_id"],
+                str(r["repeat"]),
+                r["status"],
+            ] or any(owners[run] != r["trace_id"] for run in pending):
+                raise ValueError("试次与模型回执不一致")
+            if r["arm"] == "off":
+                transcript = (directory / "off" / r["transcript_path"]).read_text(encoding="utf-8")
+                messages = re.findall(r"^用户：(.*?)\n助手：", transcript, re.M | re.S)
+                if (
+                    len(messages) != len(r["turns"])
+                    or transcript.count("## 第") != len(messages)
+                    or any(pending.values()) != ("update_travel_request" in r["tools"]["started"])
+                ):
+                    raise ValueError("对话或工具记录不完整")
+                result[r["case_id"], r["repeat"]] = [
+                    text
+                    for text, invoked in zip(messages, pending.values(), strict=True)
+                    if invoked
+                ]
+            elif pending:
+                raise ValueError("对照组进程串组")
+            pending.clear()
+    if pending or index != len(rows) or seen != owners.keys():
+        raise ValueError("对照组回执不完整")
+    return result

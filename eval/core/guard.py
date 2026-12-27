@@ -15,3 +15,9 @@ def refuse_live_under_pytest(live: bool) -> None:
             file=sys.stderr,
         )
         raise SystemExit(2)
+
+
+def refuse_retired_rsi(live: bool) -> None:
+    """只封存旧版配对入口，保留原始报告和离线复算。"""
+    if live:
+        raise SystemExit("RSI 配对批次已退役。请运行 python -m scripts.devtools.rsi_preflight")

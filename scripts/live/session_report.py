@@ -143,11 +143,11 @@ def _proof(events: list[Row], event: Row) -> bool:
     return name in {"lookup_stopped", "followup_shown"}
 
 
-def _receipts(directory: Path) -> dict[str, str]:
+def model_receipts(directory: Path, arm: str = "on") -> dict[str, str]:
     """把工作进程的短标识绑定到已核验的模型回执。只在本机内存中保留。"""
     owners: dict[str, str] = {}
     unique: dict[str, str] = {}
-    for f in (directory / "on" / "traces").rglob("*.jsonl"):
+    for f in (directory / arm / "traces").rglob("*.jsonl"):
         with f.open(encoding="utf-8") as stream:
             for line in stream:
                 span = json.loads(line)
@@ -169,7 +169,7 @@ def _receipts(directory: Path) -> dict[str, str]:
 
 def verified_actions(path: Path, rows: list[Row], versions: dict[str, str]) -> list[Row]:
     """读冻结的日志流，逐事件复核试次、进程、策略与实际效果。禁止由试次成功倒推。"""
-    receipts = _receipts(path.with_name(path.name.replace("-live.log", "-paired")))
+    receipts = model_receipts(path.with_name(path.name.replace("-live.log", "-paired")))
     pending: dict[str, list[Row]] = defaultdict(list)
     selected = []
     index = 0

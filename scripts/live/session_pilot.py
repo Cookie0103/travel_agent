@@ -14,7 +14,7 @@ from backend.providers.claude_agent.live import phase2_checkout_root, runtime_bu
 from backend.providers.claude_agent.settings import load_runtime_settings
 from backend.tools.party_recovery import omitted_party
 from backend.tools.skill_config import SkillConfig
-from eval.core.guard import refuse_live_under_pytest
+from eval.core.guard import refuse_live_under_pytest, refuse_retired_rsi
 from eval.evolve.party import learn
 from eval.v3.business_report import load_rows, read_traces, review_ordered, schedule
 from eval.v3.business_suite import file_hash
@@ -231,6 +231,7 @@ def main() -> None:
     mode.add_argument("--live", action="store_true")
     mode.add_argument("--report", action="store_true")
     args = parser.parse_args()
+    refuse_retired_rsi(args.live)
     if not args.live and not args.report:
         print(json.dumps(register(*experiment()), indent=2))
         return

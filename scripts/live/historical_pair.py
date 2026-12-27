@@ -17,7 +17,7 @@ from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.live import phase2_checkout_root, runtime_budget
 from backend.providers.claude_agent.settings import load_runtime_settings
 from backend.tools.skill_config import SkillConfig
-from eval.core.guard import refuse_live_under_pytest
+from eval.core.guard import refuse_live_under_pytest, refuse_retired_rsi
 from eval.v3.business_report import load_rows
 from eval.v3.business_suite import LOCK_SHA
 from eval.v3.cases import ROOT
@@ -150,6 +150,7 @@ def main() -> None:
     mode.add_argument("--live", action="store_true")
     mode.add_argument("--resume", action="store_true")
     args = parser.parse_args()
+    refuse_retired_rsi(args.live or args.resume)
     refuse_live_under_pytest(True)
     with exclusive(phase2_checkout_root(ROOT) / ".cache/trip14/serial.lock"):
         execute(args.resume)

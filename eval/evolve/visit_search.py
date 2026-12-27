@@ -3,7 +3,7 @@
 import json
 from collections import Counter
 from collections.abc import Iterator
-from typing import get_args
+from typing import NamedTuple, get_args
 
 from backend.domain.visit_policy import Action, Condition, VisitProgram, signals
 from eval.evolve.commitments import observations
@@ -97,15 +97,28 @@ def _summary(world: World, rows: Results, baseline: Results) -> dict[str, object
     )
 
 
+class Search(NamedTuple):
+    train: World
+    raw: VisitProgram
+    candidate: VisitProgram
+    initial: list[dict[str, object]]
+    screening: list[dict[str, object]]
+
+
+def fit() -> Search:
+    train = prefixes("reflection")
+    errors = tuple(x for x in train if not replay(x, OFF).passed)
+    raw, initial = evolve(errors, OFF, protect=False)
+    candidate, screening = evolve(train, raw, protect=True)
+    return Search(train, raw, candidate, initial, screening)
+
+
 def experiment() -> tuple[VisitProgram, dict[str, object]]:
     evidence = observations()
     failures = evidence["all_failed_checks"]
     if not isinstance(failures, dict) or not failures.get("must_visit"):
         raise ValueError("缺少已退役历史故障依据")
-    train = prefixes("reflection")
-    errors = tuple(x for x in train if not replay(x, OFF).passed)
-    raw, initial = evolve(errors, OFF, protect=False)
-    candidate, screening = evolve(train, raw, protect=True)
+    train, raw, candidate, initial, screening = fit()
     # 只检验反思集产生的最终一个候选。不根据验证成绩重新选动作或调阈值。
     groups = {}
     passed = True

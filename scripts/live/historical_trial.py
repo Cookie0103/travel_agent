@@ -21,7 +21,7 @@ from backend.providers.claude_agent.live import phase2_checkout_root, runtime_bu
 from backend.providers.claude_agent.settings import load_runtime_settings
 from backend.tools.skill_config import SkillConfig
 from eval.core.database import database_evaluation, selector_runner
-from eval.core.guard import refuse_live_under_pytest
+from eval.core.guard import refuse_live_under_pytest, refuse_retired_rsi
 from eval.v3 import triangle
 from eval.v3.cases import ROOT
 from eval.v3.historical import ARMS, REVISIONS, draw, schedule
@@ -41,6 +41,7 @@ def main() -> None:
     parser.add_argument("--live", action="store_true", required=True)
     parser.add_argument("position", type=int)
     args = parser.parse_args()
+    refuse_retired_rsi(args.live)
     refuse_live_under_pytest(args.live)
     configure_profile("human")
     os.environ[PROMPT_ENV] = "1"

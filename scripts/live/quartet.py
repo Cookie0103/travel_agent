@@ -14,7 +14,7 @@ from backend.providers.claude_agent.budget import Budget
 from backend.providers.claude_agent.ledger import exclusive
 from backend.providers.claude_agent.live import phase2_checkout_root, runtime_budget
 from backend.providers.claude_agent.settings import load_runtime_settings
-from eval.core.guard import refuse_live_under_pytest
+from eval.core.guard import refuse_live_under_pytest, refuse_retired_rsi
 from eval.grading.claims import CARD_RECEIPT_VERSION
 from eval.v3.business_report import load_rows, read_traces, review_ordered
 from eval.v3.business_suite import file_hash
@@ -330,6 +330,7 @@ def main() -> None:
     parser.add_argument("--pair-only", action="store_true")
     parser.add_argument("--link", action="store_true")
     args = parser.parse_args()
+    refuse_retired_rsi(args.live)
     batch = LINK if args.link else QUARTET
     root = phase2_checkout_root(ROOT) / ".cache"
     if args.report:
