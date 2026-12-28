@@ -1,0 +1,82 @@
+{
+  "budget-scope": {
+    "loads": 1,
+    "sessions": 1,
+    "sha256": "f94558bb4fa0afff5fc57e5926500c15cc6a7cd476ed0c96719c824e5430d9e3"
+  },
+  "day-planning": {
+    "loads": 20,
+    "sessions": 16,
+    "sha256": "282f183901d8f3cd12fc22cf888fcd286900e83b51c0c436503843cc9d6d6cec"
+  },
+  "draft-resume": {
+    "loads": 12,
+    "sessions": 8,
+    "sha256": "953251101aa81a886e70112f873c22fec3b2cad719a27d67005c094acd6d2c38"
+  },
+  "draft-review": {
+    "loads": 34,
+    "sessions": 23,
+    "sha256": "b5dc61d90efd00f6d282b19cd39c8ad1f2200307b1e1578b04d0f43e32a0349e"
+  },
+  "external-errors": {
+    "loads": 4,
+    "sessions": 4,
+    "sha256": "638bbbebb76fcd424dd055450764faf0e5397b0ff818508ca18cae62b6a2b26d"
+  },
+  "hotel-comparison": {
+    "loads": 35,
+    "sessions": 24,
+    "sha256": "4249dd1d69d1911e60ff45c942a37af8ef4b7b7c5064577b27f73a4ced1ec366"
+  },
+  "hotel-pick": {
+    "loads": 5,
+    "sessions": 5,
+    "sha256": "b1af7087375066982fa8143571a8568a061ba61c8e5a3659b18c06aac975646c"
+  },
+  "hotel-room-plans": {
+    "loads": 2,
+    "sessions": 2,
+    "sha256": "c689f8962848f0658bdbf59fde2fded4cc57b62c1e7cc157097dfcb20ae8a232"
+  },
+  "itinerary-revision": {
+    "loads": 7,
+    "sessions": 5,
+    "sha256": "de0354f7d2878679304342cd89cfdda6fe192ad0e426a2c980985f15ef34abe6"
+  },
+  "multi-city": {
+    "loads": 32,
+    "sessions": 6,
+    "sha256": "6d691082d195f71f4132864fdb5316d744f099d3a35ce8341377abb28e6862bc"
+  },
+  "place-selection": {
+    "loads": 1,
+    "sessions": 1,
+    "sha256": "4b6d417752145cf4118694a5c082547f8d1e013bee0b813c14ff5d26ba02373d"
+  },
+  "preference-memory": {
+    "loads": 11,
+    "sessions": 11,
+    "sha256": "b1c09409626097cd9d8e5fe3e8c2d22c58fad4876019418870491e2d8b42b7f1"
+  },
+  "repair-limit": {
+    "loads": 5,
+    "sessions": 4,
+    "sha256": "0e8457028c2780436d3a37536d89731186b46f9371573c8fd42ce0bfc3c1f18b"
+  },
+  "route-estimation": {
+    "loads": 6,
+    "sessions": 5,
+    "sha256": "01cd0285567f9ebc47efe9fb23c04f22f0eb439e3f3bc2fbf19528e52772235a"
+  },
+  "trip-intake": {
+    "loads": 24,
+    "sessions": 21,
+    "sha256": "2aa5c087a4e704172adc516e3e0a157435caa9b906c28cf4635eae125e287ccc"
+  },
+  "weather-planning": {
+    "loads": 1,
+    "sessions": 1,
+    "sha256": "ad0771dfc6e404fa1bd48bb00cb3bcc5678cca02302182bb72a25d3ad4e371d0"
+  }
+}

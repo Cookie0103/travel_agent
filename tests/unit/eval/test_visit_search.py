@@ -35,7 +35,13 @@ def test_rule_language_is_bounded() -> None:
 
 
 def test_counterfactual_veto_with_fixed_prefix(program: VisitProgram) -> None:
+    import json
+
+    from eval.evolve.policy import ARCHIVE, policy
+
     results = report()
+    assert results == json.loads(ARCHIVE.with_name("visits.json").read_bytes())
+    assert program == policy().visit_program
     assert results["selected"] == program.model_dump(mode="json")
     assert not results["approved_for_production"]
     assert not results["fallback"]

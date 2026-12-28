@@ -15,6 +15,8 @@ from backend.providers.claude_agent.budget import (
 from backend.providers.claude_agent.live import phase2_checkout_root
 from backend.providers.claude_agent.response import cache_totals
 from eval.core.report import distribution
+from eval.evolve.policy import ARCHIVE as ARCHIVE
+from eval.evolve.policy import frozen_results
 from eval.evolve.stability_target import assess
 from eval.v3.business_suite import file_hash
 from eval.v3.cases import ROOT, V3Case
@@ -23,9 +25,9 @@ from eval.v3.regression import DIRECTORY, fingerprint
 from eval.v3.score import SCORING_VERSION
 from scripts.devtools.rsi_history import retired_cases
 from scripts.devtools.rsi_outcomes import BATCH, _source, comparison_report
-from scripts.devtools.rsi_pairs import EVIDENCE, Row, compare, counts, verify_source
+from scripts.devtools.rsi_pairs import Row, compare, counts, verify_source
 
-ARCHIVE = EVIDENCE / "monthly/return12.json"
+SKILLS = ARCHIVE.with_name("return12-skills.json")
 TIMINGS = ARCHIVE.with_name("return12-turns.json")
 REGISTRATION = "75055a310d55460b368b6d3a969774475608696cd4b4e9953fbab13188cf084f"
 
@@ -206,6 +208,8 @@ def local() -> Row:
         for row in raw
     ]:
         raise ValueError("单轮耗时与回执不符")
+    if skill_usage(raw) != _skills():
+        raise ValueError("Skill 加载次数、场数或版本与回执不符")
     target = summarize(details)
     subset = everyday(details)
     choice = DIRECTORY / "scope.json"
@@ -262,9 +266,7 @@ def local() -> Row:
 
 
 def archive(*, verify_local: bool = False) -> Row:
-    if file_hash(ARCHIVE) != "ce17d1d87351fd22fe99eb637188c26623691b68881e67bb86eabff40b948d01":
-        raise ValueError("开发回归归档变化")
-    saved: Row = json.loads(ARCHIVE.read_bytes())
+    saved: Row = json.loads(frozen_results())
     if (
         summarize(saved["trials"]) != saved["results"]
         or everyday(saved["trials"]) != saved["aggregate"]
@@ -277,16 +279,27 @@ def archive(*, verify_local: bool = False) -> Row:
     return saved
 
 
-def report(*, verify_local: bool = False) -> Row:
-    """保留原常规范围的读取接口。"""
-    saved = archive(verify_local=verify_local)
-    return dict(
-        **saved["aggregate"],
-        model=saved["model"],
-        delivery=saved["delivery"],
-        whole_batch_cost_cny=saved["accounting"]["cost_cny"],
-        blocks=saved["blocks"],
-    )
+def skill_usage(rows: list[Row]) -> Row:
+    """同一场可多次加载相同 Skill。只核实加载记录，不能推断单独增益。"""
+    usage: Row = {}
+    for row in rows:
+        seen: set[str] = set()
+        for skill in row["skills"]:
+            name, version = skill["name"], skill["sha256"]
+            entry = usage.setdefault(name, dict(loads=0, sessions=0, sha256=version))
+            if entry["sha256"] != version:
+                raise ValueError("同批 Skill 版本不一致")
+            entry["loads"] += 1
+            entry["sessions"] += int(name not in seen)
+            seen.add(name)
+    return usage
+
+
+def _skills() -> Row:
+    if file_hash(SKILLS) != "c099e4811001333386ed6733495981eae87dcfa0b30a43262846fec06c854420":
+        raise ValueError("Skill 回执汇总变化")
+    usage: Row = json.loads(SKILLS.read_bytes())
+    return usage
 
 
 def latency(items: list[Row]) -> Row:
@@ -352,7 +365,6 @@ def latest(*, verify_local: bool = False) -> Row:
         scope=saved["scope"],
         original=source["revisions"]["legacy"][:7],
         tree=saved["tree"],
-        versions=saved["versions"],
         model=saved["model"],
         delivery=saved["delivery"],
         before=arm("original", [r for r in source["trials"] if r["arm"] == "legacy"]),
@@ -365,4 +377,6 @@ def latest(*, verify_local: bool = False) -> Row:
         lost_stability=data["versus_original"]["lost_stability"],
         whole_batch_cost_cny=saved["accounting"]["cost_cny"],
         blocks=saved["blocks"] + target["blocks"],
+        versions=saved["versions"],
+        skill_usage=_skills(),
     )

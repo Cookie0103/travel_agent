@@ -1,6 +1,6 @@
 # 旅行 Agent 评测与自进化
 
-**先读[自进化实现与 P-365 整程结果](final-results.md)**。从一条必去约束讲清策略搜索、工具执行和实验验收。历史批次只供追溯。
+**先读[自进化实现与 P-365 整程结果](final-results.md)**。从一条必去约束讲清策略搜索、工具执行和实验验收。[一分钟讲稿](cases/2026-11-27-judge-evolution.md)用于口述和追问。
 
 - [题库与判分规则](design.md#独立端到端评测)说明每道题的判据和防泄漏做法。
 - [历史对照复算](operations/small-experiments.md#p-335-历史系统对照)说明如何核对版本、真实请求和分母。
@@ -9,7 +9,7 @@
 <details>
 <summary>历史实验与专项排障索引（单独统计）</summary>
 
-[各次历史结论](experiment-history.md) · [全系统选型与压力测试](evidence/2026-12-19-system-audit.md)
+[封存实验和上游代码](../../archive/phase2/rsi-experiments.md) · [旧面试案例](../../archive/phase2/rsi-interview-history.md) · [各次历史结论](experiment-history.md) · [全系统选型与压力测试](evidence/2026-12-19-system-audit.md)
 
 [双城改期、空搜与顺序盲测](evolution/stream/README.md) · 前一批见[日本两周旅行与模型自进化](evolution/fortnight/README.md)，包括换酒店、航班取消、途中改车与重复对照。
 

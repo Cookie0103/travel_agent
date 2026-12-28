@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.devtools.rsi_preflight import delta, diagnostic
+from scripts.devtools.rsi_legacy_preflight import delta, diagnostic
 
 
 def test_hit_delta_records_lost_hits_even_when_successes_rise() -> None:
@@ -96,7 +96,7 @@ def test_query_cache_does_not_change_scores_cost_or_route_choices() -> None:
 
 
 def test_audit_separates_historical_baseline_and_same_revision() -> None:
-    from scripts.devtools.rsi_preflight import experiment
+    from scripts.devtools.rsi_legacy_preflight import experiment
 
     full = experiment(verify_local=False)
     pair = full["measured_previous_policies"]["P-339"]

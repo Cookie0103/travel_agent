@@ -1,0 +1,70 @@
+{
+  "repair_intent": true,
+  "dispatch": {
+    "clause": {
+      "hours": true,
+      "insist": true,
+      "certain": true
+    },
+    "display": {
+      "policy": "first"
+    }
+  },
+  "visit_program": {
+    "rules": [
+      [
+        "deferred",
+        "stop"
+      ],
+      [
+        "pace",
+        "isolate"
+      ],
+      [
+        "named",
+        "register"
+      ],
+      [
+        "echo",
+        "withdraw"
+      ],
+      [
+        "delete",
+        "retain"
+      ]
+    ],
+    "rank": true
+  },
+  "lookup_program": {
+    "report_gap": "probe",
+    "omit_query": "repeat"
+  },
+  "party_actions": [
+    "no_children",
+    "age_in_trip"
+  ],
+  "edit_recovery": {
+    "rules": [
+      [
+        "cached",
+        "reuse"
+      ],
+      [
+        "variable",
+        "both"
+      ],
+      [
+        "late",
+        "stop"
+      ],
+      [
+        "drift",
+        "anchor"
+      ],
+      [
+        "need",
+        "both"
+      ]
+    ]
+  }
+}

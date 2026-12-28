@@ -132,3 +132,33 @@ def test_pair_does_not_erase_unknown_third_member(postgres_url: URL) -> None:
             assert state.rooms == 1 and state.child_ages is None
 
     in_eval_db(postgres_url, exercise)
+
+
+def test_frozen_visit_decisions_survive_dispatch_and_retry(postgres_url: URL) -> None:
+    """同一模型提案经完整工具链执行，转述和延期不能被后续分句逻辑重新登记。"""
+    from eval.evolve.policy import policy
+
+    config = policy()
+    examples = (
+        ("不想太赶，清水寺必去。", ("必去：清水寺",)),
+        ("清水寺必去，等我确认再登记。", ()),
+        ("朋友说，清水寺必去。", ()),
+    )
+
+    async def exercise(b: DatabaseEvaluation) -> None:
+        user = await b.sessions.create_demo_user(DemoLogin())
+        for text, expected in examples:
+            session = await b.sessions.new_session(user.user_id)
+            turn = await start_turn(b.travel, RunContext(user.user_id, session.session_id), text)
+            for _ in range(2):
+                tools = TravelToolExecutor(b.travel)
+                tools.configure_skills(config, evaluation=True)
+                result = await tools.execute(
+                    turn, "update_travel_request", {"expected_revision": 0, "set": {"adults": 2}}
+                )
+                assert result.code is None, result
+                state = await b.travel.read_request(turn)
+                assert state.hard_constraints == expected
+                assert state.adults == 2 and state.revision == 1
+
+    in_eval_db(postgres_url, exercise)

@@ -2,7 +2,7 @@
 
 ## 现在怎样评测
 
-[P-365 结果与面试口径](../docs/phase2/final-results.md) · [策略装配](evolve/policy.py) · [判据](../docs/phase2/design.md#p-365-已知旅程模型回归) · [复算代码](../scripts/devtools/rsi_regression_review.py)
+[P-365 结果与面试口径](../docs/phase2/final-results.md) · [冻结读取](evolve/policy.py) · [策略重建](evolve/policy_search.py) · [判据](../docs/phase2/design.md#p-365-已知旅程模型回归) · [复算代码](../scripts/devtools/rsi_regression_review.py)
 
 - 201 道多轮任务用于历史自进化，含 61 道反思、60 道验证、80 道留出。留出题在此仓库只有登记信息。
 - [305 道验收题](cases/business305/manifest.json)按[月测清单](v3/monthly.py)分为 205 道[局部诊断](v3/monthly_checks.py)和 100 道独立旅程。只对抽中的端到端任务每版独立跑 3 次。[P-365](../docs/phase2/final-results.md#最新实测与验收目标) 以 pass^3 为首要指标，计三次都成功的旅程比例，目标至少 65%。同时报告 pass@1（成功会话数除以全部会话数）、pass@3（至少成功一次的旅程比例）和原有稳定旅程的损失。任一版漏跑就不发整组分数。
@@ -15,6 +15,10 @@ uv run python -m scripts.devtools.rsi_preflight
 ```
 
 前两项离线检查题库和部分供给条件。最后一项默认只读复算 P-365，等价于 `--known-regression`。输出 12 条完整旅程的成功率、耗时与门槛，`regular_subset` 单列事后选取的常规范围。输出后返回 1 表示批次关闭且未通过晋级条件。持有原始记录时用 `--verify-local` 逐项核对。旧版离线比较须指定 `--legacy-comparison`，更早的协议用 `--history` 或对应专项参数。
+
+## 自进化代码阅读顺序
+
+先看 [必去策略搜索](evolve/visit_search.py) 如何在[回放](evolve/visit_replay.py)中选规则，再看 [工具分派](../backend/tools/travel.py) 和 [事务测试](../tests/integration/eval/test_visit_policy.py)。[最终验收](evolve/stability_target.py)另行计算整程退化。冻结读取不运行搜索。已装配、已触发、单独提高指标是三种不同结论。
 
 ## 目录
 

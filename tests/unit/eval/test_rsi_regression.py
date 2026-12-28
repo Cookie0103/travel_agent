@@ -83,11 +83,12 @@ def test_live_entry_stays_closed(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_public_results_require_original_repeats_and_denominators() -> None:
     import json
 
-    from scripts.devtools.rsi_regression_review import ARCHIVE, everyday, report, summarize
+    from scripts.devtools.rsi_regression_review import ARCHIVE, archive, everyday, summarize
 
-    reviewed = report()
-    assert reviewed["blocks"] == ["known_cases_only", "paid_batch_closed"]
-    assert Decimal(reviewed["whole_batch_cost_cny"]) <= 6
+    saved = archive()
+    reviewed = saved["aggregate"]
+    assert saved["blocks"] == ["known_cases_only", "paid_batch_closed"]
+    assert Decimal(saved["accounting"]["cost_cny"]) <= 6
     rows = json.loads(ARCHIVE.read_bytes())["trials"]
     assert reviewed["sessions"] == 18 and reviewed["journeys"] == 6
     assert set(reviewed["trials"]) == {
@@ -185,3 +186,46 @@ def test_default_and_known_regression_show_the_same_closed_batch(
     assert reports[0]["version"] == "P-365"
     assert reports[0]["after"]["covered"] == 11
     assert "paid_batch_closed" in reports[0]["blocks"]
+
+
+def test_frozen_recipe_does_not_fit_or_accept_drift(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from eval.evolve import policy as frozen
+    from eval.evolve import visit_search
+    from eval.evolve.policy_search import rebuild
+
+    reconstructed = rebuild()
+
+    def forbidden() -> None:
+        raise AssertionError("读取冻结版本不应搜索候选")
+
+    monkeypatch.setattr(visit_search, "learn", forbidden)
+    assert frozen.policy() == reconstructed
+    drift = tmp_path / "policy.json"
+    drift.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(frozen, "RECIPE", drift)
+    with pytest.raises(ValueError, match="冻结"):
+        frozen.policy()
+
+
+def test_skill_loads_are_distinct_from_sessions_and_policy_flags() -> None:
+    import hashlib
+
+    from backend.tools.contracts import with_repair_rounds
+    from scripts.devtools.rsi_regression_review import latest, skill_usage
+
+    loads = latest()["skill_usage"]
+    assert len(loads) == 16 and sum(d["loads"] for d in loads.values()) == 200
+    assert loads["day-planning"]["sessions"] == 16 and loads["day-planning"]["loads"] == 20
+    assert "lookup" not in loads
+    skills = policy()
+    for name, item in loads.items():
+        rendered = with_repair_rounds(skills.path(name).read_text(encoding="utf-8"), None)
+        assert item["sha256"] == hashlib.sha256(rendered.encode()).hexdigest()
+    item = dict(name="day-planning", sha256="a" * 64)
+    assert skill_usage([dict(skills=[item, item]), dict(skills=[])]) == {
+        "day-planning": dict(loads=2, sessions=1, sha256="a" * 64)
+    }
+    with pytest.raises(ValueError, match="版本"):
+        skill_usage([dict(skills=[item]), dict(skills=[dict(item, sha256="b" * 64)])])

@@ -65,7 +65,7 @@ def test_primary_plan_never_calls_historical_rule_screens(monkeypatch: pytest.Mo
         raise AssertionError("新流程不得增加手写规则对照")
 
     monkeypatch.setattr("eval.evolve.visit_search.experiment", forbidden)
-    monkeypatch.setattr("scripts.devtools.rsi_preflight.screen", forbidden)
+    monkeypatch.setattr("scripts.devtools.rsi_legacy_preflight.screen", forbidden)
     monkeypatch.setattr("eval.evolve.draft_completion.report", forbidden)
     result = comparison(verify_local=False)
     assert result["arms"] == ["original", "frozen_rsi"]

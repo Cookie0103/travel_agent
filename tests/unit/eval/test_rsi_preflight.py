@@ -6,7 +6,7 @@ import pytest
 from eval.core.guard import refuse_retired_rsi
 from eval.evolve.request_recovery import BASE, RULE, preview, propose
 from scripts.devtools.rsi_history import blockers
-from scripts.devtools.rsi_preflight import (
+from scripts.devtools.rsi_legacy_preflight import (
     delta,
     inspect_development,
     opportunity,
@@ -106,7 +106,7 @@ def test_no_age_when_user_defers_or_corrects(text: str) -> None:
 
 
 def test_whole_session_increment_and_regression_are_not_netted() -> None:
-    from scripts.devtools.rsi_preflight import compare_opportunity
+    from scripts.devtools.rsi_legacy_preflight import compare_opportunity
 
     failed = {("a", 1): {"ages"}, ("a", 2): {"ages", "unrelated"}, ("b", 3): {"visit"}}
     rule = {("a", 1): {"ages"}}
@@ -117,7 +117,7 @@ def test_whole_session_increment_and_regression_are_not_netted() -> None:
 
 
 def test_review_requires_increment_in_both_splits_and_real_opportunities() -> None:
-    from scripts.devtools.rsi_preflight import screen
+    from scripts.devtools.rsi_legacy_preflight import screen
 
     stats = dict(extra_sources=2, wrong=0, regressions=0, negative_errors=0)
     dev = dict(reflection=stats, validation=stats)
@@ -277,7 +277,7 @@ def test_reflection_search_tracks_parent_and_does_not_claim_a_tie() -> None:
 
 
 def test_kyoto_offline_explanation_keeps_frozen_scores_and_gaps() -> None:
-    from scripts.devtools.rsi_preflight import experiment
+    from scripts.devtools.rsi_legacy_preflight import experiment
 
     report = experiment(verify_local=False, case_id="biz-plan-001")
     assert report["decision"] == "stop"
@@ -318,7 +318,7 @@ def test_kyoto_offline_explanation_keeps_frozen_scores_and_gaps() -> None:
 
 
 def test_only_registered_retired_case_ids_are_replayable() -> None:
-    from scripts.devtools.rsi_preflight import experiment
+    from scripts.devtools.rsi_legacy_preflight import experiment
 
     with pytest.raises(ValueError, match="退役"):
         experiment(verify_local=False, case_id="../foo")
@@ -347,7 +347,7 @@ def test_missing_or_crossed_tool_receipts_must_not_count() -> None:
 def test_delivery_uses_current_evidence_not_past_mentions() -> None:
     from scripts.devtools.rsi_actions import ObservedTurn
     from scripts.devtools.rsi_history import Session
-    from scripts.devtools.rsi_preflight import replay_session
+    from scripts.devtools.rsi_legacy_preflight import replay_session
 
     turns = (
         ObservedTurn("清水寺必去。", ("update_ok",)),

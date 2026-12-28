@@ -35,8 +35,8 @@ from eval.core.evaluation_world import phase2_world
 from eval.core.guard import refuse_live_under_pytest
 from eval.core.report import distribution, reliability
 from eval.evolve.city_trials import leg_fits, leg_too_long
-from eval.evolve.policy import LOCK as LOCK
-from eval.evolve.policy import candidate as candidate
+from eval.evolve.policy_search import LOCK as LOCK
+from eval.evolve.policy_search import candidate as candidate
 from eval.v3.cases import ROOT
 from eval.v3.edit_goals import claims_edit
 from eval.v3.run import (
