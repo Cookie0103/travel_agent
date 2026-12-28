@@ -1,11 +1,13 @@
 """同状态回放只检验约束登记与检索顺序，不替代模型交付。"""
 
+from collections.abc import Iterator
 from datetime import date
 
 import pytest
 
 from backend.domain.travel_request import ConversationRequestPatch, TravelRequest
 from backend.domain.visit_policy import VisitProgram, recover
+from eval.evolve import visit_search
 from eval.evolve.visit_search import FIXED, learn, report
 
 TODAY = date(2026, 10, 24)
@@ -32,6 +34,33 @@ def test_rule_language_is_bounded() -> None:
     for rules in [[["delete", "execute"]], [["delete", "stop"], ["delete", "retain"]]]:
         with pytest.raises(ValueError):
             VisitProgram.model_validate({"rules": rules})
+
+
+def test_visit_candidate_volume(monkeypatch: pytest.MonkeyPatch) -> None:
+    """独立记录每轮实际产生的子程序，排除父版评分和没有候选的终止检查。"""
+    generate = visit_search._proposals
+    rounds: list[list[str]] = []
+
+    def track(
+        parent: VisitProgram, world: visit_search.World, results: visit_search.Results
+    ) -> Iterator[VisitProgram]:
+        batch: list[str] = []
+        rounds.append(batch)
+        for child in generate(parent, world, results):
+            batch.append(child.model_dump_json())
+            yield child
+
+    monkeypatch.setattr(visit_search, "_proposals", track)
+    run = visit_search.fit()
+    sizes = [len(batch) for batch in rounds]
+    assert sizes == [row["evaluated"] for row in (*run.initial, *run.screening)]
+    assert sizes == [25, 19, 10, 10, 5, 0, 10, 0]
+    assert sum(sizes) == 79 and len({child for batch in rounds for child in batch}) == 71
+    # 每次记录的改动都来自当轮生成的程序，不能把沿用父版计作更新。
+    for batch, row in zip(rounds, (*run.initial, *run.screening), strict=True):
+        if batch:
+            chosen = VisitProgram.model_validate(row["selected"])
+            assert chosen.model_dump_json() in batch
 
 
 def test_counterfactual_veto_with_fixed_prefix(program: VisitProgram) -> None:

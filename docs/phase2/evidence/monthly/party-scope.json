@@ -1,0 +1,30 @@
+{
+  "scope": "injected_party_omission_with_constructed_context",
+  "base_combinations": 16,
+  "evaluated": 32,
+  "reflection": {
+    "rows": 285,
+    "gained": 3,
+    "gained_families": 3,
+    "constructed_gains": 3,
+    "existing_gains": 0,
+    "lost": 0,
+    "wrong": 0,
+    "unreachable_before": 5,
+    "still_missed": 2
+  },
+  "validation": {
+    "rows": 274,
+    "gained": 3,
+    "gained_families": 3,
+    "constructed_gains": 3,
+    "existing_gains": 0,
+    "lost": 0,
+    "wrong": 0,
+    "unreachable_before": 5,
+    "still_missed": 2
+  },
+  "fallback": false,
+  "approved_for_production": false,
+  "dispatch": "fab53819fd2bbf653655bac4f01800ccea864f45e13a61f67ae11815dda4a729"
+}

@@ -10,6 +10,7 @@ from backend.domain.travel_request import (
     TravelRequest,
     apply_request_patch,
 )
+from backend.tools.party_clause import party_statement
 from backend.tools.party_recovery import Action, Stage, recover_party
 from eval.v3.phase2_split import Split, frozen_cases
 
@@ -77,7 +78,9 @@ class Score:
     supported: bool
 
 
-def measure(actions: tuple[Action, ...], rows: list[Example], stage: Stage) -> Score:
+def measure(
+    actions: tuple[Action, ...], rows: list[Example], stage: Stage, *, audience: bool = False
+) -> Score:
     today = date(2026, 10, 1)
     # 相同语句同时注入初次更新与报价前最后一次补充，不能算成两个独立用户。
     contexts = (
@@ -91,7 +94,8 @@ def measure(actions: tuple[Action, ...], rows: list[Example], stage: Stage) -> S
     families: dict[Action, set[str]] = {a: set() for a in actions}
     utterances: dict[Action, set[str]] = {a: set() for a in actions}
     for request, row in product(contexts, rows):
-        result, action = recover_party(patch, row.text, request, actions, today=today, stage=stage)
+        text = party_statement(row.text, request, patch) if audience else row.text
+        result, action = recover_party(patch, text, request, actions, today=today, stage=stage)
         if action is None:
             continue
         actual, _ = apply_request_patch(request, result, today)
@@ -110,10 +114,10 @@ def measure(actions: tuple[Action, ...], rows: list[Example], stage: Stage) -> S
     )
 
 
-def search(rows: list[Example]) -> list[Score]:
+def search(rows: list[Example], *, audience: bool = False) -> list[Score]:
     actions = get_args(Action.__value__)
     return [
-        measure(options, rows, stage)
+        measure(options, rows, stage, audience=audience)
         for stage in get_args(Stage.__value__)
         for n in range(len(actions) + 1)
         for options in combinations(actions, n)

@@ -229,3 +229,35 @@ def test_skill_loads_are_distinct_from_sessions_and_policy_flags() -> None:
     }
     with pytest.raises(ValueError, match="版本"):
         skill_usage([dict(skills=[item]), dict(skills=[dict(item, sha256="b" * 64)])])
+
+
+def test_current_drafts_across_every_required_journey() -> None:
+    """复核事后体验诊断。只计既有 current-draft 检查，不改整场通过条件。"""
+    from eval.v3.cases import CurrentDraftCheck
+    from scripts.devtools.rsi_outcomes import _source
+    from scripts.devtools.rsi_regression_review import archive
+
+    required = {c.case_id for c, _ in schedule() if c.requires_draft}
+    checked = {
+        c.case_id
+        for c, _ in schedule()
+        if any(
+            isinstance(item, CurrentDraftCheck) and item.id == "current-draft"
+            for item in c.hard_checks
+        )
+    }
+    assert required == checked and len(required) == 8
+    before = [t for t in _source()["trials"] if t["arm"] == "legacy"]
+    after = archive()["trials"]
+    for records, total, stable in ((before, 17, 4), (after, 23, 7)):
+        rows = [r for r in records if r["case_id"] in required]
+        assert len(rows) == 24
+        assert {(r["case_id"], r["repeat"]) for r in rows} == {
+            (cid, i) for cid in required for i in (1, 2, 3)
+        }
+        wins = {
+            cid: sum("current-draft" not in r["failed_checks"] for r in rows if r["case_id"] == cid)
+            for cid in required
+        }
+        assert sum(wins.values()) == total
+        assert sum(n == 3 for n in wins.values()) == stable

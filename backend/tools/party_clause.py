@@ -3,10 +3,11 @@
 import re
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from backend.domain.commitments import stated_visits
 from backend.domain.travel_request import CITY_ALIASES, ConversationRequestPatch, TravelRequest
-from backend.tools.grounding import _TRANSPORT, _compact, _integer, _pace_clause
+from backend.tools.grounding import _TRANSPORT, _compact, _display_audience, _integer, _pace_clause
 from backend.tools.party_recovery import explicit_none, recover_party
 
 
@@ -16,6 +17,8 @@ class PartyProgram(BaseModel):
     planning: StrictBool = False
     collective: StrictBool = False
     details: StrictBool = False
+    # 历史配置序列化保持原样。
+    audience: StrictBool = Field(default=False, exclude_if=lambda value: not value)
 
 
 _NUM = r"(?:[1-9]|1[0-2]|[一二两三四五六七八九]|十[一二]?)"
@@ -66,6 +69,36 @@ _CONFLICT = re.compile(
     r"儿童|孩子|小孩|亲子|婴儿|幼儿|小朋友|宝宝|娃|子女|儿子|女儿|未成年|小学生|少年|岁|歲|kids?|child",
     re.I,
 )
+
+
+def party_statement(text: str, current: TravelRequest, patch: ConversationRequestPatch) -> str:
+    """只为同行判断剥离已核实的末句展示委托。其他工具始终使用完整原话。"""
+    fields = patch.set_fields
+    adults = fields.adults or current.adults
+    if (
+        not adults
+        or len(text) > 280
+        or current.revision != patch.expected_revision
+        or current.child_ages is not None
+        or "child_ages" in fields.model_fields_set
+        or (current.adults and fields.adults and current.adults != fields.adults)
+        or patch.clear
+        or patch.remove_hard_constraints
+        or any(
+            _CONFLICT.search(v)
+            for state in (current, fields)
+            for v in (*state.hard_constraints, *state.soft_constraints)
+        )
+    ):
+        return text
+    statement = _display_audience(text, adults)
+    if statement == text or not explicit_none(statement):
+        return text
+    # “……必须去”须符合现有必去地点语法，不能把附加的同行者吞进地名。
+    for part in re.split(r"[,、。!]", statement):
+        if part.endswith("必须去") and (not stated_visits(part) or _CONFLICT.search(part)):
+            return text
+    return statement
 
 
 def partial_group(text: str, current: TravelRequest, patch: ConversationRequestPatch) -> bool:

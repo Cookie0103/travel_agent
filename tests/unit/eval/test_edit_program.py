@@ -28,6 +28,27 @@ def test_search_reproduces_frozen_candidate_and_recovers_from_wrong_stop() -> No
     assert score(observed).successes == score(asyncio.run(evaluate(MANUAL, pairs))).successes
 
 
+def test_edit_candidate_volume() -> None:
+    """归档保留淘汰者。只有选中子代时才加一，保留父代的轮次也计算实际尝试。"""
+    from eval.evolve.policy import policy
+
+    archived = json.loads((ROOT / "docs/phase2/evolution/edit-program/v3.json").read_bytes())
+    rounds = archived["generations"] + archived["correction"]
+    evaluated = []
+    updates = 0
+    for row in rounds:
+        ids = [item["id"] for item in row["rejected"]]
+        if row["selected"] != row["parent"]:
+            ids.append(row["selected"])
+            updates += 1
+        assert len(set(ids)) == len(ids) and row["parent"] not in ids
+        evaluated.append(ids)
+    assert [len(ids) for ids in evaluated] == [28, 29, 34, 41, 38, 42, 48, 44]
+    assert sum(map(len, evaluated)) == 304
+    assert len({version for ids in evaluated for version in ids}) == 242 and updates == 6
+    assert candidate() == policy().edit_recovery
+
+
 def test_no_reporting_partial_reordered_or_duplicate_rows() -> None:
     assert len(set(schedule())) == 36
     groups: list[list[Row]] = [

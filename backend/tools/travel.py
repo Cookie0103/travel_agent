@@ -77,7 +77,7 @@ from backend.tools.grounding import (
     reconcile_visits,
 )
 from backend.tools.lookup_program import LookupGate
-from backend.tools.party_clause import partial_group
+from backend.tools.party_clause import partial_group, party_statement
 from backend.tools.party_clause import recover_clause as recover_party_clause
 from backend.tools.party_recovery import recover_party
 from backend.tools.region_wiki import RegionSearchInput, region_result
@@ -1414,6 +1414,9 @@ class TravelToolExecutor:
             dispatch = self.skill_config.dispatch
             # 守住已知同行者是基础校验，所有执行档位都适用。
             partial = partial_group(text, current_request, actor)
+            party_text = text
+            if dispatch and dispatch.party and dispatch.party.audience and not partial:
+                party_text = party_statement(text, current_request, actor)
             parsed = guard_child_ages(
                 actor,
                 text,
@@ -1426,7 +1429,7 @@ class TravelToolExecutor:
             parsed = reconcile_visits(parsed, text, current_request)
             parsed, party_action = recover_party(
                 parsed,
-                text,
+                party_text,
                 current_request,
                 () if child_rejected or partial else self.skill_config.party_actions,
                 today=self.travel.travel_today(),
@@ -1566,6 +1569,15 @@ class TravelToolExecutor:
                     added=len(labels),
                     written=all(v in update.request.hard_constraints for v in labels),
                     policy=self.skill_config.versions()["visits"][:16],
+                )
+            if party_text != text:
+                trace(
+                    "party_audience",
+                    context.run_id,
+                    policy=self.skill_config.versions()["dispatch"][:16],
+                    written=not update.replayed
+                    and "child_ages" in update.changed_fields
+                    and update.request.child_ages == (),
                 )
             if party_clause:
                 trace(

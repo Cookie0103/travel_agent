@@ -31,6 +31,7 @@ BUILTIN_SKILLS = Path(__file__).resolve().parent / "skills"
 
 
 INTAKE_VERSION = "3284a05fd0847f46903900b7b47851d152d06338c9a56339c0dcbe5ce7338b0f"
+AUDIENCE_VERSION = "fab53819fd2bbf653655bac4f01800ccea864f45e13a61f67ae11815dda4a729"
 RELIABILITY_VERSION = "b8a909485c38d9b1e8d5c7564813a9da38b36824d455c4f26e6e0cd80efa30fe"
 DISPATCH_VERSION = "23485a8a3c3876db96d9216a13c5dcd57e20e4c302d69510e2ea008a4f53d666"
 VISIT_VERSION = "c7b87a245748204fc59e0ee30980d98d998ced9c32580fef3957039eb31d8775"
@@ -101,6 +102,10 @@ class SkillConfig(BaseModel):
         if self.repair_intent:
             if self != SkillConfig(repair_intent=True):
                 base = self.model_copy(update={"repair_intent": False})
+                # 展示对象分离只允许作为原冻结配置的单一扩展。
+                if base.dispatch and base.versions().get("dispatch") == AUDIENCE_VERSION:
+                    parent = base.dispatch.model_copy(update={"party": None})
+                    base = base.model_copy(update={"dispatch": parent})
                 if not base.dispatch or base.versions().get("dispatch") != DISPATCH_VERSION:
                     raise ValueError("意图修复只允许单独在临时评测库启用或配合已冻结的跨轮策略")
                 base.authorize(evaluation=evaluation, dsn=dsn)
