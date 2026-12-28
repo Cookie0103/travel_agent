@@ -14,7 +14,7 @@ uv run python scripts/dev.py eval-business --sample --audit
 uv run python -m scripts.devtools.rsi_preflight
 ```
 
-前两项离线检查题库和部分供给条件。最后一项默认只读复算 P-365，等价于 `--known-regression`。输出 12 条完整旅程的成功率、耗时与门槛，`regular_subset` 单列事后选取的常规范围。输出后返回 1 表示批次关闭且未通过晋级条件。持有原始记录时用 `--verify-local` 逐项核对。旧版离线比较须指定 `--legacy-comparison`，更早的协议用 `--history` 或对应专项参数。
+前两项离线检查题库和部分供给条件。最后一项默认只读复算 P-365，等价于 `--known-regression`。输出 12 条完整旅程的成功率、耗时与门槛，`regular_subset` 单列事后选取的常规范围。输出后返回 1 表示批次关闭且未通过晋级条件。复算还会核对六项配置和实际加载的 Skill 正文指纹。新电脑使用仓库脱敏归档即可，追加 `--diagnose` 可选看搜索记录。只有原始回执齐全时才用 `--verify-local`。缺少回执会返回 2。旧版离线比较须指定 `--legacy-comparison`，更早的协议用 `--history` 或对应专项参数。
 
 ## 自进化代码阅读顺序
 

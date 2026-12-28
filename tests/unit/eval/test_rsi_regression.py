@@ -194,6 +194,7 @@ def test_frozen_recipe_does_not_fit_or_accept_drift(
     from eval.evolve import policy as frozen
     from eval.evolve import visit_search
     from eval.evolve.policy_search import rebuild
+    from scripts.devtools.rsi_regression_review import latest
 
     reconstructed = rebuild()
 
@@ -207,6 +208,38 @@ def test_frozen_recipe_does_not_fit_or_accept_drift(
     monkeypatch.setattr(frozen, "RECIPE", drift)
     with pytest.raises(ValueError, match="冻结"):
         frozen.policy()
+
+    with pytest.raises(ValueError, match="冻结"):
+        latest()
+
+
+def test_replay_rejects_different_skill_text(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from backend.tools import skill_config
+    from scripts.devtools.rsi_regression_review import latest
+
+    monkeypatch.setattr(skill_config, "BUILTIN_SKILLS", tmp_path)
+    (tmp_path / "budget-scope.md").write_text("changed instructions", encoding="utf-8")
+    with pytest.raises(ValueError, match="Skill 正文"):
+        latest()
+
+
+def test_private_replay_on_a_fresh_checkout_is_not_a_failed_gate(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import sys
+
+    from scripts.devtools import rsi_preflight, rsi_regression_review
+
+    monkeypatch.setattr(rsi_regression_review, "DIRECTORY", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["rsi_preflight", "--verify-local"])
+    with pytest.raises(SystemExit) as error:
+        rsi_preflight.main()
+    output = capsys.readouterr()
+    assert error.value.code == 2 and not output.out
+    assert "原始回执" in output.err and "--verify-local" in output.err
+    assert str(tmp_path) not in output.err
 
 
 def test_skill_loads_are_distinct_from_sessions_and_policy_flags() -> None:
@@ -280,3 +313,28 @@ def test_local_search_diagnostic_never_changes_the_scores() -> None:
     assert gaps["biz-hotel-019"]["checks"] == ["budget-unit"]
     assert "current-draft" in gaps["biz-weather-011"]["checks"]
     assert diagnostic["remaining"]["only_age_failures"] == []
+
+
+def test_interview_figures_follow_the_published_records() -> None:
+    """主表每一列都要对应同一批次。常规场景严格使用单列的事后子集。"""
+    from scripts.devtools.rsi_regression_review import ARCHIVE, latest
+
+    guide = ARCHIVE.parents[2] / "final-results.md"
+    cells = {}
+    for line in guide.read_text(encoding="utf-8").splitlines():
+        if line.startswith("| "):
+            fields = [part.strip().strip("*") for part in line.strip("|").split("|")]
+            cells[fields[0]] = fields[1:3]
+    report = latest()
+    for column, version in enumerate(("before", "after")):
+        arm = report[version]
+        assert cells["pass@1"][column] == f"{arm['pass_at_1']:.2%}"
+        assert cells["pass@3"][column] == f"{arm['pass_at_3']:.2%}"
+        regular = arm["regular_subset"]
+        assert cells["pass^3（常规场景）"][column] == f"{regular['pass_power_3']:.2%}"
+        for label, key in (("单轮", "turn_s"), ("Session", "session_s")):
+            for percentile in ("p50", "p95"):
+                assert (
+                    cells[f"{label} {percentile.upper()}"][column]
+                    == f"{arm[key][percentile]:.2f} s"
+                )

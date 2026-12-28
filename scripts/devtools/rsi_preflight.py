@@ -7,7 +7,9 @@ from pathlib import Path
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify-local", action="store_true")
+    parser.add_argument(
+        "--verify-local", action="store_true", help="需原机器私有回执，新检出请省略"
+    )
     parser.add_argument("--reflection-archive", type=Path, help="只接受已登记的 P3-B1 反思归档")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -127,6 +129,9 @@ def main() -> None:
             from scripts.devtools.rsi_stability import audit_stability
 
             report["synthetic_stability"] = audit_stability()
+    except FileNotFoundError as error:
+        name = Path(error.filename).name if error.filename else "未知文件"
+        parser.error(f"缺少复核文件 {name}，请检查分支及所选复核选项。")
     except ValueError as error:
         parser.error(str(error))
     if args.case:

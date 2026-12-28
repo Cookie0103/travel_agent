@@ -1,7 +1,10 @@
 # AGENTS.md — 项目地图与执行入口
 
-当前模式：**长程自主开发**（用户 2026-10-03 明确授权，替代逐任务人工关卡）。
-自进化面试只从 [P-365 整程回归与实现](docs/phase2/final-results.md) 进入。默认复核命令 `uv run python -m scripts.devtools.rsi_preflight`。单人只读准备，已关闭的批次不再调模型。第二阶段的设计与记录保存在 [docs/phase2/](docs/phase2/README.md)，第一阶段材料在[归档](archive/phase1/README.md)。
+本分支 `2026-12-28-interview-preparing` 用于面试准备。**只读[旅行 Agent 面试稿](docs/phase2/final-results.md)即可开始。** 一次只问一个问题，等用户回答后再按源码和实验记录纠正。先讲完整 Agent，再深入自进化。不要默认重启开发、调模型、访问预留题、修改分数或开启多 Agent 审查。
+
+需要复算时运行 `uv run --locked python -m scripts.devtools.rsi_preflight`。输出完整 P-365 JSON 后退出 1 表示原批次已封存且整程未晋级。新电脑没有私有回执，无需 `--verify-local`。第二阶段资料见[目录](docs/phase2/README.md)，旧批次见[归档](archive/phase2/README.md)。
+
+用户明确要求工程开发时才按下方长程工作流执行。面试问答不触发提交、推送或自动续做历史待办。
 
 ## 项目长期方法约定（用户 2026-10-21）
 
@@ -11,7 +14,7 @@
 - 回答先联系用户任务、工具与上下文、服务端约束、评测证据；区分“原文建议 / 本项目实现 / 已验证效果 / 尚存差距”。不把原文示例或收益写成项目事实。
 - 这是协作者的项目级持久约定，不是应用里的用户偏好记忆；不自动改业务设计、切换 runtime、扩大权限或发起付费调用。用户后续明确决定与现有安全边界继续有效。
 
-## 开始或恢复时
+## 开始或恢复开发时
 
 1. **当前开发计划** [docs/phase2/plans/2026-11-27-judge-evolution.md](docs/phase2/plans/2026-11-27-judge-evolution.md)：范围、待决事项、任务状态、每日进展、问题解决记录；按[记录规则](docs/handbook/recording.md)持续更新，全部批次见[批次索引](docs/handbook/recording.md#批次索引)。
 2. [第二阶段设计](docs/phase2/design.md)：五条工作线的设计、公式、参数定法、实验方案。产品长期设计仍在[设计地图](docs/handbook/design/README.md)。

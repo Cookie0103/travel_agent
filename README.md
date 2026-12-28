@@ -2,33 +2,25 @@
 
 # Travel Agent
 
-**A production-style LLM agent that runs a multi-step business workflow against real APIs, without being allowed to make things up.**
+**A travel planning agent for hotel search, multi-day itineraries and scoped changes, with live integrations and an offline demo.**
 
 English · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Documentation](docs/README.md)
 
 [![Live demo](https://img.shields.io/badge/demo-live%20on%20Railway-0b7a5a)](https://web-production-0aaac.up.railway.app)
-[![CI](https://github.com/Cookie0103/travel_agent/actions/workflows/check.yml/badge.svg)](https://github.com/Cookie0103/travel_agent/actions/workflows/check.yml)
-![Tests](https://img.shields.io/badge/tests-2%2C470%2B-blue)
+[![CI](https://github.com/Cookie0103/travel_agent/actions/workflows/check.yml/badge.svg?branch=2026-12-28-interview-preparing)](https://github.com/Cookie0103/travel_agent/actions/workflows/check.yml)
 
 </div>
 
+**[Interview guide and P-365 results (中文)](docs/phase2/final-results.md)** · One walkthrough of the architecture, policy search, evaluation and trade-offs. Reading the guide requires no setup.
+
 <p align="center"><img src="docs/assets/04-itinerary-draft.jpg" alt="Validated itinerary draft: the server removed 3 conflicting stops, flagged what still needs checking, and waits for the user to confirm" width="100%"/></p>
-<p align="center"><sub>A live run: the draft passed validation with 0 conflicts, the server dropped 3 stops that did not fit, and the agent lists exactly what still needs checking. Nothing is saved until the user clicks Confirm.</sub></p>
+<p align="center"><sub>A validated draft shows outstanding checks. User confirmation creates the saved plan version.</sub></p>
 
 ## Problem and approach
 
 Planning a trip to Japan means trading off hotels, opening hours, transfer times and budget, and one change ripples through everything. A general chat model can make suggestions, but it invents prices and opening hours and cannot guarantee the plan is executable.
 
-This agent splits the work along a hard line: **the model proposes, code disposes.** The model understands the request and orchestrates 18 tools over Rakuten Travel, Google Places / Routes and Open-Meteo. Facts, money, time, ownership, versions and every side effect are decided by deterministic code, and nothing is committed until the user approves it.
-
-| Phase 1 metric | Result |
-| --- | --- |
-| **Task success** | **96.7%** (87/90 live multi-turn runs, 95% CI 90.7–98.9%) |
-| **Stable pass** (all 3 trials of a task pass) | **93.3%** (28/30) |
-| **Fault recovery · long-term memory · adversarial** | 15/15 · 18/18 · 6/6 |
-| **Claims contradicted by actual state** | **0** across 90 runs |
-| **Latency** | median 8.0 s per turn, first useful reply 5.2 s |
-| **Cost per full trip plan** (4 user turns) | ≈ RMB 0.95 (≈ US$0.13) |
+**The model proposes a plan and the server validates it.** With live suppliers, 18 tools handle discovery, trip details and drafts. The server checks ownership, request revisions and supporting evidence before displaying quotes or confirming an itinerary.
 
 <table>
 <tr>
@@ -73,7 +65,7 @@ flowchart LR
     end
     U[Next.js workbench] -->|message| API
     G --> W
-    W -->|MCP, IDs only| TE --> SV
+    W -->|MCP tool calls| TE --> SV
     SV --> V
     SV --> PG
     SV --> EX[Rakuten · Google · Open-Meteo]
@@ -92,54 +84,58 @@ One agent in a standard tool loop, with no intent router. Three chains are kept 
 
 ## Context engineering
 
-- **Three separate state sources.** The SDK session holds model context, application events drive the UI, and PostgreSQL holds business truth. Business decisions read only the database, never the transcript.
+- **Three state sources.** SDK sessions provide model context, committed events drive the UI and PostgreSQL stores authoritative trip details, evidence, drafts and saved plans.
 - **State re-read every turn.** Travel conditions (with a revision number), active preferences and pending cards are rebuilt from the database and injected as a compact state block in front of the user message. Stale quotes or confirmations against an old revision are rejected.
-- **A cache-stable system prompt.** `system` holds only stable rules and tool policy, byte-identical across turns. Everything volatile lives in the per-turn state block, so the cached prefix survives the whole conversation.
-- **Skills instead of a bloated prompt.** Six domain playbooks (hotel comparison, itinerary revision, multi-city, budget relaxation, external errors, repair limits) load on demand from a whitelist, once per turn, with a content hash.
+- **Prompt caching.** Stable rules are kept separate from per-turn state. Cache usage is measured from provider input token counts.
+- **On-demand skills.** The [allowlist](backend/domain/tool_facts.py) defines 20 built-in skills. Models can request instructions and tools can include them with results. P-365 loaded 16 distinct skills.
 - **Compaction under control.** The SDK's auto-compaction switch is verified per pinned SDK/CLI version, and after a compaction the latest business state is re-injected so the model never plans against a summarized, outdated view.
 - **Tool results shaped as context.** Results keep only the fields the model needs. Errors carry next-step guidance, and a committed-but-truncated write tells the model not to retry.
 
 ## Long-term memory
 
 - **Memory lives in the database.** Preferences are typed, queryable fact rows, not a free-text profile. Only four keys may persist across trips (pace, transport, wake-up time, end-of-day time); lodging, smoking, bed type and companions stay scoped to one trip.
-- **Asynchronous extraction.** After a turn completes, a background extractor reads the last 3 turns and proposes facts. The main agent has no memory tool and spends no latency on it.
-- **Restricted extractor input.** The extractor sees only the user's own text and the assistant's final replies, never tool results, hotel listings or guide articles, so third-party text cannot become a "user preference".
+- **Asynchronous extraction.** A background task proposes facts from recent conversation turns. The main agent has no memory write tool.
+- **Restricted extractor input.** The extractor reads user messages and final replies, with source checks on proposed facts.
 - **Write-path validation in code.** Every proposal must quote the user verbatim (normalized, at least 4 characters) from a completed turn, and is checked again server-side before it is stored.
 - **User control.** Each fact is confirmed on a card before it takes effect. Forgetting erases the fact text, sets a forget boundary that late writers cannot cross, and cuts SDK session continuation so the old context cannot leak back.
-- **Verified end to end.** The eval checks four layers: extracted → persisted → present in the prompt actually sent to the model → reflected in behavior. Result: 18/18.
+- **End-to-end checks.** Tests distinguish extraction, persistence, prompt inclusion and resulting behavior. Earlier results are grouped under evaluation.
 
 ## Tools and guardrails
 
-- **No write tools for the model.** 18 tools cover search, comparison, routing, validation and conversation state. None can save a trip or place an order; saving happens only when the user clicks Confirm, through a separate API and transaction.
-- **Server-issued IDs only.** The model passes IDs; names, prices, sources and expiry are filled in by the server from those IDs, so a quote cannot be hallucinated.
-- **Server-owned interaction.** Once city, dates, party and rooms are known, the server always issues one combined confirmation card and reports its real state (`sent` / `pending` / `none`) to the model. The model cannot claim a card that does not exist.
-- **Generate → validate → bounded repair.** 35+ deterministic checks (opening hours, transfer gaps, budget, duplicates, …). Server-side repair is capped at 12 operations, the conflict count must strictly decrease, and no spot is ever added. Only what it cannot fix goes back to the model, with a round limit.
+- **Draft and commit permissions.** The model can update trip details and stage a draft. Saving a plan or confirming a booking requires a separate user action and server transaction.
+- **Evidence references.** The server validates ownership and expiry before rendering quote details from references.
+- **Server-issued forms.** Trip details and existing forms determine whether to issue a card. The server reports the resulting state to the model.
+- **Validation and repair.** The server checks opening hours, transfer gaps, budget and duplicates. Automated repairs are bounded. Remaining hard conflicts block confirmation.
 - **Untrusted text is fenced.** External content (listings, reviews, guides) is wrapped and size-capped so the model reports on it rather than obeys it.
-- **Hard stops.** A call to a tool that does not exist terminates the turn. Per-run caps on tool calls, turns, HTTP calls and wall time; per-API single-run and daily quotas.
+- **Run limits.** Unknown tools are blocked. Profile and task settings govern request, tool, time and provider budgets.
 - **Isolated credentials.** API keys stay in the parent process. The SDK subprocess receives only a loopback token and an allow-listed environment.
 
 ## Latency and cost
 
 - **Parallel read-only tools.** Pure queries (places, guides, facts, weather) run concurrently outside the session lock; state and write tools stay serialized.
-- **Fewer model round-trips.** Server-issued cards replace free-form clarification, and deterministic repair fixes most validator conflicts without another model call.
+- **Fewer model round-trips.** Server-issued cards collect structured input. Bounded repairs can resolve some conflicts without an extra model call.
 - **Prefix caching by design.** Stable rules first, per-turn state last, skills loaded as tool results rather than edits to `system`.
 - **Memory off the critical path.** Extraction runs after the turn has already been answered.
 - **Reserve, then settle.** Every model request reserves budget before it is sent and settles on real usage.
-- **Model is a config switch.** The runtime is built on the Claude Agent SDK; DeepSeek flash runs through its compatible endpoint, and Claude Haiku 5.5 is wired as a second route.
-
-| Model | Price per 1M tokens (input / output) | One full trip plan (4 user turns) |
-| --- | --- | --- |
-| DeepSeek flash (default) | RMB 2 / RMB 8 (≈ US$0.28 / US$1.13) | ≈ RMB 0.95 (≈ US$0.13) |
-| Claude Haiku 5.5 | US$0.10 / US$0.50 (≈ RMB 0.71 / RMB 3.55) | ≈ RMB 0.40 (≈ US$0.06) |
+- **Cost accounting.** P-365 used DeepSeek Flash via the Claude Agent SDK. The ledger recorded about RMB 3.19 for the model calls across the 36 candidate sessions in this batch.
 
 ## Evaluation
 
-We use 201 multi-turn tasks to develop and screen agent policies. The separate 305-task suite contains 205 local regression cases and 100 end-to-end journeys. Each sampled end-to-end task runs three times per version with a live model and simulated suppliers. Checks compare the saved state and tool receipts with the user's constraints.
+P-365 compares the two versions on 12 known journeys, with three runs per journey and version, a real model and simulated travel providers. The 201-task development suite and 305-task acceptance suite have separate purposes and denominators.
 
-[Session success (pass@1), consistency (pass^3) and latency](docs/phase2/final-results.md) · [Run the evaluation](eval/README.md) · [Experiment history](docs/phase2/experiment-history.md)
+[Session success (pass@1), consistency (pass^3) and latency](docs/phase2/final-results.md) · [Run the evaluation](eval/README.md) · [Experiment history](archive/phase2/experiment-history.md)
 
 <details>
 <summary>Earlier live supplier tests and regression checks (separate cohort)</summary>
+
+| Phase 1 metric | Result |
+| --- | --- |
+| **Task success** | **96.7%** (87/90 live multi-turn runs, 95% CI 90.7–98.9%) |
+| **Stable pass** (all 3 trials of a task pass) | **93.3%** (28/30) |
+| **Fault recovery · long-term memory · adversarial** | 15/15 · 18/18 · 6/6 |
+| **Claims contradicted by actual state** | **0** across 90 runs |
+| **Latency** | median 8.0 s per turn, first useful reply 5.2 s |
+| **Cost per full trip plan** (4 user turns) | ≈ RMB 0.95 (≈ US$0.13) |
 
 - **30 multi-turn tasks × 3 trials, against real services.** Main flow, clarification, mid-conversation changes, 9 injected failure modes, out-of-scope, adversarial (fake system prompts, "skip confirmation") and long-term memory, all on real DeepSeek, Rakuten, Google and Open-Meteo.
 - **Graded by state, not by the model.** Pass or fail comes from the final database state and the tool-call trace. A claim auditor checks 7 kinds of statements ("card sent", "retried twice", "within budget", "booked", "remembered", …) against what actually happened.
@@ -170,7 +166,7 @@ Every incident became a permanent guardrail:
 | **Failure handling** | 429 / timeout / 5xx retried once, only in the layer that owns the call (`Retry-After` capped at 3 s, 8 s per request), with the true attempt count reported. Booking carries an idempotency key; a lost response enters `unknown` and is reconciled before any resend. |
 | **Observability** | OpenTelemetry spans per run, tool call and model request; eval scores pushed to Langfuse as numbers, without conversation text; single-line TRACE logs on Railway. |
 | **External surface** | A public MCP server with 4 read-only tools, token-bucket rate limiting and a 64 KB request cap. |
-| **Engineering** | 2,470+ tests including real PostgreSQL, 11 import-linter layering contracts, 29 ADRs, PR-only `main`, deploys only after CI passes. |
+| **Engineering** | Offline Python tests with PostgreSQL, layering checks, web checks and Docker demo smoke tests. [CI workflow](.github/workflows/check.yml) |
 
 **Stack:** Python 3.12 · FastAPI · PostgreSQL · SQLAlchemy + Alembic · Next.js 16 · React 19 · Claude Agent SDK · MCP · OpenTelemetry · Langfuse · GitHub Actions · Docker · Railway
 

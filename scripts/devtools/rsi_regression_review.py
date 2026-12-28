@@ -1,10 +1,12 @@
 """P-365 的同题开发回归。只读脱敏逐场记录，可用本机回执和账本交叉复核。"""
 
+import hashlib
 import json
 import math
 from collections import Counter
 from decimal import Decimal
 
+from backend.domain.tool_facts import SkillUse
 from backend.providers.claude_agent.budget import (
     REGRESSION_BATCH,
     REGRESSION_CAP,
@@ -14,9 +16,10 @@ from backend.providers.claude_agent.budget import (
 )
 from backend.providers.claude_agent.live import phase2_checkout_root
 from backend.providers.claude_agent.response import cache_totals
+from backend.tools.contracts import with_repair_rounds
 from eval.core.report import distribution
 from eval.evolve.policy import ARCHIVE as ARCHIVE
-from eval.evolve.policy import frozen_results
+from eval.evolve.policy import frozen_results, policy
 from eval.evolve.stability_target import assess
 from eval.v3.business_suite import file_hash
 from eval.v3.cases import ROOT, V3Case
@@ -133,6 +136,10 @@ def _ledger_costs() -> list[Decimal]:
 
 def local() -> Row:
     path = DIRECTORY / "registration.json"
+    if not path.is_file():
+        raise ValueError(
+            "缺少本机 P-365 原始回执。新电脑请去掉 --verify-local，使用仓库中的脱敏归档。"
+        )
     if file_hash(path) != REGISTRATION:
         raise ValueError("登记变化")
     registered = json.loads(path.read_bytes())
@@ -299,6 +306,13 @@ def _skills() -> Row:
     if file_hash(SKILLS) != "c099e4811001333386ed6733495981eae87dcfa0b30a43262846fec06c854420":
         raise ValueError("Skill 回执汇总变化")
     usage: Row = json.loads(SKILLS.read_bytes())
+    # P-365 使用不限校验轮数的档位。与工具实际提供的正文比对，不能直接哈希模板。
+    frozen = policy()
+    for name, item in usage.items():
+        recorded = SkillUse.model_validate({"name": name, "sha256": item["sha256"]})
+        rendered = with_repair_rounds(frozen.path(recorded.name).read_text(encoding="utf-8"), None)
+        if hashlib.sha256(rendered.encode()).hexdigest() != recorded.sha256:
+            raise ValueError(f"当前 Skill 正文与 P-365 回执不符：{name}")
     return usage
 
 

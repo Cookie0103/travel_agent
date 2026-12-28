@@ -1,4 +1,6 @@
-# 自进化候选审核
+# 自进化候选与历史审核
+
+本目录含测试和复算读取的版本化文件。准备面试从[统一讲稿](../final-results.md)进入。P-365 的实际配置见[冻结策略](../evidence/monthly/return12-policy.json)，局部改程由 [v3](edit-program/v3.json) 重建。下文为早期候选审核流程。
 
 `dev eval-evolve first` 和 `dev eval-evolve guarded` 在指定的 `.cache` 输出目录生成每条候选的 `review.md`。第二版另外保留成对结果 `pairs.json` 与四道闸结果。
 

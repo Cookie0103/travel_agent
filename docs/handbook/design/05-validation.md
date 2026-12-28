@@ -14,7 +14,7 @@
 - 大部分用例从预先构造的状态开始；只有「跨轮状态」本身是被测行为时才用多轮。
 - 模拟用户（用模型扮演用户）用来**发现**问题；发现的问题转成可重放的固定用例后，才进入正式评测。
 
-评测方法参考上游 [commerce-evals skill](../../../vendor/commerce-agents/plugins/commerce-builder/skills/commerce-evals/SKILL.md)。注意上游**没有**提供评测框架，只给了方法论。评测的实际实现参考 DataMind 的 `agent-loop/claude-managed/eval/`（21 条用例、20 个规则评分器、8 个 LLM 评审、scorecard 与 baseline 对比）。
+评测方法参考上游 [commerce-evals skill](https://github.com/anthropics/commerce-agents/blob/fd4d59224ab96b43c6dc6888207c67b3bd5a24cf/plugins/commerce-builder/skills/commerce-evals/SKILL.md)。注意上游**没有**提供评测框架，只给了方法论。评测的实际实现参考 DataMind 的 `agent-loop/claude-managed/eval/`（21 条用例、20 个规则评分器、8 个 LLM 评审、scorecard 与 baseline 对比）。
 
 ### 1.1 初始用例集：改编 DataMind 的 21 条
 
