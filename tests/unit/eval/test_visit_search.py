@@ -144,3 +144,39 @@ def test_a_later_save_does_not_defer_a_commitment(program: VisitProgram) -> None
     patch = ConversationRequestPatch.model_validate({"expected_revision": 0, "set": {"adults": 2}})
     _, labels = recover(patch, "清水寺必去，等我确认后保存。", TravelRequest(), TODAY, program)
     assert labels == (NAME,)
+
+
+def test_budget_changes_exploration_but_never_publishes_a_regression() -> None:
+    from eval.evolve.policy import policy
+    from eval.evolve.visit_replay import replay
+
+    runs = {k: visit_search.fit(max_rounds=k) for k in (2, 3, 5, 6, 10, 20)}
+    final = runs[20]
+    assert final.candidate == policy().visit_program
+    assert final.stop == runs[10].stop == "no_proposals"
+    assert final.checkpoints == runs[10].checkpoints == runs[6].checkpoints
+    assert [c["exploring"] for c in final.checkpoints] == [239, 243, 239, 243, 247, 251]
+    assert [c["retained"] for c in final.checkpoints] == [239, 243, 243, 243, 243, 251]
+    assert [c["lost"] for c in final.checkpoints] == [0, 0, 4, 4, 4, 0]
+    assert runs[5].stop == "budget"
+    assert runs[5].candidate == runs[3].candidate == runs[2].candidate
+    assert runs[5].candidate != runs[5].raw
+    for cap, run in runs.items():
+        assert run.checkpoints == final.checkpoints[:cap]
+        assert sum(r["evaluated"] != 0 for r in run.initial + run.screening) <= cap
+        assert all(
+            replay(row, run.candidate).passed
+            for row in run.train
+            if replay(row, visit_search.OFF).passed
+        )
+    assert {x.kind for x in final.train if not replay(x, runs[5].raw).passed} == {"defer"}
+    for bad in (0, -1, True):
+        with pytest.raises(ValueError):
+            visit_search.fit(max_rounds=bad)
+
+
+def test_exhaustion_with_no_initial_failures(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(visit_search, "prefixes", lambda _: ())
+    run = visit_search.fit(max_rounds=10)
+    assert run.candidate == visit_search.OFF
+    assert run.stop == "no_proposals" and not run.checkpoints

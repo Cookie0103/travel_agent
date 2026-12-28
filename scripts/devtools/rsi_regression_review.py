@@ -334,7 +334,47 @@ def _timings() -> list[Row]:
     return items
 
 
-def latest(*, verify_local: bool = False) -> Row:
+def _diagnose(saved: Row) -> Row:
+    """离线解释搜索停止、覆盖限制与整程失败。不得把局部成功加回原分数。"""
+    from eval.evolve.party_scope import experiment
+    from eval.evolve.visit_search import fit
+
+    budgets = {}
+    for limit in (5, 6, 10, 20):
+        run = fit(max_rounds=limit)
+        budgets[str(limit)] = dict(
+            rounds=len(run.checkpoints),
+            stop=run.stop,
+            evaluated=sum(row["evaluated"] for row in run.checkpoints),
+            retained=run.checkpoints[-1]["retained"] if run.checkpoints else None,
+        )
+    wins = saved["results"]["delivered"]["by_case"]["current"]
+    failures = [r for r in saved["trials"] if not r["delivered"]]
+    missing = {
+        r["case_id"]: dict(repeat=r["repeat"], checks=r["failed_checks"])
+        for r in failures
+        if wins[r["case_id"]] == 2
+    }
+    return dict(
+        visits=dict(
+            scope="reflection_replay",
+            trials=len(run.train),
+            budgets=budgets,
+            checkpoints=run.checkpoints,
+        ),
+        party=experiment()[1],
+        remaining=dict(
+            two_of_three=missing,
+            only_age_failures=[
+                [r["case_id"], r["repeat"]]
+                for r in failures
+                if r["failed_checks"] and set(r["failed_checks"]) <= {"child-ages", "child_ages"}
+            ],
+        ),
+    )
+
+
+def latest(*, verify_local: bool = False, diagnose: bool = False) -> Row:
     """同一组 12 条完整旅程。事后常规子集单列，门槛不参与计分。"""
     saved = archive(verify_local=verify_local)
     source = _source()
@@ -360,7 +400,7 @@ def latest(*, verify_local: bool = False) -> Row:
         )
 
     target = data["target"]
-    return dict(
+    report = dict(
         version="P-365",
         scope=saved["scope"],
         original=source["revisions"]["legacy"][:7],
@@ -380,3 +420,6 @@ def latest(*, verify_local: bool = False) -> Row:
         versions=saved["versions"],
         skill_usage=_skills(),
     )
+    if diagnose:
+        report["diagnosis"] = _diagnose(saved)
+    return report

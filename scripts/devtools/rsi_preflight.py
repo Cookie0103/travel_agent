@@ -10,6 +10,9 @@ def main() -> None:
     parser.add_argument("--verify-local", action="store_true")
     parser.add_argument("--reflection-archive", type=Path, help="只接受已登记的 P3-B1 反思归档")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--diagnose", action="store_true", help="附加反思区搜索轮次、同行覆盖与整程剩余检查"
+    )
     mode.add_argument("--legacy-comparison", action="store_true", help="仅复算旧版离线对照")
     mode.add_argument(
         "--registration", action="store_true", help="两组复核，另在临时评测库复演登记与暂存"
@@ -111,7 +114,7 @@ def main() -> None:
         else:
             from scripts.devtools.rsi_regression_review import latest
 
-            report = latest(verify_local=args.verify_local)
+            report = latest(verify_local=args.verify_local, diagnose=args.diagnose)
         if args.reflection_archive:
             from scripts.devtools.rsi_coverage import scheduling_reflection
 

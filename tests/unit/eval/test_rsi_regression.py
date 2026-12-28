@@ -261,3 +261,22 @@ def test_current_drafts_across_every_required_journey() -> None:
         }
         assert sum(wins.values()) == total
         assert sum(n == 3 for n in wins.values()) == stable
+
+
+def test_local_search_diagnostic_never_changes_the_scores() -> None:
+    from scripts.devtools.rsi_regression_review import latest
+
+    report = latest(diagnose=True)
+    diagnostic = report.pop("diagnosis")
+    assert report == latest()
+    assert diagnostic["visits"]["trials"] == 251
+    assert diagnostic["visits"]["budgets"]["5"]["stop"] == "budget"
+    assert diagnostic["visits"]["budgets"]["5"]["retained"] == 243
+    assert diagnostic["visits"]["budgets"]["6"]["retained"] == 251
+    assert diagnostic["visits"]["budgets"]["10"] == diagnostic["visits"]["budgets"]["20"]
+    assert diagnostic["party"]["validation"]["existing_gains"] == 0
+    gaps = diagnostic["remaining"]["two_of_three"]
+    assert set(gaps) == {"biz-hotel-019", "biz-edit-013", "biz-weather-011"}
+    assert gaps["biz-hotel-019"]["checks"] == ["budget-unit"]
+    assert "current-draft" in gaps["biz-weather-011"]["checks"]
+    assert diagnostic["remaining"]["only_age_failures"] == []
