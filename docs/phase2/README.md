@@ -1,6 +1,6 @@
 # 旅行 Agent 评测与自进化
 
-**先读[自进化实现与 P-365 整程结果](final-results.md)**。从一条必去约束讲清策略搜索、工具执行和实验验收。[一分钟讲稿](cases/2026-11-27-judge-evolution.md)用于口述和追问。
+**只读这一份[旅行 Agent 自进化面试稿](final-results.md)**。一分钟回答、P-365 指标、白板流程、算法、Harness、Skill、用户案例与追问都在同一页。
 
 - [题库与判分规则](design.md#独立端到端评测)说明每道题的判据和防泄漏做法。
 - [历史对照复算](operations/small-experiments.md#p-335-历史系统对照)说明如何核对版本、真实请求和分母。
@@ -35,6 +35,6 @@
 | 4. 两条即时提示为什么先被筛掉，后来又进入实跑？ | [冻结提议](evidence/phase3-proposals.json) · [初次筛选](evidence/phase3-candidate-screen.md)及[数据](evidence/phase3-candidate-screen.json) · [终态口径重新筛选](evidence/phase3b-screen.json) · [B1 限定改程重判](evidence/phase3b-regrade.md)及[逐题数据](evidence/phase3b-regrade.json) |
 | 5. B2 如何判定停在关卡一？ | [续跑结果与基线波动](evidence/phase3b-results.md) · [关卡逐项结果](evidence/phase3b-p3-results.json) · [终态失败归因](evidence/phase3b-final-diagnosis.json) · [实测 B2 候选包](evolution/p2v2/b2/README.md)。B2 的验证和留出均未启动。 |
 
-[阶段案例](cases/2026-11-27-judge-evolution.md)串起可复述的工程问题与证据。[评分调研笔记](../../archive/phase1/research/judge-scoring-notes/)保存了设计参考，[候选审核说明](evolution/README.md)解释了审核材料的用途。
+[阶段案例](final-results.md#从用户体验核对动作是否有价值)串起可复述的工程问题与证据。[评分调研笔记](../../archive/phase1/research/judge-scoring-notes/)保存了设计参考，[候选审核说明](evolution/README.md)解释了审核材料的用途。
 
 </details>
